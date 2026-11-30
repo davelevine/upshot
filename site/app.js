@@ -943,21 +943,25 @@ function loadVoiced(base) {
     if (readerFor) findAudio(readerFor);
   }).catch(() => {});
 }
-// The open story's timings, if it has audio; the button shows once they're in.
+// The open story's timings, if it has audio; the button shows once they're in. It keeps its state until the new story's
+// answer is known, so moving between two voiced stories doesn't blink it out for the timings' round trip. Tapped in
+// between, it does nothing (toggleListen wants heard for readerFor).
 async function findAudio(url) {
-  if (heard?.url === url) return void ($('reader-listen').hidden = false);
+  const show = on => { if (readerFor === url) $('reader-listen').hidden = !on; };
+  if (heard?.url === url) return show(true);
   heard = null;
-  $('reader-listen').hidden = true;
-  if (!audioBase || !voiced.size) return;
+  if (!audioBase || !voiced.size) return show(false);
   const key = await audioKey(url), entry = voiced.get(key);
-  if (!entry || readerFor !== url) return;
+  if (!entry) return show(false);
+  if (readerFor !== url) return;
   const name = `${key}-${AUDIO_VERSION}${entry.r ? `-${entry.r}` : ''}`;  // a story voiced again has its revision in the name (audio.py audio_name)
   try {
     const meta = await (await fetch(`${audioBase}/${name}.json`)).json();
-    if (readerFor !== url || !Array.isArray(meta?.t) || !(meta.d > 0)) return;
+    if (readerFor !== url) return;
+    if (!Array.isArray(meta?.t) || !(meta.d > 0)) return show(false);
     heard = { url, src: `${audioBase}/${name}.m4a`, meta: { ...meta, card: !!entry.card } };
-    $('reader-listen').hidden = false;
-  } catch {}  // no timings, no button
+    show(true);
+  } catch { show(false); }  // no timings, no button
 }
 function toggleListen() {
   if (listen) return stopListening();

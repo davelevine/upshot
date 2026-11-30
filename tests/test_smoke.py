@@ -757,7 +757,7 @@ def test_a_typeface_changes_the_open_article_in_place_and_is_kept(browser):
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     frame = lambda js: pg.frames[-1].evaluate(js)
     assert any(frame("document.querySelectorAll('main p').length") > 20 or pg.wait_for_timeout(50) for _ in range(40)), "the article, not the card"
-    frame("scrollTo(0, 900)")
+    frame("scrollTo(0, 1500)")  # well into the story, whatever its header's height
     # The paragraph at the top of the view, and where it sits: the reader's place, to the pixel.
     at = lambda: frame("(() => { const ps = [...document.querySelectorAll('main p')], i = ps.findIndex(p => p.getBoundingClientRect().bottom > 0); return [i, ps[i].getBoundingClientRect().top]; })()")
     same = lambda a, b: a[0] == b[0] and abs(a[1] - b[1]) < 2
@@ -2096,6 +2096,20 @@ def test_listen_shows_only_for_stories_with_audio(browser):
     pg.wait_for_timeout(300)
     assert pg.locator("#reader-listen").is_hidden()
     assert pg.context.audio_requests == ["_index.json"], "only the index: nothing asked for that it doesn't list"
+    assert pg.problems == []
+
+
+def test_listen_stays_put_between_voiced_stories(browser):
+    """From one story with audio to another, the button stays shown while the next one's timings load."""
+    first, second = with_upshot(2)
+    pg = open_site(browser, audio={first: timed(32), second: timed(32)}, viewport={"width": 1440, "height": 900})
+    pg.locator(f"a.card[href='{first}']").click()
+    pg.locator("#reader-listen").wait_for()
+    pg.evaluate("""() => { window.blinks = 0; new MutationObserver(() => { if (document.getElementById('reader-listen').hidden) blinks++; })
+        .observe(document.getElementById('reader-listen'), { attributes: true, attributeFilter: ['hidden'] }); }""")
+    pg.locator(f"a.card[href='{second}']").click()
+    assert until(pg, "u => heard?.url === u", second)
+    assert pg.evaluate("blinks") == 0, "Listen blinked out between two voiced stories"
     assert pg.problems == []
 
 
