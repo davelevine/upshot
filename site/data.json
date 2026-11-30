@@ -1,6 +1,25 @@
 {
  "items": [
   {
+   "date": "2026-11-29",
+   "published": "2026-11-29T17:02:54+00:00",
+   "title": "If you want failover to work well, use it often",
+   "url": "https://bencane.com/posts/2026-11-25-failover-often/",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "A blog post argues that failover systems work reliably only when they are exercised frequently.",
+   "relevance": 6,
+   "added": "2026-11-30T03:27:59+00:00",
+   "minutes": 4,
+   "tldr": [
+    "Failover that sits idle can fail when needed: stale connections, changed firewall rules, and expired credentials go unnoticed until traffic moves.",
+    "Use failover routinely: shift traffic away, deploy and validate changes, then move traffic back, so failover gets exercised with normal releases.",
+    "Confirm a single remaining environment can carry full traffic, since teams with three or more environments sometimes end up running on one.",
+    "Planned failovers don't cover unexpected failures, so test automated failure detection and recovery separately."
+   ]
+  },
+  {
    "date": "2026-11-27",
    "published": "2026-11-27T06:04:20+00:00",
    "title": "Switzerland Confirms AI-Assisted Cyberattacks Breached Critical Infrastructure Operators",
@@ -6536,7 +6555,7 @@
    }
   ]
  },
- "generated_at": "2026-11-30T02:27:41+00:00",
+ "generated_at": "2026-11-30T03:28:10+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
