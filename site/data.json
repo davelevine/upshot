@@ -2,6 +2,59 @@
  "items": [
   {
    "date": "2026-11-30",
+   "published": "2026-11-30T00:00:00+00:00",
+   "title": "Finding and fixing an 18-year-old vulnerability in server firmware",
+   "url": "https://www.anthropic.com/research/server-firmware-vulnerability",
+   "publisher": "Anthropic Red Team",
+   "cves": [],
+   "category": "security",
+   "summary": "Anthropic's Red Team, using an internal research model, found and helped patch an 18-year-old vulnerability in EDK II, open-source server firmware code.",
+   "relevance": 8,
+   "added": "2026-11-30T17:27:50+00:00",
+   "minutes": 8,
+   "tldr": [
+    "An unauthenticated attacker sending a crafted ICMP error to a PXE-booting machine can run code before the OS loads. Local-disk-only boot is unaffected.",
+    "The EDK II reference fix was merged October 15, but vendor firmware updates are expected to take months. Meanwhile, isolate provisioning networks or disable unneeded network boot."
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "published": "2026-11-30T17:00:00+00:00",
+   "title": "What’s new in AI infrastructure and orchestration in November",
+   "url": "https://cloud.google.com/blog/topics/ai-infrastructure/whats-new-in-ai-infrastructure-this-month/",
+   "publisher": "Google Cloud Blog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Google Cloud recaps November AI infrastructure updates, including new TPU 8tx and TPU 8i Max hardware, plus network, storage, and open-source integrations.",
+   "relevance": 6,
+   "added": "2026-11-30T17:27:50+00:00",
+   "minutes": 28,
+   "tldr": [
+    "Google's November roundup covers new TPU 8tx and TPU 8i Max systems, the open-source TPU Sync library, and several GKE updates going generally available.",
+    "Cloud Pathways, the distributed runtime behind Gemini, is now generally available on GKE for coordinating multi-slice TPU training across thousands of chips.",
+    "GKE dynamic slicing for TPUs is generally available, reducing AI workload startup times by up to 5x.",
+    "Ambient networking for GKE is generally available, cutting proxy CPU and memory overhead by up to 90%."
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "published": "2026-11-30T12:24:47+00:00",
+   "title": "Nvdriver is a clean-room, open-source Rust Linux kernel driver for Nvidia GPUs",
+   "url": "https://github.com/QuixiAI/nvdriver",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Nvdriver is a clean-room, open-source Linux kernel driver for Nvidia GPUs, written in Rust.",
+   "relevance": 6,
+   "added": "2026-11-30T17:27:50+00:00",
+   "minutes": 11,
+   "tldr": [
+    "nvdriver is a clean-room, open-source Rust Linux kernel driver (nvidia_rs.ko) meant to replace NVIDIA's proprietary kernel driver.",
+    "By default it raises Tesla V100 HBM2 clocks to 1107 MHz. Maxwell and Pascal support is not yet validated on physical hardware."
+   ]
+  },
+  {
+   "date": "2026-11-30",
    "published": "2026-11-30T06:46:00+00:00",
    "title": "Next.js 16.4 Makes Cache Components the Recommended Default, with ensureStatic and Navigation APIs",
    "url": "https://www.infoq.com/news/2026/11/nextjs-16-4-cache-components/",
@@ -6578,7 +6631,7 @@
    }
   ]
  },
- "generated_at": "2026-11-30T16:27:45+00:00",
+ "generated_at": "2026-11-30T17:28:05+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
