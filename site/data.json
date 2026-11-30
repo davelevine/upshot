@@ -6538,24 +6538,28 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-11-23",
-  "window_end": "2026-11-29",
+  "window_start": "2026-11-24",
+  "window_end": "2026-11-30",
   "items": [
    {
-    "url": "https://thehackernews.com/2026/11/drupal-warns-of-new-highly-critical.html",
-    "why": "Patch Drupal core now; it's actively exploited and gives full site takeover."
+    "url": "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter",
+    "why": "Patch vCenter now; unauthenticated CVSS 9.8 bypass in its directory service."
+   },
+   {
+    "url": "https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html",
+    "why": "No patch yet: disable guest access and restrict Cacti's HTTP exposure immediately."
    },
    {
     "url": "https://www.securityweek.com/critical-juniper-session-smart-conductor-flaw-exploited-in-attacks/",
-    "why": "Patch Session Smart Conductor now; the exploited flaw grants remote root command execution."
+    "why": "Patch now; attackers already run root commands on Session Smart Conductor."
    },
    {
-    "url": "https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter",
-    "why": "Patch vCenter per VMSA-2026-0011; unauthenticated attackers can bypass directory authentication."
+    "url": "https://www.bleepingcomputer.com/news/microsoft/new-out-of-band-oob-emergency-hotpatch-fixes-windows-server-2025-crashes/",
+    "why": "Windows Server 2025 crashes after KB5131077; install the emergency hotpatch."
    }
   ]
  },
- "generated_at": "2026-11-30T04:28:00+00:00",
+ "generated_at": "2026-11-30T05:28:10+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
