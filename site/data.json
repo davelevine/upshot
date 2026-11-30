@@ -147,6 +147,24 @@
    ]
   },
   {
+   "date": "2026-11-30",
+   "published": "2026-11-30T23:16:29+00:00",
+   "title": "New Google Authenticator update locks iOS 27 users out of accounts",
+   "url": "https://www.bleepingcomputer.com/news/security/google-authenticator-app-crashes-on-ios-blocks-access-to-2fa-codes/",
+   "publisher": "BleepingComputer",
+   "cves": [],
+   "category": "engineering",
+   "summary": "A new Google Authenticator update crashes on launch for iPhones running iOS 27, blocking access to 2FA codes and some online accounts.",
+   "relevance": 6,
+   "added": "2026-11-30T23:28:05+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Google Authenticator 5.2.2 crashes on launch on iPhones running iOS 27, blocking access to 2FA codes and locking some users out of accounts.",
+    "Users who store 2FA codes locally rather than syncing them to Google accounts are most at risk. Google has not confirmed the cause or released a fix.",
+    "Avoid deleting the app, as this could cause loss of unsynced 2FA codes. Hold off on installing 5.2.2 and use backup codes or other sign-in methods."
+   ]
+  },
+  {
    "date": "2026-11-29",
    "published": "2026-11-29T17:02:54+00:00",
    "title": "If you want failover to work well, use it often",
@@ -6705,7 +6723,7 @@
    }
   ]
  },
- "generated_at": "2026-11-30T22:27:50+00:00",
+ "generated_at": "2026-11-30T23:28:12+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
