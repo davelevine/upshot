@@ -55,6 +55,80 @@
   },
   {
    "date": "2026-11-30",
+   "published": "2026-11-30T17:36:51+00:00",
+   "title": "npm batch approval releases for staged packages",
+   "url": "https://github.blog/changelog/2026-11-30-npm-batch-approval-releases-for-staged-packages",
+   "publisher": "GitHub Changelog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "npm's Staged Publishing Plans let maintainers bundle up to one staged version per package into a batch released together under a single 2FA approval.",
+   "relevance": 6,
+   "added": "2026-11-30T18:28:05+00:00",
+   "minutes": 1,
+   "tldr": [
+    "npm's Staged Publishing Plans bundle up to one staged version per package into a batch released under one 2FA approval.",
+    "Monorepo publishers get one approval bound to the exact packages and versions shown, replacing a 2FA challenge per package and version.",
+    "Releasing as one batch avoids windows where dependent packages publish before their siblings, which can break installs mid-release.",
+    "See Staged publishing for npm packages in the npm documentation for details."
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "published": "2026-11-30T00:00:00+00:00",
+   "title": "Benchmarking MoE Training on Ironwood, Part 1: Scaling to 8K Chips",
+   "url": "https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-1-scaling-to-8k-chips/",
+   "publisher": "Google AI",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Google AI blog post on benchmarking and scaling MoE training, including DeepSeek-V3-style models, to 8,192 Ironwood chips using MaxText and JAX.",
+   "relevance": 6,
+   "added": "2026-11-30T18:28:05+00:00",
+   "minutes": 16,
+   "tldr": [
+    "Google Cloud trained DeepSeek-V3 671B in 1.70 minutes on 8,192 Ironwood TPU7x chips, with all communication inside one ICI domain.",
+    "Convergence scaling efficiency was 96% at 4,096 chips and 74% at 8,192 chips, relative to 2,048 chips.",
+    "The MaxText recipes for 2,048, 4,096, and 8,192 chips are in the repository at benchmarks/deepseek3_671b_tpu7x."
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "published": "2026-11-30T12:15:41+00:00",
+   "title": "Roc version 0.1.0, eight years in the making",
+   "url": "https://rtfeldman.com/roc-0.1.0",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "engineering",
+   "summary": "The Roc programming language releases version 0.1.0 after eight years of development.",
+   "relevance": 6,
+   "added": "2026-11-30T18:28:05+00:00",
+   "minutes": 27,
+   "tldr": [
+    "Roc, the fast, friendly, functional programming language, has its first numbered release, version 0.1.0, after eight years of development.",
+    "Roc 0.1.0 compiles to standalone binaries or WebAssembly, but the author says 0.1 is not 1.0 and some goals remain unmet.",
+    "To try it, start with the official tutorial; automatically published nightly releases track the latest compiler.",
+    "The next release, 0.1.1, is expected around December 2026 with bugfixes and performance improvements based on reported issues."
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "published": "2026-11-30T17:30:00+00:00",
+   "title": "More agents, fewer blind spots: Inside GitHub Copilot code review",
+   "url": "https://github.blog/ai-and-ml/github-copilot/more-agents-fewer-blind-spots-inside-github-copilot-code-review/",
+   "publisher": "The GitHub Blog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "GitHub describes how Copilot code review uses multiple independent AI reviewer agents to catch more bugs with less noise.",
+   "relevance": 6,
+   "added": "2026-11-30T18:28:05+00:00",
+   "minutes": 9,
+   "tldr": [
+    "GitHub rebuilt Copilot code review's Lite and Balanced tiers and added Max, using several independent reviewers with complementary models.",
+    "Max leaves about two findings per review and takes about 12 minutes at the median, versus about four for Lite and Balanced.",
+    "Use Max for a thorough pass on high-stakes pull requests before merging, and Lite for frequent reviews while iterating."
+   ]
+  },
+  {
+   "date": "2026-11-30",
    "published": "2026-11-30T06:46:00+00:00",
    "title": "Next.js 16.4 Makes Cache Components the Recommended Default, with ensureStatic and Navigation APIs",
    "url": "https://www.infoq.com/news/2026/11/nextjs-16-4-cache-components/",
@@ -6631,7 +6705,7 @@
    }
   ]
  },
- "generated_at": "2026-11-30T17:28:05+00:00",
+ "generated_at": "2026-11-30T18:28:17+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
