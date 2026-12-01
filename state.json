@@ -1,5 +1,7 @@
 {
- "failing_since": {},
+ "failing_since": {
+  "https://genai.owasp.org/feed/": "2026-11-30"
+ },
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
   "http://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html": "2026-11-08",
@@ -56,6 +58,7 @@
   "https://arstechnica.com/information-technology/2026/11/amazon-takes-another-shot-at-productivity-software-this-time-with-ai-agents": "2026-11-30",
   "https://arstechnica.com/information-technology/2026/11/backblaze-explains-why-its-sharing-customer-information-with-advertisers": "2026-11-25",
   "https://arstechnica.com/information-technology/2026/11/binance-says-hackers-who-stole-billions-in-crypto-spent-months-planning-heist": "2026-11-04",
+  "https://arstechnica.com/information-technology/2026/11/vmware-migration-reduces-romanoff-renovations-it-costs-by-40-percent": "2026-11-30",
   "https://arstechnica.com/information-technology/2026/11/vmware-releases-vsphere-express-for-virtualization-on-up-to-128-cores": "2026-11-04",
   "https://arstechnica.com/science/2026/11/supreme-court-keeps-injunction-against-dei-grant-defunding-in-place": "2026-11-16",
   "https://arstechnica.com/security/2026/10/anthropic-vs-code-extension-on-cursor-backdoored-for-nearly-12-hours": "2026-10-30",
@@ -726,6 +729,7 @@
   "https://elevenlabs.io/blog/certification-renewals": "2026-10-16",
   "https://elevenlabs.io/blog/choose-the-best-speech-to-text-api": "2026-11-23",
   "https://elevenlabs.io/blog/chroma-awards-season-two-announcement": "2026-10-19",
+  "https://elevenlabs.io/blog/connect-an-ai-phone-agent": "2026-11-30",
   "https://elevenlabs.io/blog/conversational-ai-in-banking": "2026-10-28",
   "https://elevenlabs.io/blog/cue-aligner": "2026-10-28",
   "https://elevenlabs.io/blog/customer-service-skills": "2026-11-12",
@@ -1342,6 +1346,7 @@
   "https://ounapuu.ee/posts/2026/11/19/unsafeguards": "2026-11-19",
   "https://phrack.org/issues/73/introduction_md": "2026-11-17",
   "https://pietromiotti.com/latest/maya-site": "2026-11-11",
+  "https://piyh.github.io/transistor-history-vs-flagship-devices": "2026-11-30",
   "https://poolp.org/posts/2026-11-20/ill-never-buy-framework-hardware-again": "2026-11-20",
   "https://postalpro.usps.com/zcb": "2026-11-09",
   "https://prismml.com/news/bonsai-2-5-27b": "2026-11-24",
@@ -2354,6 +2359,7 @@
   "https://www.buynothingday.co.uk/": "2026-11-27",
   "https://www.caranddriver.com/news/a74490092/toyota-nissan-honda-standardize-parts-lower-costs": "2026-11-21",
   "https://www.cbsnews.com/news/united-airlines-bans-ai-agents-booking-flights": "2026-11-11",
+  "https://www.cdn77.com/blog/debugging-nginx-linux-contribution": "2026-11-30",
   "https://www.cnbc.com/2026/11/23/nvidia-jensen-huang-ceo.html": "2026-11-23",
   "https://www.cncf.io/announcements/2026/11/10/cncf-and-slashdata-report-finds-cloud-native-developers-are-more-ai-ready-global-population-surpasses-21-million": "2026-11-10",
   "https://www.cncf.io/announcements/2026/11/10/cncf-and-slashdata-report-finds-platform-engineering-strategies-are-shaping-ai-infrastructure-adoption": "2026-11-10",
