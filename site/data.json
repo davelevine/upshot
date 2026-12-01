@@ -101,6 +101,36 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T16:50:26+00:00",
+   "title": "WhatsApp to Force iPhone Users to Update iOS as Website-Based Malware Attacks Spread",
+   "url": "https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-132224"
+   ],
+   "category": "security",
+   "summary": "WhatsApp urged iPhone users to update to the latest iOS after malware was found exploiting an older iOS vulnerability via malicious websites.",
+   "relevance": 8,
+   "added": "2026-12-01T17:27:59+00:00",
+   "minutes": 7,
+   "tldr": [
+    "WhatsApp urged iOS users to update after malware was found exploiting older iPhones through malicious websites, with no clicks or downloads needed.",
+    "Exploit kits Coruna and DarkSword target iOS versions 13.0 through 17.2.1 and between 18.4 and 18.7. Telegram issued similar warnings.",
+    "Update to the latest iOS now. WhatsApp will require an updated iOS before sign-in and for new account registrations.",
+    "Optimizely flaw CVE-2026-132224 let attackers insert malicious JavaScript into customer projects. The legacy free-trial signup flow has been shut down."
+   ],
+   "exploited": {
+    "at": "2026-12-01T17:28:13+00:00",
+    "kind": "flaw",
+    "kev": [
+     "CVE-2026-132224"
+    ],
+    "fix_read": true,
+    "fix": "patch"
+   }
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T00:00:00+00:00",
    "title": "GPT-6 Astra and GPT-6.2 Astra solve Zero Energy, our hardest cyber range to date",
    "url": "https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date",
@@ -173,12 +203,33 @@
    ]
   },
   {
+   "date": "2026-12-01",
+   "published": "2026-12-01T17:00:00+00:00",
+   "title": "Turn unstructured data into structured SQL insights with BigQuery AI.AGG (now GA)",
+   "url": "https://cloud.google.com/blog/products/data-analytics/extract-structured-insights-from-across-entire-tables-of-unstructured-data-with-bigquery-ai/",
+   "publisher": "Google Cloud Blog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Google BigQuery's AI.AGG() function reached general availability, adding custom structured output support and token-based cost controls.",
+   "relevance": 6,
+   "added": "2026-12-01T17:27:59+00:00",
+   "minutes": 5,
+   "tldr": [
+    "BigQuery AI.AGG() reached general availability with a new output_schema parameter for custom structured output.",
+    "Data teams can now get typed STRUCT and ARRAY fields from semantic aggregations, ready for dashboards, joins, and filtering.",
+    "Mark required schema fields NOT NULL, put formatting rules in OPTIONS(description), and ask for a fixed number of list items.",
+    "Token-based cost controls are available, and project-level and user-level token guardrails can be set to manage spend."
+   ]
+  },
+  {
    "date": "2026-11-30",
    "published": "2026-11-30T00:00:00+00:00",
    "title": "Finding and fixing an 18-year-old vulnerability in server firmware",
    "url": "https://www.anthropic.com/research/server-firmware-vulnerability",
    "publisher": "Anthropic Red Team",
-   "cves": [],
+   "cves": [
+    "CVE-2026-97631"
+   ],
    "category": "security",
    "summary": "Anthropic's Red Team, using an internal research model, found and helped patch an 18-year-old vulnerability in EDK II, open-source server firmware code.",
    "relevance": 8,
@@ -6930,7 +6981,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T16:28:13+00:00",
+ "generated_at": "2026-12-01T17:28:16+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
