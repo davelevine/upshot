@@ -187,6 +187,24 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T16:55:20+00:00",
+   "title": "Ty 1.0: Fast Python type checker and language server",
+   "url": "https://astral.sh/blog/ty-1.0",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Astral has released ty 1.0, its Python type checker and language server.",
+   "relevance": 7,
+   "added": "2026-12-01T22:27:51+00:00",
+   "minutes": 8,
+   "tldr": [
+    "Astral released ty 1.0, a Rust-based Python type checker and language server, now recommended for production use for all users.",
+    "ty is the default type checker at OpenAI, where migrating gave a median 24x speedup and 73% lower peak memory usage.",
+    "Install it with uv tool install ty@latest, or use the ty VS Code extension."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:56:20+00:00",
    "title": "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns",
    "url": "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/",
@@ -311,6 +329,24 @@
     "AT Protocol's Spaces public beta is now live, adding private and selectively shared data to the open protocol used by Bluesky.",
     "Spaces let users attach private data to their Personal Data Server, such as bsky.social, and grant read access to chosen group members.",
     "The article describes Spaces as a platform for building applications, not an end-user feature, and gives no specific upgrade steps."
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "published": "2026-12-01T22:12:59+00:00",
+   "title": "NVIDIA’s Ian Buck: America’s SI Factories Are Being Built at Home, and Headed to Orbit",
+   "url": "https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/",
+   "publisher": "NVIDIA Blog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "NVIDIA announced Kyber Galaxy, a Vera Rubin NVL72 system redesigned with SpaceX for orbital computing, planned to launch in 2027.",
+   "relevance": 6,
+   "added": "2026-12-01T22:27:51+00:00",
+   "minutes": 4,
+   "tldr": [
+    "NVIDIA unveiled Kyber Galaxy, a Vera Rubin NVL72 system redesigned with SpaceX for orbital computing, launching in 2027.",
+    "Foxconn will build the first NVIDIA DSX POD containers at its Houston, Texas, campus.",
+    "NVIDIA Groq 3 LPX, now shipping, cuts agent security decisions from one second to 50 milliseconds."
    ]
   },
   {
@@ -7073,7 +7109,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T21:28:15+00:00",
+ "generated_at": "2026-12-01T22:28:03+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
