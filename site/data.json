@@ -136,6 +136,25 @@
    ]
   },
   {
+   "date": "2026-12-01",
+   "published": "2026-12-01T14:07:23+00:00",
+   "title": "Announcing Docker VMM GA",
+   "url": "https://www.docker.com/blog/announcing-docker-vmm-ga/",
+   "publisher": "Docker",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Docker VMM is now generally available in Docker Desktop 4.101 for macOS, Windows (x86), and Linux, with faster file access and memory returned after jobs.",
+   "relevance": 6,
+   "added": "2026-12-01T14:28:05+00:00",
+   "minutes": 8,
+   "tldr": [
+    "Docker VMM, Docker's own virtualization layer under Docker Desktop, is now generally available on macOS, Windows (x86), and Linux.",
+    "Common tasks are about twice as fast, and memory is returned to your machine when containers finish.",
+    "To try it, update to Docker Desktop 4.101 and select Docker VMM under Settings > General > Virtual Machine Options.",
+    "Existing Docker Desktop users stay on their current backend, while new installs will gradually default to Docker VMM."
+   ]
+  },
+  {
    "date": "2026-11-30",
    "published": "2026-11-30T00:00:00+00:00",
    "title": "Finding and fixing an 18-year-old vulnerability in server firmware",
@@ -6893,7 +6912,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T13:27:44+00:00",
+ "generated_at": "2026-12-01T14:28:15+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
