@@ -101,6 +101,24 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T00:00:00+00:00",
+   "title": "GPT-6 Astra and GPT-6.2 Astra solve Zero Energy, our hardest cyber range to date",
+   "url": "https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date",
+   "publisher": "UK AISI",
+   "cves": [],
+   "category": "ai",
+   "summary": "UK AISI reports that GPT-6 Astra and GPT-6.2 Astra solved its hardest cyber range test, Zero Energy, and discusses what this means for measuring AI cyber capabilities.",
+   "relevance": 7,
+   "added": "2026-12-01T16:28:00+00:00",
+   "minutes": 6,
+   "tldr": [
+    "AISI's hardest cyber range, Zero Energy, was solved by GPT-6 Astra and GPT-6.2 Astra in every completed run; GPT-5.6 Sol solved none.",
+    "Tested with cyber safeguards disabled, the range has no planted attack path, so the models found routes to compromise a hardened network unaided.",
+    "The range had no active security team, so results show compromise only, not detection avoidance or harm in live networks. Defenders should read the NCSC's published guidance."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:56:20+00:00",
    "title": "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns",
    "url": "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/",
@@ -6912,7 +6930,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T15:28:07+00:00",
+ "generated_at": "2026-12-01T16:28:13+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
