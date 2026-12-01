@@ -29,6 +29,24 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T00:00:00+00:00",
+   "title": "Cyberattack on British government was AI-enabled, Prime Minister says",
+   "url": "https://therecord.media/cyberattack-on-dwp-was-AI-enabled-says-PM",
+   "publisher": "The Record",
+   "cves": [],
+   "category": "security",
+   "summary": "UK Prime Minister Andy Burnham told a parliamentary committee that a cyberattack on the Department for Work and Pensions last week was enabled by AI.",
+   "relevance": 8,
+   "added": "2026-12-01T10:28:01+00:00",
+   "minutes": 2,
+   "tldr": [
+    "UK Prime Minister Andy Burnham says a cyberattack on the Department for Work and Pensions was enabled by AI tools, and it took online welfare and pensions services offline.",
+    "Pension and welfare payments continue. Burnham says there is no evidence yet that personal data was taken, and online services have no set return date.",
+    "Downing Street has commissioned a rapid, cross-government review of all departments' cyber defences. The NCSC stresses that organizations need to do the basics."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:56:20+00:00",
    "title": "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns",
    "url": "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/",
@@ -43,6 +61,24 @@
     "Anthropic is delaying pretraining of its latest AI model by at least six weeks, from November to January, for safety reasons.",
     "The delay will let Anthropic strengthen security and improve model alignment; it is not tied to a specific security incident, CEO Dario Amodei said.",
     "The delay will be extended if Anthropic is not satisfied with safety progress by January. Amodei also called for mandatory government testing of AI models."
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "published": "2026-12-01T10:00:52+00:00",
+   "title": "NVIDIA Advances Wireless Networks as Platforms for Physical AI",
+   "url": "https://blogs.nvidia.com/blog/wireless-networks-physical-ai/",
+   "publisher": "NVIDIA Blog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "NVIDIA released Aerial Sense, an open source portfolio that extracts object detection and tracking from 5G and future 6G signals without radar hardware.",
+   "relevance": 6,
+   "added": "2026-12-01T10:28:01+00:00",
+   "minutes": 2,
+   "tldr": [
+    "NVIDIA released Aerial Sense, an open source portfolio that extracts sensing data from 5G and future 6G signals to detect, track and locate objects without radar hardware.",
+    "Developers building sensing services can use the Aerial Sense software, developer tools, datasets and sample applications now. NVIDIA estimates up to 1.4x better detection accuracy than non-accelerated methods.",
+    "Partners including Booz Allen, DeepSig, Unikie, WNC and VIAVI are working on sensing pilots, jamming detection and testing built on the platform."
    ]
   },
   {
@@ -6803,7 +6839,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T09:28:03+00:00",
+ "generated_at": "2026-12-01T10:28:10+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
