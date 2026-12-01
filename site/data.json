@@ -47,6 +47,36 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T11:22:16+00:00",
+   "title": "React2Keys Campaign Steals 50,000 Credentials via React2Shell Exploitation",
+   "url": "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/",
+   "publisher": "SecurityWeek",
+   "cves": [
+    "CVE-2025-55182"
+   ],
+   "category": "security",
+   "summary": "A threat actor exploiting the React2Shell flaw hit over 400 organizations and stole about 50,000 credentials, which it validated and stockpiled.",
+   "relevance": 8,
+   "added": "2026-12-01T11:28:03+00:00",
+   "exploited": {
+    "kev": [
+     "CVE-2025-55182"
+    ],
+    "at": "2026-12-01T11:28:01+00:00",
+    "kind": "flaw",
+    "quote": "React2Shell Exploitation",
+    "fix_read": true
+   },
+   "minutes": 2,
+   "tldr": [
+    "A threat actor stole over 50,000 credentials in an automated React2Keys campaign exploiting React2Shell (CVE-2025-55182).",
+    "More than 19,000 Next.js hosts had sensitive material stolen, and CI/CD, cloud, and AI infrastructure of over 400 organizations was compromised.",
+    "Victims include SoftBank, Mercell, Fonasa, Senkadagala Finance, and Harvard University; Brazil was most impacted.",
+    "CloudSEK has launched an exposure validation tool to identify sensitive material potentially compromised in React2Keys."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:56:20+00:00",
    "title": "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns",
    "url": "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/",
@@ -6839,7 +6869,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T10:28:10+00:00",
+ "generated_at": "2026-12-01T11:28:15+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
