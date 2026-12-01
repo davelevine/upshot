@@ -1,6 +1,51 @@
 {
  "items": [
   {
+   "date": "2026-12-01",
+   "published": "2026-12-01T06:20:22+00:00",
+   "title": "Hackers Target Critical WP Rocket Flaw Allowing Unauthenticated Remote Code Execution",
+   "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-125812"
+   ],
+   "category": "security",
+   "summary": "Threat actors are actively exploiting CVE-2026-125812, a CVSS 9.8 unauthenticated remote code execution flaw in the WP Rocket WordPress caching plugin, fixed in 3.24.2.",
+   "relevance": 8,
+   "added": "2026-12-01T07:27:55+00:00",
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-01T07:27:53+00:00",
+    "kind": "flaw",
+    "quote": "Threat actors are actively exploiting a newly patched critical security flaw",
+    "fix": "patch"
+   },
+   "minutes": 2,
+   "tldr": [
+    "Attackers are actively exploiting CVE-2026-125812, a critical CVSS 9.8 flaw in the WP Rocket WordPress caching plugin.",
+    "The flaw enables unauthenticated PHP execution on sites running versions before 3.24.2 with LazyLoad for CSS background images or Host Fonts Locally enabled.",
+    "Update to version 3.24.2, then check for unexpected wp-media-*.php files, since the update does not remove planted ones."
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "published": "2026-12-01T06:56:20+00:00",
+   "title": "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns",
+   "url": "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/",
+   "publisher": "SecurityWeek",
+   "cves": [],
+   "category": "ai",
+   "summary": "Anthropic is delaying training of its latest AI model by at least six weeks to ensure it meets safety standards.",
+   "relevance": 7,
+   "added": "2026-12-01T07:27:55+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Anthropic is delaying pretraining of its latest AI model by at least six weeks, from November to January, for safety reasons.",
+    "The delay will let Anthropic strengthen security and improve model alignment; it is not tied to a specific security incident, CEO Dario Amodei said.",
+    "The delay will be extended if Anthropic is not satisfied with safety progress by January. Amodei also called for mandatory government testing of AI models."
+   ]
+  },
+  {
    "date": "2026-11-30",
    "published": "2026-11-30T00:00:00+00:00",
    "title": "Finding and fixing an 18-year-old vulnerability in server firmware",
@@ -6758,7 +6803,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T06:28:00+00:00",
+ "generated_at": "2026-12-01T07:28:07+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
