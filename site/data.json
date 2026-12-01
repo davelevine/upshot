@@ -168,6 +168,25 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T17:52:30+00:00",
+   "title": "Amazon Ergo: A fast, cost-effective open-weights model",
+   "url": "https://www.aboutamazon.com/amazon-ergo",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "ai",
+   "summary": "Amazon released Ergo, an open-weights model it describes as fast and cost-effective, with weights published on Hugging Face.",
+   "relevance": 7,
+   "added": "2026-12-01T21:28:05+00:00",
+   "minutes": 5,
+   "tldr": [
+    "Amazon released Ergo, a fully open-weights agentic reasoning model with 1.1 trillion parameters, 55 billion active per token.",
+    "Ergo ranks first among U.S. open-weights models on all seven coding benchmarks Amazon reports, and runs over 400 output tokens per second on Bedrock.",
+    "Pricing is $1 per million input tokens and $3 per million output tokens. Weights are free of charge under the Amazon Ergo Open-Weights License, subject to an acceptable use policy.",
+    "Start on Amazon Bedrock or in Kiro. Self-hosting customers must evaluate and safeguard their own deployments."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:56:20+00:00",
    "title": "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns",
    "url": "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/",
@@ -256,6 +275,42 @@
     "Data teams can now get typed STRUCT and ARRAY fields from semantic aggregations, ready for dashboards, joins, and filtering.",
     "Mark required schema fields NOT NULL, put formatting rules in OPTIONS(description), and ask for a fixed number of list items.",
     "Token-based cost controls are available, and project-level and user-level token guardrails can be set to manage spend."
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "published": "2026-12-01T21:10:28+00:00",
+   "title": "Upcoming GitHub platform limits protect the customer experience",
+   "url": "https://blog.github.com/changelog/2026-12-01-upcoming-github-platform-updates-to-protect-the-customer-experience/",
+   "publisher": "GitHub Changelog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "GitHub will introduce platform limits on key enterprise and organization capabilities starting January 5, 2027, to protect stability, availability and performance.",
+   "relevance": 6,
+   "added": "2026-12-01T21:28:05+00:00",
+   "minutes": 1,
+   "tldr": [
+    "Starting January 5, 2027, GitHub will introduce platform limits on users, teams, and organizations for enterprise and organization capabilities.",
+    "Affected are github.com Free, Team, and Enterprise Cloud plans and data resident ghe.com Enterprise Cloud plans; GitHub Enterprise Server is not affected.",
+    "Soft limits trigger admin banners and emails; at hard limits, actions like adding members or creating organizations may be blocked. Check usage against limits, such as 25,000 users per organization."
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "published": "2026-12-01T20:48:54+00:00",
+   "title": "AT Protocol: The Spaces Public Beta is Now Live",
+   "url": "https://simonwillison.net/2026/Dec/1/at-protocol-spaces/",
+   "publisher": "Simon Willison",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "AT Protocol, the open network behind Bluesky, launches a public beta of Spaces, adding private and selectively shared data.",
+   "relevance": 6,
+   "added": "2026-12-01T21:28:05+00:00",
+   "minutes": 1,
+   "tldr": [
+    "AT Protocol's Spaces public beta is now live, adding private and selectively shared data to the open protocol used by Bluesky.",
+    "Spaces let users attach private data to their Personal Data Server, such as bsky.social, and grant read access to chosen group members.",
+    "The article describes Spaces as a platform for building applications, not an end-user feature, and gives no specific upgrade steps."
    ]
   },
   {
@@ -7018,7 +7073,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T20:28:15+00:00",
+ "generated_at": "2026-12-01T21:28:15+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
