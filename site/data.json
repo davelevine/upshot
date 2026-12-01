@@ -77,6 +77,30 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T12:00:00+00:00",
+   "title": "Optimizely Supply-Chain Attack Delivers Malware Through Websites of Major Global Brands",
+   "url": "https://www.infoq.com/news/2026/12/optimizely-malware-attack/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "security",
+   "summary": "Attackers compromised JavaScript served by Optimizely's Web Experimentation platform, distributing malware to visitors of major global brands' websites.",
+   "relevance": 8,
+   "added": "2026-12-01T12:27:45+00:00",
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-01T12:27:42+00:00",
+    "kind": "compromise",
+    "quote": "attackers compromised JavaScript delivered through Optimizely's Web Experimentation platform"
+   },
+   "minutes": 3,
+   "tldr": [
+    "Attackers compromised Optimizely Web Experimentation JavaScript, distributing malware to visitors of at least 178 organisations, including BBC, CNN, Zoom and IKEA.",
+    "Payloads aimed at cryptocurrency theft, payment-card skimming and browser data collection, and could deliver Coruna and DarkSword exploit chains to vulnerable Apple devices.",
+    "Optimizely closed the signup-flow vulnerability and removed injected code; sites should monitor third-party scripts and enforce restrictive Content Security Policies."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:56:20+00:00",
    "title": "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns",
    "url": "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/",
@@ -6869,7 +6893,7 @@
    }
   ]
  },
- "generated_at": "2026-12-01T11:28:15+00:00",
+ "generated_at": "2026-12-01T12:27:55+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
