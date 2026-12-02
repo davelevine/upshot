@@ -22,6 +22,24 @@
   },
   {
    "date": "2026-12-02",
+   "published": "2026-12-02T17:55:00+00:00",
+   "title": "Feds: AI firms disclosed ‘recent discoveries’ on cryptography; NSA wants quicker switch to quantum resistance",
+   "url": "https://therecord.media/cisa-oncd-nsa-cryptography-warnings-quantum-resistance-guidance",
+   "publisher": "The Record",
+   "cves": [],
+   "category": "security",
+   "summary": "NSA, CISA and the National Cyber Director say multiple AI companies disclosed discoveries affecting some cryptographic systems in use, urging faster move to post-quantum cryptography.",
+   "relevance": 8,
+   "added": "2026-12-02T18:28:09+00:00",
+   "minutes": 3,
+   "tldr": [
+    "U.S. agencies warned that AI companies disclosed recent discoveries affecting some cryptographic systems in use, but said there is no immediate, widespread threat.",
+    "The NSA urged owners and vendors of the most sensitive classified and military networks to immediately accelerate their move to quantum-resistant encryption.",
+    "NSA guidance says to find and remove several encryption methods not approved for government use, and points to the new post-quantum standards; 3,072-bit RSA may serve as a stopgap."
+   ]
+  },
+  {
+   "date": "2026-12-02",
    "published": "2026-12-02T08:41:23+00:00",
    "title": "CellGemma – Model built to help accelerate discovery of new cancer therapies",
    "url": "https://deepmind.google/models/gemma/cellgemma/",
@@ -186,6 +204,24 @@
     "HardwareDx cut QA delivery time 28.3% on H100 GPUs and 25.1% on TPUs in live A/B tests, and live repair downtime 18.3% and 16.1%.",
     "It models each server tray as a wiring graph, isolating shared-cause faults that rule-based systems struggle with, such as a shared PCIe switch.",
     "The full details are in the NeurIPS 2026 paper, \"HardwareDx: A Foundational Graph Model System for Datacenter Machine Repairs.\""
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "published": "2026-12-02T18:14:00+00:00",
+   "title": "AWS Context Goes Generally Available With Free Shared Graphs for Business Agents",
+   "url": "https://www.infoq.com/news/2026/12/aws-context-ga/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "AWS made AWS Context generally available, a service that builds shared context graphs linking an organization's data, terms and rules for agents, at no extra charge for eligible first-party database and analytics services.",
+   "relevance": 6,
+   "added": "2026-12-02T18:28:09+00:00",
+   "minutes": 2,
+   "tldr": [
+    "AWS has made AWS Context generally available, building a shared graph of business terms, data, and rules that agents query through MCP tools.",
+    "Storing these graphs is free for eligible first-party database and analytics services, including Amazon Aurora, Amazon RDS, Amazon DynamoDB, and Amazon Athena.",
+    "Open AWS Context in console and connect agents to its MCP tools; GA covers US East (N. Virginia), US West (Oregon), and Europe (Ireland)."
    ]
   },
   {
@@ -7316,7 +7352,7 @@
    }
   ]
  },
- "generated_at": "2026-12-02T17:42:30+00:00",
+ "generated_at": "2026-12-02T18:28:21+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
