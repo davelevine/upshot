@@ -1,6 +1,7 @@
 {
  "failing_since": {
-  "https://cloudblog.withgoogle.com/rss/": "2026-12-02"
+  "https://cloudblog.withgoogle.com/rss/": "2026-12-02",
+  "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/": "2026-12-02"
  },
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
@@ -2173,6 +2174,7 @@
   "https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost": "2026-12-01",
   "https://unit42.paloaltonetworks.com/cairn-framework-ai-autonomous-attacks": "2026-11-12",
   "https://unit42.paloaltonetworks.com/com-affiliate-vishing-attacks": "2026-11-20",
+  "https://unit42.paloaltonetworks.com/cryptographic-threat-horizon": "2026-12-02",
   "https://unit42.paloaltonetworks.com/current-landscape-oauth-attacks": "2026-10-22",
   "https://unit42.paloaltonetworks.com/custom-rats-target-southeast-asia-governments": "2026-11-16",
   "https://unit42.paloaltonetworks.com/cve-2026-109618-cve-2026-109619": "2026-10-29",
@@ -2505,6 +2507,7 @@
   "https://www.bleepingcomputer.com/news/security/openssh-flaw-lets-attackers-log-into-password-disabled-linux-accounts": "2026-11-05",
   "https://www.bleepingcomputer.com/news/security/optimizely-supply-chain-attack-delivers-malware-to-cnn-fox-news-bbc-salesforce-sites": "2026-11-16",
   "https://www.bleepingcomputer.com/news/security/optimizely-supply-chain-attack-infects-major-brands-sites-with-malware": "2026-11-16",
+  "https://www.bleepingcomputer.com/news/security/osaic-wealth-data-breach-impacts-personal-info-of-33-million-people": "2026-12-02",
   "https://www.bleepingcomputer.com/news/security/palo-alto-networks-warns-of-fragnesia-flaw-exploited-in-pan-os-attacks": "2026-11-25",
   "https://www.bleepingcomputer.com/news/security/pcloud-confirms-hackers-accessed-encrypted-password-vaults": "2026-12-02",
   "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts": "2026-11-27",
@@ -2665,6 +2668,7 @@
   "https://www.docker.com/blog/php2shell-and-emudhra-patched": "2026-10-23",
   "https://www.docker.com/blog/prove-your-ai-agent-guardrails-work": "2026-11-25",
   "https://www.docker.com/blog/security-update-on-php2shell-impact-for-docker-customers": "2026-10-22",
+  "https://www.dwarkesh.com/p/no-internal-external-gap": "2026-12-02",
   "https://www.economist.com/culture/2026/10/29/humans-will-never-again-create-a-project-quite-like-wikipedia": "2026-11-09",
   "https://www.eff.org/deeplinks/2026/11/amazon-rings-new-indoor-surveillance-drone-not-compatible-privacy": "2026-11-16",
   "https://www.eff.org/deeplinks/2026/11/eff-congress-mass-surveillance-too-important-shove-must-pass-bill": "2026-11-20",
