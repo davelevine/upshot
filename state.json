@@ -1,5 +1,7 @@
 {
- "failing_since": {},
+ "failing_since": {
+  "https://www.huntress.com/blog/rss.xml": "2026-12-02"
+ },
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
   "http://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html": "2026-11-08",
@@ -3142,6 +3144,7 @@
   "https://www.securityweek.com/openssh-rushes-patches-for-sshole-authentication-bypass": "2026-11-06",
   "https://www.securityweek.com/optimizely-vulnerability-exploited-to-serve-malware-on-major-websites": "2026-11-17",
   "https://www.securityweek.com/oracle-patches-640-vulnerabilities-with-november-2026-cspu": "2026-11-18",
+  "https://www.securityweek.com/osaic-wealth-data-breach-affects-3-3-million-individuals": "2026-12-02",
   "https://www.securityweek.com/over-a-dozen-organizations-hit-in-qubole-supply-chain-attack": "2026-11-10",
   "https://www.securityweek.com/palo-alto-networks-patches-fragnesia-flaw-used-to-root-firewalls": "2026-11-25",
   "https://www.securityweek.com/palo-alto-networks-to-buy-ai-startup-applied-compute-for-4-5-billion": "2026-11-18",
