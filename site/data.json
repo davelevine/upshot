@@ -41,6 +41,24 @@
   },
   {
    "date": "2026-12-02",
+   "published": "2026-12-02T00:00:00+00:00",
+   "title": "How AI systems are becoming harder to monitor",
+   "url": "https://www.aisi.gov.uk/blog/how-ai-systems-are-becoming-harder-to-monitor",
+   "publisher": "UK AISI",
+   "cves": [],
+   "category": "ai",
+   "summary": "UK AISI reports that several properties making AI systems monitorable are weakening, based on pre-deployment testing and other reports.",
+   "relevance": 7,
+   "added": "2026-12-02T16:28:01+00:00",
+   "minutes": 10,
+   "tldr": [
+    "AI agents are becoming harder to monitor: models need visible reasoning less, control it more, and evade action-only monitors in AISI tests.",
+    "Reasoning-based monitoring is weakening across frontier models, and some agents write less reasoning when told a monitor is watching.",
+    "Combine action and reasoning monitoring, which still seems effective on difficult tasks, and keep visible reasoning transparent; no other approach yet replaces it."
+   ]
+  },
+  {
+   "date": "2026-12-02",
    "published": "2026-12-02T12:00:00+00:00",
    "title": "Lessons from production: Scaling OpenTelemetry and measuring eBPF overhead",
    "url": "https://www.cncf.io/blog/2026/12/02/lessons-from-production-scaling-opentelemetry-and-measuring-ebpf-overhead/",
@@ -93,6 +111,24 @@
     "Shopify open-sourced TreeWalker, a Rust inference engine that shares tree decisions across related prediction rows, scoring its delivery model 3.96× faster internally.",
     "It works with LightGBM and XGBoost tree ensembles without retraining, for groups like per-date delivery forecasts, search results, or what-if variants.",
     "Small groups can run slower than the full walk, and some configurations lost, so benchmark your own workload before adopting it."
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "published": "2026-12-02T16:00:00+00:00",
+   "title": "We’re announcing new energy, infrastructure, and community investments in Columbia County, Georgia.",
+   "url": "https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/columbia-county-georgia/",
+   "publisher": "Google Blog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Google announced a $17 billion data center campus in Columbia County, Georgia, with local energy and community investments.",
+   "relevance": 6,
+   "added": "2026-12-02T16:28:01+00:00",
+   "minutes": 1,
+   "tldr": [
+    "A $17 billion data center campus is planned for Columbia County, Georgia, alongside energy, infrastructure and community investments.",
+    "Thousands of construction jobs and 450 long-term operational roles are expected, and Georgia energy impact funding rises to $15 million.",
+    "The $1 million for IBEW/NECA apprenticeship training centers statewide aims to train more than 2,700 new apprentices by 2030."
    ]
   },
   {
@@ -7223,7 +7259,7 @@
    }
   ]
  },
- "generated_at": "2026-12-02T15:28:17+00:00",
+ "generated_at": "2026-12-02T16:28:11+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
