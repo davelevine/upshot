@@ -2,6 +2,25 @@
  "items": [
   {
    "date": "2026-12-02",
+   "published": "2026-12-02T08:41:23+00:00",
+   "title": "CellGemma – Model built to help accelerate discovery of new cancer therapies",
+   "url": "https://deepmind.google/models/gemma/cellgemma/",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "ai",
+   "summary": "DeepMind released CellGemma, a Gemma-based model intended to help accelerate the discovery of new cancer therapies.",
+   "relevance": 7,
+   "added": "2026-12-02T14:28:12+00:00",
+   "minutes": 1,
+   "tldr": [
+    "CellGemma, built on the Gemma 4 E4B architecture, predicts how human cells react to drugs, to speed up virtual cancer therapy screening.",
+    "It runs on a single modern workstation GPU, so biology researchers can run large-scale virtual screens quickly and affordably.",
+    "It was the only model in the study to beat the population average across all 32 benchmark evaluations.",
+    "Researchers can access it through Hugging Face, Google Colab, or Google AI Edge."
+   ]
+  },
+  {
+   "date": "2026-12-02",
    "published": "2026-12-02T12:00:00+00:00",
    "title": "Lessons from production: Scaling OpenTelemetry and measuring eBPF overhead",
    "url": "https://www.cncf.io/blog/2026/12/02/lessons-from-production-scaling-opentelemetry-and-measuring-ebpf-overhead/",
@@ -17,6 +36,25 @@
     "Replicas wrote the same counters without a distinguishing label, so rate() misread them as resets. Add a stable writer label and sum over it.",
     "Span metrics built after tail sampling reflected kept traces, not served traffic; generate them before sampling.",
     "OBI added about 25% CPU per request at ~2,400 req/s, so the team runs it only on two low-traffic workloads."
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "published": "2026-12-02T13:44:10+00:00",
+   "title": "pull_request_target enforcement begins December 2",
+   "url": "https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/",
+   "publisher": "GitHub Changelog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "GitHub Actions will block pull_request_target workflows by default in affected public repositories from December 2, 2026, unless an event policy allows them.",
+   "relevance": 6,
+   "added": "2026-12-02T14:28:12+00:00",
+   "minutes": 1,
+   "tldr": [
+    "Starting December 2, 2026, GitHub Actions blocks pull_request_target workflows by default in affected public repositories unless an event policy allows them.",
+    "These workflows run in the base repository's context with access to its secrets, so running untrusted fork code can expose secrets or compromise builds.",
+    "Move fork-triggered workflows to pull_request where possible; otherwise allow pull_request_target via a scoped event policy after verifying safety.",
+    "Check Policy insights for blocked workflow runs. Private and internal repositories are not affected."
    ]
   },
   {
@@ -7147,7 +7185,7 @@
    }
   ]
  },
- "generated_at": "2026-12-02T13:28:59+00:00",
+ "generated_at": "2026-12-02T14:28:25+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
