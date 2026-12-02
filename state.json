@@ -1,7 +1,5 @@
 {
- "failing_since": {
-  "https://www.huntress.com/blog/rss.xml": "2026-12-01"
- },
+ "failing_since": {},
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
   "http://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html": "2026-11-08",
@@ -132,6 +130,7 @@
   "https://arxiv.org/abs/2611.21885": "2026-11-20",
   "https://asahilinux.org/2026/11/progress-report-7-3": "2026-11-07",
   "https://astral.sh/blog/ty-1.0": "2026-12-01",
+  "https://atproto.com/blog/the-spaces-public-beta-is-now-live": "2026-12-01",
   "https://av.github.io/safe-sand": "2026-11-11",
   "https://aws.amazon.com/blogs/machine-learning/agentic-engineering-intelligence-with-amazon-nova-multimodal-embeddings-and-amazon-bedrock-agentcore": "2026-11-02",
   "https://aws.amazon.com/blogs/machine-learning/bring-structured-and-unstructured-data-together-with-amazon-quick": "2026-11-03",
@@ -1954,6 +1953,7 @@
   "https://thehackernews.com/2026/12/hackers-exploit-rejetto-hfs-to-target.html": "2026-12-01",
   "https://thehackernews.com/2026/12/hackers-flood-hugging-face-and-github.html": "2026-12-01",
   "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html": "2026-12-01",
+  "https://thehackernews.com/2026/12/microsoft-details-ai-assisted-isp.html": "2026-12-02",
   "https://thehackernews.com/2026/12/new-protopterus-windows-spyware-found.html": "2026-12-01",
   "https://thehackernews.com/2026/12/usb2shell-linux-kernel-flaw-lets.html": "2026-12-01",
   "https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html": "2026-12-01",
