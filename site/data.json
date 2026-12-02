@@ -2,6 +2,26 @@
  "items": [
   {
    "date": "2026-12-02",
+   "published": "2026-12-02T13:30:23+00:00",
+   "title": "New Django4Shell Vulnerability Enables Django RCE via GeoDjango Form Validation",
+   "url": "https://thehackernews.com/2026/12/new-django4shell-vulnerability-enables.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-124827"
+   ],
+   "category": "security",
+   "summary": "Django releases 6.1.4, 6.0.11 and 5.2.20 fix seven vulnerabilities, including CVE-2026-124827 (CVSS 9.0), a critical flaw enabling possible remote code execution via GeoDjango form validation.",
+   "relevance": 8,
+   "added": "2026-12-02T15:28:06+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Django released versions 6.1.4, 6.0.11, and 5.2.20 fixing seven flaws, including CVE-2026-124827, a CVSS 9.0 remote code execution bug.",
+    "Affects GeoDjango RasterField, reachable by default via admin and ModelForms; exploitation requires staff-level authentication.",
+    "Upgrade to Django 6.1.4, 6.0.11, or 5.2.20 and validate untrusted input before use."
+   ]
+  },
+  {
+   "date": "2026-12-02",
    "published": "2026-12-02T08:41:23+00:00",
    "title": "CellGemma – Model built to help accelerate discovery of new cancer therapies",
    "url": "https://deepmind.google/models/gemma/cellgemma/",
@@ -55,6 +75,24 @@
     "These workflows run in the base repository's context with access to its secrets, so running untrusted fork code can expose secrets or compromise builds.",
     "Move fork-triggered workflows to pull_request where possible; otherwise allow pull_request_target via a scoped event policy after verifying safety.",
     "Check Policy insights for blocked workflow runs. Private and internal repositories are not affected."
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "published": "2026-12-02T14:22:05+00:00",
+   "title": "TreeWalker: Avoiding redundant work across rows and trees",
+   "url": "https://shopify.engineering/treewalker",
+   "publisher": "Shopify Engineering",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Shopify describes TreeWalker, its open-source Rust inference engine, which evaluates its delivery model nearly 4x faster than the previous evaluator.",
+   "relevance": 6,
+   "added": "2026-12-02T15:28:06+00:00",
+   "minutes": 10,
+   "tldr": [
+    "Shopify open-sourced TreeWalker, a Rust inference engine that shares tree decisions across related prediction rows, scoring its delivery model 3.96× faster internally.",
+    "It works with LightGBM and XGBoost tree ensembles without retraining, for groups like per-date delivery forecasts, search results, or what-if variants.",
+    "Small groups can run slower than the full walk, and some configurations lost, so benchmark your own workload before adopting it."
    ]
   },
   {
@@ -7185,7 +7223,7 @@
    }
   ]
  },
- "generated_at": "2026-12-02T14:28:25+00:00",
+ "generated_at": "2026-12-02T15:28:17+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
