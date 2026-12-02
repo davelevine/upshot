@@ -1,6 +1,25 @@
 {
  "items": [
   {
+   "date": "2026-12-02",
+   "published": "2026-12-02T12:00:00+00:00",
+   "title": "Lessons from production: Scaling OpenTelemetry and measuring eBPF overhead",
+   "url": "https://www.cncf.io/blog/2026/12/02/lessons-from-production-scaling-opentelemetry-and-measuring-ebpf-overhead/",
+   "publisher": "CNCF",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "A CNCF post describes scaling an OpenTelemetry and LGTM observability platform in production and measuring eBPF instrumentation overhead.",
+   "relevance": 6,
+   "added": "2026-12-02T12:28:11+00:00",
+   "minutes": 4,
+   "tldr": [
+    "Scaling an OpenTelemetry gateway from 3 to 20 replicas made one API's service graph report 6,801 req/s against 26.2 in the app SDK.",
+    "Replicas wrote the same counters without a distinguishing label, so rate() misread them as resets. Add a stable writer label and sum over it.",
+    "Span metrics built after tail sampling reflected kept traces, not served traffic; generate them before sampling.",
+    "OBI added about 25% CPU per request at ~2,400 req/s, so the team runs it only on two low-traffic workloads."
+   ]
+  },
+  {
    "date": "2026-12-01",
    "published": "2026-12-01T06:20:22+00:00",
    "title": "Hackers Target Critical WP Rocket Flaw Allowing Unauthenticated Remote Code Execution",
@@ -7128,7 +7147,7 @@
    }
   ]
  },
- "generated_at": "2026-12-02T11:27:50+00:00",
+ "generated_at": "2026-12-02T12:28:28+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
