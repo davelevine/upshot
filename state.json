@@ -1,7 +1,5 @@
 {
- "failing_since": {
-  "https://www.huntress.com/blog/rss.xml": "2026-12-01"
- },
+ "failing_since": {},
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
   "http://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html": "2026-11-08",
@@ -463,6 +461,7 @@
   "https://blogs.nvidia.com/blog/geonemo-open-toolkit": "2026-12-01",
   "https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security": "2026-12-01",
   "https://blogs.nvidia.com/blog/gtc-washington-dc-kari-briski-open-models": "2026-12-01",
+  "https://blogs.nvidia.com/blog/gtc-washington-dc-rev-lebaredian": "2026-12-01",
   "https://blogs.nvidia.com/blog/healthcare-leaders-patients-better-treatments-speed-research": "2026-12-01",
   "https://blogs.nvidia.com/blog/how-ai-is-helping-care-teams": "2026-11-13",
   "https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26": "2026-12-01",
@@ -1148,6 +1147,7 @@
   "https://kubernetes.io/blog/2026/10/29/sig-arch-ai-conformance-2026": "2026-10-29",
   "https://kubernetes.io/blog/2026/11/16/ipvs-removal": "2026-11-16",
   "https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek": "2026-11-23",
+  "https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention": "2026-12-01",
   "https://kudmitry.com/articles/self-hosted-software-development-factory": "2026-11-29",
   "https://labs.watchtowr.com/barracuda-networks-is-your-new-best-friend-barracuda-email-security-gateway-pre-auth-remote-root-rce-cve-2026-116606-cve-2026-111560": "2026-11-05",
   "https://labs.watchtowr.com/death-by-a-thousand-papercuts-papercut-pre-auth-rce-chain-and-patch-bypasses-wt-2026-0141-0144-cve-2026-82077-cve-2026-82078-cve-2026-81578": "2026-10-09",
@@ -1478,6 +1478,7 @@
   "https://signal.org/blog/protecting-your-privacy": "2026-11-20",
   "https://simonwillison.net/2026/Dec/1/at-protocol-spaces": "2026-12-01",
   "https://simonwillison.net/2026/Dec/1/datasette": "2026-11-30",
+  "https://simonwillison.net/2026/Dec/1/datasette-2": "2026-12-01",
   "https://simonwillison.net/2026/Dec/1/josh-dunsterville": "2026-12-01",
   "https://simonwillison.net/2026/Dec/1/large-csv-imports-in-datasette-datasette-advent-day-1": "2026-12-01",
   "https://simonwillison.net/2026/Dec/1/ty": "2026-12-01",
@@ -2176,6 +2177,7 @@
   "https://www.aikido.dev/blog/security-awareness-training-platforms": "2026-10-20",
   "https://www.aikido.dev/blog/software-supply-chain-security-best-practices": "2026-10-21",
   "https://www.aikido.dev/blog/tensorlake-npm-package-compromised": "2026-10-08",
+  "https://www.aikido.dev/blog/top-ai-pentesting-tools-for-web-applications": "2026-12-01",
   "https://www.aikido.dev/blog/top-developer-security-platforms-enterprise": "2026-10-09",
   "https://www.aikido.dev/blog/top-fedramp-security-compliance-tools": "2026-10-08",
   "https://www.aikido.dev/blog/top-network-infrastructure-pentesting-tools": "2026-11-12",
@@ -3205,6 +3207,7 @@
   "https://www.thestateofai.com/news/goldman-sachs-claude-code-traders-bankers": "2026-11-08",
   "https://www.theverge.com/ai-artificial-intelligence/1041227/the-new-york-times-warns-photographers-not-to-update-photoshop-over-ai-features": "2026-11-25",
   "https://www.theverge.com/news/1027379/discord-ditching-electron-web-app": "2026-11-05",
+  "https://www.vinniefalco.com/p/c-needs-to-catch-up-and-fast": "2026-12-01",
   "https://www.volexity.com/blog/2026/10/13/a-series-of-unauthenticated-events-chained-exploitation-of-ivanti-connect-secure-zero-days": "2026-10-13",
   "https://www.volexity.com/blog/2026/10/16/mind-the-patch-gap-part-3-analysis-with-volexity-volcano-threat-intel-and-mcp": "2026-10-16",
   "https://www.vox.com/down-to-earth/511999/home-depot-retention-pond-snorkel-joseph-ricketts": "2026-11-25",

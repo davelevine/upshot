@@ -350,6 +350,25 @@
    ]
   },
   {
+   "date": "2026-12-01",
+   "published": "2026-12-01T18:00:00+00:00",
+   "title": "Beyond CPU Utilization: Using PSI to Diagnose Kubernetes Resource Contention",
+   "url": "https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/",
+   "publisher": "Kubernetes",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Kubernetes article explains using Linux Pressure Stall Information (PSI) to measure CPU waiting time, which utilization metrics miss, when diagnosing contention.",
+   "relevance": 6,
+   "added": "2026-12-02T01:27:59+00:00",
+   "minutes": 7,
+   "tldr": [
+    "Kubernetes exposes Linux PSI through the kubelet, stable from v1.36, showing CPU waiting that utilization hides.",
+    "In the author's test, a two-CPU node showed 2001m in both runs, but CPU pressure rose from 0.33% to 99.63% with six competing loops.",
+    "Check pod-level CPU pressure via the kubelet Summary API (.pods[].cpu.psi) alongside utilization during latency investigations.",
+    "Pressure on a pod while the node has spare CPU can reflect its own CPU limit; check container_cpu_cfs_throttled_periods_total."
+   ]
+  },
+  {
    "date": "2026-11-30",
    "published": "2026-11-30T00:00:00+00:00",
    "title": "Finding and fixing an 18-year-old vulnerability in server firmware",
@@ -7109,7 +7128,7 @@
    }
   ]
  },
- "generated_at": "2026-12-02T00:28:00+00:00",
+ "generated_at": "2026-12-02T01:28:09+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
