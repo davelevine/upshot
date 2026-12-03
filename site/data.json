@@ -208,6 +208,19 @@
   },
   {
    "date": "2026-12-02",
+   "published": "2026-12-02T15:41:51+00:00",
+   "title": "Nvidia partners with SpaceX to launch datacenters into space",
+   "url": "https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Nvidia and SpaceX announced a partnership to deploy datacenters in space, per a Next Platform report.",
+   "relevance": 6,
+   "added": "2026-12-03T01:27:58+00:00",
+   "minutes": 0
+  },
+  {
+   "date": "2026-12-02",
    "published": "2026-12-02T18:14:00+00:00",
    "title": "AWS Context Goes Generally Available With Free Shared Graphs for Business Agents",
    "url": "https://www.infoq.com/news/2026/12/aws-context-ga/",
@@ -7352,7 +7365,7 @@
    }
   ]
  },
- "generated_at": "2026-12-03T00:27:54+00:00",
+ "generated_at": "2026-12-03T01:28:02+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
