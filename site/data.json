@@ -57,6 +57,24 @@
   },
   {
    "date": "2026-12-03",
+   "published": "2026-12-03T17:00:00+00:00",
+   "title": "Announcing GKE self-service scaling to 5,000 nodes, in five minutes or less",
+   "url": "https://cloud.google.com/blog/products/containers-kubernetes/fast-self-service-gke-scaling-to-5000-nodes/",
+   "publisher": "Google Cloud Blog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Google Cloud says GKE clusters can now scale to 5,000 nodes without support tickets, reaching that size in under five minutes.",
+   "relevance": 6,
+   "added": "2026-12-03T17:27:49+00:00",
+   "minutes": 4,
+   "tldr": [
+    "Google Kubernetes Engine now lets clusters scale to 5,000 nodes self-service, with no support ticket, reaching that size in under five minutes.",
+    "Platform changes cover control plane sizing that retains an eight-day historical scale window, and high pod throughput enabled by default for clusters past 1,000 nodes.",
+    "Batch and HPC users should avoid inter-pod anti-affinity in pod specs, since it can substantially degrade scheduler and cluster autoscaler performance at large scale; use pod resource requests or hostPort instead."
+   ]
+  },
+  {
+   "date": "2026-12-03",
    "published": "2026-12-03T07:25:58+00:00",
    "title": "Microsoft: Recent Windows updates cause boot issues on some PCs",
    "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-recent-windows-updates-cause-boot-issues-on-some-pcs/",
@@ -7446,7 +7464,7 @@
    }
   ]
  },
- "generated_at": "2026-12-03T16:28:01+00:00",
+ "generated_at": "2026-12-03T17:27:54+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
