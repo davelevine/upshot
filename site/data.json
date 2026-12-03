@@ -21,6 +21,27 @@
   },
   {
    "date": "2026-12-03",
+   "published": "2026-12-03T17:43:10+00:00",
+   "title": "Critical CODESYS Flaw Lets Hackers Take Over Industrial Controllers Without a Password",
+   "url": "https://thehackernews.com/2026/12/critical-codesys-flaw-lets-hackers-take.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-127148"
+   ],
+   "category": "security",
+   "summary": "A critical CODESYS Control flaw allows unauthenticated remote code execution on PLCs from many manufacturers via their online services; 13 of 26 affected products have fixes.",
+   "relevance": 8,
+   "added": "2026-12-03T18:28:12+00:00",
+   "minutes": 3,
+   "tldr": [
+    "CODESYS Control flaw CVE-2026-127148 (CVSS 9.8) lets attackers run code on PLCs without a password or user action.",
+    "Affects 26 products, including Beckhoff CX, WAGO, PLCnext and Raspberry Pi builds, reachable over network access to online services.",
+    "Thirteen products have fixed version 3.5.22.50, available now. The other 13, including Linux-based runtimes, await 4.24.0.0, planned for December 2026.",
+    "Until patches land, restrict online services with firewalls and network segmentation, and use a VPN with strong authentication for remote access."
+   ]
+  },
+  {
+   "date": "2026-12-03",
    "published": "2026-12-03T12:07:51+00:00",
    "title": "UK Forced to Admit it Served Apple with a Secret Decryption Order",
    "url": "https://www.schneier.com/blog/archives/2026/12/uk-forced-to-admit-it-served-apple-with-a-secret-decryption-order.html",
@@ -71,6 +92,25 @@
     "Google Kubernetes Engine now lets clusters scale to 5,000 nodes self-service, with no support ticket, reaching that size in under five minutes.",
     "Platform changes cover control plane sizing that retains an eight-day historical scale window, and high pod throughput enabled by default for clusters past 1,000 nodes.",
     "Batch and HPC users should avoid inter-pod anti-affinity in pod specs, since it can substantially degrade scheduler and cluster autoscaler performance at large scale; use pod resource requests or hostPort instead."
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "published": "2026-12-03T17:11:20+00:00",
+   "title": "SHA-256 Git repositories are now in public preview",
+   "url": "https://blog.github.com/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/",
+   "publisher": "GitHub Changelog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "GitHub has made SHA-256 Git repositories available in public preview on github.com and GitHub Enterprise Cloud with data residency.",
+   "relevance": 6,
+   "added": "2026-12-03T18:28:12+00:00",
+   "minutes": 1,
+   "tldr": [
+    "GitHub has put SHA-256 Git repositories into public preview on github.com and GitHub Enterprise Cloud with data residency, as a more secure alternative to SHA-1.",
+    "Choose SHA-1 or SHA-256 when creating a repository; the choice can't be changed later, and existing repositories stay on SHA-1.",
+    "Object IDs in SHA-256 repos are 64 hex characters, not 40; update tooling to accept both lengths before adopting it.",
+    "Requires Git 2.30 or later; confirm libgit2 and other Git implementations support SHA-256 before creating such repositories."
    ]
   },
   {
@@ -7464,7 +7504,7 @@
    }
   ]
  },
- "generated_at": "2026-12-03T17:27:54+00:00",
+ "generated_at": "2026-12-03T18:28:23+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
