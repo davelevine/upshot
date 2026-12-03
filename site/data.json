@@ -42,6 +42,27 @@
   },
   {
    "date": "2026-12-03",
+   "published": "2026-12-03T18:23:43+00:00",
+   "title": "Critical 21-Year-Old Linux Kernel Flaw Lets Attackers Bypass Firewalls with Crafted IPv6 Packets",
+   "url": "https://thehackernews.com/2026/12/critical-21-year-old-linux-kernel-flaw.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-139281"
+   ],
+   "category": "security",
+   "summary": "A 21-year-old critical Linux kernel Netfilter flaw, CVE-2026-139281, lets remote attackers bypass stateful IPv6 firewall rules using fragmented packets.",
+   "relevance": 8,
+   "added": "2026-12-03T22:28:09+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Critical Linux kernel flaw CVE-2026-139281, rated 9.1 out of 10 by Red Hat, lets remote attackers pass crafted IPv6 traffic through stateful firewall rules.",
+    "Hosts relying on their own firewall rules for sensitive services are most exposed; Debian's stable releases bookworm and trixie remain vulnerable.",
+    "Update to the first fixed kernel for your branch, such as 6.6.163 or 7.3.6; RHEL 8 and AlmaLinux have matching updates.",
+    "If patching must wait, Red Hat suggests disabling IPv6 on systems that do not need it; Debian and Ubuntu list no workaround."
+   ]
+  },
+  {
+   "date": "2026-12-03",
    "published": "2026-12-03T12:07:51+00:00",
    "title": "UK Forced to Admit it Served Apple with a Secret Decryption Order",
    "url": "https://www.schneier.com/blog/archives/2026/12/uk-forced-to-admit-it-served-apple-with-a-secret-decryption-order.html",
@@ -7540,7 +7561,7 @@
    }
   ]
  },
- "generated_at": "2026-12-03T21:27:45+00:00",
+ "generated_at": "2026-12-03T22:28:26+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
