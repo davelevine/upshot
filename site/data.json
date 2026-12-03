@@ -60,6 +60,24 @@
   },
   {
    "date": "2026-12-03",
+   "published": "2026-12-03T15:52:34+00:00",
+   "title": "Introducing MiniMax M4",
+   "url": "https://github.com/MiniMax-AI/MiniMax-M4",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "ai",
+   "summary": "MiniMax announced its M4 model, with details published in a GitHub repository.",
+   "relevance": 7,
+   "added": "2026-12-03T20:27:59+00:00",
+   "minutes": 1,
+   "tldr": [
+    "MiniMax released M4, an open-weight, natively multimodal Mixture-of-Experts model with 2.74T total parameters and a 1M-token context window.",
+    "The model targets long-horizon coding and agentic tasks, and it uses MiniMax Sparse Attention 2 with MFlashKV to offload KV caches to SSDs.",
+    "On Ascend 950DT, M4 reportedly delivers higher throughput and lower latency than many smaller open-weight models running on GB300."
+   ]
+  },
+  {
+   "date": "2026-12-03",
    "published": "2026-12-03T11:33:14+00:00",
    "title": "UK announces ransomware payment ban for public sector orgs",
    "url": "https://www.bleepingcomputer.com/news/security/uk-will-ban-public-sector-orgs-from-paying-ransomware-gangs/",
@@ -74,6 +92,24 @@
     "The UK has announced plans to ban ransom payments by public sector bodies and critical national infrastructure providers, including hospitals, councils, and schools.",
     "Medium and large private-sector organizations would be required to report ransomware attacks under the new legislation.",
     "Businesses not required to report are encouraged to report voluntarily through the UK government's Report Fraud initiative."
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "published": "2026-12-03T20:18:00+00:00",
+   "title": "European Commission: Meta likely broke the law by allowing scam ads",
+   "url": "https://therecord.media/ec-says-meta-likely-broke-law-scam-ads",
+   "publisher": "The Record",
+   "cves": [],
+   "category": "regulation",
+   "summary": "European Commission's initial assessment finds Meta likely broke EU law by repeatedly failing to protect Instagram and Facebook users from scam ads.",
+   "relevance": 7,
+   "added": "2026-12-03T20:27:59+00:00",
+   "minutes": 1,
+   "tldr": [
+    "The EU Commission's initial assessment says Meta likely broke the Digital Services Act over scam ads on Instagram and Facebook.",
+    "The ads garnered billions of impressions in the EU, using AI-generated public figures to promote fake investments and fake websites that sought payment information.",
+    "This is not a final ruling and carries no immediate fine. Confirmed DSA breaches can cost up to 6% of total worldwide annual turnover, and Meta can respond first."
    ]
   },
   {
@@ -7504,7 +7540,7 @@
    }
   ]
  },
- "generated_at": "2026-12-03T19:28:09+00:00",
+ "generated_at": "2026-12-03T20:28:09+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
