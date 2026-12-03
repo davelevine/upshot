@@ -1,8 +1,5 @@
 {
- "failing_since": {
-  "https://cloudblog.withgoogle.com/rss/": "2026-12-02",
-  "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/": "2026-12-02"
- },
+ "failing_since": {},
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
   "http://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html": "2026-11-08",
@@ -1195,6 +1192,7 @@
   "https://leanprover-community.github.io/blog/posts/riemann-hypothesis": "2026-11-21",
   "https://lemire.me/blog/2026/11/30/writing-a-paper-is-no-longer-a-signal": "2026-11-30",
   "https://lia.mg/posts/measuring-company-culture-with-slack-emoji": "2026-11-26",
+  "https://lists.zx2c4.com/pipermail/wireguard/2026-December/009817.html": "2026-12-02",
   "https://litnews.ai/articles/garciaguirre-samsung-sk-hynix-micron-dram-conspiracy-suit-survives-dismissal": "2026-11-14",
   "https://localthunk.com/blog/balatro-timeline-3aarh": "2026-11-26",
   "https://lucumr.pocoo.org/2026/11/28/bob": "2026-12-01",
@@ -1203,6 +1201,7 @@
   "https://macanorak.com/uk-government-forced-to-admit-it-issued-apple-a-secret-encryption-order": "2026-11-19",
   "https://mailroute.net/blog/outlook-rejecting-email-without-dmarc": "2026-11-08",
   "https://manidoraisamy.com/developer-to-architect.html": "2026-11-20",
+  "https://marcarea.com/weblog/2026/11/04/ai-and-me": "2026-12-02",
   "https://martinfowler.com/articles/are-harnesses-worth-the-cost.html": "2026-10-13",
   "https://martinfowler.com/articles/data-contracts.html": "2026-11-18",
   "https://martinfowler.com/articles/data-product-platform-nav.html": "2026-11-05",
@@ -1309,6 +1308,7 @@
   "https://openai.com/business/customer-stories/holidays-extras-codex": "2026-11-12",
   "https://openai.com/business/customer-stories/ifood": "2026-11-24",
   "https://openai.com/business/customer-stories/intentful-dots": "2026-11-24",
+  "https://openai.com/business/customer-stories/leave-a-nest": "2026-12-02",
   "https://openai.com/business/customer-stories/netomi-2026": "2026-11-30",
   "https://openai.com/business/customer-stories/revolut": "2026-11-16",
   "https://openai.com/business/customer-stories/richpanel-ai-customer-support": "2026-11-23",
@@ -1530,6 +1530,8 @@
   "https://simonwillison.net/2026/Dec/1/josh-dunsterville": "2026-12-01",
   "https://simonwillison.net/2026/Dec/1/large-csv-imports-in-datasette-datasette-advent-day-1": "2026-12-01",
   "https://simonwillison.net/2026/Dec/1/ty": "2026-12-01",
+  "https://simonwillison.net/2026/Dec/2/datasette": "2026-12-02",
+  "https://simonwillison.net/2026/Dec/2/datasette-charts": "2026-12-02",
   "https://simonwillison.net/2026/Nov/1/delete-uv-lock-first": "2026-11-01",
   "https://simonwillison.net/2026/Nov/1/kyle-kingsbury": "2026-11-01",
   "https://simonwillison.net/2026/Nov/10/llm-gemini": "2026-11-10",
