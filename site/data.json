@@ -7350,28 +7350,28 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-11-26",
-  "window_end": "2026-12-02",
+  "window_start": "2026-11-27",
+  "window_end": "2026-12-03",
   "items": [
    {
     "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
-    "why": "Patch to 3.24.2 now; unauthenticated RCE is being actively exploited."
+    "why": "Patch WP Rocket to 3.24.2 now; unauthenticated RCE is being actively exploited."
    },
    {
-    "url": "https://thehackernews.com/2026/11/drupal-warns-of-new-highly-critical.html",
-    "why": "Patch Drupal core now; the site takeover flaw is already under active exploitation."
+    "url": "https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html",
+    "why": "No patch yet: disable guest access and restrict HTTP exposure until a fix ships."
    },
    {
-    "url": "https://www.securityweek.com/critical-juniper-session-smart-conductor-flaw-exploited-in-attacks/",
-    "why": "Patch Juniper Session Smart Conductor now; remote root command execution is being exploited."
+    "url": "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/",
+    "why": "Rotate credentials now if React2Shell-vulnerable apps are exposed; stolen logins were validated."
    },
    {
-    "url": "https://www.bleepingcomputer.com/news/microsoft/new-out-of-band-oob-emergency-hotpatch-fixes-windows-server-2025-crashes/",
-    "why": "If Windows Server 2025 crashes after KB5131077, install the emergency hotpatch."
+    "url": "https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/",
+    "why": "Audit pull_request_target workflows now; those without an event policy are blocked."
    }
   ]
  },
- "generated_at": "2026-12-03T04:27:53+00:00",
+ "generated_at": "2026-12-03T05:28:19+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
