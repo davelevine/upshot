@@ -217,7 +217,13 @@
    "summary": "Nvidia and SpaceX announced a partnership to deploy datacenters in space, per a Next Platform report.",
    "relevance": 6,
    "added": "2026-12-03T01:27:58+00:00",
-   "minutes": 0
+   "minutes": 5,
+   "tldr": [
+    "Nvidia unveiled Kyber Galaxy at GTC DC, a compact space-qualified version of its Vera Rubin NVL72 rack, designed with Elon Musk's SpaceX.",
+    "The system is the infrastructure foundation for Nvidia's new Space Computing Platform, aimed at orbital datacenters and geospatial AI workloads.",
+    "Kyber Galaxy is expected to launch into orbit next year with SpaceX, which plans to use it in its Starmind satellites.",
+    "Nvidia sees Kyber Galaxy as a reference architecture for other companies building space-qualified systems on its technologies."
+   ]
   },
   {
    "date": "2026-12-02",
@@ -7365,7 +7371,7 @@
    }
   ]
  },
- "generated_at": "2026-12-03T01:28:02+00:00",
+ "generated_at": "2026-12-03T02:28:00+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
