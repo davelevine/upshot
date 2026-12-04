@@ -172,6 +172,42 @@
   },
   {
    "date": "2026-12-03",
+   "published": "2026-12-03T23:47:58+00:00",
+   "title": "Copilot code review: Dependency vulnerability and license compliance scans",
+   "url": "https://blog.github.com/changelog/2026-12-03-copilot-code-review-dependency-scans/",
+   "publisher": "GitHub Changelog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "GitHub Copilot code review can now flag risky dependencies, including vulnerabilities and license issues, in the pull request that adds them. Both scans are in public preview.",
+   "relevance": 6,
+   "added": "2026-12-04T00:28:11+00:00",
+   "minutes": 1,
+   "tldr": [
+    "Copilot code review now flags risky dependencies and non-allowed licenses in pull requests that add or update packages.",
+    "Both scans are in public preview for Copilot Pro, Pro+, Max, Business, and Enterprise plans, and use AI credits per review.",
+    "Both scans are off by default; turn on Dependency vulnerabilities and License compliance under Settings, Copilot, Code review."
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "published": "2026-12-03T19:24:34+00:00",
+   "title": "NixOS 26.11",
+   "url": "https://nixos.org/blog/announcements/2026/nixos-2611/",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "NixOS 26.11 has been released, announced on the NixOS project blog.",
+   "relevance": 6,
+   "added": "2026-12-04T00:28:11+00:00",
+   "minutes": 2,
+   "tldr": [
+    "NixOS 26.11 \"Zokor\" is now publicly available, with bugfixes and security updates for seven months, until 2027-06-30.",
+    "NixOS 26.05 \"Yarara\" is deprecated and reaches end-of-life after 2026-12-31, so it will stop receiving security updates then.",
+    "The release updates GNOME to version 51 and GCC to version 16, while LLVM remains at version 21."
+   ]
+  },
+  {
+   "date": "2026-12-03",
    "published": "2026-12-03T07:25:58+00:00",
    "title": "Microsoft: Recent Windows updates cause boot issues on some PCs",
    "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-recent-windows-updates-cause-boot-issues-on-some-pcs/",
@@ -7561,7 +7597,7 @@
    }
   ]
  },
- "generated_at": "2026-12-03T23:27:50+00:00",
+ "generated_at": "2026-12-04T00:28:17+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
