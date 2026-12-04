@@ -123,6 +123,24 @@
    ]
   },
   {
+   "date": "2026-12-04",
+   "published": "2026-12-04T14:33:00+00:00",
+   "title": "Uber Autoclean Removes 1 Million Lines of Stale Code and 16,000 Feature Flags",
+   "url": "https://www.infoq.com/news/2026/12/uber-autoclean-flag-cleanup/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Uber's AutoClean system has removed over 16,000 stale feature flags and more than 1 million lines of code from its monorepos, using AI agents and human review.",
+   "relevance": 6,
+   "added": "2026-12-04T15:27:56+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Uber's AutoClean agentic system has removed more than 16,000 stale feature flags and over 1 million lines of code from its monorepos.",
+    "AutoClean pairs AI agents with deterministic rewrites, CI, and CodeCourt validation; only changes passing every check reach owning teams.",
+    "Human reviewers make the final call on flag removal; Uber says CI success is not the final safety check."
+   ]
+  },
+  {
    "date": "2026-12-03",
    "published": "2026-12-03T05:44:47+00:00",
    "title": "Iran-Linked Hackers Escalate Campaign Targeting U.S. and U.K. Water and Energy Systems",
@@ -7734,7 +7752,7 @@
    }
   ]
  },
- "generated_at": "2026-12-04T14:28:03+00:00",
+ "generated_at": "2026-12-04T15:28:05+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
