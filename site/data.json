@@ -123,6 +123,24 @@
   },
   {
    "date": "2026-12-04",
+   "published": "2026-12-04T18:06:45+00:00",
+   "title": "Repository code coverage view is now in public preview",
+   "url": "https://blog.github.com/changelog/2026-12-04-repository-code-coverage-view-is-now-in-public-preview/",
+   "publisher": "GitHub Changelog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "GitHub Code Quality added a per-repository code coverage view, now in public preview, showing the share of reported source lines executed by tests.",
+   "relevance": 6,
+   "added": "2026-12-04T18:27:52+00:00",
+   "minutes": 1,
+   "tldr": [
+    "GitHub Code Quality now has a Code coverage view per repository, in public preview, showing default-branch line coverage.",
+    "Available on GitHub Enterprise Cloud and GitHub Team, including data residency; not on GitHub Enterprise Server.",
+    "To use it, enable GitHub Code Quality and upload Cobertura XML coverage reports from your default branch."
+   ]
+  },
+  {
+   "date": "2026-12-04",
    "published": "2026-12-04T08:13:00+00:00",
    "title": "Azure HorizonDB Reaches General Availability with Vector Search and AI Functions Inside PostgreSQ",
    "url": "https://www.infoq.com/news/2026/12/azure-horizondb-postgresql-ga/",
@@ -7770,7 +7788,7 @@
    }
   ]
  },
- "generated_at": "2026-12-04T17:28:06+00:00",
+ "generated_at": "2026-12-04T18:27:57+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
