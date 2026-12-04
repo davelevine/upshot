@@ -117,6 +117,25 @@
   },
   {
    "date": "2026-12-03",
+   "published": "2026-12-04T02:12:12+00:00",
+   "title": "Qwen4-35B-A3B",
+   "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "ai",
+   "summary": "A new open-weight Qwen4-35B-A3B model has been listed on Artificial Analysis, drawing strong Hacker News attention.",
+   "relevance": 7,
+   "added": "2026-12-04T05:27:51+00:00",
+   "minutes": 8,
+   "tldr": [
+    "Qwen released Qwen4-35B-A3B, a post-trained causal language model with a vision encoder, 35B parameters with 3B activated, in Hugging Face Transformers format.",
+    "The weights work with Hugging Face Transformers, vLLM, SGLang and TokenSpeed, and the Qwen4 architecture is also supported by llama.cpp, ollama, unsloth, mlx-vlm and LiteRT-LM.",
+    "For production serving, use the SGLang, vLLM or TokenSpeed recipes, or call the Qwen Cloud API with model name qwen4-35b-a3b.",
+    "Recommended thinking-mode sampling is temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0."
+   ]
+  },
+  {
+   "date": "2026-12-03",
    "published": "2026-12-03T11:33:14+00:00",
    "title": "UK announces ransomware payment ban for public sector orgs",
    "url": "https://www.bleepingcomputer.com/news/security/uk-will-ban-public-sector-orgs-from-paying-ransomware-gangs/",
@@ -7594,28 +7613,24 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-11-27",
-  "window_end": "2026-12-03",
+  "window_start": "2026-11-28",
+  "window_end": "2026-12-04",
   "items": [
    {
     "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
-    "why": "Patch WP Rocket to 3.24.2 now; unauthenticated RCE is being actively exploited."
-   },
-   {
-    "url": "https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html",
-    "why": "No patch yet: disable guest access and restrict HTTP exposure until a fix ships."
+    "why": "Update WP Rocket to 3.24.2 now; unauthenticated RCE is actively exploited in the wild."
    },
    {
     "url": "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/",
-    "why": "Rotate credentials now if React2Shell-vulnerable apps are exposed; stolen logins were validated."
+    "why": "Assume stolen credentials were validated and stockpiled; rotate and patch React2Shell now."
    },
    {
-    "url": "https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/",
-    "why": "Audit pull_request_target workflows now; those without an event policy are blocked."
+    "url": "https://www.infoq.com/news/2026/12/optimizely-malware-attack/",
+    "why": "If you use Optimizely, audit served scripts and check for malicious payloads on your sites."
    }
   ]
  },
- "generated_at": "2026-12-04T04:27:57+00:00",
+ "generated_at": "2026-12-04T05:28:19+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
