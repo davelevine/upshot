@@ -645,6 +645,8 @@ def test_a_link_in_an_article_opens_its_page_over_the_reader(browser):
     page = pg.frame_locator("#link-body iframe")
     page.locator("h1", has_text="The linked post").wait_for()
     assert pg.locator("#link-title").inner_text() == "linked.test"
+    # Not modal: a phone's reader frame stayed unresponsive after a modal dialog closed over it.
+    assert pg.evaluate("!document.getElementById('link').matches(':modal') && !document.getElementById('reader').closest('[inert]')")
     assert asked == [{"from": [story], "url": [LINKED]}]
     assert page.locator("main p", has_text="Paragraph 29").count() == 1
     # Relative links resolve against the page after redirects, and links open the site from here.
@@ -660,7 +662,13 @@ def test_a_link_in_an_article_opens_its_page_over_the_reader(browser):
     frame.get_by_role("link", name="the post").click()
     page.locator(".status", has_text="can\u2019t be shown here").wait_for()
     assert page.locator("a.pill").get_attribute("href") == LINKED
-    pg.keyboard.press("Escape")
+    pg.locator("#link").focus()
+    pg.keyboard.press("Escape")  # on the page, outside the frame
+    expect_hidden()
+    assert pg.evaluate("document.body.classList.contains('reading')"), "Esc closes only the dialog"
+    frame.get_by_role("link", name="the post").click()
+    page.locator(".status").wait_for()
+    pg.mouse.click(10, 450)  # the backdrop, beside the panel
     expect_hidden()
 
     # A modified click is left to the browser, which opens the site (headless Chromium reports no page for that tab).

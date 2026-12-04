@@ -1549,7 +1549,7 @@ async function openLink(href, text) {
   linkFor = href;
   $('link-title').textContent = domain(href);
   show(page, storyCard(page, 'Loading the page…', true));
-  $('link').showModal();
+  $('link').show();  // not showModal(): see .link in index.html
   $('link').focus();  // not its close button, which would show a ring after a click
   try {
     const [res] = await Promise.all([fetch(`/api/link?from=${encodeURIComponent(from)}&url=${encodeURIComponent(href)}`), loadReadability()]);
@@ -1571,6 +1571,10 @@ async function openLink(href, text) {
   }
 }
 $('link').addEventListener('close', () => { linkFor = null; $('link-body').replaceChildren(); });
+// The dialog is its own backdrop: a press and release both on it, outside the panel, close it.
+let linkPressed = false;
+$('link').addEventListener('pointerdown', e => { linkPressed = e.target === $('link'); });
+$('link').addEventListener('click', e => { if (linkPressed && e.target === $('link')) $('link').close(); });
 addEventListener('message', e => {  // Esc pressed inside the page's frame, which the dialog never sees
   if (e.source === $('link-body').querySelector('iframe')?.contentWindow && e.data?.tw === 'key' && e.data.key === 'escape') $('link').close();
 });
@@ -1819,7 +1823,8 @@ let goAt = 0;
 function onKey(key, mod, e) {
   const reading = document.body.classList.contains('reading');
   if ($('keys').open && key === '?') { e?.preventDefault(); return $('keys').close(); }  // ? shows the list and hides it again
-  if ($('keys').open || $('confirm-read').open || $('sync').open || $('link').open) return;  // the dialogs handle their own Esc
+  if ($('keys').open || $('confirm-read').open || $('sync').open) return;  // the dialogs handle their own Esc
+  if ($('link').open) return void (key === 'escape' && $('link').close());  // not modal (openLink), so its Esc is here, and nothing reaches the reader
   if ($('palette').open) {  // so does this one; j/k and Esc mustn't reach the reader behind it
     if (key === 'k' && mod) { e?.preventDefault(); openPalette(); }
     return;
