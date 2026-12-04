@@ -105,6 +105,24 @@
   },
   {
    "date": "2026-12-04",
+   "published": "2026-12-04T16:25:40+00:00",
+   "title": "Inside Shopify's BFCM war room",
+   "url": "https://shopify.engineering/bfcm-war-room",
+   "publisher": "Shopify Engineering",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Shopify describes the people and infrastructure behind 13.1 million requests per second and $18.1 billion in merchant sales during Black Friday Cyber Monday 2026.",
+   "relevance": 6,
+   "added": "2026-12-04T17:27:57+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Shopify's BFCM weekend peaked at 13.1 million edge requests per second, served across two CDNs, Cloudflare and Google, for the first time.",
+    "Merchants recorded $18.1 billion in sales, up 24% year over year, with more than 94 million shoppers and 25,500 first-time entrepreneurs.",
+    "The article is a behind-the-scenes look at the BFCM war room and lists scale stats, with no fix or action for engineers."
+   ]
+  },
+  {
+   "date": "2026-12-04",
    "published": "2026-12-04T08:13:00+00:00",
    "title": "Azure HorizonDB Reaches General Availability with Vector Search and AI Functions Inside PostgreSQ",
    "url": "https://www.infoq.com/news/2026/12/azure-horizondb-postgresql-ga/",
@@ -7752,7 +7770,7 @@
    }
   ]
  },
- "generated_at": "2026-12-04T16:28:07+00:00",
+ "generated_at": "2026-12-04T17:28:06+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
