@@ -21,3 +21,10 @@ test('the page sends sync only URLs the server accepts', () => {
   const page = read('site/app.js').toString().match(/const sendable = .*u\.length <= (\d+)/)[1];
   assert.equal(page, server, 'site/app.js sendable and sync/account.js MAX_URL must agree');
 });
+
+// The page loads Readability from site/ for pages opened from links (app.js, openLink); it must be the version the build
+// extracts with. After Renovate bumps @mozilla/readability, copy node_modules/@mozilla/readability/Readability.js over it.
+test('site/readability.js is the installed Readability', () => {
+  assert.ok(read('site/readability.js').equals(read('node_modules/@mozilla/readability/Readability.js')),
+    'copy node_modules/@mozilla/readability/Readability.js to site/readability.js');
+});

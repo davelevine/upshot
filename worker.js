@@ -1,7 +1,11 @@
-// The Worker behind upshot.me. Files come straight from site/; this runs only for the reader's /api/read, for
-// read-state sync's /api/sync and /api/auth/* (passed to sync/), and for pages (run_worker_first in wrangler.jsonc).
-// Extraction happens in the build (extract.mjs), because parsing a page costs far more CPU than a request is allowed.
-// Only stored articles can come back.
+// The Worker behind upshot.me. Files come straight from site/; this runs only for the reader's /api/read and /api/link,
+// for read-state sync's /api/sync and /api/auth/* (passed to sync/), and for pages (run_worker_first in wrangler.jsonc).
+// Nothing is parsed here, because parsing a page costs far more CPU than a request is allowed: stories are extracted in
+// the build (extract.mjs), and a page opened from a link in one is parsed in the browser.
+
+// The build's User-Agent (extract.mjs; tests/read.test.js keeps the two the same). Not exported: Workers takes every export
+// of this file as an entrypoint, and fails to start on one that isn't a function or handler.
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 export async function keyFor(url) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(url));
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -16,6 +20,32 @@ async function read(request, env) {
   const cache = stored && metadata?.reason === 'ok' ? 'private, max-age=86400' : 'no-store';
   return new Response(stored || JSON.stringify({ url, reason: 'pending' }), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': cache },
+  });
+}
+
+// A link in a stored article, opened in the page's own reader (app.js, openLink). The page is fetched here, since a
+// browser can't read another site's page, and parsed in the browser. Waiting on the network costs no CPU and the body
+// streams through unread, so this stays well inside the free plan's limit. Only an address the build stored as a link in
+// that article is fetched, so this can't be used to fetch anything else, and the page comes back as plain text in a
+// sandbox: it never runs as a page of this site.
+const MAX_LINK_HTML = 3_000_000;  // extract.mjs's MAX_HTML
+async function link(request, env) {
+  const params = new URL(request.url).searchParams, from = params.get('from'), url = params.get('url');
+  const stored = (from && url && /^https?:\/\//.test(url) && env.ARTICLES && await env.ARTICLES.get(await keyFor(from))) || '';
+  // The record is JSON holding the article's HTML, whose links extract.mjs's clean() wrote as absolute, as the frame reads them.
+  if (!stored.includes(JSON.stringify(`href="${url}"`).slice(1, -1))) return Response.json({ reason: 'unknown' }, { status: 404 });
+  const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml' }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+  const type = res?.headers.get('Content-Type') || '';
+  if (!res?.ok || !/html/i.test(type) || +res.headers.get('Content-Length') > MAX_LINK_HTML) {
+    return Response.json({ reason: !res ? 'timeout' : !res.ok ? 'error' : /html/i.test(type) ? 'too_large' : 'not_html' }, { status: 502 });
+  }
+  return new Response(res.body, {
+    headers: {
+      'Content-Type': `text/plain; charset=${/charset=([\w-]+)/i.exec(type)?.[1] || 'utf-8'}`,
+      'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'",
+      'Cache-Control': 'private, max-age=3600',
+      'X-Url': res.url,  // after redirects: the page's relative links resolve against it
+    },
   });
 }
 
@@ -117,6 +147,7 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path === '/api/read') return read(request, env);
+    if (path === '/api/link') return link(request, env);
     if (path === '/api/sync' || path.startsWith('/api/auth/')) return toSync(request, env);
     if (path.startsWith(FONT_PREFIX)) return font(request, path, env);
     const res = await env.ASSETS.fetch(request);

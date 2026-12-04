@@ -1247,6 +1247,14 @@ addEventListener('click', e => {
   const n = said.findIndex(b => b.contains(e.target));
   if (n >= 0) parent.postMessage({ tw: 'seek', n: n }, '*');
 });
+// A plain click on a link in the article opens it in the page's reader of it; a modified or middle click opens the site.
+// Not the headline or the "Read it on" button, which are the story itself, nor in a page so opened (data-extracted).
+addEventListener('click', e => {
+  const a = e.target.closest('main a[href^="http"]');
+  if (!a || a.closest('h1, .pill') || 'extracted' in document.documentElement.dataset || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  parent.postMessage({ tw: 'link', href: a.href, text: a.innerText.trim() }, '*');
+});
 addEventListener('keydown', e => {  // keys pressed while the article has focus never reach the page
   const k = e.key.toLowerCase(), mod = e.metaKey || e.ctrlKey;
   if (e.altKey) return;
@@ -1336,13 +1344,14 @@ const iconHtml = publisher => { const f = iconFor(publisher); return f.has
   : `<span class="src-icon src-mono" aria-hidden="true">${esc(f.mono)}</span>`; };
 // Under the title, like Feedbin: when and by whom, and how long. Where it's from is in the bar above.
 function storyMeta(i, byline, minutes) {
-  const [y, m, d] = i.date.split('-').map(Number);
-  const when = new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const [y, m, d] = (i.date || '').split('-').map(Number);  // a page opened from a link may have no date
+  const when = i.date ? new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
   // Bylines sometimes carry their own date: "Posted on November 8, 2026 by audra", "By Ada | Tuesday, October 27, 2026".
   let by = (byline || '').replace(/\s+/g, ' ').replace(/\s*\|.*$/, '').replace(/^(posted|published|updated)\b.*?\bby\s+/i, '').replace(/^by\s+/i, '').trim();
   if (/\b\d{4}\b/.test(by) && !Number.isNaN(Date.parse(by))) by = '';  // nothing left but a date
   const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}` : '';  // the list's label, as is
-  return `<div class="meta">${exploited ? `<p class="flag">${exploited}</p>` : ''}${esc(when)}${by ? ` by ${esc(by)}` : ''}${minutes ? ` · ${minutes} min read` : ''}</div>`;
+  const who = by ? (when ? `${when} by ${by}` : `By ${by}`) : when;
+  return `<div class="meta">${exploited ? `<p class="flag">${exploited}</p>` : ''}${esc([who, minutes && `${minutes} min read`].filter(Boolean).join(' · '))}</div>`;
 }
 // The upshot (written and checked by the build) with, for weekly essentials, the hand-picked "What to do" as its last line.
 function summaryBox(tldr, why) {
@@ -1350,7 +1359,7 @@ function summaryBox(tldr, why) {
   return `<div class="todo tldr"><b>The upshot</b><ul>${tldr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${why ? `<p class="do"><b>What to do</b>${esc(why)}</p>` : ''}</div>`;
 }
 function articleDoc(i, html, nonce, why, minutes, byline) {
-  return `<!doctype html><html data-theme="${document.documentElement.dataset.theme}" data-size="${textSize}" data-fluid="${fluid}" data-font="${font}"><head><meta charset="utf-8">
+  return `<!doctype html><html${i.extracted ? ' data-extracted' : ''} data-theme="${document.documentElement.dataset.theme}" data-size="${textSize}" data-fluid="${fluid}" data-font="${font}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src ${location.origin} data:; img-src https: data:; media-src https:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <base target="_blank"><style id="faces">${facesCss(font)}</style><style>
 :root { ${frameVars('light')} } :root[data-theme="dark"] { ${frameVars('dark')} }
@@ -1397,14 +1406,16 @@ hr { border: 0; border-top: 1px solid var(--border); }
 const storyCard = (i, status, loading) => `<div${loading ? ' class="late"' : ''}>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}<p class="status">${status}</p>
 <a class="pill" href="${esc(i.url)}" target="_blank" rel="noopener">Read it on ${esc(domain(i.url))}</a></div>`;
 // Scripts run only by nonce (the swipe reporter); without allow-same-origin the frame can't touch this page.
+const FRAME_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
+const newNonce = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));  // not randomUUID: that needs HTTPS, which a dev server reached by address isn't
 function showInReader(i, html, why, minutes, byline) {
   if (!fontsDone.has(font)) return void frameFontsReady(font).then(() => { if (readerFor === i.url) showInReader(i, html, why, minutes, byline); });
   if (listen && listen.url !== i.url) stopListening();  // another story; this one's article in place of its card plays on
   const frame = document.createElement('iframe');
-  frame.sandbox = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
+  frame.sandbox = FRAME_SANDBOX;
   frame.title = i.title;
   const built = font;
-  frame.srcdoc = articleDoc(i, html, btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))), why, minutes, byline);  // not randomUUID: that needs HTTPS, which a dev server reached by address isn't
+  frame.srcdoc = articleDoc(i, html, newNonce(), why, minutes, byline);
   // It loads behind whatever's showing and takes over once drawn, so the pane never blinks empty between frames.
   frame.classList.add('loading');
   frame.onload = () => {
@@ -1518,6 +1529,55 @@ function openReader(i, { fromHash = false } = {}) {
     showInReader(i, storyCard(i, unreadable), why);
   });
 }
+// A link in an article opens over the reader as an article of its own. The Worker fetches the page if the link is in the
+// stored article (worker.js, link), and Readability, loaded the first time, extracts it here, since parsing costs more CPU
+// than the Worker gets. What it can't show (not an article, a blocked or failed fetch) leaves a card with a way to the site.
+let readability = null;
+const loadReadability = () => readability ||= new Promise((done, fail) => document.head.append(Object.assign(document.createElement('script'),
+  { src: '/readability.js', onload: done, onerror: () => { readability = null; fail(); } })));
+let linkFor = null;  // the link the dialog is showing, so a fetch that lands after it closed or moved on is dropped
+async function openLink(href, text) {
+  const page = { url: href, title: text || domain(href), extracted: true };
+  const show = (i, html, minutes, byline) => {
+    const frame = document.createElement('iframe');
+    frame.sandbox = FRAME_SANDBOX;
+    frame.title = i.title;
+    frame.srcdoc = articleDoc(i, html, newNonce(), null, minutes, byline);
+    $('link-body').replaceChildren(frame);
+  };
+  const from = readerFor;
+  linkFor = href;
+  $('link-title').textContent = domain(href);
+  show(page, storyCard(page, 'Loading the page…', true));
+  $('link').show();  // not showModal(): see .link in index.html
+  $('link').focus();  // not its close button, which would show a ring after a click
+  try {
+    const [res] = await Promise.all([fetch(`/api/link?from=${encodeURIComponent(from)}&url=${encodeURIComponent(href)}`), loadReadability()]);
+    if (!res.ok) throw new Error(res.status);
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');  // inert: nothing in it loads or runs
+    const at = res.headers.get('X-Url') || href;
+    // Its links and images made absolute, against the page: a parsed document resolves them against this site, <base> or
+    // not. srcset goes, as in the build's clean(), rather than be resolved too.
+    for (const el of doc.querySelectorAll('[href], [src]')) for (const k of ['href', 'src']) { const v = el.getAttribute(k); if (v != null) try { el.setAttribute(k, new URL(v, at).href); } catch {} }
+    doc.querySelectorAll('[srcset]').forEach(el => el.removeAttribute('srcset'));
+    const art = new Readability(doc).parse();
+    if (!art || art.textContent.trim().length < 500) throw new Error('not an article');  // extract.mjs's MIN_TEXT
+    if (linkFor !== href) return;
+    const when = Date.parse(art.publishedTime);
+    show({ ...page, url: at, title: art.title || page.title, date: when ? new Date(when).toLocaleDateString('en-CA') : '' },
+      art.content, readingMinutes(art.content), art.byline);
+  } catch {
+    if (linkFor === href) show(page, storyCard(page, 'This page can\u2019t be shown here.'));
+  }
+}
+$('link').addEventListener('close', () => { linkFor = null; $('link-body').replaceChildren(); });
+// The dialog is its own backdrop: a press and release both on it, outside the panel, close it.
+let linkPressed = false;
+$('link').addEventListener('pointerdown', e => { linkPressed = e.target === $('link'); });
+$('link').addEventListener('click', e => { if (linkPressed && e.target === $('link')) $('link').close(); });
+addEventListener('message', e => {  // Esc pressed inside the page's frame, which the dialog never sees
+  if (e.source === $('link-body').querySelector('iframe')?.contentWindow && e.data?.tw === 'key' && e.data.key === 'escape') $('link').close();
+});
 // The reader's display options: the theme (above), the typeface, the text size, and full screen and fluid width, each kept
 // on this device.
 // Text sizes: small, medium (the default), large, larger.
@@ -1683,6 +1743,7 @@ addEventListener('message', e => {
   else if (e.data.tw === 'next') nextUnread();  // Space at the article's end
   else if (e.data.tw === 'sayable' && e.source === frameNow()) heardBlocks(e.data.blocks);
   else if (e.data.tw === 'seek' && Number.isInteger(e.data.n)) seekBlock(e.data.n);  // a click on a block
+  else if (e.data.tw === 'link' && e.source === frameNow() && /^https?:\/\//.test(e.data.href)) openLink(e.data.href, String(e.data.text || ''));
 });
 
 // Phone swipes, after Feedbin's: the topics sit left of a list, and a list left of its story, and each page follows the
@@ -1763,6 +1824,7 @@ function onKey(key, mod, e) {
   const reading = document.body.classList.contains('reading');
   if ($('keys').open && key === '?') { e?.preventDefault(); return $('keys').close(); }  // ? shows the list and hides it again
   if ($('keys').open || $('confirm-read').open || $('sync').open) return;  // the dialogs handle their own Esc
+  if ($('link').open) return void (key === 'escape' && $('link').close());  // not modal (openLink), so its Esc is here, and nothing reaches the reader
   if ($('palette').open) {  // so does this one; j/k and Esc mustn't reach the reader behind it
     if (key === 'k' && mod) { e?.preventDefault(); openPalette(); }
     return;

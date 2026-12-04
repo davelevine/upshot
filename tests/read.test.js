@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dns, isPublic, MAX_WRITES, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
+import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
 import worker, { dispatchBuild, keyFor, storyFor } from '../worker.js';
 
@@ -355,6 +355,43 @@ test('/api/read returns what the build stored, and pending otherwise; only an ar
   kv[k].metadata = null;  // an entry without metadata isn't trusted to be an article
   [, r, cache] = await ask(env);
   assert.equal(r.content, '<p>x</p>'); assert.equal(cache, 'no-store');
+});
+
+test('/api/link fetches only links the stored article holds, and passes the page back as inert text', async () => {
+  const story = 'https://x.test/a', linked = 'https://y.test/post?a=1&b=2';
+  const content = clean(`<p>See <a href="${linked}">this</a>.</p>`, story);  // written as the build writes it
+  const kv = { [await keyFor(story)]: JSON.stringify({ url: story, reason: 'ok', content }) };
+  const env = { ARTICLES: { get: async k => kv[k] ?? null } };
+  const fetched = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, init) => {
+    fetched.push([u, init.headers['User-Agent']]);
+    if (u.includes('pdf')) return new Response('%PDF', { headers: { 'Content-Type': 'application/pdf' } });
+    const res = new Response('<h1>Hi</h1>', { headers: { 'Content-Type': 'text/html; charset=ISO-8859-1' } });
+    Object.defineProperty(res, 'url', { value: 'https://y.test/final' });
+    return res;
+  };
+  const ask = (url, from = story) => worker.fetch(new Request(`https://site.test/api/link?from=${encodeURIComponent(from)}&url=${encodeURIComponent(url)}`), env);
+  try {
+    const res = await ask(linked);
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), '<h1>Hi</h1>');
+    assert.equal(res.headers.get('Content-Type'), 'text/plain; charset=ISO-8859-1');  // never a page of this site
+    assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.match(res.headers.get('Content-Security-Policy'), /^sandbox/);
+    assert.equal(res.headers.get('X-Url'), 'https://y.test/final');
+    assert.deepEqual(fetched, [[linked, UA]]);
+    // Not in the article, a prefix of one that is, from a story not stored, or not http(s): nothing is fetched.
+    for (const [url, from] of [['https://evil.test/', story], ['https://y.test/post', story], [linked, 'https://x.test/other'], ['file:///etc/passwd', story]]) {
+      const r = await ask(url, from);
+      assert.equal(r.status, 404, url);
+      assert.equal((await r.json()).reason, 'unknown');
+    }
+    assert.equal(fetched.length, 1);
+    kv[await keyFor(story)] = JSON.stringify({ url: story, reason: 'ok', content: '<a href="https://y.test/doc.pdf">pdf</a>' });
+    const pdf = await ask('https://y.test/doc.pdf');
+    assert.equal(pdf.status, 502); assert.equal((await pdf.json()).reason, 'not_html');
+  } finally { globalThis.fetch = realFetch; }
 });
 
 test('linkShare tells prose from a list of links', () => {
