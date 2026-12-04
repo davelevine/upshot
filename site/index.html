@@ -218,6 +218,14 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .palette { position: fixed; inset: 12vh auto auto 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 24px)); max-width: none; max-height: 70vh; margin: 0; padding: 0; flex-direction: column;
     overflow: hidden; color: inherit; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: 0 24px 64px rgba(0, 0, 0, .35); }
   .palette[open] { display: flex; }
+  /* A page opened from a link in an article: over the reader, nearly its height, the page's article in a frame like the reader's. */
+  .link { width: min(760px, calc(100vw - 24px)); max-width: none; height: calc(100dvh - 48px); max-height: none; margin: auto; padding: 0; flex-direction: column;
+    overflow: hidden; color: inherit; background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: 0 24px 64px rgba(0, 0, 0, .35); }
+  .link[open] { display: flex; } .link:focus-visible { outline: none; }  /* it takes focus itself on open (openLink), so a click on a link doesn't ring the close button */
+  .link::backdrop { background: rgba(0, 0, 0, .5); }
+  .link-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .link-head h2 { overflow: hidden; margin: 0; font-size: .9375rem; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .link-body { flex: 1; min-height: 0; } .link-body iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
   .palette-input { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--border); }
   .palette-input svg { flex: none; width: 18px; height: 18px; color: var(--text-muted); }
   #palette-q { flex: 1; min-width: 0; height: 52px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 1rem; }
@@ -443,6 +451,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     /* A page of its own, as a phone's search is: the field where the header was, with Cancel beside it (no Esc key here). */
     .palette { inset: 0; width: auto; height: 100dvh; max-height: none; transform: none; border: 0; border-radius: 0; box-shadow: none; }
     .palette::backdrop { background: none; }
+    .link { width: 100vw; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
     .palette-input { padding-right: 0; }
     #palette-q { height: 52px; }
     .palette-foot { display: none; }
@@ -798,6 +807,13 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   <ul class="palette-list" id="palette-list" role="listbox" aria-label="Results"></ul>
   <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>↵</kbd> read</span><span><kbd>Esc</kbd> close</span></div>
 </dialog>
+<dialog class="link" id="link" aria-labelledby="link-title" tabindex="-1">
+  <div class="link-head">
+    <form method="dialog"><button class="icon-btn" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form>
+    <h2 id="link-title"></h2>
+  </div>
+  <div class="link-body" id="link-body"></div>
+</dialog>
 <dialog class="keys shortcuts" id="keys" aria-labelledby="keys-title">
   <div class="sc-head">
     <span class="sc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>
@@ -881,6 +897,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/app.js?v=5662b4b2df"></script>
+<script src="/app.js?v=d7fd064dd6"></script>
 </body>
 </html>

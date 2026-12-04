@@ -45,7 +45,7 @@ Upshot is a news digest for AI, security, infrastructure, software engineering a
 
 ## How it works
 
-Every hour, a GitHub Actions job runs [`build.py`](build.py), which fetches the feeds in [`feeds.opml`](feeds.opml) and has Claude Haiku score and summarize each new story. The stories that clear the bar are committed to the repository as a small JSON file, and each article's text is stored in Cloudflare KV. A Cloudflare Worker serves the static front end and that stored text, so the reader never fetches from publishers. After each build, a second job voices the new stories with Kokoro, an open text-to-speech model, and stores the audio in a public R2 bucket for Listen. There's no server or database to look after; the [architecture overview](docs/architecture/overview.md) has a diagram and the details.
+Every hour, a GitHub Actions job runs [`build.py`](build.py), which fetches the feeds in [`feeds.opml`](feeds.opml) and has Claude Haiku score and summarize each new story. The stories that clear the bar are committed to the repository as a small JSON file, and each article's text is stored in Cloudflare KV. A Cloudflare Worker serves the static front end and that stored text, so opening a story never fetches from its publisher. After each build, a second job voices the new stories with Kokoro, an open text-to-speech model, and stores the audio in a public R2 bucket for Listen. There's no server or database to look after; the [architecture overview](docs/architecture/overview.md) has a diagram and the details.
 
 ## Running your own copy
 

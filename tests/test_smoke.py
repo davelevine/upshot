@@ -619,6 +619,61 @@ def test_reader_never_frames_the_original_page(browser):
     assert pg.locator("#reader-body iframe:not([srcdoc])").count() == 0
 
 
+LINKED = "https://linked.test/post"
+
+
+def test_a_link_in_an_article_opens_its_page_over_the_reader(browser):
+    """A plain click on a link in the article opens the linked page, extracted in the browser, in a dialog over the reader,
+    and Esc inside it closes it. A page that can't be shown leaves a card; a modified click still opens the site."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    ctx = pg.context
+    ctx.route("**/api/read?*", lambda r: r.fulfill(json={"content": f'<p>See <a href="{LINKED}">the post</a>.</p>{BODY}'}))
+    asked = []
+
+    def linked(route):
+        asked.append(urllib.parse.parse_qs(urllib.parse.urlsplit(route.request.url).query))
+        route.fulfill(content_type="text/plain", headers={"X-Url": "https://linked.test/final/"}, body=(
+            "<html><head><title>The linked post</title></head><body><nav>Home</nav><article><h1>The linked post</h1>"
+            f'{BODY}<p>Then <a href="next">the next one</a>.</p></article><script>alert(1)</script></body></html>'))
+    ctx.route("**/api/link?*", linked)
+    ctx.route("https://linked.test/**", lambda r: r.fulfill(content_type="text/html", body="<p>The site itself</p>"))
+    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")  # a prefetch may hold the plain stub
+    pg.evaluate("openReader(items[0])")
+    story = pg.evaluate("items[0].url")
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    frame.get_by_role("link", name="the post").click()
+    page = pg.frame_locator("#link-body iframe")
+    page.locator("h1", has_text="The linked post").wait_for()
+    assert pg.locator("#link-title").inner_text() == "linked.test"
+    assert asked == [{"from": [story], "url": [LINKED]}]
+    assert page.locator("main p", has_text="Paragraph 29").count() == 1
+    # Relative links resolve against the page after redirects, and links open the site from here.
+    assert page.get_by_role("link", name="the next one").get_attribute("href") == "https://linked.test/final/next"
+    page.locator("main p").first.click()
+    page.locator("main p").first.press("Escape")
+    expect_hidden = lambda: pg.wait_for_function("() => !document.getElementById('link').open")
+    expect_hidden()
+    assert pg.evaluate("document.body.classList.contains('reading')"), "the reader stays open"
+
+    ctx.unroute("**/api/link?*")
+    ctx.route("**/api/link?*", lambda r: r.fulfill(status=502, json={"reason": "error"}))
+    frame.get_by_role("link", name="the post").click()
+    page.locator(".status", has_text="can\u2019t be shown here").wait_for()
+    assert page.locator("a.pill").get_attribute("href") == LINKED
+    pg.keyboard.press("Escape")
+    expect_hidden()
+
+    # A modified click is left to the browser, which opens the site (headless Chromium reports no page for that tab).
+    article = next(f for f in pg.frames if f.parent_frame == pg.main_frame and f.url == "about:srcdoc")
+    article.evaluate("addEventListener('click', e => { window.prevented = e.defaultPrevented; e.preventDefault(); })")  # after the relay's
+    for mods in (["ControlOrMeta"], ["Shift"]):
+        frame.get_by_role("link", name="the post").click(modifiers=mods)
+        assert article.evaluate("window.prevented") is False, mods
+    pg.wait_for_timeout(300)
+    assert not pg.evaluate("document.getElementById('link').open")
+    assert [p for p in pg.problems if "502" not in p] == []  # the failure stubbed above
+
+
 def test_reader_says_when_an_article_isnt_stored_yet(browser):
     pg, held, _, frame = held_reader(browser, viewport={"width": 1300, "height": 900})
     frame.locator("h1").wait_for()
