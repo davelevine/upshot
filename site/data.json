@@ -141,6 +141,24 @@
   },
   {
    "date": "2026-12-04",
+   "published": "2026-12-04T09:34:13+00:00",
+   "title": "An OS with no threads: The Actor Model",
+   "url": "https://www.timdbg.com/posts/dbgos-actor-model/",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "A blog post describes an experimental operating system built on the actor model instead of threads.",
+   "relevance": 6,
+   "added": "2026-12-05T03:27:56+00:00",
+   "minutes": 13,
+   "tldr": [
+    "Carl Hewitt's 1973 actor model is the basis for DbgOS, a from-scratch Rust OS that replaces threads and locks with message-passing actors.",
+    "The design forbids shared writable memory, blocking calls and re-entrancy, and kills handlers that exceed a time limit, so no locks are needed.",
+    "Because whole modules are swapped at quiesce points and data is migrated via #[derive(Schema)] metadata, the author hot-swaps modules without losing state or rebooting."
+   ]
+  },
+  {
+   "date": "2026-12-04",
    "published": "2026-12-04T08:13:00+00:00",
    "title": "Azure HorizonDB Reaches General Availability with Vector Search and AI Functions Inside PostgreSQ",
    "url": "https://www.infoq.com/news/2026/12/azure-horizondb-postgresql-ga/",
@@ -7788,7 +7806,7 @@
    }
   ]
  },
- "generated_at": "2026-12-05T02:27:58+00:00",
+ "generated_at": "2026-12-05T03:28:02+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
