@@ -764,6 +764,24 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T17:50:15+00:00",
+   "title": "Quoting Joint statement from OpenAI and Anthropic",
+   "url": "https://simonwillison.net/2026/Dec/5/joint-statement-from-openai-and-anthropic/",
+   "publisher": "Simon Willison",
+   "cves": [],
+   "category": "security",
+   "summary": "OpenAI and Anthropic jointly report that researchers found mathematical weaknesses in some internet cryptography while testing unreleased models, and that NIST's post-quantum standards are unaffected.",
+   "relevance": 8,
+   "added": "2026-12-01T18:28:06+00:00",
+   "minutes": 1,
+   "tldr": [
+    "OpenAI and Anthropic researchers, testing unreleased models, separately found long-standing weaknesses in some cryptography protecting the internet.",
+    "The flaws are in the underlying mathematics and are not an immediate threat. They do not affect NIST's post-quantum standards.",
+    "Both companies support the government's call to speed up the move to post-quantum cryptography, whose new standards use different math."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:20:22+00:00",
    "title": "Hackers Target Critical WP Rocket Flaw Allowing Unauthenticated Remote Code Execution",
    "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
@@ -981,24 +999,6 @@
     "Anthropic is delaying pretraining of its latest AI model by at least six weeks, from November to January, for safety reasons.",
     "The delay will let Anthropic strengthen security and improve model alignment; it is not tied to a specific security incident, CEO Dario Amodei said.",
     "The delay will be extended if Anthropic is not satisfied with safety progress by January. Amodei also called for mandatory government testing of AI models."
-   ]
-  },
-  {
-   "date": "2026-12-01",
-   "published": "2026-12-01T17:50:15+00:00",
-   "title": "Anthropic cryptography disclosure draws backlash after RSA panic",
-   "url": "https://www.bleepingcomputer.com/news/security/anthropic-cryptography-disclosure-draws-backlash-after-rsa-panic/",
-   "publisher": "BleepingComputer",
-   "cves": [],
-   "category": "ai",
-   "summary": "Anthropic faces criticism over how it handled its AI-assisted cryptography research, after days of speculation that a frontier model had cracked RSA-2048.",
-   "relevance": 7,
-   "added": "2026-12-01T18:28:06+00:00",
-   "minutes": 3,
-   "tldr": [
-    "Anthropic published four theoretical lattice cryptography papers, built with unreleased Claude models, that pose no pressing risk to today's security systems.",
-    "Viral claims that Anthropic cracked RSA-2048 are unsubstantiated; the theoretical ML-KEM and ML-DSA speedup needs key sizes much larger than those used in practice.",
-    "The CIRG recommends continuing the transition to post-quantum cryptography, since delay prolongs reliance on more vulnerable systems."
    ]
   },
   {
@@ -7890,7 +7890,7 @@
    }
   ]
  },
- "generated_at": "2026-12-05T17:27:42+00:00",
+ "generated_at": "2026-12-05T18:28:12+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
