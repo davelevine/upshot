@@ -1,6 +1,57 @@
 {
  "items": [
   {
+   "date": "2026-12-05",
+   "published": "2026-12-05T05:51:09+00:00",
+   "title": "CISA Warns of 3 Critical PingIDM and Azure API Management Flaws Under Active Exploitation",
+   "url": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-139934",
+    "CVE-2026-80325"
+   ],
+   "category": "security",
+   "summary": "CISA added three critical flaws in Ping Identity PingIDM and Azure API Management to its KEV catalog, citing active exploitation; federal patch deadline is December 7, 2026.",
+   "relevance": 8,
+   "added": "2026-12-05T06:27:40+00:00",
+   "exploited": {
+    "kev": [
+     "CVE-2026-139934",
+     "CVE-2026-80325"
+    ],
+    "at": "2026-12-05T06:27:38+00:00",
+    "kind": "flaw",
+    "quote": "Under Active Exploitation",
+    "fix_read": true,
+    "fix": "patch"
+   },
+   "minutes": 2,
+   "tldr": [
+    "CISA added three critical flaws in Ping Identity PingIDM and Microsoft Azure API Management to its KEV catalog, including CVE-2026-139934.",
+    "Unauthenticated attackers can exploit CVE-2026-139934 in APIM Classic instances to perform admin operations, including secrets management. APIM v2 and Consumption are unaffected.",
+    "PingIDM flaw CVE-2026-80325 lets authenticated users run arbitrary scripts on the IDM server. Federal agencies have until December 7, 2026 to patch.",
+    "Microsoft fixed the Azure platform issue, but rotate credentials and secrets stored in APIM and referenced Azure Key Vault secrets on exposed instances."
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "published": "2026-12-05T05:42:00+00:00",
+   "title": "Cloudflare Adopts QuePaxa, a Leaderless Consensus Algorithm",
+   "url": "https://www.infoq.com/news/2026/12/quepaxa-consensus-algorithm/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Cloudflare has adopted QuePaxa, a leaderless consensus algorithm that keeps making progress when a leader fails, avoiding leader election delays.",
+   "relevance": 6,
+   "added": "2026-12-05T06:27:40+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Cloudflare has introduced QuePaxa, a leaderless consensus algorithm that keeps making progress when a leader crashes, disconnects, or slows.",
+    "It runs in Meerkat, an experimental consensus service with servers on nearly all continents; Cloudflare says it has never fully stalled.",
+    "Any node can propose, and a configurable timeout lets others take over without detecting leader failure. The research paper is on ACM."
+   ]
+  },
+  {
    "date": "2026-12-04",
    "published": "2026-12-04T07:37:14+00:00",
    "title": "Hackers exploit new Acronis Backup vulnerability in the wild",
@@ -7810,7 +7861,7 @@
    }
   ]
  },
- "generated_at": "2026-12-05T05:28:11+00:00",
+ "generated_at": "2026-12-05T06:27:55+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
