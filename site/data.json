@@ -7789,24 +7789,28 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-11-28",
-  "window_end": "2026-12-04",
+  "window_start": "2026-11-29",
+  "window_end": "2026-12-05",
   "items": [
    {
     "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
-    "why": "Update WP Rocket to 3.24.2 now; unauthenticated RCE is actively exploited in the wild."
+    "why": "Upgrade WP Rocket to 3.24.2 now; unauthenticated RCE is being actively exploited."
    },
    {
-    "url": "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/",
-    "why": "Assume stolen credentials were validated and stockpiled; rotate and patch React2Shell now."
+    "url": "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/",
+    "why": "Patch TeamCity immediately; attackers can hijack build agents and tamper with your builds."
    },
    {
-    "url": "https://www.infoq.com/news/2026/12/optimizely-malware-attack/",
-    "why": "If you use Optimizely, audit served scripts and check for malicious payloads on your sites."
+    "url": "https://www.bleepingcomputer.com/news/security/hackers-now-exploiting-critical-veeam-flaws-patched-in-august/",
+    "why": "Patch Veeam now; attackers are exploiting August-patched criticals against unpatched backup servers."
+   },
+   {
+    "url": "https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/",
+    "why": "Audit pull_request_target workflows; they're now blocked by default in public repos."
    }
   ]
  },
- "generated_at": "2026-12-05T04:28:02+00:00",
+ "generated_at": "2026-12-05T05:28:11+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
