@@ -75,7 +75,7 @@ A CVE's page opens in the reader pane at `/cve/<CVE>`, which back and forward an
 - **Header:** labels (Exploited, Ransomware, Proof of concept, Trending, how many stories on the site name it), the CVE, its name and weakness, when it was published and updated, and Track CVE, NVD and copy buttons. A gauge shows the CVSS score with its severity, and EPSS with its percentile.
 - **Facts:** CISA's listing and deadline, CISA's exploitation rating with whether it's automatable and its impact, the remedy the site's stories report, and affected products.
 - **Description** from NVD, with the CVSS vector.
-- **Timeline**, oldest first, each event with its kind (exploitation, advisories and fixes, scores, coverage, CVE record) and time in the site's time zone. Highlight events picks the kinds marked with a ring, red for alarms such as exploit code or an EPSS jump; the choice is kept on this device. A story in it opens in the reader; anything else in a new tab.
+- **Timeline**, oldest first, each event with its kind (exploitation, advisories and fixes, scores, coverage, CVE record) and time in the site's time zone. Highlight events picks the kinds marked with a ring, red for alarms such as exploit code or an EPSS jump; the choice is kept on this device. A story on the site, marked "On Upshot" with its publisher's icon, opens in the reader; any other link opens in a new tab and carries an arrow (↗) to say so.
 
 The reader's bar hides Listen, Share, Read later and Mark as unread on a CVE page. [The pipeline](pipeline.md#cve-pages) covers the data.
 

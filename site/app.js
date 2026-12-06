@@ -1681,6 +1681,8 @@ const cvePage = id => {
   if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
   return cvePages.get(id);
 };
+// A link that leaves Upshot says so; a story on the site (its publisher's icon, "On Upshot") opens in the reader.
+const EXT_MARK = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr-only"> (opens in a new tab)</span>';
 const CVE_GROUPS = { exploitation: 'Exploitation', advisories: 'Advisories and fixes', scores: 'Scores', coverage: 'Coverage', record: 'CVE record' };
 let cveLit = new Set(JSON.parse(localStorage.getItem('cveHighlight') || 'null') || ['exploitation', 'advisories', 'scores']);
 const cveDay = at => new Date(at.length === 10 ? `${at}T12:00:00Z` : at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: at.length === 10 ? 'UTC' : tz });
@@ -1724,8 +1726,8 @@ function cveHtml(id, p) {
   const ev = e => {
     const icon = e.story ? iconFor(e.publisher) : null;
     const title = e.story ? `<a href="${esc(e.story)}" data-story>${icon.has ? `<img class="ev-icon" src="${icon.src}" alt="" width="16" height="16">` : ''}${esc(e.t)}</a>`
-      : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.t)}</a>` : esc(e.t);
-    return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"${e.hot ? ' data-hot' : ''}><span class="ev-kind">${CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
+      : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.t)}${EXT_MARK}</a>` : esc(e.t);
+    return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"${e.hot ? ' data-hot' : ''}><span class="ev-kind">${e.story ? 'On Upshot' : CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
   };
   const desc = (p?.description || '').split(/\n\n+/).filter(Boolean).slice(0, 3);
   const name = kev?.name || p?.title || p?.cwe_name || c.name || '';

@@ -2575,9 +2575,13 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert page.locator(".cvss").inner_text() == "CVSS 9.8" and page.locator(".sev").inner_text() == "Critical" and page.locator(".epss").inner_text().startswith("EPSS 43%")
     facts = dict(zip((t.upper() for t in page.locator(".cve-facts dt").all_inner_texts()), page.locator(".cve-facts dd").all_inner_texts()))
     assert facts["CISA KEV"].startswith("Listed Jan 3") and facts["EXPLOITATION"] == "In the wild" and facts["FIX"] == "Patch available" and facts["AFFECTS"] == "Widget"
-    titles = [t for t in page.locator(".ev-t").all_inner_texts()]
+    titles = [t.split("\n")[0] for t in page.locator(".ev-t").all_inner_texts()]  # less the screen-reader note on links that leave
     assert titles[:3] == ["Published by Widget Co", "Added to CISA’s exploited list", "Metasploit module"]
     assert [a.get_attribute("href") for a in page.locator(".ev-t a[data-story]").all()] == [older, newer]  # the site's stories, oldest first, after the records
+    story = page.locator(".ev", has=pg.locator("a[data-story]")).first
+    assert story.locator(".ev-kind").inner_text().upper() == "ON UPSHOT" and story.locator(".ext").count() == 0  # opens here
+    away = page.locator(".ev", has=pg.locator('a[href="https://msf.test/1"]'))
+    assert away.locator(".ext").count() == 1 and away.locator("a").get_attribute("target") == "_blank"  # leaves Upshot, and says so
     assert page.locator(".ev").first.locator("time").inner_text() == "Jan 2, 2026 at 10:00 AM EST"  # the site's time zone
     assert pg.locator("#reader-later").is_hidden() and pg.locator("#reader-send").is_hidden()  # the story's actions; Track is on the page
     tags = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
