@@ -1,7 +1,5 @@
 {
- "failing_since": {
-  "https://hnrss.org/frontpage?points=300": "2026-12-06"
- },
+ "failing_since": {},
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
   "http://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html": "2026-11-08",
@@ -1659,6 +1657,7 @@
   "https://simonwillison.net/2026/Dec/5/datasette-llm": "2026-12-05",
   "https://simonwillison.net/2026/Dec/5/joint-statement-from-openai-and-anthropic": "2026-12-05",
   "https://simonwillison.net/2026/Dec/5/lawrence-lessig": "2026-12-05",
+  "https://simonwillison.net/2026/Dec/6/datasette-apps": "2026-12-06",
   "https://simonwillison.net/2026/Nov/1/delete-uv-lock-first": "2026-11-01",
   "https://simonwillison.net/2026/Nov/1/kyle-kingsbury": "2026-11-01",
   "https://simonwillison.net/2026/Nov/10/llm-gemini": "2026-11-10",
@@ -2582,6 +2581,7 @@
   "https://www.bleepingcomputer.com/news/security/apache-http-server-patches-critical-http-2-remote-code-execution-flaw": "2026-11-12",
   "https://www.bleepingcomputer.com/news/security/apache-warns-of-roller-rce-vulnerability-exploited-in-attacks": "2026-11-18",
   "https://www.bleepingcomputer.com/news/security/apify-rotates-api-tokens-prompts-2fa-resets-after-breach": "2026-11-12",
+  "https://www.bleepingcomputer.com/news/security/artexpot-honeypot-exploits-artex-ai-flaws-to-hack-back-attackers": "2026-12-06",
   "https://www.bleepingcomputer.com/news/security/asus-warns-of-critical-hard-coded-key-flaw-in-control-center-express": "2026-11-19",
   "https://www.bleepingcomputer.com/news/security/australian-retail-giant-coles-investigates-cybersecurity-incident": "2026-11-16",
   "https://www.bleepingcomputer.com/news/security/autonomous-ai-attack-targeted-perplexity-to-steal-cloud-credentials": "2026-12-02",
@@ -2904,6 +2904,7 @@
   "https://www.docker.com/blog/php2shell-and-emudhra-patched": "2026-10-23",
   "https://www.docker.com/blog/prove-your-ai-agent-guardrails-work": "2026-11-25",
   "https://www.docker.com/blog/security-update-on-php2shell-impact-for-docker-customers": "2026-10-22",
+  "https://www.dogatekin.com/blog/zurich-cryptogram": "2026-12-06",
   "https://www.dwarkesh.com/p/no-internal-external-gap": "2026-12-02",
   "https://www.economist.com/culture/2026/10/29/humans-will-never-again-create-a-project-quite-like-wikipedia": "2026-11-09",
   "https://www.eff.org/deeplinks/2026/11/amazon-rings-new-indoor-surveillance-drone-not-compatible-privacy": "2026-11-16",
