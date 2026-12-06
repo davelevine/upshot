@@ -1,6 +1,6 @@
 # Deploys upshot-sync (sync/), read-state sync's Worker, when a push to main changes it. The site's own Worker deploys
-# through Cloudflare Workers Builds; this one deploys from here because OpenTofu (homelab-iac) can't manage a Workers
-# Builds project, and that repo deploys Worker scripts from their own repos (its ADR-0080).
+# through Cloudflare Workers Builds; this one deploys from here because the OpenTofu that manages the Cloudflare account
+# can't manage a Workers Builds project, so Worker scripts deploy from their own repos.
 # Secrets: CF_API_TOKEN (the Build workflow's, which also needs Account › Workers Scripts › Edit) and CF_ACCOUNT_ID.
 name: Deploy sync
 

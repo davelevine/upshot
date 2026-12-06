@@ -1,6 +1,180 @@
 {
  "items": [
   {
+   "date": "2026-12-06",
+   "published": "2026-12-06T14:58:31+00:00",
+   "title": "PSA: Supply Chain Compromise in ExtendThemes Ecosystem via Poisoned Notification Feeds",
+   "url": "https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/",
+   "publisher": "Wordfence",
+   "cves": [],
+   "category": "security",
+   "summary": "Wordfence reports an active supply chain compromise of ExtendThemes WordPress plugins and themes, including Kubio AI Page Builder with over 80,000 installs, via poisoned notification feeds.",
+   "relevance": 8,
+   "added": "2026-12-06T15:28:00+00:00",
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-06T15:27:58+00:00",
+    "kind": "compromise",
+    "quote": "active supply chain compromise"
+   },
+   "minutes": 12,
+   "tldr": [
+    "ExtendThemes plugin notification feeds were poisoned with XSS payloads that create rogue admins. Kubio, with over 80,000 installs, executed it in testing.",
+    "Eight affected plugins are closed on WordPress.org. Kubio 2.9.5.1 lists a fix but is unavailable for download while closed.",
+    "Block the kubiobuilder.com and extendthemes.com notification feeds, delete cached notification transients, and deactivate plugins whose feed you cannot block.",
+    "Check for unknown administrators, the wp-object-cache-ext folder, unexpected mu-plugins files, and the _wp_<6 hex>_hd option. Treat any hit as compromised."
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "published": "2026-12-06T16:04:41+00:00",
+   "title": "Tencent solves 65 unsolved math problems with open-weight models and traces",
+   "url": "https://hy.tencent.ai/research/hymath?langVersion=en",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "ai",
+   "summary": "Tencent reports that its open-weight models, with published reasoning traces, solved 65 previously unsolved math problems.",
+   "relevance": 7,
+   "added": "2026-12-06T18:27:49+00:00",
+   "minutes": 0
+  },
+  {
+   "date": "2026-12-06",
+   "published": "2026-12-06T05:30:00+00:00",
+   "title": "Microsoft Makes Foundry Local and GitHub Enterprise Local Generally Available on Azure Local",
+   "url": "https://www.infoq.com/news/2026/12/azure-local-sovereign-ignite/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Microsoft made Foundry Local, confidential VMs and GitHub Enterprise Local generally available on Azure Local at Ignite 2026, with several services in preview.",
+   "relevance": 6,
+   "added": "2026-12-06T06:27:44+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Microsoft made Foundry Local, confidential VMs and GitHub Enterprise Local generally available on Azure Local at Ignite 2026.",
+    "Affects organizations running sovereign private cloud on Azure Local, connected or fully disconnected. Agent service and guardrails remain in preview.",
+    "Foundry Local installs as an Azure Arc extension on an AKS Arc cluster and supports listed NVIDIA GPUs, from the T4 to the RTX Pro 6000.",
+    "The management control plane can be moved without redeploying the cluster; connected-to-disconnected transition is in preview."
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "published": "2026-12-06T18:10:00+00:00",
+   "title": "Datadog Open-Sources PG Proxy to Unify PostgreSQL Pooling and Routing",
+   "url": "https://www.infoq.com/news/2026/12/datadog-pg-proxy/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Datadog open-sourced PG Proxy, a Go-based PostgreSQL proxy and transaction-level connection pooler that combines pooling and routing in one tool.",
+   "relevance": 6,
+   "added": "2026-12-06T18:27:49+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Datadog has open-sourced PG Proxy, a Go-based PostgreSQL proxy and transaction-level connection pooler that combines pooling and routing in one layer.",
+    "Platform teams can consolidate separate PgBouncer, HAProxy, and Envoy setups, with named prepared statements usable across backend reassignments.",
+    "Each instance can use multiple CPU cores, unlike PgBouncer's single-threaded model, and read-only transactions can route to replicas with per-connection opt-in.",
+    "Review the source and docs on GitHub before adopting; Datadog's internal load-shedding and Database Monitoring hooks are not in the open-source release."
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "published": "2026-12-05T05:51:09+00:00",
+   "title": "CISA Warns of 3 Critical PingIDM and Azure API Management Flaws Under Active Exploitation",
+   "url": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-139934",
+    "CVE-2026-80325"
+   ],
+   "category": "security",
+   "summary": "CISA added three critical flaws in Ping Identity PingIDM and Azure API Management to its KEV catalog, citing active exploitation; federal patch deadline is December 7, 2026.",
+   "relevance": 8,
+   "added": "2026-12-05T06:27:40+00:00",
+   "exploited": {
+    "kev": [
+     "CVE-2026-139934",
+     "CVE-2026-80325"
+    ],
+    "at": "2026-12-05T06:27:38+00:00",
+    "kind": "flaw",
+    "quote": "Under Active Exploitation",
+    "fix_read": true,
+    "fix": "patch"
+   },
+   "minutes": 2,
+   "tldr": [
+    "CISA added three critical flaws in Ping Identity PingIDM and Microsoft Azure API Management to its KEV catalog, including CVE-2026-139934.",
+    "Unauthenticated attackers can exploit CVE-2026-139934 in APIM Classic instances to perform admin operations, including secrets management. APIM v2 and Consumption are unaffected.",
+    "PingIDM flaw CVE-2026-80325 lets authenticated users run arbitrary scripts on the IDM server. Federal agencies have until December 7, 2026 to patch.",
+    "Microsoft fixed the Azure platform issue, but rotate credentials and secrets stored in APIM and referenced Azure Key Vault secrets on exposed instances."
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "published": "2026-12-05T11:04:59+00:00",
+   "title": "Hackers Exploit 10 Veeam and OpenEMR Vulnerabilities in Active Cyberattacks",
+   "url": "https://thehackernews.com/2026/12/hackers-exploit-10-veeam-and-openemr.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-58072",
+    "CVE-2026-58073"
+   ],
+   "category": "security",
+   "summary": "Canadian Centre for Cyber Security warns two patched Veeam Service Provider Console flaws, including CVE-2026-58072, are under active exploitation.",
+   "relevance": 8,
+   "added": "2026-12-05T11:28:03+00:00",
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-05T11:28:00+00:00",
+    "kind": "flaw",
+    "quote": "have come under active exploitation in the wild",
+    "fix": "patch"
+   },
+   "minutes": 2,
+   "tldr": [
+    "Veeam Service Provider Console flaws CVE-2026-58072 and CVE-2026-58073 are being exploited in the wild, per the Canadian Centre for Cyber Security.",
+    "More than 1,000 attacks on eight OpenEMR vulnerabilities were recorded by VulnCheck starting November 9, 2026.",
+    "Apply Veeam's patch in version 9.3.0.35057 to the Service Provider Console.",
+    "Update OpenEMR to version 8.5.0, released October 26, 2026; if immediate patching is not an option, restrict direct internet access."
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "published": "2026-12-05T15:38:36+00:00",
+   "title": "Mistral Vibe: The coding agent for chonky codebases",
+   "url": "https://mistral.ai/products/vibe/",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Mistral AI has published Vibe, a coding agent aimed at large, complex codebases.",
+   "relevance": 6,
+   "added": "2026-12-06T00:27:50+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Mistral has merged its Le Chat assistant and coding agent into one product, Vibe, for individuals, teams, and enterprises.",
+    "Existing Le Chat conversations, settings, and plans carry over to Vibe, according to the article.",
+    "Developers can install the Vibe CLI or launch it in VS Code, JetBrains, or Zed via ACP. Enterprises can deploy on-premises or in private cloud."
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "published": "2026-12-05T05:42:00+00:00",
+   "title": "Cloudflare Adopts QuePaxa, a Leaderless Consensus Algorithm",
+   "url": "https://www.infoq.com/news/2026/12/quepaxa-consensus-algorithm/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Cloudflare has adopted QuePaxa, a leaderless consensus algorithm that keeps making progress when a leader fails, avoiding leader election delays.",
+   "relevance": 6,
+   "added": "2026-12-05T06:27:40+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Cloudflare has introduced QuePaxa, a leaderless consensus algorithm that keeps making progress when a leader crashes, disconnects, or slows.",
+    "It runs in Meerkat, an experimental consensus service with servers on nearly all continents; Cloudflare says it has never fully stalled.",
+    "Any node can propose, and a configurable timeout lets others take over without detecting leader failure. The research paper is on ACM."
+   ]
+  },
+  {
    "date": "2026-12-04",
    "published": "2026-12-04T07:37:14+00:00",
    "title": "Hackers exploit new Acronis Backup vulnerability in the wild",
@@ -684,6 +858,24 @@
   },
   {
    "date": "2026-12-01",
+   "published": "2026-12-01T17:50:15+00:00",
+   "title": "Quoting Joint statement from OpenAI and Anthropic",
+   "url": "https://simonwillison.net/2026/Dec/5/joint-statement-from-openai-and-anthropic/",
+   "publisher": "Simon Willison",
+   "cves": [],
+   "category": "security",
+   "summary": "OpenAI and Anthropic jointly report that researchers found mathematical weaknesses in some internet cryptography while testing unreleased models, and that NIST's post-quantum standards are unaffected.",
+   "relevance": 8,
+   "added": "2026-12-01T18:28:06+00:00",
+   "minutes": 1,
+   "tldr": [
+    "OpenAI and Anthropic researchers, testing unreleased models, separately found long-standing weaknesses in some cryptography protecting the internet.",
+    "The flaws are in the underlying mathematics and are not an immediate threat. They do not affect NIST's post-quantum standards.",
+    "Both companies support the government's call to speed up the move to post-quantum cryptography, whose new standards use different math."
+   ]
+  },
+  {
+   "date": "2026-12-01",
    "published": "2026-12-01T06:20:22+00:00",
    "title": "Hackers Target Critical WP Rocket Flaw Allowing Unauthenticated Remote Code Execution",
    "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
@@ -901,24 +1093,6 @@
     "Anthropic is delaying pretraining of its latest AI model by at least six weeks, from November to January, for safety reasons.",
     "The delay will let Anthropic strengthen security and improve model alignment; it is not tied to a specific security incident, CEO Dario Amodei said.",
     "The delay will be extended if Anthropic is not satisfied with safety progress by January. Amodei also called for mandatory government testing of AI models."
-   ]
-  },
-  {
-   "date": "2026-12-01",
-   "published": "2026-12-01T17:50:15+00:00",
-   "title": "Anthropic cryptography disclosure draws backlash after RSA panic",
-   "url": "https://www.bleepingcomputer.com/news/security/anthropic-cryptography-disclosure-draws-backlash-after-rsa-panic/",
-   "publisher": "BleepingComputer",
-   "cves": [],
-   "category": "ai",
-   "summary": "Anthropic faces criticism over how it handled its AI-assisted cryptography research, after days of speculation that a frontier model had cracked RSA-2048.",
-   "relevance": 7,
-   "added": "2026-12-01T18:28:06+00:00",
-   "minutes": 3,
-   "tldr": [
-    "Anthropic published four theoretical lattice cryptography papers, built with unreleased Claude models, that pose no pressing risk to today's security systems.",
-    "Viral claims that Anthropic cracked RSA-2048 are unsubstantiated; the theoretical ML-KEM and ML-DSA speedup needs key sizes much larger than those used in practice.",
-    "The CIRG recommends continuing the transition to post-quantum cryptography, since delay prolongs reliance on more vulnerable systems."
    ]
   },
   {
@@ -7789,24 +7963,24 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-11-28",
-  "window_end": "2026-12-04",
+  "window_start": "2026-11-30",
+  "window_end": "2026-12-06",
   "items": [
    {
-    "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
-    "why": "Update WP Rocket to 3.24.2 now; unauthenticated RCE is actively exploited in the wild."
+    "url": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
+    "why": "Patch now and check API gateway logs for prior exploitation."
+   },
+   {
+    "url": "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/",
+    "why": "Patch TeamCity now and audit build agents for unexpected impersonation or intercepted builds."
    },
    {
     "url": "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/",
-    "why": "Assume stolen credentials were validated and stockpiled; rotate and patch React2Shell now."
-   },
-   {
-    "url": "https://www.infoq.com/news/2026/12/optimizely-malware-attack/",
-    "why": "If you use Optimizely, audit served scripts and check for malicious payloads on your sites."
+    "why": "Rotate credentials on React-facing services; assume stolen secrets are already validated."
    }
   ]
  },
- "generated_at": "2026-12-05T04:28:02+00:00",
+ "generated_at": "2026-12-06T18:27:59+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",

@@ -8,6 +8,8 @@
     "linkedom": "0.18.15"
   },
   "devDependencies": {
+    "lucide-static": "1.77.0",
+    "simple-icons": "16.38.0",
     "wrangler": "4.170.0"
   }
 }
