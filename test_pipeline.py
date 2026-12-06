@@ -9,6 +9,7 @@ import pytest
 from PIL import Image
 
 import build
+import cves
 from test_build import fake_extract
 
 REPO = Path(__file__).parent
@@ -58,7 +59,9 @@ class Sandbox:
         monkeypatch.setattr(build, "fetch", self.fetch)
         monkeypatch.setattr(build, "llm", self.llm)
         monkeypatch.setattr(build, "fetch_kev", lambda: dict(self.kev))
-        monkeypatch.setattr(build, "get_json", lambda url: {})  # NVD and EPSS: nothing found
+        monkeypatch.setattr(cves, "get_json", lambda url: {})  # NVD, CVE.org and EPSS: nothing found
+        monkeypatch.setattr(cves, "DIR", self.site / "cves")
+        monkeypatch.setattr(cves, "NVD_PAUSE", 0)
         monkeypatch.setattr(build, "fetch_icon", lambda site: Image.new("RGBA", (64, 64), (200, 40, 40, 255)))
         monkeypatch.setattr(build, "discover_feeds", lambda site: [])
         fake_extract(monkeypatch, self.extract)

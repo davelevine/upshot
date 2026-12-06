@@ -9,7 +9,7 @@ The pipeline is everything the hourly build does to turn the feeds into the hand
 3. **Score.** Each new story goes to Claude Haiku (`claude-haiku-5-5`) on its own, through the Claude Code CLI, so its score never depends on what it was batched with. The model returns a category, a 1–10 relevance score within that category, a one-sentence summary, and whether the story reports an exploited flaw.
 4. **Keep the notable ones.** A story is published if it clears its category's bar (`MIN_RELEVANCE` in [Configuration](../setup/configuration.md)) and isn't a repeat. There are no quotas, so a big security day shows as one and a slow day stays short. A daily cap of 20 new stories, which flagged stories don't count toward, exists only to catch a malfunction. Nothing published is taken down.
 5. **Drop repeats.** The model flags a story already on the site from the past week, such as the same launch from another outlet. The code checks the claim, so one copy always survives.
-6. **Flag exploited flaws and gather CVE details.** See below.
+6. **Flag exploited flaws and update CVE pages.** See below.
 7. **Pick the essentials.** Once a day, the model ranks the week's most important stories, and the top five become the essentials, no more than three from one topic. Each gets a line on what to do. For an exploited flaw the model is told its remedy, and a line that says to patch a flaw with no patch is replaced with one that fits it.
 8. **Extract.** [`extract.mjs`](../../extract.mjs) stores each new story's text in Cloudflare KV for the reader, described in [The site](site.md).
 9. **Publish.** The build writes [`site/data.json`](../../site/data.json) and three RSS feeds, records seen URLs in `state.json`, saves an icon for each new publisher under `site/icons/`, redraws the link-preview image `site/og.png` (pointing `og:image` in `index.html` at its new hash), and commits. [`site/rss.xml`](../../site/rss.xml) has every story, [`site/essentials.xml`](../../site/essentials.xml) the week's essentials, and [`site/exploited.xml`](../../site/exploited.xml) the stories flagged as exploited or compromised. Each holds the 50 stories added most recently, dated by when they were added, and carries the site's icon as its `<image>`. An RSS item carries the summary, the upshot and, for an essential, what to do. Cloudflare deploys the push.
@@ -50,12 +50,19 @@ A flag from CISA's catalog also notes when CISA knows the flaw is used in ransom
 
 A URL in [`not-exploited.txt`](../../not-exploited.txt) is never flagged. That's how a wrong flag is retracted; see [Configuration](../setup/configuration.md).
 
-## CVE details
+## CVE pages
 
-For every CVE a story on the site names, the build keeps what the reader's CVE card shows, in `data.json` under `cves`:
+Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event, trending) for the Tracked list.
 
-- **NVD's record:** when the CVE was published, its CVSS score and severity (version 3.1 when NVD has it, else 4.0), its weakness (CWE), its description, and up to six references NVD tags as a vendor advisory, patch or exploit.
-- **EPSS** from [FIRST](https://www.first.org/epss/): the chance the flaw is exploited in the next 30 days, refreshed every build.
-- **CISA's entry**, from the catalog the flags use: when it was listed, the deadline it gave US federal agencies, and ransomware use.
+**Sources**, all free and read without a key:
 
-NVD is read without an API key, which allows 5 requests in 30 seconds, so a build looks up at most 20 CVEs, 6 seconds apart, those checked longest ago first, and each again after 3 days (`NVD_PER_BUILD`, `NVD_PAUSE`, `NVD_STALE_DAYS` in `build.py`). A CVE NVD doesn't have yet is tried again then, and one no story on the site names any more drops out. If NVD or FIRST can't be reached, the build keeps what it had and carries on.
+- **NVD:** the CVE's record (published and modified dates, CVSS 3.1 if NVD has it, else 4.0, the weakness, description and references) and its change history.
+- **CVE.org:** when the ID was reserved and published, by whom, the weakness's name, affected products, and CISA's SSVC rating (exploitation none, proof of concept or active; automatable; technical impact). MITRE's CWE list names a weakness the record doesn't.
+- **FIRST's [EPSS](https://www.first.org/epss/):** the chance of exploitation in the next 30 days, with its last 30 days, in one batched call a day.
+- **CISA's catalog**, the one the flags use: when it was listed, the deadline it gave US federal agencies, and ransomware use.
+
+**The timeline** is built from the change history: the ID reserved and published; scores as NVD or CISA set them; CISA's exploitation rating as it changes; references as they're added, sorted by address and NVD's tags into exploit code (a Metasploit module or exploit database entry), vendor advisories, fixes and research write-ups (mailing lists and catalog links aren't events); and CISA's listing. EPSS adds a day it rose by 10 points or more, or crossed 50%. A day a quarter or more of the site's CVEs (at least 5) jump at once is FIRST's model changing, not news: it's left out, and kept in `data.json` under `epss_shifts` so a CVE added later skips it too. Outlets the repeat check folded into a story are recorded on each CVE they name ("Also covered by"), since repeats otherwise leave no trace. The page adds the site's own stories.
+
+**Trending:** in the last 7 days, 2 or more stories on the site, 3 or more pieces of coverage counting folded repeats, or an EPSS jump.
+
+**Caching:** the file is the cache. A CVE is checked daily while a story on it is under 14 days old, else weekly. A check reads NVD's record, and NVD's history and CVE.org only when the record's modified date has changed. NVD allows 5 requests in 30 seconds without a key, so a build makes at most 20 NVD calls, 6 seconds apart, never-checked CVEs first (`NVD_CALLS`, `NVD_PAUSE`, `NEW_DAYS` in `cves.py`). A file is rewritten only when its content changes, so an unchanged CVE makes no commit, and deleted when no story names the CVE. A failed lookup waits for the next build; three in a row, or a rate limit, stop the build's lookups.

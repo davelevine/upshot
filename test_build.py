@@ -517,53 +517,6 @@ def test_a_flaw_cisa_ties_to_ransomware_is_marked_then_or_later():
     assert item["exploited"]["ransomware"] is True and item["exploited"]["at"] == first
 
 
-NVD_RECORD = {"vulnerabilities": [{"cve": {
-    "published": "2026-10-21T14:17:09.357", "descriptions": [{"lang": "es", "value": "x"}, {"lang": "en", "value": "PHP flaw."}],
-    "metrics": {"cvssMetricV40": [{"type": "Primary", "cvssData": {"baseScore": 9.3, "baseSeverity": "CRITICAL", "version": "4.0"}}],
-                "cvssMetricV31": [{"type": "Secondary", "cvssData": {"baseScore": 9.1, "baseSeverity": "CRITICAL", "version": "3.1"}},
-                                  {"type": "Primary", "cvssData": {"baseScore": 9.8, "baseSeverity": "CRITICAL", "version": "3.1"}}]},
-    "weaknesses": [{"description": [{"value": "NVD-CWE-noinfo"}, {"value": "CWE-416"}]}],
-    "references": [{"url": "https://vendor/adv", "tags": ["Vendor Advisory", "Third Party Advisory"]}, {"url": "https://blog/x"}]}}]}
-
-
-def test_nvd_record_keeps_the_primary_cvss_3_1_and_the_tagged_advisories(monkeypatch):
-    monkeypatch.setattr(build, "get_json", lambda url: NVD_RECORD)
-    assert build.nvd_record("CVE-2026-1") == {"published": "2026-10-21", "description": "PHP flaw.", "cwe": "CWE-416",
-        "cvss": {"score": 9.8, "severity": "Critical", "version": "3.1"}, "refs": [{"url": "https://vendor/adv", "tags": ["Vendor Advisory"]}]}
-    monkeypatch.setattr(build, "get_json", lambda url: {"vulnerabilities": []})
-    assert build.nvd_record("CVE-2026-1") == {}  # reserved or mistyped
-
-
-def test_update_cves_looks_up_the_oldest_few_and_keeps_only_the_sites_cves(monkeypatch):
-    monkeypatch.setattr(build, "now", lambda: datetime(2026, 12, 6, 12, tzinfo=timezone.utc))
-    looked = []
-    def get_json(url):
-        if url.startswith(build.EPSS_URL):
-            return {"data": [{"cve": c, "epss": "0.5", "percentile": "0.9", "date": "2026-12-06"} for c in url[len(build.EPSS_URL):].split(",")]}
-        looked.append(url[len(build.NVD_URL):])
-        return NVD_RECORD
-    monkeypatch.setattr(build, "get_json", get_json)
-    data = {"items": [{"cves": ["CVE-2026-1", "CVE-2026-2"]}, {"cves": ["CVE-2026-3"]}],
-            "cves": {"CVE-2026-1": {"fetched": "2026-12-05T00:00:00+00:00", "published": "kept"},
-                     "CVE-2026-2": {"fetched": "2026-11-01T00:00:00+00:00"}, "CVE-2026-9": {"fetched": "x"}}}
-    kev = {"CVE-2026-3": build.kev_entry({"dateAdded": "2026-11-12"})}
-    assert build.update_cves(data, kev, limit=1, pause=0) == 1
-    assert looked == ["CVE-2026-3"]  # never looked up comes first; CVE-2026-1 is fresh
-    assert set(data["cves"]) == {"CVE-2026-1", "CVE-2026-2", "CVE-2026-3"}  # CVE-2026-9: no story names it
-    assert data["cves"]["CVE-2026-1"]["published"] == "kept" and data["cves"]["CVE-2026-3"]["cvss"]["score"] == 9.8
-    assert data["cves"]["CVE-2026-2"]["epss"]["percentile"] == 0.9 and data["cves"]["CVE-2026-3"]["kev"]["added"] == "2026-11-12"
-    assert "kev" not in data["cves"]["CVE-2026-1"]
-
-
-def test_update_cves_carries_on_when_nvd_and_epss_fail(monkeypatch, capsys):
-    def down(url): raise OSError("403")
-    monkeypatch.setattr(build, "get_json", down)
-    data = {"items": [{"cves": ["CVE-2026-1"]}], "cves": {"CVE-2026-1": {"kev": {"added": "d"}, "fetched": ""}}}
-    assert build.update_cves(data, {}, pause=0) == 0
-    assert data["cves"]["CVE-2026-1"]["kev"] == {"added": "d"}  # an unread catalog changes nothing
-    assert "NVD lookup failed" in capsys.readouterr().out
-
-
 def test_a_flagged_repeat_hands_its_flag_to_the_copy_on_the_site():
     on_site = {"title": "Big Flaw Exploited", "url": "a", "cves": [], "exploited": {"kev": ["CVE-2026-1"], "at": "t0"}}
     other = {"title": "Something else", "url": "b"}
