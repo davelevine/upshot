@@ -64,6 +64,24 @@
   },
   {
    "date": "2026-12-05",
+   "published": "2026-12-05T15:38:36+00:00",
+   "title": "Mistral Vibe: The coding agent for chonky codebases",
+   "url": "https://mistral.ai/products/vibe/",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Mistral AI has published Vibe, a coding agent aimed at large, complex codebases.",
+   "relevance": 6,
+   "added": "2026-12-06T00:27:50+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Mistral has merged its Le Chat assistant and coding agent into one product, Vibe, for individuals, teams, and enterprises.",
+    "Existing Le Chat conversations, settings, and plans carry over to Vibe, according to the article.",
+    "Developers can install the Vibe CLI or launch it in VS Code, JetBrains, or Zed via ACP. Enterprises can deploy on-premises or in private cloud."
+   ]
+  },
+  {
+   "date": "2026-12-05",
    "published": "2026-12-05T05:42:00+00:00",
    "title": "Cloudflare Adopts QuePaxa, a Leaderless Consensus Algorithm",
    "url": "https://www.infoq.com/news/2026/12/quepaxa-consensus-algorithm/",
@@ -7890,7 +7908,7 @@
    }
   ]
  },
- "generated_at": "2026-12-05T23:27:54+00:00",
+ "generated_at": "2026-12-06T00:27:59+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
