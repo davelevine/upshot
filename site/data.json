@@ -1,6 +1,25 @@
 {
  "items": [
   {
+   "date": "2026-12-06",
+   "published": "2026-12-06T05:30:00+00:00",
+   "title": "Microsoft Makes Foundry Local and GitHub Enterprise Local Generally Available on Azure Local",
+   "url": "https://www.infoq.com/news/2026/12/azure-local-sovereign-ignite/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Microsoft made Foundry Local, confidential VMs and GitHub Enterprise Local generally available on Azure Local at Ignite 2026, with several services in preview.",
+   "relevance": 6,
+   "added": "2026-12-06T06:27:44+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Microsoft made Foundry Local, confidential VMs and GitHub Enterprise Local generally available on Azure Local at Ignite 2026.",
+    "Affects organizations running sovereign private cloud on Azure Local, connected or fully disconnected. Agent service and guardrails remain in preview.",
+    "Foundry Local installs as an Azure Arc extension on an AKS Arc cluster and supports listed NVIDIA GPUs, from the T4 to the RTX Pro 6000.",
+    "The management control plane can be moved without redeploying the cluster; connected-to-disconnected transition is in preview."
+   ]
+  },
+  {
    "date": "2026-12-05",
    "published": "2026-12-05T05:51:09+00:00",
    "title": "CISA Warns of 3 Critical PingIDM and Azure API Management Flaws Under Active Exploitation",
@@ -7904,7 +7923,7 @@
    }
   ]
  },
- "generated_at": "2026-12-06T05:27:57+00:00",
+ "generated_at": "2026-12-06T06:27:54+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
