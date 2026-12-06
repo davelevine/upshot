@@ -1693,7 +1693,7 @@ const cvePage = id => {
   if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
   return cvePages.get(id);
 };
-// A link that leaves Upshot says so; a story on the site (its publisher's icon, "Covered on Upshot") opens in the reader.
+// A link that leaves Upshot says so; a story on the site (its publisher's icon, "Read in Upshot") opens in the reader.
 const EXT_MARK = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr-only"> (opens in a new tab)</span>';
 // The page's fonts in the reader's typeface, for its heading and description: loaded before it's drawn, so nothing swaps in.
 const cveFonts = () => {
@@ -1746,7 +1746,7 @@ function cveHtml(id, p) {
     const icon = e.story ? iconFor(e.publisher) : null;
     const title = e.story ? `<a href="${esc(e.story)}" data-story>${icon.has ? `<img class="ev-icon" src="${icon.src}" alt="" width="16" height="16">` : ''}${esc(e.t)}</a>`
       : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.t)}${EXT_MARK}</a>` : esc(e.t);
-    return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"${e.hot ? ' data-hot' : ''}><span class="ev-kind">${e.story ? 'Covered on Upshot' : CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
+    return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"${e.hot ? ' data-hot' : ''}><span class="ev-kind">${e.story ? 'Read in Upshot' : CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
   };
   const desc = (p?.description || '').split(/\n\n+/).filter(Boolean).slice(0, 3);
   const name = kev?.name || p?.title || p?.cwe_name || c.name || '';

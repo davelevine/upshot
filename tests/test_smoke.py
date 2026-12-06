@@ -2579,7 +2579,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert titles[:3] == ["Published by Widget Co", "Added to CISA’s exploited list", "Metasploit module"]
     assert [a.get_attribute("href") for a in page.locator(".ev-t a[data-story]").all()] == [older, newer]  # the site's stories, oldest first, after the records
     story = page.locator(".ev", has=pg.locator("a[data-story]")).first
-    assert story.locator(".ev-kind").inner_text().upper() == "COVERED ON UPSHOT" and story.locator(".ext").count() == 0  # opens here
+    assert story.locator(".ev-kind").inner_text().upper() == "READ IN UPSHOT" and story.locator(".ext").count() == 0  # opens here
     away = page.locator(".ev", has=pg.locator('a[href="https://msf.test/1"]'))
     assert away.locator(".ext").count() == 1 and away.locator("a").get_attribute("target") == "_blank"  # leaves Upshot, and says so
     assert page.locator(".ev").first.locator("time").inner_text() == "Jan 2, 2026 at 10:00 AM EST"  # the site's time zone
