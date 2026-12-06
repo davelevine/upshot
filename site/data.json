@@ -2,6 +2,31 @@
  "items": [
   {
    "date": "2026-12-06",
+   "published": "2026-12-06T14:58:31+00:00",
+   "title": "PSA: Supply Chain Compromise in ExtendThemes Ecosystem via Poisoned Notification Feeds",
+   "url": "https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/",
+   "publisher": "Wordfence",
+   "cves": [],
+   "category": "security",
+   "summary": "Wordfence reports an active supply chain compromise of ExtendThemes WordPress plugins and themes, including Kubio AI Page Builder with over 80,000 installs, via poisoned notification feeds.",
+   "relevance": 8,
+   "added": "2026-12-06T15:28:00+00:00",
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-06T15:27:58+00:00",
+    "kind": "compromise",
+    "quote": "active supply chain compromise"
+   },
+   "minutes": 12,
+   "tldr": [
+    "ExtendThemes plugin notification feeds were poisoned with XSS payloads that create rogue admins. Kubio, with over 80,000 installs, executed it in testing.",
+    "Eight affected plugins are closed on WordPress.org. Kubio 2.9.5.1 lists a fix but is unavailable for download while closed.",
+    "Block the kubiobuilder.com and extendthemes.com notification feeds, delete cached notification transients, and deactivate plugins whose feed you cannot block.",
+    "Check for unknown administrators, the wp-object-cache-ext folder, unexpected mu-plugins files, and the _wp_<6 hex>_hd option. Treat any hit as compromised."
+   ]
+  },
+  {
+   "date": "2026-12-06",
    "published": "2026-12-06T05:30:00+00:00",
    "title": "Microsoft Makes Foundry Local and GitHub Enterprise Local Generally Available on Azure Local",
    "url": "https://www.infoq.com/news/2026/12/azure-local-sovereign-ignite/",
@@ -7923,7 +7948,7 @@
    }
   ]
  },
- "generated_at": "2026-12-06T14:28:03+00:00",
+ "generated_at": "2026-12-06T15:28:11+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
