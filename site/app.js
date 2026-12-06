@@ -29,17 +29,17 @@ function watchEnd() {
 watchEnd();
 docked.addEventListener('change', watchEnd);
 let tz, iconArt = {}, icons = new Set(), items = [], cveInfo = {}, filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
-const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', ...CATS };
+const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', ...CATS };
 const label = f => NAMES[f];
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
 const listed = i => !!i.exploited && ageMins(i) < EXPLOITED_DAYS * 1440;
-const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : true);  // the two lists come and go
-const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : cat(i.category) === f);
+const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : f === 'tracked' ? trackedIds().length > 0 : true);  // these lists come and go
+const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : f === 'tracked' ? tracksStory(i) : cat(i.category) === f);
 const plural = (n, one, many) => (n === 1 ? one : many);
 // What the list showing holds, counted: a topic is where the stories are ("3 stories in Other"), not a word about them ("3 Other stories").
 const listNoun = n => query ? plural(n, 'matching story', 'matching stories') : (filter === 'essentials' ? plural(n, 'essential', 'essentials') : filter === 'exploited' ? plural(n, 'exploited flaw', 'exploited flaws')
-  : filter === 'later' ? plural(n, 'saved story', 'saved stories') : plural(n, 'story', 'stories') + (filter === 'all' ? '' : ` in ${label(filter)}`));
+  : filter === 'later' ? plural(n, 'saved story', 'saved stories') : filter === 'tracked' ? plural(n, 'story on a tracked CVE', 'stories on tracked CVEs') : plural(n, 'story', 'stories') + (filter === 'all' ? '' : ` in ${label(filter)}`));
 // An exploited flaw and its remedy, in CISA's terms: "Patch available" (the accent), "Mitigation only" (quiet), or "No patch
 // yet", the one alarm on a row, a red pill (nothing to apply: watch it); nothing when the story doesn't say. A
 // supply-chain attack says "Compromised" instead, as GitHub and OSV keep malware apart from vulnerabilities, in yellow, Carbon's
@@ -77,12 +77,15 @@ function age(i) {
 }
 const ageHtml = i => `<time class="card-age" datetime="${esc(i.published || i.added || i.date)}">${age(i)}</time>`;
 // Saved for later: a bookmark beside the age, as Feedbin marks a starred row. Every row has one, shown by the `saved` class, so saving needs no redraw.
+const TRACKED_MARK = '<span class="card-tracked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span class="sr-only">On a tracked CVE</span></span>';
 const SAVED_MARK = '<span class="card-saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span class="sr-only">Saved</span></span>';
 // A sync or another tab changes only which stories are read, never which are listed, so the rows stay: rebuilding them would
 // abort every icon still loading and fetch it again.
 const refreshRead = () => $('items').querySelectorAll('a.card').forEach(a => {
   a.classList.toggle('read', isRead(a.getAttribute('href')));
   a.classList.toggle('saved', isSaved(a.getAttribute('href')));
+  const i = items.find(x => x.url === a.getAttribute('href'));
+  if (i) a.classList.toggle('tracked', tracksStory(i));
 });
 const refreshAges = () => document.querySelectorAll('a.card').forEach(a => {
   const i = items.find(x => x.url === a.getAttribute('href')), t = a.querySelector('.card-age');
@@ -117,6 +120,7 @@ function renderFilters() {
     // it's the reader's own list, not one the news fills, and the bookmark in the reader is otherwise all that tells of it.
     btn('later', 0, '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
       saved ? `<span class="f-count">${saved}<span class="sr-only"> saved</span></span>` : '') +
+    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') : '') +
     '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c).map(c => btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
   if (focused) $('filters').querySelector(`[data-f="${focused}"]`)?.focus();
   $('list-name').textContent = label(filter);  // phones: the list's name above it, so a filter never makes stories look missing
@@ -149,6 +153,7 @@ const searchHit = (i, ql) => `${i.title} ${i.summary} ${i.publisher} ${domain(i.
 function showMore(to) { const from = limit; limit = to; renderPage(from); }
 function renderItems(keepLimit) {
   if (!keepLimit) { limit = PAGE; held.clear(); }
+  if (filter === 'tracked' && !query) return renderTracked();
   const ql = query.toLowerCase();
   shown = ql ? items.filter(i => inList(i, scoped ? filter : 'all') && searchHit(i, ql))
     : items.filter(i => inList(i, filter) && (!hidesRead() || isUnread(i) || held.has(i.url) || i.url === readerFor));
@@ -171,13 +176,13 @@ document.addEventListener('click', e => { if (e.target.closest('.show-read')) se
 // already there and stay (showMore), so the row that has focus keeps it and nothing above moves.
 function renderPage(from = 0) {
   const rows = shown.slice(from, limit).map(i => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `
-    <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
+    <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
       ${iconHtml(i.publisher)}
       <div class="card-body">
         <div class="card-title">${highlight(i.title, query)}</div>
         <div class="card-meta"><span class="card-src">${esc(source(i))}</span>${label1(i, ess)}</div>
         ${preview ? `<div class="card-sum${why ? ' full' : ''}">${why ? '<b>What to do: </b>' : ''}${esc(preview)}</div>` : ''}
-        <div class="card-foot">${ageHtml(i)}${SAVED_MARK}</div>
+        <div class="card-foot">${ageHtml(i)}${TRACKED_MARK}${SAVED_MARK}</div>
       </div>
     </a>`; }).join('');
   // No headings or counts: the list starts at the top, each story says how old it is, and the sidebar says which list it is.
@@ -378,7 +383,7 @@ const isUnread = i => !isRead(i.url);
 const saveRead = () => put('read', readSet);
 function pruneRead() {
   loadSync();  // the marks as stored: see loadSync
-  const urls = new Set(items.map(i => i.url)), weekAgo = Date.now() - 7 * 864e5;
+  const urls = new Set([...items.map(i => i.url), ...Object.keys(cveInfo).flatMap(id => [nvdUrl(id), seenKey(id)])]), weekAgo = Date.now() - 7 * 864e5;
   for (const u of readSet) if (!urls.has(u)) readSet.delete(u);
   for (const u of kept) if (!urls.has(u)) kept.delete(u);
   // A synced mark for a story this tab hasn't loaded may be for one a newer build added; it's kept for a week.
@@ -1120,7 +1125,8 @@ function load() {
     generatedAt = data.generated_at;
     showUpdated();
     items = data.items || [];
-    cveInfo = data.cves || {};  // NVD, EPSS and CISA, by CVE (build.py update_cves)
+    cveInfo = data.cves || {};  // a summary of each CVE stories name (cves.py)
+    cvePages.clear();  // a new build may have changed their pages
     loadVoiced(data.audio);  // each build, as audio for its stories arrives
     if (!since) {  // just before the fifth newest, if the last day holds fewer
       const fifth = items.map(arrived).sort((a, b) => b - a)[FRESH_MIN - 1] ?? Infinity;
@@ -1227,7 +1233,7 @@ addEventListener('message', e => {
   if (e.source !== parent || !e.data) return;
   if (e.data.tw === 'listen') {
     said = [...document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd), .todo')]
-      .filter(n => !n.parentElement.closest('p, li, blockquote, dt, dd, .todo') && !n.closest('.meta, .status, .thread') && n.innerText.trim());
+      .filter(n => !n.parentElement.closest('p, li, blockquote, dt, dd, .todo') && !n.closest('.meta, .status') && n.innerText.trim());
     said.forEach(n => n.classList.add('sayable'));
     parent.postMessage({ tw: 'sayable', blocks: said.map(n => ({
       text: n.innerText.trim().split('\\n').map(l => l.trim()).filter(Boolean).join('. '),  // the upshot's lines: a pause after each
@@ -1351,56 +1357,39 @@ function storyMeta(i, byline, minutes) {
   let by = (byline || '').replace(/\s+/g, ' ').replace(/\s*\|.*$/, '').replace(/^(posted|published|updated)\b.*?\bby\s+/i, '').replace(/^by\s+/i, '').trim();
   if (/\b\d{4}\b/.test(by) && !Number.isNaN(Date.parse(by))) by = '';  // nothing left but a date
   const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}${x.ransomware ? ' · used in ransomware' : ''}` : '';  // the list's label, as is; ransomware only here, from CISA's catalog
+  const flag = exploited;
   const who = by ? (when ? `${when} by ${by}` : `By ${by}`) : when;
-  return `<div class="meta">${exploited ? `<p class="flag">${exploited}</p>` : ''}${esc([who, minutes && `${minutes} min read`].filter(Boolean).join(' · '))}</div>`;
+  return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${esc([who, minutes && `${minutes} min read`].filter(Boolean).join(' · '))}</div>`;
 }
-// The CVEs a story names, a line each: CVSS, EPSS, CISA's listing and the site's other stories on it. A click opens the CVE's
-// card (openCve) by its NVD address, which a modified click opens instead. Left out of Listen (.thread), and of a page opened from a link.
+// CVE pages (cves.py): /cve/<ID> in the reader pane. A story's CVEs are links on its flag line and in its upshot; a CVE
+// on the site has a summary in data.json (cveInfo) and a page of its own (/cves/<ID>.json), fetched when it opens.
 const FIX_WORDS = { none: 'No patch yet', mitigation: 'Mitigation only', patch: 'Patch available' };
 const nvdUrl = id => `https://nvd.nist.gov/vuln/detail/${id}`;
 const NVD_CVE = /^https:\/\/nvd\.nist\.gov\/vuln\/detail\/(CVE-\d{4}-\d{4,})$/;
-const dayLabel = iso => { const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(iso.slice(0, 4) !== isoDay().slice(0, 4) && { year: 'numeric' }), timeZone: 'UTC' }); };
-const pct = s => { const p = s * 100; return `${p >= 10 ? Math.floor(p) : p >= 1 ? +p.toFixed(1) : +p.toPrecision(1)}%`; };  // floor: 0.99999 is "99%", not a certain "100%"
-const storiesOn = id => items.filter(o => o.cves?.includes(id)).sort((a, b) => `${a.date}${a.published || ''}`.localeCompare(`${b.date}${b.published || ''}`));
-const cveFacts = (id, c = cveInfo[id] || {}) => [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`,
-  c.kev && `CISA listed ${dayLabel(c.kev.added)}`];
-const CVE_LINES = 5;
-function cveThread(i) {
-  if (!i.cves?.length || !items.some(o => o.url === i.url)) return '';
-  const rank = id => (cveInfo[id]?.kev ? 100 : 0) + (cveInfo[id]?.cvss?.score || 0);  // listed first, then the most severe
-  const ids = [...i.cves].sort((a, b) => rank(b) - rank(a));
-  const row = id => { const more = storiesOn(id).length - 1;
-    return `<li><a href="${nvdUrl(id)}">${id}</a><span>${esc([...cveFacts(id), more > 0 && `${more} ${plural(more, 'more story', 'more stories')}`].filter(Boolean).join(' · '))}</span></li>`; };
-  const rest = ids.length - CVE_LINES;
-  return `<nav class="thread" aria-label="CVEs"><b>CVE details</b><ul>${ids.slice(0, CVE_LINES).map(row).join('')}${rest > 0 ? `<li><span>and ${rest} more</span></li>` : ''}</ul></nav>`;
+const CVE_ID = /\bCVE-\d{4}-\d{4,}\b/g;
+const pct = s => (s >= .999 ? '>99.9%' : s >= .1 ? `${Math.round(s * 100)}%` : `${(s * 100).toFixed(1)}%`);  // cves.py pct
+const cveLink = id => `<a class="cve-link" href="${nvdUrl(id)}">${id}</a>`;  // the frame relays the click; a modified click opens NVD
+const linkCves = text => esc(text).replace(CVE_ID, m => (cveInfo[m] ? cveLink(m) : m));
+// The same in a stored article: its text's CVE IDs become links, not ones already inside a link. Parsed inert, as the
+// reader's own copy; nothing in it runs.
+function linkArticleCves(html) {
+  if (!Object.keys(cveInfo).length || !CVE_ID.test(html)) return html;
+  CVE_ID.lastIndex = 0;
+  const doc = new DOMParser().parseFromString(`<body>${html}`, 'text/html');
+  const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), hits = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentElement.closest('a') && n.data.match(CVE_ID)?.some(m => cveInfo[m])) hits.push(n);
+  for (const n of hits) {
+    const span = doc.createElement('span');
+    span.innerHTML = linkCves(n.data);
+    n.replaceWith(...span.childNodes);
+  }
+  return doc.body.innerHTML;
 }
-// A CVE's card: what it is and how bad, then its timeline (published, the site's stories on it, CISA's listing) and the
-// advisories NVD links. A story in it opens in the reader; anything else in a new tab.
-function cveCard(id) {
-  const c = cveInfo[id] || {}, stories = storiesOn(id);
-  const fixes = stories.map(o => o.exploited?.fix).filter(Boolean);
-  const fix = ['patch', 'mitigation', 'none'].find(f => fixes.includes(f));
-  const flag = c.kev ? { kind: 'flaw', kev: [id], ransomware: c.kev.ransomware, ...(fix && fix !== 'none' && { fix }) }
-    : stories.find(o => o.exploited?.kind === 'flaw')?.exploited;
-  const events = [
-    c.published && { at: c.published, what: 'Published in NVD' },
-    ...stories.map(o => ({ at: o.published || o.date, what: `<a href="${esc(o.url)}">${esc(o.title)}</a>`, detail: [o.publisher, FIX_WORDS[o.exploited?.fix]] })),
-    c.kev && { at: c.kev.added, what: 'Added to CISA’s exploited list', detail: [c.kev.due && `US agencies must fix it by ${dayLabel(c.kev.due)}`, c.kev.ransomware && 'Used in ransomware'] },
-  ].filter(e => e && e.at).sort((a, b) => a.at.slice(0, 10).localeCompare(b.at.slice(0, 10)));
-  const ev = e => `<li><time>${dayLabel(e.at)}</time>${e.what}${e.detail?.some(Boolean) ? `<span>${esc(e.detail.filter(Boolean).join(' · '))}</span>` : ''}</li>`;
-  const refs = (c.refs || []).map(r => `<li><a href="${esc(r.url)}">${esc(r.tags.join(', '))}</a><span>${esc(domain(r.url))}</span></li>`);
-  const facts = [...cveFacts(id, { ...c, kev: null }), c.cwe].filter(Boolean);
-  const html = `${c.kev?.name ? `<p class="cve-name">${esc(c.kev.name)}</p>` : ''}${facts.length ? `<p class="cve-facts">${esc(facts.join(' · '))}</p>` : ''}
-${c.description ? `<p>${esc(c.description)}</p>` : '<p class="status">NVD hasn’t published details yet.</p>'}
-<nav class="thread timeline" aria-label="Timeline"><b>Timeline</b><ol>${events.map(ev).join('')}</ol></nav>
-${refs.length ? `<nav class="thread" aria-label="Advisories"><b>Advisories</b><ul>${refs.join('')}</ul></nav>` : ''}`;
-  return { page: { url: nvdUrl(id), title: id, ...(flag && { exploited: flag }) }, html };
-}
+const storiesOn = id => items.filter(o => o.cves?.includes(id)).sort((a, b) => (a.published || a.date).localeCompare(b.published || b.date));
 // The upshot (written and checked by the build) with, for weekly essentials, the hand-picked "What to do" as its last line.
 function summaryBox(tldr, why) {
   if (!tldr?.length) return why ? `<div class="todo"><b>What to do</b>${esc(why)}</div>` : '';
-  return `<div class="todo tldr"><b>The upshot</b><ul>${tldr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${why ? `<p class="do"><b>What to do</b>${esc(why)}</p>` : ''}</div>`;
+  return `<div class="todo tldr"><b>The upshot</b><ul>${tldr.map(t => `<li>${linkCves(t)}</li>`).join('')}</ul>${why ? `<p class="do"><b>What to do</b>${esc(why)}</p>` : ''}</div>`;
 }
 function articleDoc(i, html, nonce, why, minutes, byline) {
   return `<!doctype html><html${i.extracted ? ' data-extracted' : ''} data-theme="${document.documentElement.dataset.theme}" data-size="${textSize}" data-fluid="${fluid}" data-font="${font}"><head><meta charset="utf-8">
@@ -1435,12 +1424,7 @@ hr { border: 0; border-top: 1px solid var(--border); }
 .flag { margin: 0 0 .35em; } .exploited { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; } .x-word { color: var(--text); } .x-word.compromised { color: var(--caution-ink); }
 .fix-pill { padding: 1px 8px; border-radius: 999px; font-size: .9em; font-weight: 700; line-height: 1.35; }  /* a chip, as in the list; not .pill, the "Read it on" button's */ .no-patch { background: var(--exploited); color: var(--exploited-text); } .patch-out, .mitigation { padding: 0; color: var(--accent); font-size: 1em; font-weight: 600; line-height: inherit; }
 .mitigation { color: var(--text-muted); font-weight: 500; } .patch-out::before, .mitigation::before { content: "·"; margin-right: 6px; color: var(--text-muted); }
-.cve-name { margin: 0 0 .3em; font-weight: 600; } .cve-facts { margin: 0 0 1em; color: var(--text-muted); font: 370 .88em/1.45 Sohne, system-ui, sans-serif; }
-.timeline ol { margin: .5em 0 0; padding: 0 0 0 1em; list-style: none; border-left: 2px solid var(--border); } .timeline li { position: relative; } .timeline li + li { margin-top: .8em; }
-.timeline li::before { content: ""; position: absolute; left: calc(-1em - 6px); top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border-strong); box-sizing: border-box; }
-.timeline time { display: block; color: var(--text-muted); font-size: .92em; }
-.thread { margin: 0 0 1.8em; font: 370 .88em/1.45 Sohne, system-ui, sans-serif; } .thread b { color: var(--text-muted); font-size: .82em; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-.thread ul { margin: .35em 0 0; padding: 0; list-style: none; } .thread li + li { margin-top: .5em; } .thread a { font-weight: 500; } .thread span { display: block; color: var(--text-muted); font-size: .92em; }
+.cve-link { color: var(--accent); text-decoration: none; white-space: nowrap; } .cve-link:hover { text-decoration: underline; }
 .late { animation: late .2s ease .4s both; } @keyframes late { from { opacity: 0; } }
 .status { color: var(--text-muted); font: 370 .9375rem/1.5 Sohne, system-ui, sans-serif; }
 .pill { display: inline-block; padding: 10px 18px; border: 1px solid var(--accent); border-radius: 999px; font: 600 .9375rem/1.4 Sohne, system-ui, sans-serif; text-decoration: none; }
@@ -1449,7 +1433,7 @@ hr { border: 0; border-top: 1px solid var(--border); }
 /* Listen: the block being read, in a soft wash a little wider than its text; a click on any block reads from there */
 .sayable:not(.todo) { border-radius: .25em; } .sayable { transition: background-color .2s, box-shadow .2s; } .listening .sayable { cursor: pointer; }
 .said { background: var(--accent-soft); box-shadow: 0 0 0 .35em var(--accent-soft); } .todo.said { box-shadow: none; }
-</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main><h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${esc(i.title)}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}${cveThread(i)}${html}</main></body></html>`;
+</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main><h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${esc(i.title)}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}${html}</main></body></html>`;
 }
 // What we already know about a story, from data.json: shown at once, and all that's left if the article can't be fetched.
 // While loading, the body holds back a moment: most articles arrive before the panel has landed, and then just appear.
@@ -1465,7 +1449,7 @@ function showInReader(i, html, why, minutes, byline) {
   frame.sandbox = FRAME_SANDBOX;
   frame.title = i.title;
   const built = font;
-  frame.srcdoc = articleDoc(i, html, newNonce(), why, minutes, byline);
+  frame.srcdoc = articleDoc(i, items.some(o => o.url === i.url) ? linkArticleCves(html) : html, newNonce(), why, minutes, byline);
   // It loads behind whatever's showing and takes over once drawn, so the pane never blinks empty between frames.
   frame.classList.add('loading');
   frame.onload = () => {
@@ -1528,6 +1512,7 @@ async function prefetchArticles() {
 let frameFor = null;  // whose article the reader's frame holds
 function openReader(i, { fromHash = false } = {}) {
   const fresh = !document.body.classList.contains('reading');
+  leaveCve();
   readerFor = i.url;
   findAudio(i.url);
   markRead(i.url);
@@ -1620,30 +1605,13 @@ async function openLink(href, text) {
     if (linkFor === href) show(page, storyCard(page, 'This page can\u2019t be shown here.'));
   }
 }
-// A CVE's card (cveCard), in the same panel as a link's page.
-function openCve(id) {
-  const { page, html } = cveCard(id);
-  const frame = document.createElement('iframe');
-  frame.sandbox = FRAME_SANDBOX;
-  frame.title = id;
-  frame.srcdoc = articleDoc(page, html, newNonce(), null);
-  linkFor = page.url;
-  $('link-title').textContent = id;
-  $('link-body').replaceChildren(frame);
-  if (!$('link').open) $('link').show();
-  $('link').focus();
-}
 $('link').addEventListener('close', () => { linkFor = null; $('link-body').replaceChildren(); });
 // The dialog is its own backdrop: a press and release both on it, outside the panel, close it.
 let linkPressed = false;
 $('link').addEventListener('pointerdown', e => { linkPressed = e.target === $('link'); });
 $('link').addEventListener('click', e => { if (linkPressed && e.target === $('link')) $('link').close(); });
-addEventListener('message', e => {  // Esc pressed inside the page's frame, which the dialog never sees; a link in a CVE's card
-  if (e.source !== $('link-body').querySelector('iframe')?.contentWindow) return;
-  if (e.data?.tw === 'key' && e.data.key === 'escape') $('link').close();
-  if (e.data?.tw !== 'link' || !NVD_CVE.test(linkFor || '') || !/^https?:\/\//.test(e.data.href)) return;
-  const story = items.find(o => o.url === e.data.href), cve = NVD_CVE.exec(e.data.href)?.[1];
-  if (story) { $('link').close(); openReader(story); } else if (cve) openCve(cve); else window.open(e.data.href, '_blank', 'noopener');
+addEventListener('message', e => {  // Esc pressed inside the page's frame, which the dialog never sees
+  if (e.source === $('link-body').querySelector('iframe')?.contentWindow && e.data?.tw === 'key' && e.data.key === 'escape') $('link').close();
 });
 // The reader's display options: the theme (above), the typeface, the text size, and full screen and fluid width, each kept
 // on this device.
@@ -1705,9 +1673,165 @@ addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true);
 addEventListener('keydown', () => { lastInput = 'key'; }, true);
 $('reader-prev').onclick = () => step(-1);
 $('reader-next').onclick = () => step(1);
+// A CVE's page in the reader pane (cves.py writes /cves/<ID>.json): rendered here, not in a frame, since all of it is the
+// build's own data, escaped; that lets its buttons act. Times in the site's time zone.
+let readerCve = null;
+const cvePages = new Map();  // id -> the fetch of its page
+const cvePage = id => {
+  if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  return cvePages.get(id);
+};
+const CVE_GROUPS = { exploitation: 'Exploitation', advisories: 'Advisories and fixes', scores: 'Scores', coverage: 'Coverage', record: 'CVE record' };
+let cveLit = new Set(JSON.parse(localStorage.getItem('cveHighlight') || 'null') || ['exploitation', 'advisories', 'scores']);
+const cveDay = at => new Date(at.length === 10 ? `${at}T12:00:00Z` : at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: at.length === 10 ? 'UTC' : tz });
+const cveShort = day => cveDay(day).replace(new RegExp(`, ${isoDay().slice(0, 4)}$`), '');  // this year's dates without the year
+const cveWhen = e => (e.notime || e.at.length === 10 ? cveDay(e.at.slice(0, 10))
+  : `${cveDay(e.at)} at ${new Date(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone: tz })}`);
+const cveSort = e => (e.notime || e.at.length === 10 ? `${e.at.slice(0, 10)}T23:59:00Z` : new Date(e.at).toISOString());
+function cveGauge(score) {
+  const a = Math.PI * (1 - score / 10), x = 100 + 74 * Math.cos(a), y = 100 - 74 * Math.sin(a);
+  return `<svg class="gauge" viewBox="0 0 200 112" aria-hidden="true"><defs><linearGradient id="cve-grad" x1="0" x2="1"><stop offset="0" stop-color="#f1c21b"/><stop offset=".55" stop-color="#e98a13"/><stop offset="1" stop-color="#d9485a"/></linearGradient></defs>
+<path d="M18 100 A82 82 0 0 1 182 100" fill="none" stroke="var(--border)" stroke-width="16" stroke-linecap="round"/>
+<path d="M18 100 A82 82 0 0 1 182 100" fill="none" stroke="url(#cve-grad)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="${score * 10} 100"/>
+<line x1="100" y1="100" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--text)" stroke-width="3.5" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="var(--text)"/></svg>`;
+}
+const isTracked = id => isSaved(nvdUrl(id));
+const trackedIds = () => Object.keys(later).filter(u => later[u][0] === 1 && NVD_CVE.test(u)).map(u => NVD_CVE.exec(u)[1])
+  .sort((a, b) => (cveInfo[b]?.latest || '').localeCompare(cveInfo[a]?.latest || ''));
+// A tracked CVE is unread when its latest event (a record change, a score, a story) is newer than the tracking and than the
+// last time its page was opened: opening it marks `<NVD address>#<latest>` read, which syncs like a story's mark.
+const seenKey = id => `${nvdUrl(id)}#${cveInfo[id]?.latest || ''}`;
+const cveUnread = id => isTracked(id) && !!cveInfo[id]?.latest && Date.parse(cveInfo[id].latest) > later[nvdUrl(id)][1] && !readSet.has(seenKey(id));
+const tracksStory = i => i.cves?.some(isTracked);
+function cveHtml(id, p) {
+  const c = cveInfo[id] || {}, stories = storiesOn(id);
+  const cvss = p?.cvss || c.cvss, epss = p?.epss || c.epss, kev = p?.kev || c.kev, ssvc = p?.ssvc || {};
+  const exploitation = ssvc.exploitation || c.exploitation;
+  const fixes = stories.map(o => o.exploited?.fix);
+  const fix = fixes.includes('patch') ? 'Patch available' : fixes.includes('mitigation') ? 'Mitigation only' : fixes.includes('none') ? 'No patch yet' : '';
+  const exploited = !!kev || exploitation === 'active' || stories.some(o => o.exploited?.kind === 'flaw');
+  const labels = [exploited && ['x', 'Exploited'], kev?.ransomware && ['x', 'Ransomware'], !exploited && exploitation === 'poc' && ['w', 'Proof of concept'],
+    c.trending && ['w', 'Trending'], ['m', `${stories.length} ${plural(stories.length, 'story', 'stories')} on Upshot`]].filter(Boolean);
+  const sev = cvss?.severity || '', sevClass = { Critical: 'crit', High: 'high', Medium: 'med' }[sev] || 'low';
+  const day = s => s && cveDay(s.length > 10 ? s : s.slice(0, 10));
+  const facts = [['CISA KEV', kev ? `Listed ${cveShort(kev.added)}${kev.due ? ` · fix by ${cveShort(kev.due)}` : ''}` : 'Not listed', kev ? 'x' : ''],
+    ['Exploitation', { active: 'In the wild', poc: 'Proof of concept', none: 'None known' }[exploitation] || 'None reported', exploitation === 'active' ? 'x' : ''],
+    ...(ssvc.automatable ? [['Automatable', ssvc.automatable[0].toUpperCase() + ssvc.automatable.slice(1), ''], ['Technical impact', ssvc.impact[0].toUpperCase() + ssvc.impact.slice(1), '']] : []),
+    ['Fix', fix || 'Not reported', fix === 'No patch yet' ? 'x' : fix ? 'a' : ''],
+    ['Affects', (p?.affected || []).slice(0, 2).join(', ') || '—', '']];
+  const events = [...(p?.timeline || []), ...stories.map(o => ({ at: o.published || o.date, notime: !o.published, g: 'coverage', t: o.title, story: o.url, publisher: o.publisher,
+    d: [o.publisher, FIX_WORDS[o.exploited?.fix]].filter(Boolean).join(' · ') }))].sort((a, b) => cveSort(a).localeCompare(cveSort(b)));
+  const ev = e => {
+    const icon = e.story ? iconFor(e.publisher) : null;
+    const title = e.story ? `<a href="${esc(e.story)}" data-story>${icon.has ? `<img class="ev-icon" src="${icon.src}" alt="" width="16" height="16">` : ''}${esc(e.t)}</a>`
+      : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.t)}</a>` : esc(e.t);
+    return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"${e.hot ? ' data-hot' : ''}><span class="ev-kind">${CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
+  };
+  const desc = (p?.description || '').split(/\n\n+/).filter(Boolean).slice(0, 3);
+  const name = kev?.name || p?.title || p?.cwe_name || c.name || '';
+  const tracked = isTracked(id);
+  return `<article class="cve-page" aria-labelledby="cve-h">
+<div class="cve-head"><div class="cve-id">
+<p class="labels">${labels.map(([k, v]) => `<span class="lab ${k}">${esc(v)}</span>`).join('')}</p>
+<h1 id="cve-h">${id}</h1>
+${name ? `<p class="cve-name">${esc(name)}</p>` : ''}${p?.cwe ? `<p class="cve-weak">${esc(p.cwe_name || '')}${p.cwe_name ? ' ' : ''}(${esc(p.cwe)})</p>` : ''}
+${p?.published ? `<p class="cve-dates">Published ${day(p.published)}${p.modified ? ` · Updated ${day(p.modified)}` : ''}</p>` : ''}
+<div class="cve-actions"><button type="button" class="cve-track" data-cve="${id}" aria-pressed="${tracked}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>${tracked ? 'Tracking' : 'Track CVE'}</span></button>
+<a class="cve-btn" href="${nvdUrl(id)}" target="_blank" rel="noopener">NVD<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+<button type="button" class="cve-btn icon cve-copy" data-cve="${id}" title="Copy CVE ID" aria-label="Copy CVE ID"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
+</div>
+${cvss ? `<div class="cve-score">${cveGauge(cvss.score)}<p class="cvss">CVSS ${cvss.score}</p><p class="sev ${sevClass}">${esc(sev)}</p>${epss ? `<p class="epss">EPSS ${pct(epss.score)} <span>· top ${Math.max(.1, (1 - epss.percentile) * 100).toFixed(1)}%</span></p>` : ''}</div>` : ''}
+</div>
+<dl class="cve-facts${facts.length === 4 ? ' four' : ''}">${facts.map(([k, v, cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="${cl}"` : ''}>${esc(v)}</dd></div>`).join('')}</dl>
+${desc.length ? `<div class="cve-desc">${desc.map(d => `<p>${esc(d)}</p>`).join('')}${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</div>`
+  : `<p class="cve-wait">${p ? 'NVD hasn’t published its details yet.' : 'Its details arrive with the next build.'}</p>`}
+<section class="cve-timeline" aria-labelledby="cve-tl"><div class="tl-head"><h2 id="cve-tl">Timeline</h2><span class="rule"></span>
+<details class="hl"><summary>Highlight events</summary><div class="hl-menu">${Object.entries(CVE_GROUPS).map(([g, n]) => `<label><input type="checkbox" data-g="${g}"${cveLit.has(g) ? ' checked' : ''}> ${n}</label>`).join('')}</div></details></div>
+<ol>${events.map(ev).join('')}</ol></section>
+</article>`;
+}
+// Leaves a CVE page for a story (openReader) or the list (closeReader).
+function leaveCve() {
+  if (!readerCve) return;
+  readerCve = null;
+  document.body.classList.remove('cve-open');
+  $('reader-body').querySelector('.cve-page')?.remove();
+}
+async function openCve(id, { fromHash = false } = {}) {
+  const fresh = !document.body.classList.contains('reading'), fromStory = !!readerFor;
+  if (listen) stopListening();
+  readerFor = null; frameFor = null; readerCve = id;
+  document.body.classList.add('reading', 'cve-open');
+  $('reader-icon').hidden = true; $('reader-mono').hidden = true;
+  $('reader-source').textContent = 'Vulnerability';
+  $('reader-prev').disabled = true; $('reader-next').disabled = true;
+  const draw = p => { if (readerCve === id) { $('reader-body').innerHTML = cveHtml(id, p); $('reader-body').scrollTop = 0; } };
+  draw(null);  // the summary at once; the page's details as they arrive
+  setInert();
+  markCurrent(null);
+  syncTicker();
+  if ((fresh || fromStory) && !fromHash) history.pushState({ reader: true, pushed: true }, '', `/cve/${id}${location.search}`);
+  else history.replaceState({ ...history.state, reader: true }, '', `/cve/${id}${location.search}`);
+  if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });
+  const p = await cvePage(id);
+  draw(p);
+  if (readerCve === id && isTracked(id)) { markRead(seenKey(id)); renderFilters(); }
+}
+function setSaved(url, on) {
+  loadSync();  // another tab's saves first: see loadSync
+  if (on || syncOn) later[url] = [on, Date.now()]; else delete later[url];
+  if (syncOn) { laterPending.add(url); queuePush(); }
+  saveLater();
+}
+function toggleTrack(id) {
+  const on = isTracked(id) ? 0 : 1;
+  setSaved(nvdUrl(id), on);
+  if (on) markRead(seenKey(id));  // nothing new yet: unread starts with the next event
+  const b = $('reader-body').querySelector('.cve-track');
+  if (b) { b.setAttribute('aria-pressed', String(!!on)); b.querySelector('span').textContent = on ? 'Tracking' : 'Track CVE'; }
+  renderFilters();
+  refreshRead();
+  if (filter === 'tracked') renderItems(true);
+  $('status').textContent = on ? `Tracking ${id}` : `Stopped tracking ${id}`;
+}
+$('reader-body').addEventListener('click', e => {
+  const track = e.target.closest('.cve-track'), copy = e.target.closest('.cve-copy'), story = e.target.closest('.cve-page a[data-story]');
+  if (track) toggleTrack(track.dataset.cve);
+  if (copy) navigator.clipboard.writeText(copy.dataset.cve).then(() => { $('status').textContent = `Copied ${copy.dataset.cve}`; copy.classList.add('done'); setTimeout(() => copy.classList.remove('done'), 1500); }, () => {});
+  if (story && !(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+    const i = items.find(x => x.url === story.getAttribute('href'));
+    if (i) { e.preventDefault(); openReader(i); }
+  }
+});
+$('reader-body').addEventListener('change', e => {
+  const box = e.target.closest('.hl input');
+  if (!box) return;
+  box.checked ? cveLit.add(box.dataset.g) : cveLit.delete(box.dataset.g);
+  localStorage.setItem('cveHighlight', JSON.stringify([...cveLit]));
+  $('reader-body').querySelectorAll(`.ev[data-g="${box.dataset.g}"]`).forEach(li => li.classList.toggle('lit', box.checked));
+});
+// The Tracked list: a row per tracked CVE, newest event first, bold while it has one unseen.
+function renderTracked() {
+  shown = [];
+  const ids = trackedIds();
+  $('items').innerHTML = ids.length ? ids.map(id => {
+    const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s list'].filter(Boolean);
+    const when = c.latest ? age({ date: c.latest.slice(0, 10), published: c.latest }) : '';
+    return `<a class="card cve-row${cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
+      <span class="src-icon cve-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg></span>
+      <div class="card-body"><div class="card-title">${id}</div>
+        <div class="card-meta"><span class="card-src">${esc(c.name || (cveInfo[id] ? '' : 'No longer on Upshot'))}</span>${c.kev || c.exploitation === 'active' ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
+        ${facts.length ? `<div class="card-sum">${esc(facts.join(' · '))}</div>` : ''}
+        <div class="card-foot">${when ? `<time class="card-age">${when}</time>` : ''}</div></div></a>`;
+  }).join('') : '<p class="empty">Nothing tracked yet. Open a CVE from a story and use Track CVE to follow it here.</p>';
+  $('items').removeAttribute('aria-busy');
+  $('end').hidden = true;
+  $('hidden-note').hidden = true;
+}
 let lastClosed = null;  // what a swipe left on a phone's list brings back
 function closeReader() {
   const url = readerFor;
+  leaveCve();
   lastClosed = url;
   readerFor = null;
   stopListening();
@@ -1738,6 +1862,8 @@ function dismiss() {
 // Back/forward and reader links: the URL decides whether the reader is open and on what. Old #read=<url> links
 // still open, and are rewritten to the short form.
 function syncFromUrl() {
+  const cve = location.pathname.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/i)?.[1].toUpperCase();
+  if (cve) return void (readerCve !== cve && openCve(cve, { fromHash: true }));
   const path = location.pathname.match(/^\/read\/([^/]+)/);
   const decode = s => { try { return decodeURIComponent(s); } catch { return null; } };  // a mangled link (%E0) is just not a story
   const url = path ? storyBySlug(decode(path[1]))?.url
@@ -2058,6 +2184,7 @@ document.addEventListener('auxclick', e => { const a = e.target.closest('a.card'
 document.addEventListener('click', e => {
   const a = e.target.closest('a.card');
   if (!a) return;
+  if (a.dataset.cve) { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); openCve(a.dataset.cve); } return; }
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return markRead(a.getAttribute('href'));
   const i = items.find(x => x.url === a.getAttribute('href'));
   if (!i) return;

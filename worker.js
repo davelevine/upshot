@@ -111,15 +111,32 @@ async function storyPage(request, env, res) {
   try { slug = decodeURIComponent(url.pathname.slice('/read/'.length)); } catch { return res; }
   const data = await env.ASSETS.fetch(new URL('/data.json', url)).then(r => r.json()).catch(() => null);
   const item = data && storyFor(data.items || [], slug);
-  if (!item || !res.headers.get('Content-Type')?.startsWith('text/html')) return res;
+  return item ? named(res, url, item.title, item.summary) : res;
+}
+// CVE pages (/cve/<ID>) likewise: the CVE and its name, with its scores as the description.
+export const cveText = (id, c) => ({
+  title: c.name ? `${id}: ${c.name}` : id,
+  description: [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.kev && 'On CISA\u2019s exploited list', c.epss && `EPSS ${(c.epss.score * 100).toFixed(c.epss.score >= .1 ? 0 : 1)}%`]
+    .filter(Boolean).join(' · ') || 'A vulnerability in the week\u2019s tech news',
+});
+async function cvePage(request, env, res) {
+  const url = new URL(request.url), id = url.pathname.slice('/cve/'.length).toUpperCase();
+  const data = await env.ASSETS.fetch(new URL('/data.json', url)).then(r => r.json()).catch(() => null);
+  const c = data?.cves?.[id];
+  if (!c) return res;
+  const { title, description } = cveText(id, c);
+  return named(res, url, title, description);
+}
+function named(res, url, title, description) {
+  if (!res.headers.get('Content-Type')?.startsWith('text/html')) return res;
   const content = v => ({ element: el => el.setAttribute('content', v) });
   const here = attr => ({ element: el => el.setAttribute(attr, new URL(url.pathname, el.getAttribute(attr)).href) });  // the site's own address, read from the page
   return new HTMLRewriter()
-    .on('title', { element: el => el.setInnerContent(`${item.title} · Upshot`) })
-    .on('meta[name="description"]', content(item.summary))
+    .on('title', { element: el => el.setInnerContent(`${title} · Upshot`) })
+    .on('meta[name="description"]', content(description))
     .on('meta[property="og:type"]', content('article'))
-    .on('meta[property="og:title"]', content(item.title))
-    .on('meta[property="og:description"]', content(item.summary))
+    .on('meta[property="og:title"]', content(title))
+    .on('meta[property="og:description"]', content(description))
     .on('meta[property="og:url"]', here('content'))
     .on('link[rel="canonical"]', here('href'))
     .on('meta[property^="og:image"]', { element: el => el.remove() })  // the card shows the week's #1, not this story
@@ -151,7 +168,7 @@ export default {
     if (path === '/api/sync' || path.startsWith('/api/auth/')) return toSync(request, env);
     if (path.startsWith(FONT_PREFIX)) return font(request, path, env);
     const res = await env.ASSETS.fetch(request);
-    return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : res);
+    return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res) : res);
   },
   async scheduled(event, env) {
     await dispatchBuild(env);

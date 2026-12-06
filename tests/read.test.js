@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
-import worker, { dispatchBuild, keyFor, storyFor } from '../worker.js';
+import worker, { cveText, dispatchBuild, keyFor, storyFor } from '../worker.js';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -519,4 +519,11 @@ test('the Worker finds a reader link\'s story by the same slugs as app.js', () =
   const [hashed] = [...appSlugs(twins)[0]].find(([, u]) => u === 'https://b.test/news/2');
   assert.equal(storyFor(twins.slice(0, 1), hashed)?.url, 'https://b.test/news/2');
   assert.equal(storyFor(site, 'no-such-story'), undefined);
+});
+
+test('a CVE page link unfurls as the CVE, its name and its scores', () => {
+  assert.deepEqual(cveText('CVE-2026-1234', { name: 'Widget Use-After-Free', cvss: { score: 9.8, severity: 'Critical' }, kev: { added: '2026-01-03' }, epss: { score: 0.4321 } }),
+    { title: 'CVE-2026-1234: Widget Use-After-Free', description: 'CVSS 9.8 Critical · On CISA’s exploited list · EPSS 43%' });
+  assert.deepEqual(cveText('CVE-2026-1', { epss: { score: 0.004 } }), { title: 'CVE-2026-1', description: 'EPSS 0.4%' });
+  assert.equal(cveText('CVE-2026-1', {}).description, 'A vulnerability in the week’s tech news');
 });
