@@ -27,6 +27,19 @@
   },
   {
    "date": "2026-12-06",
+   "published": "2026-12-06T16:04:41+00:00",
+   "title": "Tencent solves 65 unsolved math problems with open-weight models and traces",
+   "url": "https://hy.tencent.ai/research/hymath?langVersion=en",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "ai",
+   "summary": "Tencent reports that its open-weight models, with published reasoning traces, solved 65 previously unsolved math problems.",
+   "relevance": 7,
+   "added": "2026-12-06T18:27:49+00:00",
+   "minutes": 0
+  },
+  {
+   "date": "2026-12-06",
    "published": "2026-12-06T05:30:00+00:00",
    "title": "Microsoft Makes Foundry Local and GitHub Enterprise Local Generally Available on Azure Local",
    "url": "https://www.infoq.com/news/2026/12/azure-local-sovereign-ignite/",
@@ -42,6 +55,25 @@
     "Affects organizations running sovereign private cloud on Azure Local, connected or fully disconnected. Agent service and guardrails remain in preview.",
     "Foundry Local installs as an Azure Arc extension on an AKS Arc cluster and supports listed NVIDIA GPUs, from the T4 to the RTX Pro 6000.",
     "The management control plane can be moved without redeploying the cluster; connected-to-disconnected transition is in preview."
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "published": "2026-12-06T18:10:00+00:00",
+   "title": "Datadog Open-Sources PG Proxy to Unify PostgreSQL Pooling and Routing",
+   "url": "https://www.infoq.com/news/2026/12/datadog-pg-proxy/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Datadog open-sourced PG Proxy, a Go-based PostgreSQL proxy and transaction-level connection pooler that combines pooling and routing in one tool.",
+   "relevance": 6,
+   "added": "2026-12-06T18:27:49+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Datadog has open-sourced PG Proxy, a Go-based PostgreSQL proxy and transaction-level connection pooler that combines pooling and routing in one layer.",
+    "Platform teams can consolidate separate PgBouncer, HAProxy, and Envoy setups, with named prepared statements usable across backend reassignments.",
+    "Each instance can use multiple CPU cores, unlike PgBouncer's single-threaded model, and read-only transactions can route to replicas with per-connection opt-in.",
+    "Review the source and docs on GitHub before adopting; Datadog's internal load-shedding and Database Monitoring hooks are not in the open-source release."
    ]
   },
   {
@@ -7948,7 +7980,7 @@
    }
   ]
  },
- "generated_at": "2026-12-06T17:27:59+00:00",
+ "generated_at": "2026-12-06T18:27:59+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
