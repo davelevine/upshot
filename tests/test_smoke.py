@@ -2579,11 +2579,24 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert titles[:3] == ["Published by Widget Co", "Added to CISA’s exploited list", "Metasploit module"]
     assert [a.get_attribute("href") for a in page.locator(".ev-t a[data-story]").all()] == [older, newer]  # the site's stories, oldest first, after the records
     story = page.locator(".ev", has=pg.locator("a[data-story]")).first
-    assert story.locator(".ev-kind").inner_text().upper() == "ON UPSHOT" and story.locator(".ext").count() == 0  # opens here
+    assert story.locator(".ev-kind").inner_text().upper() == "COVERED ON UPSHOT" and story.locator(".ext").count() == 0  # opens here
     away = page.locator(".ev", has=pg.locator('a[href="https://msf.test/1"]'))
     assert away.locator(".ext").count() == 1 and away.locator("a").get_attribute("target") == "_blank"  # leaves Upshot, and says so
     assert page.locator(".ev").first.locator("time").inner_text() == "Jan 2, 2026 at 10:00 AM EST"  # the site's time zone
     assert pg.locator("#reader-later").is_hidden() and pg.locator("#reader-send").is_hidden()  # the story's actions; Track is on the page
+    pg.locator("#reader-format").click()
+    family = lambda: page.locator("h1").evaluate("e => getComputedStyle(e).fontFamily")
+    assert "Domaine Display" in family()
+    pg.locator('#format-pop [data-font="literata"]').click()
+    assert family().startswith("Literata") and page.locator(".cve-desc p").first.evaluate("e => getComputedStyle(e).fontFamily").startswith("Literata")
+    pg.locator('#format-pop [data-font="domaine"]').click()
+    size = lambda: page.locator("h1").evaluate("e => e.getBoundingClientRect().height")
+    before = size()
+    pg.locator('#format-pop [data-size="3"]').click()
+    assert size() > before * 1.15  # larger text scales the page
+    pg.locator('#format-pop [data-size="1"]').click()
+    pg.locator("#format-pop .fmt-themes button").last.click()
+    pg.keyboard.press("Escape")
     tags = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
     assert [(v["id"], v["nodes"][0]["html"][:80]) for v in Axe().run(pg, options=tags).response["violations"]] == []
     # Highlights: exploitation, advisories and scores at first; a kind turned off stays off for the next page.
@@ -2624,6 +2637,24 @@ def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser)
     pg.locator(".cve-track").click()
     pg.keyboard.press("Escape")
     assert pg.evaluate("trackedIds()") == []
+    assert pg.problems == []
+
+
+def test_on_a_phone_a_swipe_slides_a_cve_page_off_the_story_it_came_from(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True)
+    pg.locator(f'a.card[href="{newer}"]').click()
+    doc = pg.frame_locator("#reader-body iframe:not(.loading)")
+    doc.locator(".tldr a.cve-link").click()
+    pg.locator(".cve-page h1").wait_for()
+    pg.evaluate("window.storyFrame = document.querySelector('#reader-body iframe:not(.loading)')")
+    assert pg.evaluate("!!storyFrame && storyFrame.isConnected")  # the story stays beneath
+    pg.evaluate("() => { dragStart(10); dragMove(120); }")
+    assert pg.locator(".cve-page").evaluate("e => getComputedStyle(e).transform") != "none"  # the page follows the finger
+    assert pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--drag').trim() || '0'") in ("0", "")  # the reader stays put
+    pg.evaluate("() => { dragMove(300); dragEnd(); }")
+    pg.wait_for_function("() => readerFor !== null")
+    assert pg.evaluate("readerFor") == newer and pg.locator(".cve-page").count() == 0
+    assert pg.evaluate("document.querySelector('#reader-body iframe:not(.loading)') === storyFrame")  # the same frame, not a reload
     assert pg.problems == []
 
 

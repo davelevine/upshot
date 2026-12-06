@@ -677,12 +677,16 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   /* A CVE's page in the reader pane (app.js cveHtml): its own scroll, the article column's width */
   @font-face { font-family: "Domaine Display"; src: url("/fonts/licensed/Domaine-DisplayMedium") format("woff2"); font-weight: 600; ascent-override: 97%; font-display: swap; }  /* its heading, as an article's; fetched only once a CVE page shows */
   body.cve-open :is(#reader-listen, .send-wrap, #reader-send, #reader-later, #reader-unread) { display: none !important; }  /* the story's actions; Track is on the page */
+  /* The reader's text sizes, as the article's steps (17, 18, 20, 22px): the whole page scales, gauge and all */
+  .reader-body[data-size="0"] .cve-page > * { zoom: .944; } .reader-body[data-size="2"] .cve-page > * { zoom: 1.111; } .reader-body[data-size="3"] .cve-page > * { zoom: 1.222; }
+  .reader-body[data-fluid="1"] .cve-page { padding-left: max(24px, 6% - 20px); padding-right: max(24px, 6% - 20px); }  /* fluid width, as an article's */
   .cve-page { position: absolute; inset: 0; overflow-y: auto; box-sizing: border-box; padding: 32px max(24px, (100% - 760px) / 2) 96px; background: var(--bg); color: var(--text);
     font: 15px/1.5 Sohne, system-ui, sans-serif; container-type: inline-size; }
+  .cve-page.sliding { box-shadow: -10px 0 30px rgba(0, 0, 0, .25); will-change: transform; }  /* sliding off the story beneath, on a phone */
   .cve-head { display: grid; grid-template-columns: 1fr 200px; gap: 8px 24px; align-items: start; }
   .cve-page .labels { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
   .lab.x { color: var(--exploited-ink); } .lab.w { color: var(--caution-ink); } .lab.m { color: var(--text-muted); }
-  .cve-page h1 { margin: 0; font: 600 34px/1.15 "Domaine Display", Georgia, serif; }
+  .cve-page h1 { margin: 0; font: 600 34px/1.15 var(--cve-face-head, "Domaine Display", Georgia, serif); }  /* the reader's typeface (app.js syncPaneDisplay), as an article's headline */
   .cve-name { margin: 6px 0 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; } .cve-weak { margin: 0 0 2px; color: var(--text-muted); font-size: 14px; }
   .cve-dates { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; }
   .cve-actions { display: flex; gap: 8px; margin-top: 12px; }
@@ -700,7 +704,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-facts.four { grid-template-columns: repeat(4, 1fr); }
   .cve-facts div { padding: 10px 14px; background: var(--bg-card); } .cve-facts dt { color: var(--text-muted); font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
   .cve-facts dd { margin: 2px 0 0; font-weight: 500; } .cve-facts dd.x { color: var(--exploited-ink); font-weight: 600; } .cve-facts dd.a { color: var(--accent); font-weight: 600; }
-  .cve-desc p, .cve-wait { margin: 0 0 .7em; font: 17px/1.6 "Domaine Text", Georgia, serif; overflow-wrap: anywhere; } .cve-wait { color: var(--text-muted); }
+  .cve-desc p, .cve-wait { margin: 0 0 .7em; font: 17px/1.6 var(--cve-face, "Domaine Text", Georgia, serif); overflow-wrap: anywhere; } .cve-wait { color: var(--text-muted); }
   .cve-desc .vector { color: var(--text-muted); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
   .cve-timeline { margin-top: 26px; } .tl-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
   .tl-head h2 { margin: 0; color: var(--text-muted); font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; } .tl-head .rule { flex: 1; height: 1px; background: var(--border); }
@@ -957,6 +961,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/app.js?v=129c6ba645"></script>
+<script src="/app.js?v=ab551e0799"></script>
 </body>
 </html>

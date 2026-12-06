@@ -1619,6 +1619,14 @@ addEventListener('message', e => {  // Esc pressed inside the page's frame, whic
 const SIZES = ['small', 'medium', 'large', 'larger'];
 let textSize = Math.min(3, Math.max(0, +(localStorage.getItem('textSize') ?? 1) || 0));
 let fluid = localStorage.getItem('fluid') === '1' ? 1 : 0;
+// A CVE page is drawn on the page, not in a frame: it takes the text size and fluid width from the pane's attributes.
+// The typeface too, for its heading and description (the page declares each face's regular cut for the menu's names).
+const syncPaneDisplay = () => {
+  const b = $('reader-body'), t = TYPEFACES[font] || TYPEFACES.domaine;
+  b.dataset.size = String(textSize); b.dataset.fluid = String(fluid);
+  b.style.setProperty('--cve-face', t.text); b.style.setProperty('--cve-face-head', t.head || t.text);
+};
+syncPaneDisplay();
 const toFrame = msg => $('reader-body').querySelector('iframe[srcdoc]')?.contentWindow.postMessage(msg, '*');
 // The typeface: the open article changes in place once its fonts are in (they're fetched on first use, frameFontsReady).
 const markFont = () => $('format-pop').querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.font === font)));
@@ -1632,6 +1640,7 @@ function setFont(k, fromSync = false) {
   localStorage.setItem('font', k);
   markFont();
   setFrameFont();
+  syncPaneDisplay();
   if (fromSync) return;
   $('status').textContent = `Typeface ${$('format-pop').querySelector(`[data-font="${k}"]`).textContent}`;
   notePref('font');
@@ -1660,12 +1669,14 @@ $('format-pop').onclick = e => {
     markSize();
     $('status').textContent = `Text size ${SIZES[textSize]}`;
     toFrame({ tw: 'size', size: String(textSize) });
+    syncPaneDisplay();
   } else if (b?.id === 'format-full') setFull(!document.body.classList.contains('full'));
   else if (b?.id === 'format-fluid') {
     fluid = fluid ? 0 : 1;
     localStorage.setItem('fluid', String(fluid));
     b.setAttribute('aria-checked', String(!!fluid));
     toFrame({ tw: 'fluid', fluid: String(fluid) });
+    syncPaneDisplay();
   }
 };
 let lastInput = 'pointer';
@@ -1675,13 +1686,13 @@ $('reader-prev').onclick = () => step(-1);
 $('reader-next').onclick = () => step(1);
 // A CVE's page in the reader pane (cves.py writes /cves/<ID>.json): rendered here, not in a frame, since all of it is the
 // build's own data, escaped; that lets its buttons act. Times in the site's time zone.
-let readerCve = null;
+let readerCve = null, cveFrom = null;  // the CVE showing, and the story it was opened from (its frame stays beneath)
 const cvePages = new Map();  // id -> the fetch of its page
 const cvePage = id => {
   if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
   return cvePages.get(id);
 };
-// A link that leaves Upshot says so; a story on the site (its publisher's icon, "On Upshot") opens in the reader.
+// A link that leaves Upshot says so; a story on the site (its publisher's icon, "Covered on Upshot") opens in the reader.
 const EXT_MARK = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr-only"> (opens in a new tab)</span>';
 const CVE_GROUPS = { exploitation: 'Exploitation', advisories: 'Advisories and fixes', scores: 'Scores', coverage: 'Coverage', record: 'CVE record' };
 let cveLit = new Set(JSON.parse(localStorage.getItem('cveHighlight') || 'null') || ['exploitation', 'advisories', 'scores']);
@@ -1727,7 +1738,7 @@ function cveHtml(id, p) {
     const icon = e.story ? iconFor(e.publisher) : null;
     const title = e.story ? `<a href="${esc(e.story)}" data-story>${icon.has ? `<img class="ev-icon" src="${icon.src}" alt="" width="16" height="16">` : ''}${esc(e.t)}</a>`
       : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.t)}${EXT_MARK}</a>` : esc(e.t);
-    return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"${e.hot ? ' data-hot' : ''}><span class="ev-kind">${e.story ? 'On Upshot' : CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
+    return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"${e.hot ? ' data-hot' : ''}><span class="ev-kind">${e.story ? 'Covered on Upshot' : CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
   };
   const desc = (p?.description || '').split(/\n\n+/).filter(Boolean).slice(0, 3);
   const name = kev?.name || p?.title || p?.cwe_name || c.name || '';
@@ -1755,19 +1766,26 @@ ${desc.length ? `<div class="cve-desc">${desc.map(d => `<p>${esc(d)}</p>`).join(
 // Leaves a CVE page for a story (openReader) or the list (closeReader).
 function leaveCve() {
   if (!readerCve) return;
-  readerCve = null;
+  readerCve = null; cveFrom = null;
   document.body.classList.remove('cve-open');
   $('reader-body').querySelector('.cve-page')?.remove();
 }
 async function openCve(id, { fromHash = false } = {}) {
   const fresh = !document.body.classList.contains('reading'), fromStory = !!readerFor;
   if (listen) stopListening();
-  readerFor = null; frameFor = null; readerCve = id;
+  // From a story, its frame stays under the page, so going back (a swipe slides the page off it) finds it as it was.
+  cveFrom = fromStory ? readerFor : readerCve && cveFrom;
+  if (!cveFrom) frameFor = null;
+  readerFor = null; readerCve = id;
   document.body.classList.add('reading', 'cve-open');
   $('reader-icon').hidden = true; $('reader-mono').hidden = true;
   $('reader-source').textContent = 'Vulnerability';
   $('reader-prev').disabled = true; $('reader-next').disabled = true;
-  const draw = p => { if (readerCve === id) { $('reader-body').innerHTML = cveHtml(id, p); $('reader-body').scrollTop = 0; } };
+  const draw = p => {
+    if (readerCve !== id) return;
+    $('reader-body').querySelector('.cve-page')?.remove();
+    $('reader-body').insertAdjacentHTML('beforeend', cveHtml(id, p));
+  };
   draw(null);  // the summary at once; the page's details as they arrive
   setInert();
   markCurrent(null);
@@ -1895,7 +1913,10 @@ let drag = null;
 const setDrag = f => document.documentElement.style.setProperty('--drag', f);
 function dragStart(x) {
   if (docked.matches) return;  // docked, the reader doesn't slide: there's nothing to swipe away
-  drag = { x, dx: 0, lx: x, lt: performance.now(), v: 0 };
+  // A CVE page opened from a story slides off it, back to the story; anything else takes the reader with it.
+  const page = cveFrom && $('reader-body').querySelector('.cve-page');
+  drag = { x, dx: 0, lx: x, lt: performance.now(), v: 0, page };
+  if (page) { page.classList.add('sliding'); page.style.transition = 'none'; return; }
   document.body.classList.add('dragging');
 }
 function dragMove(x) {
@@ -1904,12 +1925,21 @@ function dragMove(x) {
   if (now > drag.lt) drag.v = 0.6 * drag.v + 0.4 * (x - drag.lx) / (now - drag.lt);
   drag.lx = x; drag.lt = now;
   drag.dx = Math.max(0, x - drag.x);
+  if (drag.page) return void (drag.page.style.transform = `translateX(${drag.dx}px)`);
   setDrag(Math.min(1, drag.dx / $('reader').offsetWidth));
 }
 function dragEnd() {
   if (!drag) return;
-  const { dx, v } = drag, flick = dx > 40 && v > 0.4;
+  const { dx, v, page } = drag, flick = dx > 40 && v > 0.4;
   drag = null;
+  if (page) {
+    const go = dx > $('reader').offsetWidth / 3 || flick;
+    page.style.transition = 'transform var(--slide) var(--ease)';
+    page.style.transform = go ? 'translateX(100%)' : '';
+    if (go) page.addEventListener('transitionend', () => history.back(), { once: true });
+    else page.addEventListener('transitionend', () => page.classList.remove('sliding'), { once: true });
+    return;
+  }
   document.body.classList.remove('dragging');
   if (dx > $('reader').offsetWidth / 3 || flick) dismiss();
   setDrag(0);  // the closed state ignores --drag; the open state springs back
