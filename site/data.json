@@ -77,6 +77,25 @@
    ]
   },
   {
+   "date": "2026-12-06",
+   "published": "2026-12-06T20:07:00+00:00",
+   "title": "AWS re:Invent 2026: AI Agents, Infrastructure and Databases Among the Highlights",
+   "url": "https://www.infoq.com/news/2026/12/aws-reinvent-2026-highlights/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "AWS re:Invent 2026 ran November 30 to December 4 in Las Vegas, with announcements centered on AI models, agent tooling and AI infrastructure.",
+   "relevance": 6,
+   "added": "2026-12-06T20:27:44+00:00",
+   "minutes": 9,
+   "tldr": [
+    "AWS re:Invent 2026 in Las Vegas focused on AI agents, with new foundation models, agent services, and AI infrastructure announced.",
+    "Amazon Ergo, an open-weight model for software engineering, is available through Amazon Bedrock, Bedrock AgentCore, Kiro, and Hugging Face.",
+    "AWS Context is now generally available, and AWS Greenlight is in preview, turning business rules into constraints agents must follow.",
+    "EBS Multi-AZ volumes replicate data synchronously across two Availability Zones for gp3 and io2; Adaptive Volumes price on stored data, not provisioned size."
+   ]
+  },
+  {
    "date": "2026-12-05",
    "published": "2026-12-05T05:51:09+00:00",
    "title": "CISA Warns of 3 Critical PingIDM and Azure API Management Flaws Under Active Exploitation",
@@ -7980,7 +7999,7 @@
    }
   ]
  },
- "generated_at": "2026-12-06T18:27:59+00:00",
+ "generated_at": "2026-12-06T21:27:59+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
