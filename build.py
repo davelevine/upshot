@@ -48,6 +48,12 @@ BATCH = 20            # stories per repeat check
 # Urgent security news: an exploited flaw is flagged, published whatever its score, and pinned on the site for a while.
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"  # CISA: CVEs exploited in the wild
 NOT_EXPLOITED = ROOT / "not-exploited.txt"  # URLs never to flag: the way to retract a wrong one (docs/setup/configuration.md)
+# The CVE card: NVD's record (published date, CVSS, weakness, advisories) and FIRST's EPSS, for the CVEs stories on the site
+# name. Keyless NVD allows 5 requests in 30 seconds, so a build looks up a few, oldest first, and refreshes each every few days.
+NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId="
+EPSS_URL = "https://api.first.org/data/v1/epss?cve="
+NVD_PER_BUILD, NVD_PAUSE, NVD_STALE_DAYS = 20, 6, 3
+REF_TAGS = ("Vendor Advisory", "Patch", "Exploit")  # NVD's reference tags worth a link on the card
 CVE = re.compile(r"\bCVE-\d{4}-\d{4,}\b", re.I)
 # A flaw's remedy, as CISA's catalog separates them: a vendor patch or update, else only a mitigation or workaround, else
 # nothing yet. Ranked: later news only ever raises it.
@@ -327,15 +333,91 @@ def own_cves(item):
 
 
 def fetch_kev():
-    """CISA's Known Exploited Vulnerabilities: {cveID: dateAdded}. Empty if it can't be read, so the build carries on
-    with the model's checked claims alone."""
+    """CISA's Known Exploited Vulnerabilities: {cveID: what the CVE card shows of its entry}. Empty if it can't be read, so
+    the build carries on with the model's checked claims alone."""
     try:
-        req = urllib.request.Request(KEV_URL, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return {v["cveID"].upper(): v["dateAdded"] for v in json.load(r)["vulnerabilities"]}
+        return {v["cveID"].upper(): kev_entry(v) for v in get_json(KEV_URL)["vulnerabilities"]}
     except Exception as e:
         print(f"::warning::CISA's exploited-vulnerabilities catalog couldn't be read: {e}")
         return {}
+
+
+def get_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def kev_entry(v):
+    """A catalog entry as the CVE card shows it: when CISA listed it, the deadline it set agencies, and ransomware use."""
+    return {"added": v.get("dateAdded", ""), "due": v.get("dueDate", ""), "name": v.get("vulnerabilityName", ""),
+            "ransomware": v.get("knownRansomwareCampaignUse") == "Known"}
+
+
+def nvd_record(cve):
+    """NVD's record of a CVE: when it was published, its CVSS (3.1 first, the version advisories quote), its weakness,
+    description and advisory links. Empty if NVD doesn't have it (a reserved or mistyped ID)."""
+    found = get_json(NVD_URL + cve).get("vulnerabilities") or []
+    if not found:
+        return {}
+    c = found[0]["cve"]
+    metrics = c.get("metrics", {})
+    rated = next((metrics[k] for k in ("cvssMetricV31", "cvssMetricV40", "cvssMetricV30") if metrics.get(k)), None)
+    out = {"published": c.get("published", "")[:10],
+           "description": next((d["value"] for d in c.get("descriptions", []) if d.get("lang") == "en"), "")}
+    if rated:
+        m = next((m for m in rated if m.get("type") == "Primary"), rated[0])["cvssData"]
+        out["cvss"] = {"score": m["baseScore"], "severity": m.get("baseSeverity", "").title(), "version": m.get("version", "")}
+    cwe = next((d["value"] for w in c.get("weaknesses", []) for d in w.get("description", []) if d["value"].startswith("CWE-")), None)
+    if cwe:
+        out["cwe"] = cwe
+    refs = [{"url": r["url"], "tags": [t for t in r.get("tags", []) if t in REF_TAGS]} for r in c.get("references", [])]
+    out["refs"] = [r for r in refs if r["tags"]][:6]
+    return out
+
+
+def fetch_epss(ids):
+    """FIRST's EPSS for these CVEs: {cve: {score, percentile, date}}, the chance of exploitation in the next 30 days."""
+    out = {}
+    for n in range(0, len(ids), 100):
+        for d in get_json(EPSS_URL + ",".join(ids[n:n + 100])).get("data", []):
+            out[d["cve"].upper()] = {"score": float(d["epss"]), "percentile": float(d["percentile"]), "date": d["date"]}
+    return out
+
+
+def update_cves(data, kev, limit=NVD_PER_BUILD, pause=NVD_PAUSE):
+    """The CVE card's data for every CVE a story on the site names, in data["cves"]: NVD's record, looked up for at most
+    `limit` CVEs a build (the longest unchecked first), EPSS, and CISA's entry. Returns how many NVD lookups ran."""
+    ids = sorted({c for i in data["items"] for c in i.get("cves", [])})
+    old = data.get("cves", {})
+    info = {c: dict(old.get(c, {})) for c in ids}  # CVEs no story names any more drop out
+    stale = (now() - timedelta(days=NVD_STALE_DAYS)).isoformat()
+    due = sorted((c for c in ids if info[c].get("fetched", "") < stale), key=lambda c: info[c].get("fetched", ""))[:limit]
+    looked = 0
+    for c in due:
+        if looked:
+            time.sleep(pause)
+        try:
+            info[c] = {k: v for k, v in info[c].items() if k in ("epss", "kev")} | nvd_record(c)
+            info[c]["fetched"] = now().isoformat(timespec="seconds")
+            looked += 1
+        except Exception as e:  # rate-limited or down: the rest wait for the next build
+            print(f"::warning::NVD lookup failed for {c}: {e}")
+            break
+    try:
+        for c, e in fetch_epss(ids).items():
+            if c in info:
+                info[c]["epss"] = e
+    except Exception as e:
+        print(f"::warning::EPSS couldn't be read: {e}")
+    if kev:  # an unread catalog leaves the last entries as they were
+        for c in ids:
+            if c in kev:
+                info[c]["kev"] = kev[c]
+            else:
+                info[c].pop("kev", None)
+    data["cves"] = info
+    return looked
 
 
 def verified_claim(r, item):
@@ -386,7 +468,7 @@ def exploited(item, r, kev):
     claimed = verified_fix(r, item) if kind == "flaw" else None
     fix = kev_fix(claimed) if hits else claimed
     return ({"kev": hits, "at": now().isoformat(timespec="seconds"), "kind": kind} | ({"quote": quote} if quote else {})
-            | ({"fix": fix} if fix else {}))
+            | ({"fix": fix} if fix else {}) | ({"ransomware": True} if any(kev[c]["ransomware"] for c in hits) else {}))
 
 
 def kev_fix(fix):
@@ -420,13 +502,16 @@ def carry_flag(items, title, flag, cve_ids=()):
 
 
 def tag_kev(items, kev):
-    """Flags stories on the site whose CVEs CISA has since listed. The pin still counts from when the story was added,
-    so a days-old story gets the tag without jumping to the top."""
+    """Flags stories on the site whose CVEs CISA has since listed, or has since tied to ransomware. The pin still counts
+    from when the story was added, so a days-old story gets the tag without jumping to the top."""
     for i in items:
         hits = [c for c in i.get("cves", []) if c in kev]
         old = i.get("exploited")
-        if hits and (not old or set(hits) - set(old["kev"])):
+        ransomware = any(kev[c]["ransomware"] for c in hits)
+        if hits and (not old or set(hits) - set(old["kev"]) or (ransomware and not old.get("ransomware"))):
             new = (old or {"at": now().isoformat(timespec="seconds")}) | {"kind": "flaw", "kev": sorted(set((old or {}).get("kev", [])) | set(hits))}
+            if ransomware:
+                new["ransomware"] = True
             if new.get("fix") == "none":
                 del new["fix"]  # listed: never "no patch yet"
             i["exploited"] = new
@@ -1142,6 +1227,7 @@ def main():
         if i["url"] in gone:
             i.pop("exploited", None)  # retracted by hand: not-exploited.txt
     print(f"Remedies read from upshots: {add_late_fixes(data['items'])}")  # flaws flagged after they were published
+    print(f"CVEs looked up in NVD: {update_cves(data, kev)}")
     data["generated_at"] = now().isoformat(timespec="seconds")
     data["tz"] = SITE_TZ.key
     data["audio"] = AUDIO_URL

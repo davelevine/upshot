@@ -477,7 +477,7 @@ def test_a_claim_counts_only_if_its_quote_is_in_the_story_and_about_exploitation
 
 
 def test_a_story_is_flagged_by_cisas_catalog_or_a_checked_claim():
-    kev = {"CVE-2026-1111": "2026-11-10"}
+    kev = {"CVE-2026-1111": build.kev_entry({})}
     item = {"title": "Router flaw", "excerpt": "CVE-2026-1111 is a zero-day under attack.", "cves": ["CVE-2026-1111"]}
     r = {"category": "infrastructure", "exploited": False, "evidence": "", "relevance": 6}
     flag = build.exploited(item, r, kev)
@@ -495,13 +495,73 @@ def test_the_catalog_failing_leaves_the_build_running(monkeypatch, capsys):
     assert build.fetch_kev() == {} and "catalog couldn't be read" in capsys.readouterr().out
 
 
-def test_the_catalog_is_read_as_cve_to_date(monkeypatch):
+def test_the_catalog_is_read_as_cve_to_ransomware_use(monkeypatch):
+    vulns = [{"cveID": "cve-2026-9", "knownRansomwareCampaignUse": "Unknown"}, {"cveID": "CVE-2026-10", "knownRansomwareCampaignUse": "Known"}]
     class Res:
         def __enter__(self): return self
         def __exit__(self, *a): return False
-        def read(self, *a): return json.dumps({"vulnerabilities": [{"cveID": "cve-2026-9", "dateAdded": "2026-11-01"}]}).encode()
+        def read(self, *a): return json.dumps({"vulnerabilities": vulns}).encode()
     monkeypatch.setattr(build.urllib.request, "urlopen", lambda req, timeout: Res())
-    assert build.fetch_kev() == {"CVE-2026-9": "2026-11-01"}
+    kev = build.fetch_kev()
+    assert set(kev) == {"CVE-2026-9", "CVE-2026-10"} and not kev["CVE-2026-9"]["ransomware"] and kev["CVE-2026-10"]["ransomware"]
+
+
+def test_a_flaw_cisa_ties_to_ransomware_is_marked_then_or_later():
+    item = {"title": "T", "url": "a", "cves": ["CVE-2026-9"]}
+    assert build.exploited(item, {"category": "security"}, {"CVE-2026-9": build.kev_entry({"knownRansomwareCampaignUse": "Known"})})["ransomware"] is True
+    assert "ransomware" not in build.exploited(item, {"category": "security"}, {"CVE-2026-9": build.kev_entry({})})
+    build.tag_kev([item], {"CVE-2026-9": build.kev_entry({})})
+    assert "ransomware" not in item["exploited"]
+    first = item["exploited"]["at"]
+    build.tag_kev([item], {"CVE-2026-9": build.kev_entry({"knownRansomwareCampaignUse": "Known"})})  # CISA ties it to ransomware later
+    assert item["exploited"]["ransomware"] is True and item["exploited"]["at"] == first
+
+
+NVD_RECORD = {"vulnerabilities": [{"cve": {
+    "published": "2026-10-21T14:17:09.357", "descriptions": [{"lang": "es", "value": "x"}, {"lang": "en", "value": "PHP flaw."}],
+    "metrics": {"cvssMetricV40": [{"type": "Primary", "cvssData": {"baseScore": 9.3, "baseSeverity": "CRITICAL", "version": "4.0"}}],
+                "cvssMetricV31": [{"type": "Secondary", "cvssData": {"baseScore": 9.1, "baseSeverity": "CRITICAL", "version": "3.1"}},
+                                  {"type": "Primary", "cvssData": {"baseScore": 9.8, "baseSeverity": "CRITICAL", "version": "3.1"}}]},
+    "weaknesses": [{"description": [{"value": "NVD-CWE-noinfo"}, {"value": "CWE-416"}]}],
+    "references": [{"url": "https://vendor/adv", "tags": ["Vendor Advisory", "Third Party Advisory"]}, {"url": "https://blog/x"}]}}]}
+
+
+def test_nvd_record_keeps_the_primary_cvss_3_1_and_the_tagged_advisories(monkeypatch):
+    monkeypatch.setattr(build, "get_json", lambda url: NVD_RECORD)
+    assert build.nvd_record("CVE-2026-1") == {"published": "2026-10-21", "description": "PHP flaw.", "cwe": "CWE-416",
+        "cvss": {"score": 9.8, "severity": "Critical", "version": "3.1"}, "refs": [{"url": "https://vendor/adv", "tags": ["Vendor Advisory"]}]}
+    monkeypatch.setattr(build, "get_json", lambda url: {"vulnerabilities": []})
+    assert build.nvd_record("CVE-2026-1") == {}  # reserved or mistyped
+
+
+def test_update_cves_looks_up_the_oldest_few_and_keeps_only_the_sites_cves(monkeypatch):
+    monkeypatch.setattr(build, "now", lambda: datetime(2026, 12, 6, 12, tzinfo=timezone.utc))
+    looked = []
+    def get_json(url):
+        if url.startswith(build.EPSS_URL):
+            return {"data": [{"cve": c, "epss": "0.5", "percentile": "0.9", "date": "2026-12-06"} for c in url[len(build.EPSS_URL):].split(",")]}
+        looked.append(url[len(build.NVD_URL):])
+        return NVD_RECORD
+    monkeypatch.setattr(build, "get_json", get_json)
+    data = {"items": [{"cves": ["CVE-2026-1", "CVE-2026-2"]}, {"cves": ["CVE-2026-3"]}],
+            "cves": {"CVE-2026-1": {"fetched": "2026-12-05T00:00:00+00:00", "published": "kept"},
+                     "CVE-2026-2": {"fetched": "2026-11-01T00:00:00+00:00"}, "CVE-2026-9": {"fetched": "x"}}}
+    kev = {"CVE-2026-3": build.kev_entry({"dateAdded": "2026-11-12"})}
+    assert build.update_cves(data, kev, limit=1, pause=0) == 1
+    assert looked == ["CVE-2026-3"]  # never looked up comes first; CVE-2026-1 is fresh
+    assert set(data["cves"]) == {"CVE-2026-1", "CVE-2026-2", "CVE-2026-3"}  # CVE-2026-9: no story names it
+    assert data["cves"]["CVE-2026-1"]["published"] == "kept" and data["cves"]["CVE-2026-3"]["cvss"]["score"] == 9.8
+    assert data["cves"]["CVE-2026-2"]["epss"]["percentile"] == 0.9 and data["cves"]["CVE-2026-3"]["kev"]["added"] == "2026-11-12"
+    assert "kev" not in data["cves"]["CVE-2026-1"]
+
+
+def test_update_cves_carries_on_when_nvd_and_epss_fail(monkeypatch, capsys):
+    def down(url): raise OSError("403")
+    monkeypatch.setattr(build, "get_json", down)
+    data = {"items": [{"cves": ["CVE-2026-1"]}], "cves": {"CVE-2026-1": {"kev": {"added": "d"}, "fetched": ""}}}
+    assert build.update_cves(data, {}, pause=0) == 0
+    assert data["cves"]["CVE-2026-1"]["kev"] == {"added": "d"}  # an unread catalog changes nothing
+    assert "NVD lookup failed" in capsys.readouterr().out
 
 
 def test_a_flagged_repeat_hands_its_flag_to_the_copy_on_the_site():
@@ -535,11 +595,11 @@ def test_flagged_stories_take_none_of_the_days_slots():
 def test_a_late_catalog_listing_tags_a_story_but_keeps_its_dates():
     old = {"title": "T", "url": "a", "added": "2026-11-01T10:00:00+00:00", "cves": ["CVE-2026-5"]}
     plain = {"title": "U", "url": "b", "cves": ["CVE-2026-6"]}
-    build.tag_kev([old, plain], {"CVE-2026-5": "2026-11-12"})
+    build.tag_kev([old, plain], {"CVE-2026-5": build.kev_entry({})})
     assert old["exploited"]["kev"] == ["CVE-2026-5"] and old["added"] == "2026-11-01T10:00:00+00:00"  # the pin counts from added
     assert "exploited" not in plain
     first = old["exploited"]["at"]
-    build.tag_kev([old], {"CVE-2026-5": "2026-11-12"})
+    build.tag_kev([old], {"CVE-2026-5": build.kev_entry({})})
     assert old["exploited"]["at"] == first  # listed again: unchanged
 
 
@@ -596,9 +656,9 @@ def test_a_catalog_match_has_at_least_a_mitigation_and_a_compromise_has_no_patch
     item = {"title": "T", "excerpt": "Attackers are exploiting it in the wild and no patch is available yet.", "cves": ["CVE-2026-1"]}
     claim = {"category": "security", "exploited": True, "kind": "flaw", "evidence": "exploiting it in the wild", "fix": "none", "fix_evidence": "no patch is available yet"}
     assert build.exploited(item, claim, {})["fix"] == "none"
-    assert "fix" not in build.exploited(item, claim, {"CVE-2026-1": "2026-11-12"})  # listed: a remedy exists, of a kind it doesn't say
+    assert "fix" not in build.exploited(item, claim, {"CVE-2026-1": build.kev_entry({})})  # listed: a remedy exists, of a kind it doesn't say
     assert build.exploited({**item, "excerpt": "Attackers are exploiting it in the wild; update to 2.0 now."},
-                           {**claim, "fix": "patch", "fix_evidence": "update to 2.0 now"}, {"CVE-2026-1": "d"})["fix"] == "patch"
+                           {**claim, "fix": "patch", "fix_evidence": "update to 2.0 now"}, {"CVE-2026-1": build.kev_entry({})})["fix"] == "patch"
     worm = {"title": "Malicious npm release steals tokens", "excerpt": "Remove the malicious versions and rotate tokens.", "cves": []}
     flag = build.exploited(worm, {"category": "security", "exploited": True, "kind": "compromise", "evidence": "Malicious npm release steals tokens",
                                   "fix": "mitigation", "fix_evidence": "rotate tokens"}, {})
@@ -613,9 +673,9 @@ def test_later_news_only_raises_a_flaws_remedy():
     assert flaw["exploited"]["fix"] == "mitigation" and other["exploited"]["fix"] == "none" and "fix" not in worm["exploited"]
     build.mark_fixed([flaw], ["CVE-2026-7"], "patch")
     assert flaw["exploited"]["fix"] == "patch"
-    build.tag_kev([other], {"CVE-2026-8": "2026-11-12"})
+    build.tag_kev([other], {"CVE-2026-8": build.kev_entry({})})
     assert "fix" not in other["exploited"]             # listed: no longer "no patch yet", but no claim of which remedy
-    build.tag_kev([flaw], {"CVE-2026-7": "2026-11-12"})
+    build.tag_kev([flaw], {"CVE-2026-7": build.kev_entry({})})
     assert flaw["exploited"]["fix"] == "patch"         # never lowered
     build.carry_flag([flaw], "Zero-day", {"kev": [], "at": "t1", "kind": "flaw", "fix": "none"})
     assert flaw["exploited"]["fix"] == "patch"         # a repeat's older news never un-patches it

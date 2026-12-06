@@ -58,6 +58,7 @@ class Sandbox:
         monkeypatch.setattr(build, "fetch", self.fetch)
         monkeypatch.setattr(build, "llm", self.llm)
         monkeypatch.setattr(build, "fetch_kev", lambda: dict(self.kev))
+        monkeypatch.setattr(build, "get_json", lambda url: {})  # NVD and EPSS: nothing found
         monkeypatch.setattr(build, "fetch_icon", lambda site: Image.new("RGBA", (64, 64), (200, 40, 40, 255)))
         monkeypatch.setattr(build, "discover_feeds", lambda site: [])
         fake_extract(monkeypatch, self.extract)
@@ -210,7 +211,7 @@ def test_two_builds_follow_every_pipeline_rule(box):
     }
     box.repeats = {"Acme ships Widget 2": "Acme ships Widget 2",  # the outlet's headline on the site
                    "Gizmo zero-day under attack, CVE-2026-3333": "Zero-day in Gizmo, no patch yet"}  # earlier in the batch
-    box.kev = {"CVE-2026-2222": "2026-11-16"}
+    box.kev = {"CVE-2026-2222": build.kev_entry({})}
     box.extract["words"] = {u("at-bar"): 2300, u("kev"): 0}
     box.extract["texts"] = {u("at-bar"): "The scheduler shipped.", u("supply-chain"): "Malicious versions were published."}
 
@@ -276,7 +277,7 @@ def test_two_builds_follow_every_pipeline_rule(box):
     # already on the site, and nothing published goes away.
     box.now = NOW + DAY
     box.scores["Scoring fails here"] = score("ai", 9)
-    box.kev["CVE-2026-1111"] = "2026-11-18"
+    box.kev["CVE-2026-1111"] = build.kev_entry({})
     # A later story says Gizmo's patch is out: the flagged story on the site moves up to it, though this one doesn't publish.
     box.feeds[v].append(entry(u("gizmo-fix"), "Gizmo fixes CVE-2026-3333", excerpt="Gizmo released version 2.1, which patches it."))
     box.scores["Gizmo fixes CVE-2026-3333"] = score("security", 5, fix="patch", fix_evidence="released version 2.1")

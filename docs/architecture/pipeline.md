@@ -9,7 +9,7 @@ The pipeline is everything the hourly build does to turn the feeds into the hand
 3. **Score.** Each new story goes to Claude Haiku (`claude-haiku-5-5`) on its own, through the Claude Code CLI, so its score never depends on what it was batched with. The model returns a category, a 1–10 relevance score within that category, a one-sentence summary, and whether the story reports an exploited flaw.
 4. **Keep the notable ones.** A story is published if it clears its category's bar (`MIN_RELEVANCE` in [Configuration](../setup/configuration.md)) and isn't a repeat. There are no quotas, so a big security day shows as one and a slow day stays short. A daily cap of 20 new stories, which flagged stories don't count toward, exists only to catch a malfunction. Nothing published is taken down.
 5. **Drop repeats.** The model flags a story already on the site from the past week, such as the same launch from another outlet. The code checks the claim, so one copy always survives.
-6. **Flag exploited flaws.** See below.
+6. **Flag exploited flaws and gather CVE details.** See below.
 7. **Pick the essentials.** Once a day, the model ranks the week's most important stories, and the top five become the essentials, no more than three from one topic. Each gets a line on what to do. For an exploited flaw the model is told its remedy, and a line that says to patch a flaw with no patch is replaced with one that fits it.
 8. **Extract.** [`extract.mjs`](../../extract.mjs) stores each new story's text in Cloudflare KV for the reader, described in [The site](site.md).
 9. **Publish.** The build writes [`site/data.json`](../../site/data.json) and three RSS feeds, records seen URLs in `state.json`, saves an icon for each new publisher under `site/icons/`, redraws the link-preview image `site/og.png` (pointing `og:image` in `index.html` at its new hash), and commits. [`site/rss.xml`](../../site/rss.xml) has every story, [`site/essentials.xml`](../../site/essentials.xml) the week's essentials, and [`site/exploited.xml`](../../site/exploited.xml) the stories flagged as exploited or compromised. Each holds the 50 stories added most recently, dated by when they were added, and carries the site's icon as its `<image>`. An RSS item carries the summary, the upshot and, for an essential, what to do. Cloudflare deploys the push.
@@ -46,4 +46,16 @@ CVEs are taken from a story's title, excerpt, summary and upshot, never from the
 
 Later builds flag stories whose CVEs CISA lists afterward, and a repeat hands its flag to the copy on the site. RSS titles carry the label as a prefix ("Exploited: ", "Exploited, no patch yet: ", "Compromised: "), and each run summary counts the flags. If the catalog can't be read, the build carries on with the checked claims alone.
 
+A flag from CISA's catalog also notes when CISA knows the flaw is used in ransomware campaigns, including when it says so after the story was flagged.
+
 A URL in [`not-exploited.txt`](../../not-exploited.txt) is never flagged. That's how a wrong flag is retracted; see [Configuration](../setup/configuration.md).
+
+## CVE details
+
+For every CVE a story on the site names, the build keeps what the reader's CVE card shows, in `data.json` under `cves`:
+
+- **NVD's record:** when the CVE was published, its CVSS score and severity (version 3.1 when NVD has it, else 4.0), its weakness (CWE), its description, and up to six references NVD tags as a vendor advisory, patch or exploit.
+- **EPSS** from [FIRST](https://www.first.org/epss/): the chance the flaw is exploited in the next 30 days, refreshed every build.
+- **CISA's entry**, from the catalog the flags use: when it was listed, the deadline it gave US federal agencies, and ransomware use.
+
+NVD is read without an API key, which allows 5 requests in 30 seconds, so a build looks up at most 20 CVEs, 6 seconds apart, those checked longest ago first, and each again after 3 days (`NVD_PER_BUILD`, `NVD_PAUSE`, `NVD_STALE_DAYS` in `build.py`). A CVE NVD doesn't have yet is tried again then, and one no story on the site names any more drops out. If NVD or FIRST can't be reached, the build keeps what it had and carries on.

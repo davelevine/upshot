@@ -48,8 +48,8 @@
     {
       "id": "cisa",
       "type": "external",
-      "label": "CISA KEV",
-      "sublabel": "exploited CVEs",
+      "label": "CISA · NVD · FIRST",
+      "sublabel": "exploited CVEs · CVSS · EPSS",
       "pos": [
         295,
         60
