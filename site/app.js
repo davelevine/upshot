@@ -1513,6 +1513,7 @@ let frameFor = null;  // whose article the reader's frame holds
 function openReader(i, { fromHash = false } = {}) {
   const fresh = !document.body.classList.contains('reading');
   leaveCve();
+  prefetchCves(i);
   readerFor = i.url;
   findAudio(i.url);
   markRead(i.url);
@@ -1694,6 +1695,13 @@ const cvePage = id => {
 };
 // A link that leaves Upshot says so; a story on the site (its publisher's icon, "Covered on Upshot") opens in the reader.
 const EXT_MARK = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr-only"> (opens in a new tab)</span>';
+// The page's fonts in the reader's typeface, for its heading and description: loaded before it's drawn, so nothing swaps in.
+const cveFonts = () => {
+  const t = TYPEFACES[font] || TYPEFACES.domaine;
+  return Promise.all([document.fonts.load(`600 34px ${t.head || t.text}`), document.fonts.load(`17px ${t.text}`), document.fonts.load('600 15px Sohne')]).catch(() => {});
+};
+// A story's CVE pages, fetched as it opens: a click on one then draws at once.
+const prefetchCves = i => { const ids = (i.cves || []).filter(id => cveInfo[id]); if (ids.length) { ids.forEach(cvePage); cveFonts(); } };
 const CVE_GROUPS = { exploitation: 'Exploitation', advisories: 'Advisories and fixes', scores: 'Scores', coverage: 'Coverage', record: 'CVE record' };
 let cveLit = new Set(JSON.parse(localStorage.getItem('cveHighlight') || 'null') || ['exploitation', 'advisories', 'scores']);
 const cveDay = at => new Date(at.length === 10 ? `${at}T12:00:00Z` : at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: at.length === 10 ? 'UTC' : tz });
@@ -1786,14 +1794,18 @@ async function openCve(id, { fromHash = false } = {}) {
     $('reader-body').querySelector('.cve-page')?.remove();
     $('reader-body').insertAdjacentHTML('beforeend', cveHtml(id, p));
   };
-  draw(null);  // the summary at once; the page's details as they arrive
   setInert();
   markCurrent(null);
   syncTicker();
   if ((fresh || fromStory) && !fromHash) history.pushState({ reader: true, pushed: true }, '', `/cve/${id}${location.search}`);
   else history.replaceState({ ...history.state, reader: true }, '', `/cve/${id}${location.search}`);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });
-  const p = await cvePage(id);
+  // Drawn once, with its data and fonts in (prefetched as its story opened, so usually at once); a slow fetch shows the
+  // summary meanwhile.
+  const ready = Promise.all([cvePage(id), cveFonts()]).then(([p]) => p);
+  const first = await Promise.race([ready, new Promise(r => setTimeout(() => r(undefined), 350))]);
+  if (first === undefined) draw(null);
+  const p = first === undefined ? await ready : first;
   draw(p);
   if (readerCve === id && isTracked(id)) { markRead(seenKey(id)); renderFilters(); }
 }
