@@ -400,3 +400,11 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - Before pushing, run both `node --test 'tests/*.test.js'` and the smoke suite, not just the suite the change seems to touch.
 - After any `app.js` edit, update the `?v=` hash in `site/index.html` to the first 10 hex characters of the file's sha256.
 - When a smoke test fails only in CI, reproduce it with CPU throttling (`Emulation.setCPUThrottlingRate`) before calling it flaky; here that exposed a real cross-tab data-loss race.
+
+## 2026-12-06 — Fetch before branching
+
+**Mistake:** I branched `feat/cve-threads` from a local `main` that was days behind `origin/main` (the session's git status showed only data commits). The PR conflicted at once with a diagram redraw that had already merged, the Actions checks never started, and resolving it needed a force-push, which was blocked, so it ended as a merge commit instead.
+
+**Rules:**
+- Run `git fetch origin` and branch from `origin/main` (`git checkout -b <name> origin/main`) before any feature work.
+- After opening a PR, check `gh pr view --json mergeable` as well as the checks: a conflicting PR runs no `pull_request` workflows, so silence there isn't success.
