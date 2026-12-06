@@ -7887,28 +7887,24 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-11-29",
-  "window_end": "2026-12-05",
+  "window_start": "2026-11-30",
+  "window_end": "2026-12-06",
   "items": [
    {
-    "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
-    "why": "Upgrade WP Rocket to 3.24.2 now; unauthenticated RCE is being actively exploited."
+    "url": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
+    "why": "Patch now and check API gateway logs for prior exploitation."
    },
    {
     "url": "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/",
-    "why": "Patch TeamCity immediately; attackers can hijack build agents and tamper with your builds."
+    "why": "Patch TeamCity now and audit build agents for unexpected impersonation or intercepted builds."
    },
    {
-    "url": "https://www.bleepingcomputer.com/news/security/hackers-now-exploiting-critical-veeam-flaws-patched-in-august/",
-    "why": "Patch Veeam now; attackers are exploiting August-patched criticals against unpatched backup servers."
-   },
-   {
-    "url": "https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/",
-    "why": "Audit pull_request_target workflows; they're now blocked by default in public repos."
+    "url": "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/",
+    "why": "Rotate credentials on React-facing services; assume stolen secrets are already validated."
    }
   ]
  },
- "generated_at": "2026-12-06T04:27:40+00:00",
+ "generated_at": "2026-12-06T05:27:57+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
