@@ -28,7 +28,7 @@ function watchEnd() {
 }
 watchEnd();
 docked.addEventListener('change', watchEnd);
-let tz, iconArt = {}, icons = new Set(), items = [], filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
+let tz, iconArt = {}, icons = new Set(), items = [], cveInfo = {}, filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
 const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', ...CATS };
 const label = f => NAMES[f];
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
@@ -1120,6 +1120,7 @@ function load() {
     generatedAt = data.generated_at;
     showUpdated();
     items = data.items || [];
+    cveInfo = data.cves || {};  // NVD, EPSS and CISA, by CVE (build.py update_cves)
     loadVoiced(data.audio);  // each build, as audio for its stories arrives
     if (!since) {  // just before the fifth newest, if the last day holds fewer
       const fifth = items.map(arrived).sort((a, b) => b - a)[FRESH_MIN - 1] ?? Infinity;
@@ -1226,7 +1227,7 @@ addEventListener('message', e => {
   if (e.source !== parent || !e.data) return;
   if (e.data.tw === 'listen') {
     said = [...document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd), .todo')]
-      .filter(n => !n.parentElement.closest('p, li, blockquote, dt, dd, .todo') && !n.closest('.meta, .status') && n.innerText.trim());
+      .filter(n => !n.parentElement.closest('p, li, blockquote, dt, dd, .todo') && !n.closest('.meta, .status, .thread') && n.innerText.trim());
     said.forEach(n => n.classList.add('sayable'));
     parent.postMessage({ tw: 'sayable', blocks: said.map(n => ({
       text: n.innerText.trim().split('\\n').map(l => l.trim()).filter(Boolean).join('. '),  // the upshot's lines: a pause after each
@@ -1349,9 +1350,52 @@ function storyMeta(i, byline, minutes) {
   // Bylines sometimes carry their own date: "Posted on November 8, 2026 by audra", "By Ada | Tuesday, October 27, 2026".
   let by = (byline || '').replace(/\s+/g, ' ').replace(/\s*\|.*$/, '').replace(/^(posted|published|updated)\b.*?\bby\s+/i, '').replace(/^by\s+/i, '').trim();
   if (/\b\d{4}\b/.test(by) && !Number.isNaN(Date.parse(by))) by = '';  // nothing left but a date
-  const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}` : '';  // the list's label, as is
+  const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}${x.ransomware ? ' · used in ransomware' : ''}` : '';  // the list's label, as is; ransomware only here, from CISA's catalog
   const who = by ? (when ? `${when} by ${by}` : `By ${by}`) : when;
   return `<div class="meta">${exploited ? `<p class="flag">${exploited}</p>` : ''}${esc([who, minutes && `${minutes} min read`].filter(Boolean).join(' · '))}</div>`;
+}
+// The CVEs a story names, a line each: CVSS, EPSS, CISA's listing and the site's other stories on it. A click opens the CVE's
+// card (openCve) by its NVD address, which a modified click opens instead. Left out of Listen (.thread), and of a page opened from a link.
+const FIX_WORDS = { none: 'No patch yet', mitigation: 'Mitigation only', patch: 'Patch available' };
+const nvdUrl = id => `https://nvd.nist.gov/vuln/detail/${id}`;
+const NVD_CVE = /^https:\/\/nvd\.nist\.gov\/vuln\/detail\/(CVE-\d{4}-\d{4,})$/;
+const dayLabel = iso => { const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(iso.slice(0, 4) !== isoDay().slice(0, 4) && { year: 'numeric' }), timeZone: 'UTC' }); };
+const pct = s => { const p = s * 100; return `${p >= 10 ? Math.floor(p) : p >= 1 ? +p.toFixed(1) : +p.toPrecision(1)}%`; };  // floor: 0.99999 is "99%", not a certain "100%"
+const storiesOn = id => items.filter(o => o.cves?.includes(id)).sort((a, b) => `${a.date}${a.published || ''}`.localeCompare(`${b.date}${b.published || ''}`));
+const cveFacts = (id, c = cveInfo[id] || {}) => [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`,
+  c.kev && `CISA listed ${dayLabel(c.kev.added)}`];
+const CVE_LINES = 5;
+function cveThread(i) {
+  if (!i.cves?.length || !items.some(o => o.url === i.url)) return '';
+  const rank = id => (cveInfo[id]?.kev ? 100 : 0) + (cveInfo[id]?.cvss?.score || 0);  // listed first, then the most severe
+  const ids = [...i.cves].sort((a, b) => rank(b) - rank(a));
+  const row = id => { const more = storiesOn(id).length - 1;
+    return `<li><a href="${nvdUrl(id)}">${id}</a><span>${esc([...cveFacts(id), more > 0 && `${more} ${plural(more, 'more story', 'more stories')}`].filter(Boolean).join(' · '))}</span></li>`; };
+  const rest = ids.length - CVE_LINES;
+  return `<nav class="thread" aria-label="CVEs"><b>CVE details</b><ul>${ids.slice(0, CVE_LINES).map(row).join('')}${rest > 0 ? `<li><span>and ${rest} more</span></li>` : ''}</ul></nav>`;
+}
+// A CVE's card: what it is and how bad, then its timeline (published, the site's stories on it, CISA's listing) and the
+// advisories NVD links. A story in it opens in the reader; anything else in a new tab.
+function cveCard(id) {
+  const c = cveInfo[id] || {}, stories = storiesOn(id);
+  const fixes = stories.map(o => o.exploited?.fix).filter(Boolean);
+  const fix = ['patch', 'mitigation', 'none'].find(f => fixes.includes(f));
+  const flag = c.kev ? { kind: 'flaw', kev: [id], ransomware: c.kev.ransomware, ...(fix && fix !== 'none' && { fix }) }
+    : stories.find(o => o.exploited?.kind === 'flaw')?.exploited;
+  const events = [
+    c.published && { at: c.published, what: 'Published in NVD' },
+    ...stories.map(o => ({ at: o.published || o.date, what: `<a href="${esc(o.url)}">${esc(o.title)}</a>`, detail: [o.publisher, FIX_WORDS[o.exploited?.fix]] })),
+    c.kev && { at: c.kev.added, what: 'Added to CISA’s exploited list', detail: [c.kev.due && `US agencies must fix it by ${dayLabel(c.kev.due)}`, c.kev.ransomware && 'Used in ransomware'] },
+  ].filter(e => e && e.at).sort((a, b) => a.at.slice(0, 10).localeCompare(b.at.slice(0, 10)));
+  const ev = e => `<li><time>${dayLabel(e.at)}</time>${e.what}${e.detail?.some(Boolean) ? `<span>${esc(e.detail.filter(Boolean).join(' · '))}</span>` : ''}</li>`;
+  const refs = (c.refs || []).map(r => `<li><a href="${esc(r.url)}">${esc(r.tags.join(', '))}</a><span>${esc(domain(r.url))}</span></li>`);
+  const facts = [...cveFacts(id, { ...c, kev: null }), c.cwe].filter(Boolean);
+  const html = `${c.kev?.name ? `<p class="cve-name">${esc(c.kev.name)}</p>` : ''}${facts.length ? `<p class="cve-facts">${esc(facts.join(' · '))}</p>` : ''}
+${c.description ? `<p>${esc(c.description)}</p>` : '<p class="status">NVD hasn’t published details yet.</p>'}
+<nav class="thread timeline" aria-label="Timeline"><b>Timeline</b><ol>${events.map(ev).join('')}</ol></nav>
+${refs.length ? `<nav class="thread" aria-label="Advisories"><b>Advisories</b><ul>${refs.join('')}</ul></nav>` : ''}`;
+  return { page: { url: nvdUrl(id), title: id, ...(flag && { exploited: flag }) }, html };
 }
 // The upshot (written and checked by the build) with, for weekly essentials, the hand-picked "What to do" as its last line.
 function summaryBox(tldr, why) {
@@ -1391,6 +1435,12 @@ hr { border: 0; border-top: 1px solid var(--border); }
 .flag { margin: 0 0 .35em; } .exploited { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; } .x-word { color: var(--text); } .x-word.compromised { color: var(--caution-ink); }
 .fix-pill { padding: 1px 8px; border-radius: 999px; font-size: .9em; font-weight: 700; line-height: 1.35; }  /* a chip, as in the list; not .pill, the "Read it on" button's */ .no-patch { background: var(--exploited); color: var(--exploited-text); } .patch-out, .mitigation { padding: 0; color: var(--accent); font-size: 1em; font-weight: 600; line-height: inherit; }
 .mitigation { color: var(--text-muted); font-weight: 500; } .patch-out::before, .mitigation::before { content: "·"; margin-right: 6px; color: var(--text-muted); }
+.cve-name { margin: 0 0 .3em; font-weight: 600; } .cve-facts { margin: 0 0 1em; color: var(--text-muted); font: 370 .88em/1.45 Sohne, system-ui, sans-serif; }
+.timeline ol { margin: .5em 0 0; padding: 0 0 0 1em; list-style: none; border-left: 2px solid var(--border); } .timeline li { position: relative; } .timeline li + li { margin-top: .8em; }
+.timeline li::before { content: ""; position: absolute; left: calc(-1em - 6px); top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border-strong); box-sizing: border-box; }
+.timeline time { display: block; color: var(--text-muted); font-size: .92em; }
+.thread { margin: 0 0 1.8em; font: 370 .88em/1.45 Sohne, system-ui, sans-serif; } .thread b { color: var(--text-muted); font-size: .82em; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.thread ul { margin: .35em 0 0; padding: 0; list-style: none; } .thread li + li { margin-top: .5em; } .thread a { font-weight: 500; } .thread span { display: block; color: var(--text-muted); font-size: .92em; }
 .late { animation: late .2s ease .4s both; } @keyframes late { from { opacity: 0; } }
 .status { color: var(--text-muted); font: 370 .9375rem/1.5 Sohne, system-ui, sans-serif; }
 .pill { display: inline-block; padding: 10px 18px; border: 1px solid var(--accent); border-radius: 999px; font: 600 .9375rem/1.4 Sohne, system-ui, sans-serif; text-decoration: none; }
@@ -1399,7 +1449,7 @@ hr { border: 0; border-top: 1px solid var(--border); }
 /* Listen: the block being read, in a soft wash a little wider than its text; a click on any block reads from there */
 .sayable:not(.todo) { border-radius: .25em; } .sayable { transition: background-color .2s, box-shadow .2s; } .listening .sayable { cursor: pointer; }
 .said { background: var(--accent-soft); box-shadow: 0 0 0 .35em var(--accent-soft); } .todo.said { box-shadow: none; }
-</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main><h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${esc(i.title)}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}${html}</main></body></html>`;
+</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main><h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${esc(i.title)}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}${cveThread(i)}${html}</main></body></html>`;
 }
 // What we already know about a story, from data.json: shown at once, and all that's left if the article can't be fetched.
 // While loading, the body holds back a moment: most articles arrive before the panel has landed, and then just appear.
@@ -1570,13 +1620,30 @@ async function openLink(href, text) {
     if (linkFor === href) show(page, storyCard(page, 'This page can\u2019t be shown here.'));
   }
 }
+// A CVE's card (cveCard), in the same panel as a link's page.
+function openCve(id) {
+  const { page, html } = cveCard(id);
+  const frame = document.createElement('iframe');
+  frame.sandbox = FRAME_SANDBOX;
+  frame.title = id;
+  frame.srcdoc = articleDoc(page, html, newNonce(), null);
+  linkFor = page.url;
+  $('link-title').textContent = id;
+  $('link-body').replaceChildren(frame);
+  if (!$('link').open) $('link').show();
+  $('link').focus();
+}
 $('link').addEventListener('close', () => { linkFor = null; $('link-body').replaceChildren(); });
 // The dialog is its own backdrop: a press and release both on it, outside the panel, close it.
 let linkPressed = false;
 $('link').addEventListener('pointerdown', e => { linkPressed = e.target === $('link'); });
 $('link').addEventListener('click', e => { if (linkPressed && e.target === $('link')) $('link').close(); });
-addEventListener('message', e => {  // Esc pressed inside the page's frame, which the dialog never sees
-  if (e.source === $('link-body').querySelector('iframe')?.contentWindow && e.data?.tw === 'key' && e.data.key === 'escape') $('link').close();
+addEventListener('message', e => {  // Esc pressed inside the page's frame, which the dialog never sees; a link in a CVE's card
+  if (e.source !== $('link-body').querySelector('iframe')?.contentWindow) return;
+  if (e.data?.tw === 'key' && e.data.key === 'escape') $('link').close();
+  if (e.data?.tw !== 'link' || !NVD_CVE.test(linkFor || '') || !/^https?:\/\//.test(e.data.href)) return;
+  const story = items.find(o => o.url === e.data.href), cve = NVD_CVE.exec(e.data.href)?.[1];
+  if (story) { $('link').close(); openReader(story); } else if (cve) openCve(cve); else window.open(e.data.href, '_blank', 'noopener');
 });
 // The reader's display options: the theme (above), the typeface, the text size, and full screen and fluid width, each kept
 // on this device.
@@ -1743,7 +1810,11 @@ addEventListener('message', e => {
   else if (e.data.tw === 'next') nextUnread();  // Space at the article's end
   else if (e.data.tw === 'sayable' && e.source === frameNow()) heardBlocks(e.data.blocks);
   else if (e.data.tw === 'seek' && Number.isInteger(e.data.n)) seekBlock(e.data.n);  // a click on a block
-  else if (e.data.tw === 'link' && e.source === frameNow() && /^https?:\/\//.test(e.data.href)) openLink(e.data.href, String(e.data.text || ''));
+  else if (e.data.tw === 'link' && e.source === frameNow() && /^https?:\/\//.test(e.data.href)) {
+    const story = items.find(o => o.url === e.data.href);  // a story on the site (the CVE thread, or an article's link to one) opens as itself
+    const cve = NVD_CVE.exec(e.data.href)?.[1];
+    if (story) openReader(story); else if (cve) openCve(cve); else openLink(e.data.href, String(e.data.text || ''));
+  }
 });
 
 // Phone swipes, after Feedbin's: the topics sit left of a list, and a list left of its story, and each page follows the

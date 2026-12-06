@@ -2511,6 +2511,46 @@ def test_exploited_stories_are_tagged_in_place_and_listed_for_a_week(browser, sc
     assert pg.problems == []
 
 
+def test_a_storys_cves_open_a_card_with_their_timeline(browser):
+    # Two stories on one CVE, the newer one first in the list: the reader names the CVE, and its card puts NVD's publication,
+    # both stories and CISA's listing in date order, and opens a story from it in the reader.
+    def two(data):
+        unflag(data)
+        for i in data["items"]:
+            i["cves"] = []
+        newer, older = sorted((i for i in data["items"] if i["category"] == "security"), key=lambda i: i.get("published") or i["date"])[-1:-3:-1]
+        for i in (newer, older):
+            i["cves"] = ["CVE-2026-1234"]
+        newer["exploited"] = {"kev": ["CVE-2026-1234"], "at": "t", "kind": "flaw", "fix": "patch", "ransomware": True}
+        data["cves"] = {"CVE-2026-1234": {"published": "2026-01-02", "description": "A flaw in Widget.", "cwe": "CWE-416",
+            "cvss": {"score": 9.8, "severity": "Critical", "version": "3.1"}, "epss": {"score": 0.4321, "percentile": 0.99, "date": "2026-12-06"},
+            "kev": {"added": "2026-01-03", "due": "2026-01-24", "name": "Widget Use-After-Free", "ransomware": True},
+            "refs": [{"url": "https://vendor.test/advisory", "tags": ["Vendor Advisory"]}]}}
+        data["flagged"] = [newer["url"], older["url"]]
+    pg = open_site(browser, patch=two, viewport={"width": 1440, "height": 900})
+    newer, older = pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.flagged)")
+    pg.locator(f'a.card[href="{newer}"]').click()
+    doc = pg.frame_locator("#reader-body iframe:not(.loading)")
+    assert doc.locator(".meta .flag").inner_text().lower().endswith("confirmed by cisa · used in ransomware")
+    line = doc.locator(".thread li")
+    assert line.count() == 1 and " ".join(line.inner_text().split()) == \
+        "CVE-2026-1234 CVSS 9.8 Critical · EPSS 43% · CISA listed Jan 3 · 1 more story"
+    line.locator("a").click()
+    assert pg.locator("#link").is_visible() and pg.inner_text("#link-title") == "CVE-2026-1234"
+    card = pg.frame_locator("#link-body iframe")
+    assert card.locator(".cve-name").inner_text() == "Widget Use-After-Free"
+    assert card.locator(".cve-facts").inner_text() == "CVSS 9.8 Critical · EPSS 43% · CWE-416"
+    events = [" ".join(t.split()) for t in card.locator(".timeline li").all_inner_texts()]
+    assert events[:2] == ["Jan 2 Published in NVD", "Jan 3 Added to CISA\u2019s exploited list US agencies must fix it by Jan 24 · Used in ransomware"]
+    assert [a.get_attribute("href") for a in card.locator(".timeline li a").all()] == [older, newer]  # then the stories, oldest first
+    assert len(events) == 4 and events[3].endswith("Patch available")
+    assert card.locator(".thread:not(.timeline) a").inner_text() == "Vendor Advisory"
+    card.locator(f'.timeline a[href="{older}"]').click()
+    assert not pg.locator("#link").is_visible()
+    assert pg.evaluate("readerFor") == older
+    assert pg.problems == []
+
+
 def test_a_row_shows_one_label_the_one_that_matters_most(browser):
     # Several at once is noise: an exploited essential says Exploited, an essential says Essential, and nothing says New.
     def both(data):
