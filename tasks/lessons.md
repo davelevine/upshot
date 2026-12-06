@@ -408,3 +408,12 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 **Rules:**
 - Run `git fetch origin` and branch from `origin/main` (`git checkout -b <name> origin/main`) before any feature work.
 - After opening a PR, check `gh pr view --json mergeable` as well as the checks: a conflicting PR runs no `pull_request` workflows, so silence there isn't success.
+
+## 2026-12-06 — Match the reference the user shows, not the smallest version of it
+
+**Mistake:** For CVE tracking, the user sent screenshots of a full CVE card (severity gauge, status labels, actions, a timeline of typed and highlighted events) and timeline. I shipped plain text lines in the reader and a list in the link overlay, chosen because they were the least code that fit the data. The user called it a poor man's version of what they asked for.
+
+**Rules:**
+- When the user shares reference screenshots, treat them as the bar for fidelity and scope. List each element in the reference and say, before building, which ones will be built, changed or left out, and why.
+- Mock the main view and get it agreed before writing the implementation, as with earlier features (side-by-side mockups on real data).
+- Minimal-code preferences govern how something is built, never how much of the requested feature is delivered.
