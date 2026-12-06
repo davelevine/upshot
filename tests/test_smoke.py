@@ -2644,8 +2644,11 @@ def test_on_a_phone_a_swipe_slides_a_cve_page_off_the_story_it_came_from(browser
     pg, newer, older = open_cve_site(browser, viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True)
     pg.locator(f'a.card[href="{newer}"]').click()
     doc = pg.frame_locator("#reader-body iframe:not(.loading)")
+    pg.evaluate("""() => { window.slid = []; new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => n.classList?.contains('cve-page') && slid.push(n.getAnimations().length))))
+      .observe(document.getElementById('reader-body'), { childList: true }); }""")
     doc.locator(".tldr a.cve-link").click()
     pg.locator(".cve-page h1").wait_for()
+    assert pg.evaluate("slid") == [1]  # drawn once, sliding on over the story
     pg.evaluate("window.storyFrame = document.querySelector('#reader-body iframe:not(.loading)')")
     assert pg.evaluate("!!storyFrame && storyFrame.isConnected")  # the story stays beneath
     pg.evaluate("() => { dragStart(10); dragMove(120); }")
@@ -2655,6 +2658,20 @@ def test_on_a_phone_a_swipe_slides_a_cve_page_off_the_story_it_came_from(browser
     pg.wait_for_function("() => readerFor !== null")
     assert pg.evaluate("readerFor") == newer and pg.locator(".cve-page").count() == 0
     assert pg.evaluate("document.querySelector('#reader-body iframe:not(.loading)') === storyFrame")  # the same frame, not a reload
+    assert pg.problems == []
+
+
+def test_on_a_phone_back_slides_a_cve_page_off_its_story(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True)
+    pg.locator(f'a.card[href="{newer}"]').click()
+    pg.frame_locator("#reader-body iframe:not(.loading)").locator(".tldr a.cve-link").click()
+    pg.locator(".cve-page h1").wait_for()
+    pg.wait_for_timeout(400)  # slid on
+    pg.locator("#reader-close").click()  # the phone's back arrow
+    pg.wait_for_function("() => readerFor !== null")
+    assert pg.evaluate("document.querySelector('.cve-page')?.getAnimations().length") == 1  # still sliding off
+    pg.wait_for_function("() => !document.querySelector('.cve-page')")
+    assert pg.evaluate("readerFor") == newer
     assert pg.problems == []
 
 

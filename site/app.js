@@ -1772,11 +1772,18 @@ ${desc.length ? `<div class="cve-desc">${desc.map(d => `<p>${esc(d)}</p>`).join(
 </article>`;
 }
 // Leaves a CVE page for a story (openReader) or the list (closeReader).
+// On a phone, a CVE page opened from a story slides on over it and off again, as the reader does over the list.
+const slideMs = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--slide')) * 1000 || 300;
+const SLIDE_EASE = 'cubic-bezier(.25, .6, .25, 1)';  // --ease
 function leaveCve() {
   if (!readerCve) return;
+  const page = $('reader-body').querySelector('.cve-page'), slide = cveFrom && !docked.matches && page && page.style.transform !== 'translateX(100%)';
   readerCve = null; cveFrom = null;
   document.body.classList.remove('cve-open');
-  $('reader-body').querySelector('.cve-page')?.remove();
+  if (!slide) return void page?.remove();  // docked, or a swipe already took it off
+  page.classList.add('sliding');
+  page.animate([{ transform: getComputedStyle(page).transform }, { transform: 'translateX(100%)' }], { duration: slideMs(), easing: SLIDE_EASE, fill: 'forwards' })
+    .finished.then(() => page.remove(), () => page.remove());
 }
 async function openCve(id, { fromHash = false } = {}) {
   const fresh = !document.body.classList.contains('reading'), fromStory = !!readerFor;
@@ -1789,10 +1796,17 @@ async function openCve(id, { fromHash = false } = {}) {
   $('reader-icon').hidden = true; $('reader-mono').hidden = true;
   $('reader-source').textContent = 'Vulnerability';
   $('reader-prev').disabled = true; $('reader-next').disabled = true;
+  let shown = false;
   const draw = p => {
     if (readerCve !== id) return;
     $('reader-body').querySelector('.cve-page')?.remove();
     $('reader-body').insertAdjacentHTML('beforeend', cveHtml(id, p));
+    if (shown || !cveFrom || docked.matches) return void (shown = true);
+    shown = true;  // the first draw slides on over the story; a later one (the details after the summary) just replaces it
+    const page = $('reader-body').querySelector('.cve-page');
+    page.classList.add('sliding');
+    page.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: slideMs(), easing: SLIDE_EASE })
+      .finished.then(() => page.classList.remove('sliding'), () => {});
   };
   setInert();
   markCurrent(null);
@@ -1928,7 +1942,7 @@ function dragStart(x) {
   // A CVE page opened from a story slides off it, back to the story; anything else takes the reader with it.
   const page = cveFrom && $('reader-body').querySelector('.cve-page');
   drag = { x, dx: 0, lx: x, lt: performance.now(), v: 0, page };
-  if (page) { page.classList.add('sliding'); page.style.transition = 'none'; return; }
+  if (page) { page.getAnimations().forEach(a => a.cancel()); page.classList.add('sliding'); return; }  // a swipe as it slides on takes over from there
   document.body.classList.add('dragging');
 }
 function dragMove(x) {
@@ -1945,11 +1959,10 @@ function dragEnd() {
   const { dx, v, page } = drag, flick = dx > 40 && v > 0.4;
   drag = null;
   if (page) {
-    const go = dx > $('reader').offsetWidth / 3 || flick;
-    page.style.transition = 'transform var(--slide) var(--ease)';
-    page.style.transform = go ? 'translateX(100%)' : '';
-    if (go) page.addEventListener('transitionend', () => history.back(), { once: true });
-    else page.addEventListener('transitionend', () => page.classList.remove('sliding'), { once: true });
+    const go = dx > $('reader').offsetWidth / 3 || flick, to = go ? 'translateX(100%)' : 'translateX(0px)';
+    page.animate([{ transform: page.style.transform || 'none' }, { transform: to }], { duration: slideMs(), easing: SLIDE_EASE })
+      .finished.then(() => { page.style.transform = go ? 'translateX(100%)' : ''; if (go) history.back(); else page.classList.remove('sliding'); }, () => {});
+    page.style.transform = to;
     return;
   }
   document.body.classList.remove('dragging');
