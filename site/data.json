@@ -3829,7 +3829,13 @@
    "category": "engineering",
    "summary": "Microsoft's ONNX Runtime repository reportedly is no longer available on GitHub.",
    "relevance": 6,
-   "added": "2026-11-18T09:18:09+00:00"
+   "added": "2026-11-18T09:18:09+00:00",
+   "minutes": 1,
+   "tldr": [
+    "The headline says Microsoft's ONNX Runtime has disappeared from GitHub, but the text is just the project's README with no outage details.",
+    "It describes ONNX Runtime, a cross-platform inference and training accelerator, and reports no removal of the repository.",
+    "To verify the project's status, check the current and past releases at https://github.com/microsoft/onnxruntime/releases."
+   ]
   },
   {
    "date": "2026-11-17",
@@ -8067,7 +8073,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T14:28:14+00:00",
+ "generated_at": "2026-12-07T15:28:23+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
