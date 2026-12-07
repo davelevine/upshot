@@ -545,6 +545,15 @@ def refresh_more(cve, page):
             print(f"::warning::{key} lookup failed for {cve}: {e}")
 
 
+def last_event(page):
+    """The page's newest timeline event as Tracked lists it, [group, what, when] ("exploitation", "Added to CISA's exploited
+    list", ISO time); the page adds the site's own stories, which may be newer. None without a timeline."""
+    evs = [e for e in page.get("timeline") or [] if e.get("at") and e.get("t")]
+    when = lambda e: datetime.fromisoformat(utc(e["at"]) if len(e["at"]) > 10 else e["at"] + "T12:00:00+00:00")
+    e = max(evs, key=when, default=None)
+    return e and [e.get("g", ""), e["t"], e["at"]]
+
+
 def latest(page, stories):
     stamps = [utc(e["at"]) if len(e["at"]) > 10 else e["at"] + "T12:00:00+00:00" for e in page["timeline"]]
     stamps += [i.get("published") or i.get("added") or i["date"] + "T12:00:00+00:00" for i in stories]
@@ -572,7 +581,7 @@ def summary(page, stories, today):
         "epss": epss and {"score": epss["score"], "percentile": epss["percentile"]},
         "kev": kev and {"added": kev["added"], "ransomware": kev["ransomware"]},
         "exploitation": (page.get("ssvc") or {}).get("exploitation") or None,
-        "latest": latest(page, stories), "trending": trending(page, stories, today) or None,
+        "latest": latest(page, stories), "last": last_event(page), "trending": trending(page, stories, today) or None,
         "sys": systems_named(page), "poc": poc_day(page)}.items() if v}
 
 

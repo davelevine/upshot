@@ -14,7 +14,7 @@ From 641px up, the list stays live while an article is open, so `j`/`k` and clic
 
 ## Lists and labels
 
-The list showing is in the address (`/?topic=security`), so it can be bookmarked or reloaded into; All and a phone's topics page have none. Lists run newest first; stories of the same age keep the build's order, most relevant first. The tab's title starts with the unread count across all stories, as in `(3) Security · Upshot`, and an installed app's icon shows it as a badge where the system draws one (Chrome and Edge on a computer). Upshot doesn't ask for notification permission, which iOS requires for a badge, and Android and Firefox don't show one. The essentials are an entry in the topics, so no story is listed twice.
+The list showing is in the address (`/?topic=security`), so it can be bookmarked or reloaded into; All and a phone's topics page have none. Lists run newest first, under day headings by publish day in the site's time zone (Today, Yesterday, a weekday within the week, then the date); stories of the same age keep the build's order, most relevant first. Search results have no headings. On a desktop, picking a list in the sidebar, or following a link in one, is a step in history, so back returns to the list before. The tab's title starts with the unread count across all stories, as in `(3) Security · Upshot`, and an installed app's icon shows it as a badge where the system draws one (Chrome and Edge on a computer). Upshot doesn't ask for notification permission, which iOS requires for a badge, and Android and Firefox don't show one. The essentials are an entry in the topics, so no story is listed twice.
 
 A row carries at most one label, the same in every list:
 
@@ -81,15 +81,20 @@ A CVE's page opens in the reader pane at `/cve/<CVE>`, which back and forward an
 
 On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unread, and display options apply as they do to an article: the typeface sets the heading and description, the text size scales the whole page in the article's steps, and fluid width widens it. Opened from a story, the page sits over the story's article, so on a phone a swipe slides the page off and back to the story as it was. [The pipeline](pipeline.md#cve-pages) covers the data.
 
-**Track CVE** follows a CVE. A **Tracked** entry under Read later, always listed like it, lists tracked CVEs, newest event first, and says how to track one while it's empty; one is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
+**Track CVE** follows a CVE. A **Tracked** entry under Read later, always listed like it, is CVEs throughout, each row ending with what happened to it last (its newest timeline event, or a newer story on the site) in the timeline's color, with its age:
+
+- **Tracking:** the reader's CVEs, unread ones first, under day headings. One is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. With none, the list says what tracking does.
+- **Exploited now:** every exploited CVE on the site not tracked, each with **Track**: those in Exposure first, under "In your Exposure", then under the day of their last event, with Earlier on request. A CVE named before its record is out reads "Details not published yet". Stories without a CVE stay in Exploited.
+
+Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
 
 ## Status
 
 What an action did ("Added Siemens to Exposure", "Saved to Read later", "Tracking CVE-…") goes to a status line screen readers announce, and shows for 2.5 seconds as a small toast at the bottom, above the phone's toolbar. A menu's own announcements and copies that confirm in place (the CVE's copy button, Copy link) aren't shown again.
 
-## Empty lists
+## Empty Read later
 
-Tracked and Read later, empty, say what they're for and offer somewhere to start. Tracked offers up to three exploited CVEs it doesn't follow, those with the newest timeline events first, each with **Track** to follow it in place, while fewer than three are tracked, so tracking one leaves the others. Under them, empty or not, the Exploited row ("Flaws under attack") opens the Exploited list in place: its stories, drawn as Exploited draws them. Read later says how to save (the bookmark, or S on a keyboard) and links to Essentials and Exploited. A list opened from one of these links is a step forward in history, so back returns to the list it came from.
+Read later, empty, says how to save (the bookmark, or S on a keyboard) and links to Essentials and Exploited. Tracked's empty state is under [CVE pages](#cve-pages).
 
 ## Exposure
 
