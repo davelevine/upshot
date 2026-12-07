@@ -183,8 +183,8 @@
     "at": "2026-12-05T06:27:38+00:00",
     "kind": "flaw",
     "quote": "Under Active Exploitation",
-    "fix_read": true,
-    "fix": "patch"
+    "fix": "patch",
+    "fix_read": true
    },
    "minutes": 2,
    "tldr": [
@@ -8067,7 +8067,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T09:28:36+00:00",
+ "generated_at": "2026-12-07T10:28:11+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9203,7 +9203,7 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-12-05T05:51:09+00:00",
+   "latest": "2026-12-07T09:34:17+00:00",
    "sys": [
     "Microsoft / Azure API Management"
    ]
