@@ -58,6 +58,7 @@ class Sources:
         self.epss = {CVE: [("2026-11-20", .008), ("2026-11-21", .82)]}
         monkeypatch.setattr(cves, "get_json", self.get)
         monkeypatch.setattr(cves, "DIR", tmp_path)
+        monkeypatch.setattr(cves, "NAMES", tmp_path / "stack-names.json")
         monkeypatch.setattr(cves, "now", lambda: NOW)
 
     def get(self, url):
@@ -326,3 +327,19 @@ def test_never_checked_cves_are_looked_up_newest_story_first(monkeypatch, tmp_pa
     assert [c for c in src.calls if c.startswith("services.nvd")] == ["services.nvd.nist.gov"]  # NVD doesn't know it: one call, then the next doesn't fit
     assert "checked" in json.loads((tmp_path / "CVE-2026-9999.json").read_text())  # the new story's, though its ID sorts last
     assert "checked" not in json.loads((tmp_path / "CVE-2026-1111.json").read_text())
+
+
+@pytest.mark.parametrize("product, names", [("iOS, iPadOS, and macOS", ["iOS", "iPadOS", "macOS"]), ("IOS and IOS XE Software", ["IOS", "IOS XE Software"]),
+    ("Zimbra Collaboration Suite (ZCS)", ["Zimbra Collaboration Suite"]), ("Multiple Products", []), ("Mobile Devices", []), ("Exchange Server", ["Exchange Server"])])
+def test_catalog_products_become_the_names_a_reader_would_type(product, names):
+    assert cves.product_names(product) == names
+
+
+def test_stack_names_list_every_vendor_and_product_most_named_first():
+    entry = lambda v, p: cves.kev_entry({"vendorProject": v, "product": p})
+    kev = {"CVE-1": entry("Microsoft", "Windows"), "CVE-2": entry("Microsoft", "Exchange Server"), "CVE-3": entry("microsoft", "Windows"),
+           "CVE-4": entry("Apple", "iOS, iPadOS, and macOS"), "CVE-5": entry("Multiple Vendors", "Multiple Products")}
+    names = cves.stack_names(kev)
+    assert names["vendors"] == [["Microsoft", 3], ["Apple", 1]]  # one spelling, counted together; "Multiple Vendors" isn't one
+    assert names["products"][0] == ["Windows", "Microsoft", 2]
+    assert ["iPadOS", "Apple", 1] in names["products"]

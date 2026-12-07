@@ -2794,6 +2794,8 @@ def stack_stories(data):
 def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
     pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
+    pg.context.route("**/stack-names.json", lambda r: r.fulfill(json={"vendors": [["Microsoft", 3], ["Acme", 1]],
+                                                                       "products": [["Exchange Server", "Microsoft", 2], ["Router Firmware", "Acme", 1]]}))
     d = pg.evaluate("fetch('/data.json').then(r => r.json())")
     newer, older, eng, sec = d["flagged"][0], d["flagged"][1], d["eng"], d["sec"]
     entry = pg.locator("#filters [data-f='stack']")
@@ -2804,10 +2806,13 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     field.click()
     menu = pg.locator("#stack-suggest")
     assert menu.is_visible() and field.get_attribute("aria-expanded") == "true"  # a combobox, with the site's own menu
-    names = [t.split("\n")[0] for t in menu.locator("li").all_inner_texts()]
-    assert {"widget", "widget co", "acme"} <= set(names)  # the CVE pages' vendors and products
+    pg.wait_for_function("() => stackNames !== null")  # CISA's names, fetched as the field opened
+    rows = {t.split("\n")[0]: " ".join(t.split("\n")[1:]) for t in menu.locator("li").all_inner_texts()}
+    assert {"widget", "widget co", "Acme", "Microsoft", "Exchange Server"} <= set(rows)  # the site's CVEs' products and CISA's catalog
+    assert rows["Exchange Server"] == "Microsoft \u00b7 2 exploited" and rows["Acme"] == "Vendor \u00b7 1 on Upshot \u00b7 1 exploited"  # one Acme, spelled as written
+    assert set(list(rows)[:4]) == {"Acme", "Router Firmware", "widget", "widget co"}  # on the site's stories first, then the most exploited
     field.fill("rout")
-    assert menu.locator("li").count() == 1 and menu.locator("li .nm b").inner_text() == "rout"  # narrowed, the typed part marked
+    assert menu.locator("li").count() == 1 and menu.locator("li .nm b").inner_text() == "Rout"  # narrowed (one router firmware, as written), the typed part marked
     field.press("ArrowDown")
     assert menu.locator("li").first.get_attribute("aria-selected") == "true" and field.get_attribute("aria-activedescendant") == "stack-opt-0"
     field.press("Escape")

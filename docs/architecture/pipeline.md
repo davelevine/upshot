@@ -54,6 +54,8 @@ A URL in [`not-exploited.txt`](../../not-exploited.txt) is never flagged. That's
 
 Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event, trending, and the affected products as "vendor / product") for the Tracked list and My stack. Products are named as CVE.org's record writes them where it spells NVD's lowercase CPE name ("paloaltonetworks" is "Palo Alto Networks"), else a vendor as a short list in `cves.py` writes it or capitalized, and a product as NVD has it; each affected system in a page carries the same name.
 
+**My stack's suggestions:** the build also writes `site/stack-names.json` from CISA's catalog, every vendor and product with an exploited flaw and how many catalog entries name it. A catalog product naming several is split ("iOS, iPadOS, and macOS" is three), parentheses dropped, and generic entries ("Multiple Products") left out. It's rewritten only when it changes.
+
 **Sources**, all free and read without a key:
 
 - **NVD:** the CVE's record (published and modified dates, CVSS 3.1 if NVD has it, else 4.0, the weakness, description, references, and the products its analysis marks vulnerable, with the versions that fix them) and its change history.
