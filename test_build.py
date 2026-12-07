@@ -827,3 +827,8 @@ def test_rss_items_carry_the_upshot_and_what_to_do():
     a, b = (e.find("description").text for e in ET.fromstring(xml).iter("item"))
     assert a == "<p>S &amp; s</p><ul><li>One &lt;b&gt;</li><li>Two</li></ul><p><b>What to do:</b> Do it.</p>"
     assert b == "<p>S &amp; s</p>"
+
+
+def test_written_text_gets_curly_apostrophes_and_leaves_quotes_alone():
+    assert build.typeset("Don't patch the server's core") == "Don’t patch the server’s core"
+    assert build.typeset("'quoted' 90's") == "'quoted' 90’s"  # between letters or digits only
