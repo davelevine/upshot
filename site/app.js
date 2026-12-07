@@ -1735,7 +1735,7 @@ const openable = (title, head, more, card) => { const id = `cve-card-${++cveCard
 function affectedHtml(id, p) {
   const sys = p?.systems || [];
   if (!sys.length) return '';
-  const cna = (p.cna || '').toLowerCase().slice(0, 4);
+  const cna = (p.cna || '').toLowerCase().split(/\s+/)[0];  // "PHP Group" leads with php's products
   const order = [...sys].sort((a, b) => (!(cna && a.vendor.startsWith(cna)) - !(cna && b.vendor.startsWith(cna))) || (b.fixed.length + b.versions) - (a.fixed.length + a.versions));
   const note = s => (s.fixed.length ? `fixed in ${s.fixed.slice(0, 3).join(', ')}${s.fixed.length > 3 ? ` +${s.fixed.length - 3}` : ''}` : s.versions > 1 ? `${s.versions} versions` : '');
   const name = s => `<b>${esc(s.vendor.replace(/_/g, ' '))}</b> / ${esc(s.product.replace(/_/g, ' '))}`;

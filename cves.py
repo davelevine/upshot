@@ -276,7 +276,7 @@ def brief_sources(cve, page, stories):
     lines = [f"CVE: {cve}", f"NVD description: {page.get('title', '')} {page.get('description', '')}".strip(),
              page.get("cwe") and f"Weakness: {page.get('cwe_name', '')} ({page['cwe']})",
              cvss and f"CVSS {cvss['score']} {cvss['severity']}: {cvss['vector']}",
-             page.get("systems") and "Affected: " + "; ".join(f"{s['vendor']} {s['product']}" + (f" (fixed in {', '.join(s['fixed'])})" if s["fixed"] else "")
+             page.get("systems") and "Affected: " + "; ".join(f"{s['vendor']} {s['product']}".replace("_", " ") + (f" (fixed in {', '.join(s['fixed'])})" if s["fixed"] else "")
                                                                for s in page["systems"][:12]),
              kev and f"CISA catalog: listed {kev['added']} as \"{kev['name']}\"; required action: {kev.get('action', '')}; due {kev['due']}; "
                      f"known ransomware use: {'yes' if kev['ransomware'] else 'unknown'}",
