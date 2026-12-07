@@ -111,7 +111,7 @@ const stackHits = i => Stack.matched(hayOf(i), stack, aliases());
 // Why a story is here, under it in My stack: each term it matched, with the product when the term is the vendor ("Siemens ·
 // in RUGGEDCOM APE1808 Firmware"), so a vendor's component inside another's flaw is plain; with signals alone, nothing.
 const whyLine = i => { const seen = new Set(), parts = [];
-  for (const t of stackHits(i)) { const w = Stack.why(hayOf(i), t, aliases()); if (w && !seen.has(w.product)) { seen.add(w.product); parts.push(`<b>${esc(w.product)}</b>${w.via ? ` via ${esc(w.via)}` : ''}`); } }
+  for (const t of stackHits(i)) { const w = Stack.why(hayOf(i), t, aliases()); if (w && !seen.has(w.product)) { seen.add(w.product); parts.push(`<b title="${esc(w.full)}">${esc(w.product)}</b>${w.via ? ` via ${esc(w.via)}` : ''}`); } }
   return parts.length ? `Affects ${parts.join(', ')}` : ''; };
 // Under a story in My stack: why it's here, and a flaw that got worse since the story ("Now exploited").
 const stackFoot = i => { const why = whyLine(i), up = Stack.escalation(i, cvesOf(i));

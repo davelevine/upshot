@@ -61,11 +61,12 @@
     if ((stack.not || []).some(t => hits(h, t, ix))) return false;
     return (stack.signals || []).every(k => SIGNALS[k]?.test(i, cs));
   }
-  // Why a story matched a term, when its headline doesn't say: the product its CVE affects, named as people say it
-  // ("Google Chromium", "PHP"; a hardware product without NVD's "Firmware"), and, when that product only carries another
-  // vendor's flawed software, which ("Siemens RUGGEDCOM APE1808" via "PAN-OS"): { product, via }, or null.
-  const sayProduct = (vendor, product) => { const p = product.replace(/\s+firmware$/i, '');
-    return !p || p.toLowerCase().startsWith(vendor.toLowerCase().split(' ')[0]) ? p || vendor : `${vendor} ${p}`; };
+  // Why a story matched a term, when its headline doesn't say: the product its CVE affects, short, as people name it, and,
+  // when that product only carries another vendor's flawed software, which: { product, via, full }, or null. Short is
+  // without the vendor (the reader named it) or NVD's "Firmware", and up to the first word with a number, the model
+  // family ("SIMATIC S7-1500 CPU 1518-4 PN/DP MFP" is "SIMATIC S7-1500"); `full` is the whole name.
+  const short = name => { const w = name.replace(/\s+firmware$/i, '').split(' '), k = w.findIndex(t => /\d/.test(t)); return (k >= 0 ? w.slice(0, k + 1) : w).join(' '); };
+  const sayProduct = (vendor, product) => short(product || vendor);
   function why(h, term, ix) {
     const ss = spellings(term, ix), says = (text, name) => hasWord(text.toLowerCase(), name.toLowerCase());
     if (ss.some(s => hasWord(h.title, s))) return null;
@@ -78,7 +79,7 @@
       const named = text => others.find(([v, p = '']) => says(text, v) || (p && says(text, p)));
       const own = [c.name || '', h.title].some(text => says(text, vendor));
       const from = !own && (named(c.name || '') || named(h.title));
-      return { product: sayProduct(vendor, product), via: from ? (from[1] || from[0]).replace(/\s+firmware$/i, '') : '' };
+      return { product: sayProduct(vendor, product), via: from ? sayProduct(from[0], from[1]) : '', full: `${vendor} ${product.replace(/\s+firmware$/i, '')}`.trim() };
     }
     return null;
   }
