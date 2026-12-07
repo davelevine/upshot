@@ -8001,7 +8001,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T02:32:35+00:00",
+ "generated_at": "2026-12-07T03:32:06+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8096,7 +8096,11 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-10-14T12:00:00+00:00"
+   "latest": "2026-10-14T12:00:00+00:00",
+   "sys": [
+    "Fortinet / FortiManager",
+    "Fortinet / fortimanager cloud"
+   ]
   },
   "CVE-2025-55182": {
    "name": "Meta React Server Components Remote Code Execution Vulnerability",
@@ -8113,7 +8117,11 @@
     "ransomware": true
    },
    "exploitation": "active",
-   "latest": "2026-12-01T11:22:16+00:00"
+   "latest": "2026-12-01T11:22:16+00:00",
+   "sys": [
+    "Facebook / react",
+    "Vercel / next.js"
+   ]
   },
   "CVE-2025-61624": {
    "name": "Fortinet Multiple Products Path Traversal Vulnerability",
@@ -8130,7 +8138,14 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-10-16T19:00:01.290+00:00"
+   "latest": "2026-10-16T19:00:01.290+00:00",
+   "sys": [
+    "Fortinet / FortiOS",
+    "Fortinet / FortiPAM",
+    "Fortinet / FortiProxy",
+    "Fortinet / FortiSwitchManager",
+    "Siemens / ruggedcom ape1808 firmware"
+   ]
   },
   "CVE-2026-0257": {
    "name": "Palo Alto Networks PAN-OS Authentication Bypass Vulnerability",
@@ -8147,7 +8162,12 @@
     "ransomware": true
    },
    "exploitation": "active",
-   "latest": "2026-10-20T12:00:00+00:00"
+   "latest": "2026-10-20T12:00:00+00:00",
+   "sys": [
+    "Palo Alto Networks / PAN-OS",
+    "Palo Alto Networks / Prisma Access",
+    "Siemens / ruggedcom ape1808 firmware"
+   ]
   },
   "CVE-2026-102764": {
    "name": "BeyondTrust Remote Support Authentication Bypass by Spoofing Vulnerability",
@@ -8164,7 +8184,10 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-19T14:00:00+00:00"
+   "latest": "2026-11-19T14:00:00+00:00",
+   "sys": [
+    "BeyondTrust / Remote Support"
+   ]
   },
   "CVE-2026-103406": {
    "name": "Hewlett Packard Enterprise (HPE) Juniper Session Smart Conductor and Session Smart Router OS Command Injection Vulnerability",
@@ -8181,7 +8204,10 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-26T13:04:06+00:00"
+   "latest": "2026-11-26T13:04:06+00:00",
+   "sys": [
+    "Juniper / Session Smart Conductor"
+   ]
   },
   "CVE-2026-104935": {
    "name": "Ivanti Connect Secure Authentication Bypass by Spoofing Vulnerability",
@@ -8198,7 +8224,10 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-09T03:12:05+00:00"
+   "latest": "2026-11-09T03:12:05+00:00",
+   "sys": [
+    "Ivanti / Connect Secure"
+   ]
   },
   "CVE-2026-105133": {
    "name": "Ahsay AhsayCBS Improper Authentication Vulnerability",
@@ -8215,7 +8244,10 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-10-26T15:16:34.180+00:00"
+   "latest": "2026-10-26T15:16:34.180+00:00",
+   "sys": [
+    "Ahsay / cloud backup suite"
+   ]
   },
   "CVE-2026-105134": {
    "name": "Ahsay AhsayCBS Command Injection Vulnerability",
@@ -8232,7 +8264,10 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-10-26T15:16:34.530+00:00"
+   "latest": "2026-10-26T15:16:34.530+00:00",
+   "sys": [
+    "Ahsay / cloud backup suite"
+   ]
   },
   "CVE-2026-107441": {
    "name": "Out-of-bounds write",
@@ -8262,7 +8297,21 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-24T12:17:15.340+00:00"
+   "latest": "2026-11-24T12:17:15.340+00:00",
+   "sys": [
+    "PHP / PHP",
+    "Siemens / ruggedcom ape1808 firmware",
+    "Palo Alto Networks / pan-os",
+    "Palo Alto Networks / panorama virtual appliance",
+    "Siemens / blueplanet 360 nx3 m6 wm od iisx firmware",
+    "Siemens / blueplanet 360 nx3 m6 wm od iisx-s firmware",
+    "Siemens / energy engage",
+    "Siemens / local monitoring bt-monitoring-vm",
+    "Siemens / spectrum power 4",
+    "Siemens / spectrum power 7",
+    "Siemens / spectrum power tg",
+    "Siemens / amis ts"
+   ]
   },
   "CVE-2026-109619": {
    "name": "PHP Stale Internal Request-State Vulnerability",
@@ -8279,7 +8328,21 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-24T12:17:16.113+00:00"
+   "latest": "2026-11-24T12:17:16.113+00:00",
+   "sys": [
+    "PHP / PHP",
+    "Siemens / ruggedcom ape1808 firmware",
+    "Palo Alto Networks / pan-os",
+    "Palo Alto Networks / panorama virtual appliance",
+    "Siemens / amis ts",
+    "Siemens / blueplanet 360 nx3 m6 wm od iisx-s firmware",
+    "Siemens / energy engage",
+    "Siemens / spectrum power 3",
+    "Siemens / spectrum power 4",
+    "Siemens / spectrum power 7",
+    "Siemens / spectrum power tg",
+    "Siemens / blueplanet 360 nx3 m6 wm od iisx firmware"
+   ]
   },
   "CVE-2026-111357": {
    "name": "Ivanti Connect Secure Missing Authentication for Critical Function Vulnerability",
@@ -8296,7 +8359,10 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-09T03:12:05+00:00"
+   "latest": "2026-11-09T03:12:05+00:00",
+   "sys": [
+    "Ivanti / Connect Secure"
+   ]
   },
   "CVE-2026-111497": {
    "name": "Google Brotli Unchecked Return Value Vulnerability",
@@ -8313,7 +8379,21 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-27T12:00:00+00:00"
+   "latest": "2026-11-27T12:00:00+00:00",
+   "sys": [
+    "Google / Brotli",
+    "Nodejs / node.js",
+    "python-hyper / brotlicffi",
+    "Microsoft / .net",
+    "Debian / debian linux",
+    "Istio / istio",
+    "Anthropic / bun",
+    "Envoyproxy / envoy",
+    "Tianocore / edk2",
+    "Google / woff2",
+    "Duckdb / duckdb",
+    "Clickhouse / clickhouse"
+   ]
   },
   "CVE-2026-111560": {
    "name": "Barracuda Networks Multiple Products OS Command Injection Vulnerability",
@@ -8330,7 +8410,18 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-21T12:00:00+00:00"
+   "latest": "2026-11-21T12:00:00+00:00",
+   "sys": [
+    "Barracuda / email security gateway 300 firmware",
+    "Barracuda / email security gateway 400 firmware",
+    "Barracuda / email security gateway 600 firmware",
+    "Barracuda / email security gateway 800 firmware",
+    "Barracuda / email security gateway 900 firmware",
+    "Barracuda / Web Application Firewall",
+    "Barracuda / web security gateway firmware",
+    "Barracuda / load balancer adc firmware",
+    "Barracuda / message archiver firmware"
+   ]
   },
   "CVE-2026-113425": {
    "name": "Use after free",
@@ -8343,7 +8434,16 @@
     "percentile": 0.96802
    },
    "exploitation": "none",
-   "latest": "2026-11-21T12:00:00+00:00"
+   "latest": "2026-11-21T12:00:00+00:00",
+   "sys": [
+    "F5 / dos",
+    "F5 / nginx gateway fabric",
+    "F5 / nginx ingress controller",
+    "F5 / nginx instance manager",
+    "F5 / NGINX Open Source",
+    "F5 / NGINX Plus",
+    "F5 / waf"
+   ]
   },
   "CVE-2026-114938": {
    "name": "Heap-based buffer overflow",
@@ -8356,7 +8456,21 @@
     "percentile": 0.99452
    },
    "exploitation": "none",
-   "latest": "2026-11-27T12:00:00+00:00"
+   "latest": "2026-11-27T12:00:00+00:00",
+   "sys": [
+    "Oracle / JDK",
+    "Oracle / jre",
+    "Oracle / GraalVM",
+    "Oracle / GraalVM for JDK",
+    "Amazon / corretto",
+    "Chainguard / cg-skills",
+    "Red Hat / amq broker",
+    "Red Hat / build of apicurio registry",
+    "Red Hat / build of cryostat",
+    "Red Hat / build of keycloak",
+    "Red Hat / build of openjdk",
+    "Red Hat / build of quarkus"
+   ]
   },
   "CVE-2026-115731": {
    "name": "Perforce Puppet Enterprise Deserialization of Untrusted Data Vulnerability",
@@ -8373,7 +8487,11 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-23T12:00:00+00:00"
+   "latest": "2026-11-23T12:00:00+00:00",
+   "sys": [
+    "Puppet / Puppet",
+    "Puppet / Puppet Enterprise"
+   ]
   },
   "CVE-2026-116606": {
    "name": "Barracuda Networks Email Security Gateway (ESG) Authentication Bypass Using an Alternate Path or Channel Vulnerability",
@@ -8390,7 +8508,14 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-21T12:00:00+00:00"
+   "latest": "2026-11-21T12:00:00+00:00",
+   "sys": [
+    "Barracuda / email security gateway 300 firmware",
+    "Barracuda / email security gateway 400 firmware",
+    "Barracuda / email security gateway 600 firmware",
+    "Barracuda / email security gateway 800 firmware",
+    "Barracuda / email security gateway 900 firmware"
+   ]
   },
   "CVE-2026-118527": {
    "name": "Ivanti Connect Secure Generation of Predictable Numbers or Identifiers Vulnerability",
@@ -8407,7 +8532,10 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-03T17:00:00.547+00:00"
+   "latest": "2026-11-03T17:00:00.547+00:00",
+   "sys": [
+    "Ivanti / Connect Secure"
+   ]
   },
   "CVE-2026-118737": {
    "epss": {
@@ -8542,11 +8670,17 @@
    "latest": "2026-11-25T12:19:20+00:00"
   },
   "CVE-2026-124827": {
+   "name": "External control of file name or path",
+   "cvss": {
+    "score": 8.8,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.03353,
     "percentile": 0.89098
    },
-   "latest": "2026-12-02T13:30:23+00:00"
+   "exploitation": "none",
+   "latest": "2026-12-02T16:17:42.330+00:00"
   },
   "CVE-2026-125350": {
    "name": "Google Chromium Use-After-Free Vulnerability",
@@ -8568,10 +8702,16 @@
    "latest": "2026-12-01T06:20:22+00:00"
   },
   "CVE-2026-127148": {
+   "name": "Out-of-bounds write",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.01994,
     "percentile": 0.81425
    },
+   "exploitation": "none",
    "latest": "2026-12-03T17:43:10+00:00"
   },
   "CVE-2026-129243": {
@@ -8619,6 +8759,10 @@
   },
   "CVE-2026-132224": {
    "name": "Optimizely Web Experimentation External Control of Critical State Data Vulnerability",
+   "cvss": {
+    "score": 8.7,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.01121,
     "percentile": 0.67355
@@ -8627,7 +8771,11 @@
     "added": "2026-11-24",
     "ransomware": false
    },
-   "latest": "2026-12-01T16:50:26+00:00"
+   "exploitation": "active",
+   "latest": "2026-12-01T16:50:26+00:00",
+   "sys": [
+    "Optimizely / Web Experimentation"
+   ]
   },
   "CVE-2026-132825": {
    "epss": {
@@ -8673,13 +8821,24 @@
    "latest": "2026-11-27T12:00:00+00:00"
   },
   "CVE-2026-136858": {
+   "name": "Authorization bypass through user-controlled key",
+   "cvss": {
+    "score": 9.1,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.01662,
     "percentile": 0.77559
    },
+   "exploitation": "none",
    "latest": "2026-12-04T10:51:24+00:00"
   },
   "CVE-2026-139281": {
+   "name": "netfilter: nf_conntrack: avoid truncating IPv6 nexthdr offset",
+   "cvss": {
+    "score": 9.1,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.01715,
     "percentile": 0.78269
@@ -8688,6 +8847,10 @@
   },
   "CVE-2026-139934": {
    "name": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.02827,
     "percentile": 0.8708
@@ -8696,7 +8859,11 @@
     "added": "2026-12-04",
     "ransomware": false
    },
-   "latest": "2026-12-05T05:51:09+00:00"
+   "exploitation": "active",
+   "latest": "2026-12-05T05:51:09+00:00",
+   "sys": [
+    "Microsoft / Azure API Management"
+   ]
   },
   "CVE-2026-19868": {
    "name": "SonicWall SonicOS SSLVPN Use of Single-factor Authentication Vulnerability",
@@ -8736,18 +8903,30 @@
    "trending": true
   },
   "CVE-2026-58072": {
+   "name": "Path traversal",
+   "cvss": {
+    "score": 9.0,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.00474,
     "percentile": 0.42572
    },
+   "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
    "trending": true
   },
   "CVE-2026-58073": {
+   "name": "Authentication bypass using an alternate path or channel",
+   "cvss": {
+    "score": 9.5,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.00317,
     "percentile": 0.26493
    },
+   "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
    "trending": true
   },
@@ -8777,6 +8956,10 @@
   },
   "CVE-2026-80325": {
    "name": "Ping Identity PingIDM Incorrect Permission Assignment for Critical Resource Vulnerability",
+   "cvss": {
+    "score": 9.9,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.03063,
     "percentile": 0.88063
@@ -8785,7 +8968,11 @@
     "added": "2026-12-04",
     "ransomware": false
    },
-   "latest": "2026-12-05T05:51:09+00:00"
+   "exploitation": "active",
+   "latest": "2026-12-05T05:51:09+00:00",
+   "sys": [
+    "Pingidentity / PingIDM"
+   ]
   },
   "CVE-2026-81578": {
    "name": "PaperCut NG/MF Missing Authentication for Critical Function Vulnerability",
@@ -8839,6 +9026,10 @@
   },
   "CVE-2026-87887": {
    "name": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+   "cvss": {
+    "score": 7.5,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.01841,
     "percentile": 0.79779
@@ -8847,7 +9038,11 @@
     "added": "2026-12-03",
     "ransomware": false
    },
-   "latest": "2026-12-04T07:37:14+00:00"
+   "exploitation": "active",
+   "latest": "2026-12-04T07:37:14+00:00",
+   "sys": [
+    "Acronis / Acronis Backup"
+   ]
   },
   "CVE-2026-88771": {
    "name": "Citrix NetScaler Improper Input Validation Vulnerability",
