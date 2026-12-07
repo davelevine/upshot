@@ -217,7 +217,7 @@ function pickSuggestion(input, x) {
   else if (x.kind === 'preset') { const p = Stack.PRESETS.find(o => o.key === x.key); setStack({ signals: p.signals }); say(`Showing ${p.name}: ${p.says}`); }
   else if (x.kind === 'exclude') { setStack({ not: [...stackNot, x.name] }); say(`Hiding stories about ${x.name}`); }
   else addTerms([x.name]);
-  $('items').querySelector('.stack-add input')?.focus();
+  focusField();
 }
 const say = text => { $('status').textContent = text; };
 function addTerms(names) {
@@ -252,7 +252,16 @@ function setStack(change, from) {
 }
 const fromSync = s => ({ terms: s[0], not: s[2]?.not || [], signals: (s[2]?.signals || []).filter(k => Stack.SIGNALS[k]) });
 $('items').addEventListener('input', e => { if (e.target.matches('.stack-add input')) showSuggestions(e.target); });
-$('items').addEventListener('focusin', e => { if (e.target.matches('.stack-add input')) showSuggestions(e.target); });
+// After a pick or a removal, focus goes back to the field with the menu closed: one pick is often all there is. A click on
+// the field, typing or the arrow keys open it again.
+let quietFocus = false;
+const focusField = () => { const input = $('items').querySelector('.stack-add input');
+  if (!input) return;
+  quietFocus = true; input.focus(); quietFocus = false;
+  input.value = ''; hideSuggestions(input);
+};
+$('items').addEventListener('focusin', e => { if (e.target.matches('.stack-add input') && !quietFocus) showSuggestions(e.target); });
+$('items').addEventListener('click', e => { if (e.target.matches('.stack-add input') && $('stack-suggest').hidden) showSuggestions(e.target); });
 $('items').addEventListener('focusout', e => { if (e.target.matches('.stack-add input')) hideSuggestions(e.target); });
 // A pasted list (a line, comma or semicolon between names) adds them all, each spelled as the menu has it where it has it.
 $('items').addEventListener('paste', e => {
@@ -260,7 +269,7 @@ $('items').addEventListener('paste', e => {
   const names = (e.clipboardData?.getData('text') || '').split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
   if (names.length < 2) return;
   e.preventDefault();
-  loadStackNames().then(() => { stackPool ??= namePool(); addTerms(names.map(n => stackPool.find(x => nameKey(x.name) === nameKey(n))?.name || n)); });
+  loadStackNames().then(() => { stackPool ??= namePool(); addTerms(names.map(n => stackPool.find(x => nameKey(x.name) === nameKey(n))?.name || n)); focusField(); });
 });
 $('items').addEventListener('keydown', e => {
   if (!e.target.matches('.stack-add input')) return;
@@ -282,7 +291,7 @@ $('items').addEventListener('submit', e => {  // the Add button, or Enter with n
   if (!form) return;
   e.preventDefault();
   addTerms([form.term.value]);
-  $('items').querySelector('.stack-add input')?.focus();
+  focusField();
 });
 // Watch on a CVE page's affected system: added, and the row says so.
 document.addEventListener('click', e => {
@@ -302,7 +311,7 @@ $('items').addEventListener('click', e => {
   if (b.dataset.unstack) { setStack({ terms: stack.filter(t => t !== b.dataset.unstack) }); say(`Removed ${b.dataset.unstack} from your stack`); }
   else if (b.dataset.unnot) { setStack({ not: stackNot.filter(t => t !== b.dataset.unnot) }); say(`Showing stories about ${b.dataset.unnot} again`); }
   else { setStack({ signals: stackSignals.filter(k => k !== b.dataset.unsignal) }); say(`Removed ${Stack.SIGNALS[b.dataset.unsignal].name}`); }
-  $('items').querySelector('.stack-add input')?.focus();
+  focusField();
 });
 const STACK_MARK = `<span class="card-stack">${STACK_ICON}<span class="sr-only">In your stack</span></span>`;
 const TRACKED_MARK = '<span class="card-tracked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span class="sr-only">On a tracked CVE</span></span>';

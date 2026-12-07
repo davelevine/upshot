@@ -2816,7 +2816,11 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     assert [h.upper() for h in menu.locator("li.head").all_inner_texts()] == ["WITH STORIES NOW"]  # every vendor here has stories
     assert names()[1:] == ["Microsoft", "Acme", "widget co"] and right("widget co") == "2 stories"  # most first; one Acme, CISA's spelling
     menu.locator("li.name", has_text="widget co").dispatch_event("pointerdown")
-    assert pg.evaluate("stack") == ["widget co"] and field.input_value() == "" and names()[0].startswith("Act")  # in, and the menu back at the top
+    assert pg.evaluate("stack") == ["widget co"] and field.input_value() == "" and menu.is_hidden()  # in, and the menu closed
+    assert pg.evaluate("document.activeElement.matches('.stack-add input')")  # focus stays, for the keyboard
+    field.click()
+    assert menu.is_visible() and names()[0].startswith("Act")  # a click opens it again, at the top
+    field.press("Escape")
     assert sorted(pg.evaluate("shown.map(i => i.url)")) == sorted([newer, older])  # both name the CVE that affects widget co / widget
     row = pg.locator(f'a.card[href="{newer}"]')
     assert row.locator(".stack-terms").inner_text() == "Affects widget" and row.locator(".card-stack").is_visible()  # why: the product its CVE affects
@@ -2837,6 +2841,7 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     assert pg.evaluate("stackNot") == ["Router"] and pg.evaluate("shown.length") == 0  # the CVE affects acme / router firmware too
     assert " ".join(pg.locator(".stack-chips").inner_text().split()) == "widget co × or widget × but not Router ×"
     pg.locator('[data-unnot="Router"]').click()
+    assert menu.is_hidden()  # a removal leaves it closed too
     field.click()
     menu.locator("li.signal", has_text="Trending").dispatch_event("pointerdown")
     assert pg.evaluate("stackSignals") == ["trending"] and pg.locator("#items .empty").inner_text() == "No stories fit your stack right now."
