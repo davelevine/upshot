@@ -407,7 +407,9 @@ function syncHome() {
   setPd(null);  // a swipe that brought it here hands over to the state's own position
   $('col').inert = phone.matches && home;  // the page that's aside can't be reached
   $('filters').inert = phone.matches && !home;
-  $('list-back').inert = $('search-btn').inert = $('read-all').inert = $('bar-top').inert = phone.matches && home;  // faded out: out of reach too
+  // Faded out: out of reach too. The whole toolbar, not just its buttons: its status strip would otherwise sit, unseen, over
+  // the last topics and take their taps.
+  $('list-back').inert = $('search-btn').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;
   document.querySelector('.logo-h').inert = phone.matches && !home;
   syncTicker();
   if (st?.f && st.f !== filter && exists(st.f)) { filter = st.f; renderFilters(); renderItems(); }
@@ -1293,7 +1295,8 @@ let readerFor = null;
 const setInert = () => {
   const off = document.body.classList.contains('reading') && !docked.matches, full = document.body.classList.contains('full') && docked.matches;
   // The header's hidden but its controls (CSS). The phone's search drawer is one of these, and stays out of reach while closed.
-  document.querySelectorAll('.feed, #top').forEach(el => { el.inert = off || (full && el.tagName !== 'HEADER') || (el.id === 'search-drawer' && !searching()); });
+  document.querySelectorAll('.feed, #top').forEach(el => { el.inert = off || (full && el.tagName !== 'HEADER') || (el.id === 'search-drawer' && !searching())
+    || (el.id === 'list-bar' && phone.matches && document.body.classList.contains('home')); });  // the phone's topics: as syncHome
   // Docked, the reader's pane and its display options are there with no story open, so it's never hidden from a screen reader.
   $('reader').setAttribute('aria-hidden', String(!document.body.classList.contains('reading') && !docked.matches));
   $('reader').setAttribute('aria-modal', String(!docked.matches));

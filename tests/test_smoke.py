@@ -286,7 +286,7 @@ def test_phones_open_on_the_topics(browser):
     for row in pg.locator("#filters .filter-btn").all():
         box = row.bounding_box()
         assert box["height"] >= 44 and box["x"] + box["width"] <= 320
-        for x in range(10, 320, 20):  # nothing sits over a row: every point of it taps the row
+        for x in range(10, 320, 20):  # nothing sits over a row, not even the list's faded toolbar: every point of it taps the row
             assert pg.evaluate("([x, y, f]) => document.elementFromPoint(x, y)?.closest('.filter-btn')?.dataset.f === f",
                                [x, box["y"] + box["height"] / 2, row.get_attribute("data-f")]), x
     pg.tap("#filters .filter-btn[data-f='security']")
