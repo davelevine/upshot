@@ -18,7 +18,7 @@ The list showing is in the address (`/?topic=security`), so it can be bookmarked
 
 A row carries at most one label, the same in every list:
 
-- **Exploited**, with its remedy: "No patch yet" in red (the only filled mark on a row), "Patch available" in the accent color, or "Mitigation only" with no color.
+- **Exploited**, with its remedy: "No patch yet" in red (the only filled mark on a row), "Patch available" in the accent color, or "Mitigation only" with no color. The reader adds "confirmed by CISA" for a flaw on CISA's list and "used in ransomware" when CISA says so.
 - **Compromised** in yellow, for a supply-chain attack.
 - **Essential**, left off rows in the Essentials list itself.
 
@@ -26,7 +26,7 @@ The last seven days' exploited flaws get their own entry under the essentials, s
 
 ## Search
 
-On a desktop, the search bar, `/` and `⌘K` (`Ctrl K`) open a search panel over the page. Before anything is typed it lists the stories read last, or the newest five; typing searches every story's title, summary, publisher and site, title matches first.
+On a desktop, the search bar, `/` and `⌘K` (`Ctrl K`) open a search panel over the page. Before anything is typed it lists the stories read last, or the newest five; typing searches every story's title, summary, publisher, site and the CVEs it names, title matches first.
 
 On a phone, the header's search icon opens a field under the header, and typing narrows the list itself, newest first, read stories included. In any list but All, a chip with the list's name keeps the search inside that list; tapping the chip, or Backspace in the empty field, searches every story. Back, the search icon or `Esc` closes it, and the list returns as it was. While searching, **Read** marks the matching stories. A keyboard's `/` opens the desktop's panel instead, full screen.
 
@@ -58,6 +58,7 @@ Each build stores new stories' text in Cloudflare KV. A story whose feed carries
 - **Display options**, Feedbin's format icon at the end of the reader's bar, there on a desktop even with no story open: the theme (light, dark, or the system's, and syncs; on a phone the header menu has it too, since the reader's bar shows only with a story open), the [typeface](#typography), the text size, and from 641px up, full screen and fluid width. Fluid width lets the article fill the pane, its margins growing with it, never narrower than the fixed column. Each is kept on this device; the theme and typeface also go to the reader's other devices with [sync](sync.md). A browser that blocks the site's storage (cookies blocked for it) keeps them for the visit only.
 - **Listen**, the headphones in the reader's bar (`l` too), plays the story's audio: the headline, the upshot, then the article, read by Kokoro after each build ([The pipeline](pipeline.md#audio)) and served from the audio bucket ([Hosting](hosting.md#audio)). A bar under the article pauses it, skips a block either way, sets the speed (1×, 1.25× or 1.5×, from a menu over its button, kept on this device) and says how long is left. The audio comes with the second each block starts, so the block playing is highlighted and kept in view, and a click on another plays from there; if the page's blocks aren't the ones the audio was timed by, nothing is highlighted and a skip is 15 seconds. A long story's audio is its headline and upshot, and a card's its summary, which the bar says. It's a plain audio element, so it plays on with the phone locked, with controls on the lock screen through the Media Session. It stops when the story closes or another opens, but not when a story's article replaces its card. The page reads the bucket's index on load and again with each new build, so only a story with audio has the button, and nothing is asked for that isn't there.
 - **It opens with the upshot.** Two to four bullets written by the build from the article. A bullet with a figure (a CVE, version, date or count) that isn't in the article word for word is dropped, and with fewer than two left the upshot is left out.
+- **CVEs are links.** The end of the date line under the headline names the story's CVE (or "N CVEs", opening a menu of them with their names and scores), and a CVE ID in the upshot or the article is a link too; each opens the CVE's page, and a modified or middle click opens it on NVD.
 - **A story without stored text** shows its summary and a link to the original.
 - **Links open in the reader.** A plain click on a link in an article opens the linked page over the reader, as an article: `/api/link` fetches it and the page extracts it with the same Readability the build uses, loaded on the first click. A modified or middle click opens the site instead, as does any link in a page opened this way. The Worker fetches only an address the stored article links to, so it can't be used to fetch anything else, and it passes the page back as plain text without parsing it, which costs it almost no CPU. A page that isn't an article, or that the site blocks, shows a card with a link to the original.
 - **Nothing from the source runs.** Extracted HTML is stripped of scripts, frames, styles, event handlers, hidden elements and class names (which would otherwise match the frame's own), then shown in a sandboxed frame. A page opened from a link comes out of Readability without scripts, styles or hidden elements, and goes into the same kind of frame. The only script inside is the site's own relay, admitted by a per-render nonce.
@@ -66,6 +67,20 @@ Each build stores new stories' text in Cloudflare KV. A story whose feed carries
 - **No login, no tracking.** What you've read stays in your browser's local storage unless you turn on [sync](sync.md).
 
 Stored text expires after 100 days, shortly after a story leaves the site.
+
+## CVE pages
+
+A CVE's page opens in the reader pane at `/cve/<CVE>`, which back and forward and shared links follow; the Worker names the page with the CVE and its scores, as it does a story. It's drawn on the page, not in the article frame, since all of it is the build's own data.
+
+- **Header:** labels (Exploited, Ransomware, Proof of concept, Trending, and how many stories on the site name it, which opens search for them), the CVE, its name, when it was published and updated, and Track CVE, NVD and copy buttons. A gauge from 0 to 10 shows the CVSS score with its severity, then its CVSS version and EPSS (the percentile is in EPSS's tooltip).
+- **Facts:** CISA's listing and deadline, CISA's exploitation rating and whether it's automatable, the remedy (from the site's stories, or a patch NVD records), and the weakness, linked to MITRE.
+- **Brief:** summary, impact, exploitation, patch and mitigation, each a sentence or two ([The pipeline](pipeline.md#cve-pages) covers how it's written and checked), then NVD's description, its first four lines with "Show more", and the CVSS vector.
+- **Affected systems** and **Proof of exploitation** each show one row, the main product with its fixed versions, and the strongest evidence: CISA's catalog, else a story on the site that reports exploitation, else exploit code. "+N more" opens a card that groups the rest: products by kind (applications; operating systems and firmware; devices), and evidence by kind (exploited in the wild; exploit code, with the three most starred GitHub repositories and a link to the rest).
+- **Timeline**, oldest first, each event with its kind and time in the site's time zone. Each kind has a color: exploitation red, advisories and fixes teal, scores amber, coverage blue, CVE record gray. Highlight events picks the kinds whose events are ringed in that color, and its menu shows the colors, so it's also the legend; the choice is kept on this device. A story on the site, marked "Read in Upshot" with its publisher's icon, opens in the reader; any other link opens in a new tab and carries an arrow (↗) to say so.
+
+On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unread, and display options apply as they do to an article: the typeface sets the heading and description, the text size scales the whole page in the article's steps, and fluid width widens it. Opened from a story, the page sits over the story's article, so on a phone a swipe slides the page off and back to the story as it was. [The pipeline](pipeline.md#cve-pages) covers the data.
+
+**Track CVE** follows a CVE. A **Tracked** entry under Read later, always listed like it, lists tracked CVEs, newest event first, and says how to track one while it's empty; one is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
 
 ## Typography
 

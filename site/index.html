@@ -44,6 +44,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     --text: #1c1f27; --urgent: #d9485a; --text-muted: #586172; --accent: #0d6b66; --accent-soft: #d7e7e5; --accent-contrast: #fff;
     --header-bg: rgba(227, 230, 236, .88); --tag-text: #0a5652;
     --exploited: #b3261e; --exploited-text: #fff; --exploited-ink: #b3261e;  /* the Exploited pill: a true red, darker and less pink than the wordmark's dot */
+    --high: #a85400;  /* a High CVSS score: between Critical's red and Medium's yellow, 4.5:1 here */
     --caution-ink: #7a5c00;  /* Compromised: Carbon's "regular warning" yellow, darkened past its Yellow 60 to reach 4.5:1 here */
     /* Category dots: one lightness and chroma per theme, hues spread to stay apart with red-green color blindness. Dots need 3:1, not text contrast. */
     --cat-security: #ce5978; --cat-ai: #ad65be; --cat-infrastructure: #168dd9; --cat-engineering: #409d48; --cat-regulation: #c9690c; --cat-other: #5d646f;
@@ -55,6 +56,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     --text: #eceff4; --urgent: #d9485a; --text-muted: #a3abbb; --accent: #4fcdbb; --accent-soft: #1d3b3e; --accent-contrast: #15161e;
     --header-bg: rgba(21, 22, 30, .88); --tag-text: #9ae6da;
     --exploited: #ff8f80; --exploited-text: #15161e; --exploited-ink: #ff8f80;
+    --high: #e98a13;
     --caution-ink: #f1c21b;  /* Carbon's Yellow 30 */
     --cat-security: #f57595; --cat-ai: #d080e2; --cat-infrastructure: #19affe; --cat-engineering: #69bc57; --cat-regulation: #e98a13; --cat-other: #afb6c1;
   }
@@ -296,6 +298,11 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-saved { display: none; flex: none; color: var(--text-muted); }  /* saved for later: a bookmark at the row's foot, as Feedbin marks a starred row */
   .card-saved svg { display: block; width: 12px; height: 12px; fill: currentColor; stroke: none; }
   .card.saved .card-saved { display: block; }
+  .card-tracked { display: none; flex: none; color: var(--accent); }  /* names a tracked CVE: a shield beside the age */
+  .card-tracked svg { display: block; width: 12px; height: 12px; fill: currentColor; stroke: none; }
+  .card.tracked .card-tracked { display: block; }
+  .cve-mark { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }  /* a tracked CVE's row: a shield where a story has its publisher */
+  .cve-mark svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
   .card.read .card-title { color: var(--text-muted); font-weight: 500; }
   .card.read .card-meta { color: var(--text-muted); }
   /* An actively exploited flaw (build.py: in CISA's catalog, or a checked claim). */
@@ -666,6 +673,107 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     body.dragging .reader .reader-bar, body.dragging header.feed { transition: none !important; }
     .reader-source { display: none; }  /* the icon says who it's from; the name stays for wider screens */
   }
+
+  /* A CVE's page in the reader pane (app.js cveHtml): its own scroll, the article column's width */
+  @font-face { font-family: "Domaine Display"; src: url("/fonts/licensed/Domaine-DisplayMedium") format("woff2"); font-weight: 600; ascent-override: 97%; font-display: swap; }  /* its heading, as an article's; fetched only once a CVE page shows */
+  body.cve-open :is(#reader-listen, .send-wrap, #reader-send, #reader-later, #reader-unread) { display: none !important; }  /* the story's actions; Track is on the page */
+  /* The reader's text sizes, as the article's steps (17, 18, 20, 22px): the whole page scales, gauge and all */
+  .reader-body[data-size="0"] .cve-page > * { zoom: .944; } .reader-body[data-size="2"] .cve-page > * { zoom: 1.111; } .reader-body[data-size="3"] .cve-page > * { zoom: 1.222; }
+  .reader-body[data-fluid="1"] .cve-page { padding-left: max(24px, 6% - 20px); padding-right: max(24px, 6% - 20px); }  /* fluid width, as an article's */
+  .cve-page { position: absolute; inset: 0; overflow-y: auto; box-sizing: border-box; padding: 32px max(24px, (100% - 760px) / 2) 96px; background: var(--bg); color: var(--text);
+    font: 15px/1.5 Sohne, system-ui, sans-serif; container-type: inline-size; }
+  .cve-page.sliding { box-shadow: -10px 0 30px rgba(0, 0, 0, .25); will-change: transform; }  /* sliding off the story beneath, on a phone */
+  .cve-head { display: grid; grid-template-columns: 1fr 200px; gap: 8px 24px; align-items: start; }
+  .cve-page .labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 0 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+  .lab.x { color: var(--exploited-ink); } .lab.w { color: var(--caution-ink); } .lab.m { color: var(--text-muted); }
+  a.lab.m { text-decoration: none; border-bottom: 1px dotted currentColor; } a.lab.m:hover { color: var(--accent); }  /* the site's stories on it: search */
+  .cve-page .sep { display: inline-block; margin: 0 .3em; color: var(--text-muted); font-weight: 700; font-size: 1.05em; } .labels .sep { margin: 0 .6em; font-size: 1.1em; }
+  .cve-page h1 { margin: 0; font: 600 34px/1.15 var(--cve-face-head, "Domaine Display", Georgia, serif); }  /* the reader's typeface (app.js syncPaneDisplay), as an article's headline */
+  .cve-name { margin: 6px 0 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .cve-dates { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; }
+  .cve-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .cve-actions :is(button, a) { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px;
+    background: none; color: var(--text); font: 600 13px Sohne, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .cve-actions .icon { width: 34px; padding: 0; justify-content: center; } .cve-copy.done { border-color: var(--accent); color: var(--accent); }
+  .cve-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .cve-track { border-color: var(--accent) !important; color: var(--accent) !important; }
+  .cve-track[aria-pressed="true"] { background: var(--accent) !important; color: var(--accent-contrast) !important; } .cve-track[aria-pressed="true"] svg { fill: currentColor; }
+  .cve-score { text-align: center; } .gauge { display: block; width: 100%; max-width: 200px; margin: 0 auto; }
+  .cve-score .cvss { margin: -4px 0 0; font-size: 15px; font-weight: 600; } .cve-score .cvss b { margin-right: 4px; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cve-score .cvss .sev { font-size: 16px; } .cve-score .sub { margin: 2px 0 0; color: var(--text-muted); font-size: 12.5px; }
+  .gauge .tick { fill: var(--text-muted); font: 500 11px Sohne, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .sev { margin: 0; font-weight: 650; } .sev.crit { color: var(--exploited-ink); } .sev.high { color: var(--high); } .sev.med { color: var(--caution-ink); } .sev.low { color: var(--text-muted); }
+  .cve-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 22px 0; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--border); }
+  .cve-facts.four { grid-template-columns: repeat(4, 1fr); }
+  .cve-facts:not(.four) > div:last-child:nth-child(3n+2) { grid-column: span 2; }  /* an odd fact out spans what's left */
+  .cve-facts dd a { color: var(--text); text-decoration: none; } .cve-facts dd a:hover { text-decoration: underline; }
+  .cve-facts div { padding: 10px 14px; background: var(--bg-card); } .cve-facts dt { color: var(--text-muted); font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+  .cve-facts dd { margin: 2px 0 0; font-weight: 500; } .cve-facts dd.x { color: var(--exploited-ink); font-weight: 600; } .cve-facts dd.a { color: var(--accent); font-weight: 600; }
+  .cve-desc p, .cve-wait { margin: 0 0 .7em; font: 17px/1.6 var(--cve-face, "Domaine Text", Georgia, serif); overflow-wrap: anywhere; } .cve-wait { color: var(--text-muted); }
+  .cve-desc .vector { color: var(--text-muted); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .cve-timeline { margin-top: 26px; } .tl-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .tl-head h2 { margin: 0; color: var(--text-muted); font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; } .tl-head .rule { flex: 1; height: 1px; background: var(--border); }
+  .hl { position: relative; color: var(--text-muted); font-size: 13px; } .hl summary { cursor: pointer; list-style: none; } .hl summary::-webkit-details-marker { display: none; } .hl summary::after { content: " \25BE"; }
+  .hl-menu { position: absolute; right: 0; top: 24px; z-index: 2; display: grid; gap: 8px; min-width: 200px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); color: var(--text); white-space: nowrap; } .hl-menu input { accent-color: var(--accent); }
+  .cve-timeline ol { position: relative; margin: 0; padding: 0; list-style: none; }
+  .cve-timeline ol::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
+  .ev { position: relative; padding: 0 0 18px 30px; }
+  .ev::before { content: ""; position: absolute; left: 1px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--border-strong); box-shadow: 0 0 0 3px var(--bg); }
+  [data-g="exploitation"] { --k: var(--exploited); } [data-g="advisories"] { --k: var(--accent); } [data-g="scores"] { --k: var(--caution-ink); }
+  [data-g="coverage"] { --k: var(--cat-infrastructure); } [data-g="record"] { --k: var(--text-muted); }  /* an event's kind, and its color */
+  .ev.lit::before { left: -1px; top: 3px; width: 16px; height: 16px; box-sizing: border-box; border: 3.5px solid var(--k); background: var(--bg); box-shadow: none; }
+  .hl-menu label { display: flex; align-items: center; gap: 8px; } .hl-menu .dot { width: 10px; height: 10px; box-sizing: border-box; border: 2.5px solid var(--k); border-radius: 50%; }
+  .ev-kind { color: var(--text-muted); font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; } .ev.lit .ev-kind { color: var(--k); }
+  .ev-t { margin: 1px 0 0; font-weight: 500; overflow-wrap: anywhere; } .ev.lit .ev-t { font-weight: 600; }
+  .ev-t a { color: var(--accent); text-decoration: none; } .ev-t a:hover { text-decoration: underline; }
+  .ev-t .ext { width: .8em; height: .8em; margin-left: 3px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.05em; }
+  .ev-icon { width: 16px; height: 16px; margin-right: 6px; border-radius: 4px; vertical-align: -3px; }
+  .ev-d { margin: 1px 0 0; color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; } .ev time { display: block; margin-top: 1px; color: var(--text-muted); font-size: 12.5px; }
+
+  .cve-page .ext { width: .8em; height: .8em; margin-left: 4px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.05em; }
+  .ev-t a .ext { stroke: currentColor; }
+  /* The brief, then NVD's own description */
+  .cve-brief h3, .cve-nvd h3 { margin: 18px 0 4px; font-size: 13px; font-weight: 650; letter-spacing: .02em; } .cve-brief h3:first-child { margin-top: 0; }
+  .cve-brief p { margin: 0; font: 17px/1.6 var(--cve-face, "Domaine Text", Georgia, serif); overflow-wrap: anywhere; }
+  .cve-nvd { margin-top: 22px; padding-top: 4px; border-top: 1px solid var(--border); }
+  .cve-nvd .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } .cve-nvd .clamp.open { display: block; }
+  .cve-nvd .clamp p { font-size: 16px; }
+  .show-more { margin: 0; padding: 0; border: 0; background: none; color: var(--accent); font: 600 13px Sohne, system-ui, sans-serif; cursor: pointer; }
+  .cve-nvd .vector { margin: 8px 0 0; color: var(--text-muted); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+  /* Affected systems and Proof of exploitation: one row, opening to a card of all of them */
+  h2.sec { margin: 26px 0 10px; color: var(--text-muted); font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+  .cve-row { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-card); color: var(--text); font-weight: 500; text-decoration: none; }
+  a.cve-row:hover .url { text-decoration: underline; }
+  .cve-row .url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-feature-settings: "calt" 0; }  /* calt: Söhne makes the x in 0x1 a × */
+  .cve-row .vr { flex: none; margin-left: auto; padding-left: 10px; color: var(--text-muted); font-size: 13px; white-space: nowrap; }
+  .cve-line { display: flex; align-items: center; gap: 10px; }
+  .more-btn { flex: none; padding: 6px 2px; border: 0; background: none; color: var(--text-muted); font: 600 13px Sohne, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+  .more-btn:hover, .more-btn[aria-expanded="true"] { color: var(--accent); }
+  .cve-card { margin-top: 8px; padding: 4px 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
+  .cve-card .grp + .grp { border-top: 1px solid var(--border); }
+  .cve-card h3 { margin: 10px 14px 2px; color: var(--text-muted); font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+  .cve-card ul { margin: 0 0 6px; padding: 0; list-style: none; }
+  .cve-card li { display: flex; align-items: center; gap: 10px; padding: 6px 14px; }
+  .cve-card li:has(> a) { padding: 0; } .cve-card li > a { display: flex; flex: 1; align-items: baseline; gap: 10px; min-width: 0; padding: 6px 14px; color: var(--text); text-decoration: none; }
+  .cve-card li > a:hover { background: var(--bg-card-hover); } .cve-card li > a:hover .ttl { text-decoration: underline; }
+  .cve-card .src { flex: none; width: 112px; overflow: hidden; color: var(--text-muted); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .cve-card :is(.ttl, .nm) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-feature-settings: "calt" 0; }
+  .cve-card .vr { flex: none; color: var(--text-muted); font-size: 13px; white-space: nowrap; } .cve-card .nm b, .sys-row b { font-weight: 600; }
+  .cve-card .tail a { color: var(--accent); font-size: 13px; font-weight: 600; }
+  .ico { display: inline-flex; flex: none; } .ico svg { width: 16px; height: 16px; fill: none; stroke: var(--text-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .globe { position: relative; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 1.6px solid var(--text-muted); border-radius: 50%; }
+  .globe::before { content: ""; position: absolute; inset: 0 4px; border: 1.4px solid var(--text-muted); border-top: 0; border-bottom: 0; border-radius: 50%; }
+  @container (max-width: 560px) {
+    .cve-head { grid-template-columns: 1fr; } .cve-page h1 { font-size: 28px; }
+    .cve-score { display: grid; grid-template-columns: 150px 1fr; align-items: center; column-gap: 16px; margin-top: 14px; text-align: left; } .cve-score .gauge { grid-row: 1 / 4; }
+    .cve-score .cvss { margin: 0; } .cve-facts, .cve-facts.four { grid-template-columns: repeat(2, 1fr); } .cve-desc p, .cve-brief p { font-size: 16px; }
+    .cve-facts > div:last-child:nth-child(odd) { grid-column: span 2; } .cve-facts:not(.four) > div:last-child:nth-child(3n+2):nth-child(even) { grid-column: auto; }
+    .cve-row.sys-row, .cve-card li:not(:has(> a)) { flex-wrap: wrap; row-gap: 0; } .cve-row .vr, .cve-card .vr { flex-basis: 100%; margin-left: 0; padding-left: 26px; white-space: normal; }
+    .cve-card .src { width: 84px; }
+  }
+  @media (max-width: 600px) { .cve-page { padding: 24px 18px 80px; } }
 </style>
 </head>
 <body class="home">
@@ -898,6 +1006,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/app.js?v=662b13af46"></script>
+<script src="/app.js?v=25d52821e2"></script>
 </body>
 </html>

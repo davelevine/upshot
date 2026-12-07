@@ -20,6 +20,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import feedparser
+
+from cves import get_json, kev_entry, update_cves
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent
@@ -327,12 +329,10 @@ def own_cves(item):
 
 
 def fetch_kev():
-    """CISA's Known Exploited Vulnerabilities: {cveID: dateAdded}. Empty if it can't be read, so the build carries on
-    with the model's checked claims alone."""
+    """CISA's Known Exploited Vulnerabilities: {cveID: what the CVE card shows of its entry}. Empty if it can't be read, so
+    the build carries on with the model's checked claims alone."""
     try:
-        req = urllib.request.Request(KEV_URL, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return {v["cveID"].upper(): v["dateAdded"] for v in json.load(r)["vulnerabilities"]}
+        return {v["cveID"].upper(): kev_entry(v) for v in get_json(KEV_URL)["vulnerabilities"]}
     except Exception as e:
         print(f"::warning::CISA's exploited-vulnerabilities catalog couldn't be read: {e}")
         return {}
@@ -386,7 +386,7 @@ def exploited(item, r, kev):
     claimed = verified_fix(r, item) if kind == "flaw" else None
     fix = kev_fix(claimed) if hits else claimed
     return ({"kev": hits, "at": now().isoformat(timespec="seconds"), "kind": kind} | ({"quote": quote} if quote else {})
-            | ({"fix": fix} if fix else {}))
+            | ({"fix": fix} if fix else {}) | ({"ransomware": True} if any(kev[c]["ransomware"] for c in hits) else {}))
 
 
 def kev_fix(fix):
@@ -420,13 +420,16 @@ def carry_flag(items, title, flag, cve_ids=()):
 
 
 def tag_kev(items, kev):
-    """Flags stories on the site whose CVEs CISA has since listed. The pin still counts from when the story was added,
-    so a days-old story gets the tag without jumping to the top."""
+    """Flags stories on the site whose CVEs CISA has since listed, or has since tied to ransomware. The pin still counts
+    from when the story was added, so a days-old story gets the tag without jumping to the top."""
     for i in items:
         hits = [c for c in i.get("cves", []) if c in kev]
         old = i.get("exploited")
-        if hits and (not old or set(hits) - set(old["kev"])):
+        ransomware = any(kev[c]["ransomware"] for c in hits)
+        if hits and (not old or set(hits) - set(old["kev"]) or (ransomware and not old.get("ransomware"))):
             new = (old or {"at": now().isoformat(timespec="seconds")}) | {"kind": "flaw", "kev": sorted(set((old or {}).get("kev", [])) | set(hits))}
+            if ransomware:
+                new["ransomware"] = True
             if new.get("fix") == "none":
                 del new["fix"]  # listed: never "no patch yet"
             i["exploited"] = new
@@ -1142,6 +1145,7 @@ def main():
         if i["url"] in gone:
             i.pop("exploited", None)  # retracted by hand: not-exploited.txt
     print(f"Remedies read from upshots: {add_late_fixes(data['items'])}")  # flaws flagged after they were published
+    print(f"CVE pages, NVD calls: {update_cves(data, kev, repeated, llm=llm)}")
     data["generated_at"] = now().isoformat(timespec="seconds")
     data["tz"] = SITE_TZ.key
     data["audio"] = AUDIO_URL
