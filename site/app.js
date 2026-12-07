@@ -2346,7 +2346,7 @@ function laterEmpty() {
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
 $('items').addEventListener('click', e => {
-  if (e.target.closest('.older-toggle')) { earlierOpen = !earlierOpen; renderTracked(); $('items').querySelector('.older-toggle')?.focus(); return; }
+  if (e.target.closest('.older-toggle')) { toggleEarlier(e.target.closest('.older-toggle')); return; }
   const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
   if (go) goList(go.dataset.go);
   else if (track) { toggleTrack(track.dataset.track); say(`Tracking ${track.dataset.track}`); }
@@ -2367,6 +2367,19 @@ function byDay(ids, offered) {
   return groups.map(([g, list]) => g === 'Earlier' && offered && !earlierOpen
     ? `<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="false">Show ${list.length} earlier</button></p>`
     : `<h4 class="day-head">${g}</h4>${list.map(id => trackedRow(id, offered)).join('')}${g === 'Earlier' && offered ? '<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="true">Hide earlier</button></p>' : ''}`).join('');
+}
+// Earlier opened or closed in place: what replaces the button (the Earlier heading, or the button again) is kept where the
+// button was, so the list doesn't jump to the bottom; focus goes to the first CVE revealed, or back to the button.
+function toggleEarlier(btn) {
+  const was = btn.getBoundingClientRect().top;
+  earlierOpen = !earlierOpen;
+  renderTracked();
+  const heads = [...$('items').querySelectorAll('.day-head')], earlier = heads.find(h => h.textContent === 'Earlier');
+  const anchor = earlierOpen ? earlier : $('items').querySelector('.older-toggle');
+  if (!anchor) return;
+  const scroller = getComputedStyle($('col')).overflowY === 'auto' ? $('col') : document.scrollingElement;
+  scroller.scrollTop += anchor.getBoundingClientRect().top - was;
+  (earlierOpen ? earlier.nextElementSibling?.querySelector('a.card') || earlier.nextElementSibling : anchor)?.focus({ preventScroll: true });
 }
 function renderTracked() {
   shown = [];
