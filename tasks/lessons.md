@@ -460,3 +460,11 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - For any expand, collapse, toggle, list switch or re-render, measure a stable element above the change (its top before and after), the scroller's scrollTop, and document.activeElement. Above the change, nothing should move by even a pixel unless the change is meant to move it.
 - Focus moved by code uses { preventScroll: true }, unless the point is to bring something into view.
 - Content added only below the point of interaction needs no scroll correction; content removed above it does.
+
+## 2026-12-07 — A shared asset replaced by its content changes every place it's used
+
+**Mistake:** To change the Track CVE button's star to a shield, I replaced the star's SVG path everywhere in app.js. The Essentials icon in the sidebar used the same path and silently became a shield; I only noticed in an unrelated screenshot.
+
+**Rules:**
+- Replace an icon, color or string at the one call site meant (anchor on the surrounding markup, e.g. the button's class), never by its content across a file.
+- Before a content-wide replace, list every match and check each one belongs to the change.

@@ -283,7 +283,13 @@ def test_phones_open_on_the_topics(browser):
     shown_ = "s => +getComputedStyle(document.querySelector(s)).opacity"
     assert pg.evaluate(aside) and pg.evaluate(shown_, ".logo-h") == 1 and pg.evaluate(shown_, "#list-back") == 0
     assert pg.evaluate("document.getElementById('list-back').inert")  # faded out, and out of reach
-    assert pg.evaluate(shown_, "#search-btn") == 0 and pg.evaluate("document.getElementById('search-btn').inert")  # search is for lists
+    assert pg.evaluate(shown_, "#search-btn") == 1 and not pg.evaluate("document.getElementById('search-btn').inert")  # search from the topics too
+    pg.tap("#search-btn")
+    assert until(pg, "document.body.classList.contains('searching') && filter === 'all'"), "it opens All with search started"
+    pg.go_back()
+    until(pg, "!document.body.classList.contains('searching')")
+    pg.go_back()
+    until(pg, "document.body.classList.contains('home')")
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert pg.locator(".resizer").evaluate_all("els => els.every(e => getComputedStyle(e).display === 'none')")  # desktop's column edges
     for row in pg.locator("#filters .filter-btn").all():
@@ -4626,3 +4632,18 @@ def test_lists_keep_their_place_and_the_basics_hold(browser):
     box = ph.locator("#toast").bounding_box()
     assert box and 0 <= box["x"] and box["x"] + box["width"] <= 390 and 0 <= box["y"] <= 844, f"on screen: {box}"
     assert ph.problems == []
+
+
+def test_tablet_widths_name_the_list_and_reach_the_topics_and_search(browser):
+    """Between a phone and a desktop, the list's page shows its name with a chevron back to the topics, and search."""
+    pg = open_site(browser, viewport={"width": 820, "height": 1180})
+    assert until(pg, "document.body.classList.contains('pane-list')")
+    assert pg.locator("#list-back").is_visible() and pg.locator("#search-btn").is_visible() and pg.inner_text("#list-name") == "All"
+    pg.locator("#list-back").click()
+    assert until(pg, "!document.body.classList.contains('pane-list')"), "the chevron brings the topics back"
+    assert pg.locator("#filters [data-f='security']").is_visible()
+    pg.locator("#filters [data-f='security']").click()
+    assert until(pg, "document.body.classList.contains('pane-list')") and pg.inner_text("#list-name") == "Security"
+    pg.locator("#search-btn").click()
+    assert pg.evaluate("document.getElementById('palette').open")
+    assert pg.problems == []

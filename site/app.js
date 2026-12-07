@@ -144,12 +144,12 @@ function stackEditor() {
   const S = Stack.SIGNALS;
   const names = stack.map((t, k) => { const c = chip(t, `data-unstack="${esc(t)}"`, `Remove ${t}`); return k ? together('or', c) : c; }).join('');
   const not = stackNot.map((t, k) => together(k ? 'or' : 'but not', chip(t, `data-unnot="${esc(t)}"`, `Stop excluding ${t}`).replace('stack-chip', 'stack-chip not'))).join('');
-  const sigs = stackSignals.map(k => together('·', chip(S[k].name, `data-unsignal="${k}"`, `Remove the ${S[k].name} signal`).replace('stack-chip', 'stack-chip sig'))).join('');
+  const sigs = stackSignals.map(k => together('·', chip(S[k].name, `data-unsignal="${k}"`, `Remove the ${S[k].name} filter`).replace('stack-chip', 'stack-chip sig'))).join('');
   const lead = stack.length ? names : stackSet() ? word('All security stories') : '';
   const sentence = lead + not + sigs;
   const feed = stackSet() ? `<p class="stack-foot"><button type="button" class="sync-link-btn stack-feed" title="An RSS feed of these stories, for a feed reader">Copy feed link</button></p>` : '';
   return `<div class="stack-edit" role="group" aria-label="Exposure filter">${sentence ? `<p class="stack-chips">${sentence}</p>` : ''}
-<form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or signal" aria-label="Add a vendor, product or signal to Exposure"
+<form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or filter" aria-label="Add a vendor, product or filter to Exposure"
 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div></form>${stackSet() ? '' : stackStarters()}${feed}</div>`;
 }
 // With nothing set, three vendors to add in one tap: drawn at random from the vendors with the most security stories that
@@ -243,7 +243,7 @@ function showSuggestions(input) {
     return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<b>${esc(name.slice(i, i + ql.length))}</b>${esc(name.slice(i + ql.length))}`; };
   // One line each: the name (a product's vendor after it, a typed match's kind), then the stories picking it shows, or where it leads.
   const sub = x => x.kind === 'keyword' ? 'Matches headlines and products' : x.kind === 'exclude' ? 'Hide stories that mention it' : x.kind === 'preset' ? x.sub
-    : x.kind === 'signal' ? (ql ? 'Signal' : Stack.SIGNALS[x.key].hint || '') : x.kind === 'name' ? (x.type === 'Product' ? x.vendor : ql ? 'Vendor' : '') : '';
+    : x.kind === 'signal' ? (ql ? 'Filter' : Stack.SIGNALS[x.key].hint || '') : x.kind === 'name' ? (x.type === 'Product' ? x.vendor : ql ? 'Vendor' : '') : '';
   const label = x => x.kind === 'back' ? `‹ ${esc(x.name)}` : x.kind === 'keyword' ? `Add “${esc(x.name)}”` : x.kind === 'exclude' ? `Exclude “${esc(x.name)}”` : mark(x.name);
   const right = x => x.on ? 'Selected ✓' : x.kind === 'open' ? `${esc(x.meta)}<span class="chev">›</span>` : x.kind === 'back' || x.kind === 'exclude' ? ''
     : x.n ? esc(storiesN(x.n)) : x.kind === 'keyword' || x.kind === 'signal' || x.kind === 'preset' ? 'None now' : '';
@@ -261,7 +261,7 @@ function pickSuggestion(input, x) {
   if (x.kind === 'open' || x.kind === 'back') { stackMenu.level = x.kind === 'open' ? x.level : 'root'; showSuggestions(input);
     if (x.kind === 'open') chooseSuggestion(input, stackSuggest.list.findIndex(o => o.kind !== 'back' && o.kind !== 'head')); sayQuietly(x.kind === 'open' ? `${x.name}, ${stackSuggest.list.filter(o => o.kind !== 'head' && o.kind !== 'back').length} options` : 'Back'); return; }
   const S = Stack.SIGNALS;
-  if (x.kind === 'signal') { const on = stackSignals.includes(x.key); setStack({ signals: on ? stackSignals.filter(k => k !== x.key) : withSignal(x.key) }); say(on ? `Removed the ${S[x.key].name} signal` : `Added the ${S[x.key].name} signal`); }
+  if (x.kind === 'signal') { const on = stackSignals.includes(x.key); setStack({ signals: on ? stackSignals.filter(k => k !== x.key) : withSignal(x.key) }); say(on ? `Removed the ${S[x.key].name} filter` : `Added the ${S[x.key].name} filter`); }
   else if (x.kind === 'preset') { const p = Stack.PRESETS.find(o => o.key === x.key); setStack({ signals: p.signals.reduce((all, k) => withSignalIn(all, k), stackSignals) }); say(`Added ${p.name}: ${p.says}`); }
   else if (x.kind === 'exclude') { if (stackNot.length >= Stack.MAX) say(`You can exclude up to ${Stack.MAX} names`); else { setStack({ not: [...stackNot, x.name.slice(0, Stack.MAX_TERM)] }); say(`Hiding stories about ${x.name}`); } }
   else addTerms([x.name]);
@@ -397,7 +397,7 @@ $('items').addEventListener('click', e => {
   }
   if (b.dataset.unstack) { setStack({ terms: stack.filter(t => t !== b.dataset.unstack) }); say(`Removed ${b.dataset.unstack} from Exposure`); }
   else if (b.dataset.unnot) { setStack({ not: stackNot.filter(t => t !== b.dataset.unnot) }); say(`Showing stories about ${b.dataset.unnot} again`); }
-  else { setStack({ signals: stackSignals.filter(k => k !== b.dataset.unsignal) }); say(`Removed the ${Stack.SIGNALS[b.dataset.unsignal].name} signal`); }
+  else { setStack({ signals: stackSignals.filter(k => k !== b.dataset.unsignal) }); say(`Removed the ${Stack.SIGNALS[b.dataset.unsignal].name} filter`); }
   focusField();
 });
 const STACK_MARK = `<span class="card-stack">${STACK_ICON}<span class="sr-only">In Exposure</span></span>`;
@@ -437,7 +437,7 @@ function renderFilters() {
   const saved = items.filter(i => isSaved(i.url)).length;
   const focused = $('filters').contains(document.activeElement) && document.activeElement.dataset.f;  // the buttons are redrawn: focus goes to the new one
   $('filters').innerHTML = btn('all', unreadAll, '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>') +
-    (picks.size ? btn('essentials', unreadPicks, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') : '') +
+    (picks.size ? btn('essentials', unreadPicks, '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>') : '') +
     (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>',
       open ? `<span class="f-open">${open} unpatched</span>` : '') : '') +
     // Read later counts what's saved, read or not: it empties as stories are unsaved, not as they're read. Always listed:
@@ -559,7 +559,7 @@ function renderPage(from = 0) {
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
   else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
     : `<p class="empty">${query ? `No stories match “${esc(query)}”${scoped ? ` in ${esc(label(filter))}. <button type="button" class="sync-link-btn search-all">Search all stories</button>` : '.'}`
-      : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A signal such as Exploited narrows them.'
+      : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A filter such as Exploited narrows them.'
       : filter === 'stack' && !items.some(inStack) ? 'No stories match right now.'
       : hidesRead() && items.some(i => inList(i, filter)) ? 'No unread stories here. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button>' : 'Nothing in this list right now.'}</p>`);
   // Without sync, saves stay in this browser: said once, under the list, rather than on every save. showSync hides it once syncing.
@@ -667,7 +667,7 @@ function syncHome() {
   $('filters').inert = phone.matches && !home;
   // Faded out: out of reach too. The whole toolbar, not just its buttons: its status strip would otherwise sit, unseen, over
   // the last topics and take their taps.
-  $('list-back').inert = $('search-btn').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;
+  $('list-back').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
   document.querySelector('.logo-h').inert = phone.matches && !home;
   syncTicker();
   if (st?.f && st.f !== filter && exists(st.f)) { filter = st.f; renderFilters(); renderItems(); }
@@ -705,7 +705,14 @@ function leaveList() {
   if (history.state?.pushed) history.back();  // popstate slides it out
   else { history.replaceState(null, ''); syncHome(); }
 }
-$('list-back').onclick = leaveList;
+// Between a phone and a desktop the topics and the list are two pages of one pane, scrolled sideways: on the list's page the
+// header names the list, its chevron brings back the topics, and search is beside the menu, as on a phone (pane-list).
+const pane = document.querySelector('.shell');
+const syncPane = () => document.body.classList.toggle('pane-list', paged.matches && pane.scrollLeft > pane.clientWidth / 2);
+pane.addEventListener('scroll', syncPane, { passive: true });
+paged.addEventListener('change', syncPane);
+syncPane();
+$('list-back').onclick = () => (paged.matches ? pane.scrollTo({ left: 0, behavior: 'smooth' }) : leaveList());
 // The search bar opens the palette, the same search as ⌘K, rather than filtering the feed in place.
 $('search').onclick = () => openPalette();  // on a click or Enter, not focus, so Tab passes through and Esc hands focus back
 // Phones: the header's search icon opens a drawer under it, as in Feedbin, and typing narrows the list in place. It starts
@@ -745,7 +752,12 @@ function widenSearch() {
   renderItems();
   $('search-q').focus();
 }
-$('search-btn').onclick = () => (!phone.matches ? openPalette() : searching() ? endSearch() : openSearch());
+$('search-btn').onclick = () => {
+  if (!phone.matches) return openPalette();
+  if (searching()) return endSearch();
+  if (document.body.classList.contains('home')) $('filters').querySelector('[data-f="all"]').click();  // from the topics: every story
+  openSearch();
+};
 $('search-chip').onclick = widenSearch;
 $('search-drawer').onsubmit = e => { e.preventDefault(); $('search-q').blur(); };  // the keyboard's Search key: put it away, to see the results
 $('search-q').addEventListener('input', () => { query = $('search-q').value.trim(); renderItems(); scroller().scrollTo(0, 0); });
