@@ -803,6 +803,8 @@ def test_each_typeface_sets_the_article_and_fetches_only_its_own_fonts(browser, 
         # A prefetch the English route already served can land after a plain clear and fill the reader: wait for it first.
         pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
         pg.evaluate("openReader(items[1])")
+        # The reader swaps frames for the new article: ask the new one, not the old one on its way out (detached mid-ask).
+        frame.locator("main p", has_text="Łódź").wait_for()
         asked = lambda: any(s.startswith("normal:") and not s.endswith(":unloaded") for s in frame_ext(pg)())  # loading, loaded or error: requested
         assert any(asked() or pg.wait_for_timeout(100) for _ in range(50)), frame_ext(pg)()
         assert all(s.endswith(":unloaded") for s in frame_ext(pg)() if s.startswith("italic:")), "only the faces with letters to draw"
