@@ -7984,24 +7984,24 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-11-30",
-  "window_end": "2026-12-06",
+  "window_start": "2026-12-01",
+  "window_end": "2026-12-07",
   "items": [
    {
-    "url": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
-    "why": "Patch now and check API gateway logs for prior exploitation."
+    "url": "https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/",
+    "why": "Audit sites for Kubio and ExtendThemes plugins; assume feed-delivered updates may be malicious."
+   },
+   {
+    "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
+    "why": "Update WP Rocket to 3.24.2 now; unauthenticated RCE is being actively exploited."
    },
    {
     "url": "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/",
-    "why": "Patch TeamCity now and audit build agents for unexpected impersonation or intercepted builds."
-   },
-   {
-    "url": "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/",
-    "why": "Rotate credentials on React-facing services; assume stolen secrets are already validated."
+    "why": "Patch TeamCity now; attackers can impersonate build agents and intercept builds."
    }
   ]
  },
- "generated_at": "2026-12-07T04:31:56+00:00",
+ "generated_at": "2026-12-07T05:33:08+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8538,11 +8538,31 @@
    ]
   },
   "CVE-2026-118737": {
+   "name": "Improper verification of cryptographic signature",
+   "cvss": {
+    "score": 8.1,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.00723,
     "percentile": 0.55419
    },
-   "latest": "2026-11-25T09:02:57+00:00"
+   "exploitation": "none",
+   "latest": "2026-11-25T09:02:57+00:00",
+   "sys": [
+    "Microsoft / windows 10 1607",
+    "Microsoft / windows 10 1809",
+    "Microsoft / windows 10 21h2",
+    "Microsoft / windows 10 22h2",
+    "Microsoft / windows 11 23h2",
+    "Microsoft / windows 11 24h2",
+    "Microsoft / windows 11 25h2",
+    "Microsoft / windows 11 26h1",
+    "Microsoft / windows 11 26h2",
+    "Microsoft / windows server 2016",
+    "Microsoft / windows server 2019",
+    "Microsoft / windows server 2022"
+   ]
   },
   "CVE-2026-119618": {
    "epss": {
@@ -8565,10 +8585,16 @@
    "trending": true
   },
   "CVE-2026-120292": {
+   "name": "Stack-Based buffer overflow",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.00765,
     "percentile": 0.56855
    },
+   "exploitation": "none",
    "latest": "2026-11-20T10:57:43+00:00"
   },
   "CVE-2026-120705": {
@@ -8601,10 +8627,16 @@
    "latest": "2026-11-20T02:01:09+00:00"
   },
   "CVE-2026-121805": {
+   "name": "Stack-Based buffer overflow",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.00765,
     "percentile": 0.56855
    },
+   "exploitation": "none",
    "latest": "2026-11-20T10:57:43+00:00"
   },
   "CVE-2026-121810": {
@@ -8661,6 +8693,10 @@
   },
   "CVE-2026-123890": {
    "name": "VMWare vCenter Authentication Bypass Using an Alternate Path or Channel Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.0493,
     "percentile": 0.92386
@@ -8669,14 +8705,27 @@
     "added": "2026-11-20",
     "ransomware": false
    },
-   "latest": "2026-11-25T12:19:20+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-25T12:19:20+00:00",
+   "sys": [
+    "VMware / cloud foundation",
+    "VMware / Telco Cloud Infrastructure",
+    "VMware / Telco Cloud Platform",
+    "VMware / vcenter server"
+   ]
   },
   "CVE-2026-123903": {
+   "name": "Improper authentication",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.20709,
     "percentile": 0.97604
    },
-   "latest": "2026-11-25T12:19:20+00:00"
+   "exploitation": "none",
+   "latest": "2026-12-03T16:17:51.903+00:00"
   },
   "CVE-2026-124827": {
    "name": "External control of file name or path",
@@ -8751,6 +8800,10 @@
   },
   "CVE-2026-129448": {
    "name": "Apache Roller Deserialization of Untrusted Data Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.51769,
     "percentile": 0.98977
@@ -8759,14 +8812,24 @@
     "added": "2026-11-20",
     "ransomware": false
    },
-   "latest": "2026-11-24T12:00:00+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-24T12:00:00+00:00",
+   "sys": [
+    "Apache / Roller"
+   ]
   },
   "CVE-2026-129514": {
+   "name": "Deserialization of untrusted data",
+   "cvss": {
+    "score": 8.8,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.03135,
     "percentile": 0.88327
    },
-   "latest": "2026-11-25T09:06:59+00:00"
+   "exploitation": "none",
+   "latest": "2026-11-30T18:18:30.640+00:00"
   },
   "CVE-2026-132165": {
    "name": "Drupal Core Remote Code Execution Vulnerability",
@@ -9014,6 +9077,10 @@
   },
   "CVE-2026-76466": {
    "name": "Cisco Expressway Series Use of Hard-coded Credentials Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.02697,
     "percentile": 0.8643
@@ -9022,7 +9089,11 @@
     "added": "2026-11-20",
     "ransomware": false
    },
-   "latest": "2026-11-20T12:00:00+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-20T20:00:00.660+00:00",
+   "sys": [
+    "Cisco / Expressway"
+   ]
   },
   "CVE-2026-80325": {
    "name": "Ping Identity PingIDM Incorrect Permission Assignment for Critical Resource Vulnerability",
@@ -9076,11 +9147,17 @@
    "latest": "2026-11-08T17:16:03+00:00"
   },
   "CVE-2026-82981": {
+   "name": "SQL injection",
+   "cvss": {
+    "score": 8.7,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.00947,
     "percentile": 0.62392
    },
-   "latest": "2026-11-24T08:34:20+00:00"
+   "exploitation": "none",
+   "latest": "2026-11-24T20:18:56.693+00:00"
   },
   "CVE-2026-84869": {
    "name": "ConnectWise ScreenConnect Improper Privilege Management and Missing Authorization Vulnerability",
@@ -9151,11 +9228,17 @@
    "latest": "2026-11-18T12:00:00+00:00"
   },
   "CVE-2026-93700": {
+   "name": "Improper neutralization of special elements used in a template engine",
+   "cvss": {
+    "score": 9.0,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.01097,
     "percentile": 0.66767
    },
-   "latest": "2026-11-24T08:34:20+00:00"
+   "exploitation": "none",
+   "latest": "2026-11-24T20:19:01.903+00:00"
   },
   "CVE-2026-96951": {
    "name": "Microsoft Windows Command Injection Vulnerability",
