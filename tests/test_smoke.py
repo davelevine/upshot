@@ -2763,6 +2763,21 @@ def test_a_story_naming_several_cves_lists_them_from_the_date_line(browser):
     assert pg.problems == []
 
 
+def test_a_cve_page_not_looked_up_yet_says_its_details_are_coming(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.context.unroute(f"**/cves/{CVE_ID}.json")
+    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json={"id": CVE_ID, "timeline": []}))  # the build made it, NVD not read yet
+    pg.evaluate("cvePages.clear()")
+    pg.evaluate(f"openCve('{CVE_ID}')")
+    assert pg.locator(".cve-wait").inner_text() == "Its details arrive with the next builds."
+    pg.context.unroute(f"**/cves/{CVE_ID}.json")
+    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json={"id": CVE_ID, "timeline": [], "checked": "2026-12-07T01:27:00+00:00"}))
+    pg.evaluate("() => { cvePages.clear(); closeReader(); }")
+    pg.evaluate(f"openCve('{CVE_ID}')")
+    pg.wait_for_function("() => document.querySelector('.cve-wait')?.textContent.startsWith('NVD')")
+    assert pg.problems == []
+
+
 def test_tracked_cves_survive_pruning_while_on_the_site(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     key = f"https://nvd.nist.gov/vuln/detail/{CVE_ID}"
