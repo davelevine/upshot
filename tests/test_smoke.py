@@ -651,8 +651,11 @@ def test_a_link_in_an_article_opens_its_page_over_the_reader(browser):
     assert page.locator("main p", has_text="Paragraph 29").count() == 1
     # Relative links resolve against the page after redirects, and links open the site from here.
     assert page.get_by_role("link", name="the next one").get_attribute("href") == "https://linked.test/final/next"
-    page.locator("main p").first.click()
-    page.locator("main p").first.press("Escape")
+    page.locator("main p").first.click()  # focus inside the linked page's frame
+    # Locator.press sometimes hung in CI (system Chrome) after the paragraph resolved; the cause is inferred, not reproduced.
+    # The keyboard goes to the focused frame without re-resolving the element.
+    assert pg.evaluate("document.activeElement === document.querySelector('#link-body iframe')"), "Esc is pressed inside the frame"
+    pg.keyboard.press("Escape")
     expect_hidden = lambda: pg.wait_for_function("() => !document.getElementById('link').open")
     expect_hidden()
     assert pg.evaluate("document.body.classList.contains('reading')"), "the reader stays open"
