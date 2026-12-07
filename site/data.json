@@ -49,6 +49,77 @@
   },
   {
    "date": "2026-12-07",
+   "published": "2026-12-07T17:06:43+00:00",
+   "title": "Meta Is Contributing Velox to the Linux Foundation",
+   "url": "https://engineering.fb.com/2026/12/07/open-source/meta-is-contributing-velox-to-the-linux-foundation/",
+   "publisher": "Meta Engineering",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Meta is contributing its open-source Velox unified execution engine to the Linux Foundation and plans a vendor-neutral Velox Foundation.",
+   "relevance": 6,
+   "added": "2026-12-07T17:28:15+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Meta is releasing Velox, its open-source unified execution engine, to the Linux Foundation, which will host it under neutral governance.",
+    "The Linux Foundation will also launch a Velox Foundation to promote and sustain the Velox ecosystem of reusable components and open APIs.",
+    "Developers can contribute via the Velox GitHub repository, and membership inquiries go to the Velox Foundation directly."
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "published": "2026-12-07T17:00:57+00:00",
+   "title": "From Domain Expertise to AI Agents: Scaling Ads Inference Fleet Optimization at Meta",
+   "url": "https://engineering.fb.com/2026/12/07/ml-applications/from-domain-expertise-to-ai-agents-scaling-ads-inference-fleet-optimization-at-meta/",
+   "publisher": "Meta Engineering",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Meta introduced ASEA, an AI orchestration agent that coordinates capacity optimization for its ads inference fleet, contributing to about two-thirds of a service's efficiency target.",
+   "relevance": 6,
+   "added": "2026-12-07T17:28:15+00:00",
+   "minutes": 12,
+   "tldr": [
+    "Meta introduced ASEA, an orchestration agent that coordinates subagents to optimize capacity in its ads inference fleet.",
+    "ASEA contributed to about two-thirds of the capacity efficiency target for Meta's ads inference service in its first four months.",
+    "Validation, not discovery, is now the bottleneck; Meta is building a staged production validation system where engineers retain final approval and monitor rollouts."
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "published": "2026-12-07T17:01:02+00:00",
+   "title": "To Catch an Uplift: Measuring the Impact of Ads on Netflix",
+   "url": "https://netflixtechblog.com/to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix-b5f3e838b56d",
+   "publisher": "Netflix TechBlog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Netflix TechBlog describes its methodology for measuring the incremental impact of ads on the Ads tier, citing over 250 million monthly active viewers.",
+   "relevance": 6,
+   "added": "2026-12-07T17:28:15+00:00",
+   "minutes": 10,
+   "tldr": [
+    "Netflix describes a \"ghost ads\" framework measuring incremental ad impact on its Ads tier by comparing exposed members to a counterfactual control.",
+    "The method keeps control members in the live auction and withholds the focal ad, measuring exposure rather than ad eligibility.",
+    "Advertisers measuring conversion lift should share downstream events through the Netflix Conversions API (CAPI) or Netflix Pixel for matching to profiles."
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "published": "2026-12-07T16:17:48+00:00",
+   "title": "NuGet Adds Staged Publishing After Years of Patch Tuesday Release Delays",
+   "url": "https://socket.dev/blog/nuget-staged-publishing",
+   "publisher": "Socket",
+   "cves": [],
+   "category": "engineering",
+   "summary": "NuGet is adding staged publishing for packages, ending years of release delays tied to Patch Tuesday, with new security controls for package releases.",
+   "relevance": 6,
+   "added": "2026-12-07T17:28:15+00:00",
+   "minutes": 6,
+   "tldr": [
+    "Staged publishing is now on NuGet.org, letting maintainers upload and validate packages before they become publicly available.",
+    "Restrict CI/CD to staging-only API keys or Trusted Publishing so automation can upload but not publish; existing push workflows keep working unchanged."
+   ]
+  },
+  {
+   "date": "2026-12-07",
    "published": "2026-12-07T07:51:00+00:00",
    "title": "AWS Relaunches Amplify as a Full-Stack Platform with Postgres and Agent-Driven Deploys",
    "url": "https://www.infoq.com/news/2026/12/aws-amplify-relaunch-postgres/",
@@ -8073,7 +8144,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T16:28:11+00:00",
+ "generated_at": "2026-12-07T17:28:31+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
