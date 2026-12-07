@@ -2513,12 +2513,19 @@ def test_exploited_stories_are_tagged_in_place_and_listed_for_a_week(browser, sc
 
 CVE_ID = "CVE-2026-1234"
 CVE_PAGE = {"id": CVE_ID, "published": "2026-01-02T15:00:00+00:00", "modified": "2026-01-09T15:00:00+00:00", "description": "A flaw in Widget.",
-            "cwe": "CWE-416", "cwe_name": "Use After Free", "affected": ["Widget"], "cvss": {"score": 9.8, "severity": "Critical", "vector": "CVSS:3.1/AV:N"},
+            "cwe": "CWE-416", "cwe_name": "Use after free", "cna": "Widget Co", "cvss": {"score": 9.8, "severity": "Critical", "version": "3.1", "vector": "CVSS:3.1/AV:N"},
             "epss": {"score": .4321, "percentile": .99, "date": "2026-12-06"}, "ssvc": {"exploitation": "active", "automatable": "no", "impact": "total"},
-            "kev": {"added": "2026-01-03", "due": "2026-01-24", "name": "Widget Use-After-Free", "ransomware": True},
+            "kev": {"added": "2026-01-03", "due": "2026-01-24", "name": "Widget Use-After-Free", "ransomware": True, "action": "Apply mitigations."},
+            "patched": True,
+            "systems": [{"part": "a", "vendor": "widget_co", "product": "widget", "fixed": ["2.0.1", "3.1.4"], "versions": 0},
+                        {"part": "o", "vendor": "acme", "product": "router_firmware", "fixed": [], "versions": 2}],
+            "pocs": {"count": 5, "tools": 2, "top": [["a/widget-exploit", "https://github.test/a", 40], ["b/poc", "https://github.test/b", 3]]},
+            "patterns": [["88", "OS Command Injection"]],
+            "brief": {"summary": "A use-after-free in Widget before 2.0.1.", "impact": "Remote code execution.", "exploitation": "", "patch": "Fixed in 2.0.1.", "mitigation": "Update."},
             "timeline": [{"at": "2026-01-02T15:00:00+00:00", "g": "record", "t": "Published by Widget Co", "d": "The first details"},
-                         {"at": "2026-01-03T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA’s exploited list", "d": "US agencies must fix it by Jan 24, 2026", "hot": True, "notime": True},
-                         {"at": "2026-01-05T15:30:00+00:00", "g": "exploitation", "t": "Metasploit module", "d": "Exploit code anyone can run", "link": "https://msf.test/1", "hot": True}]}
+                         {"at": "2026-01-03T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s exploited list", "d": "US agencies must fix it by Jan 24, 2026", "notime": True},
+                         {"at": "2026-01-05T15:30:00+00:00", "g": "exploitation", "t": "Metasploit module", "d": "Exploit code anyone can run", "link": "https://msf.test/1"},
+                         {"at": "2026-01-06T15:30:00+00:00", "g": "coverage", "t": "Discussed on Hacker News", "d": "Widget RCE \u00b7 300 points \u00b7 90 comments", "link": "https://news.ycombinator.com/item?id=1"}]}
 
 
 def cve_stories(data):
@@ -2571,12 +2578,30 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     page = pg.locator(".cve-page")
     page.locator(".cve-timeline li").first.wait_for()
     assert [t.strip().upper() for t in page.locator(".lab").all_inner_texts()] == ["EXPLOITED", "RANSOMWARE", "2 STORIES ON UPSHOT"]
-    assert page.locator(".cve-name").inner_text() == "Widget Use-After-Free" and page.locator(".cve-weak").inner_text() == "Use After Free (CWE-416)"
-    assert page.locator(".cvss").inner_text() == "CVSS 9.8" and page.locator(".sev").inner_text() == "Critical" and page.locator(".epss").inner_text().startswith("EPSS 43%")
-    facts = dict(zip((t.upper() for t in page.locator(".cve-facts dt").all_inner_texts()), page.locator(".cve-facts dd").all_inner_texts()))
-    assert facts["CISA KEV"].startswith("Listed Jan 3") and facts["EXPLOITATION"] == "In the wild" and facts["FIX"] == "Patch available" and facts["AFFECTS"] == "Widget"
+    assert page.locator(".cve-name").inner_text() == "Widget Use-After-Free" and page.locator(".labels .sep").count() == 2
+    assert " ".join(page.locator(".cvss").inner_text().split()) == "9.8 Critical" and " ".join(page.locator(".sub").inner_text().split()) == "CVSS 3.1 \u2022 EPSS 43%"
+    assert "higher than 99.0% of CVEs" in page.locator(".sub span[title]").get_attribute("title")  # the percentile, on hover
+    facts = dict(zip((t.upper() for t in page.locator(".cve-facts dt").all_inner_texts()), (t.split("\n")[0] for t in page.locator(".cve-facts dd").all_inner_texts())))
+    assert list(facts) == ["CISA KEV", "EXPLOITATION", "AUTOMATABLE", "FIX", "WEAKNESS"]
+    assert facts["CISA KEV"].startswith("Listed Jan 3") and facts["EXPLOITATION"] == "In the wild" and facts["FIX"] == "Patch available" and facts["WEAKNESS"] == "Use after free"
+    assert page.locator(".cve-facts dd a").get_attribute("href") == "https://cwe.mitre.org/data/definitions/416.html"
+    assert page.locator(".cve-facts > div").last.evaluate("e => getComputedStyle(e).gridColumnStart") == "span 2"  # the odd one out
+    assert [h.upper() for h in page.locator(".cve-brief h3").all_inner_texts()] == ["SUMMARY", "IMPACT", "PATCH", "MITIGATION"]  # an empty section isn't shown
+    assert page.locator(".cve-nvd .cve-desc").inner_text() == "A flaw in Widget."
+    # Affected systems and Proof of exploitation: one row each, opening to a card.
+    sys, proof = page.locator(".cve-sec").nth(0), page.locator(".cve-sec").nth(1)
+    assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget fixed in 2.0.1, 3.1.4" and sys.locator(".more-btn").inner_text() == "+1 more"
+    sys.locator(".more-btn").click()
+    assert sys.locator(".more-btn").get_attribute("aria-expanded") == "true"
+    assert [h.upper() for h in sys.locator(".cve-card h3").all_inner_texts()] == ["APPLICATIONS", "OPERATING SYSTEMS AND FIRMWARE"]
+    assert proof.locator(".cve-line .cve-row").get_attribute("href").startswith("https://www.cisa.gov/") and proof.locator(".cve-line .ext").count() == 1
+    proof.locator(".more-btn").click()
+    assert [h.upper() for h in proof.locator(".cve-card h3").all_inner_texts()] == ["EXPLOITED IN THE WILD", "EXPLOIT CODE"]
+    assert proof.locator(f'.cve-card a[href="{newer}"][data-story]').count() == 1  # the flagged story, read here
+    assert proof.locator(".cve-card .tail").inner_text().startswith("+3 more on GitHub")
+    assert page.locator(".chip").first.inner_text().startswith("CAPEC-88 OS Command Injection")
     titles = [t.split("\n")[0] for t in page.locator(".ev-t").all_inner_texts()]  # less the screen-reader note on links that leave
-    assert titles[:3] == ["Published by Widget Co", "Added to CISA’s exploited list", "Metasploit module"]
+    assert titles[:4] == ["Published by Widget Co", "Added to CISA\u2019s exploited list", "Metasploit module", "Discussed on Hacker News"]
     assert [a.get_attribute("href") for a in page.locator(".ev-t a[data-story]").all()] == [older, newer]  # the site's stories, oldest first, after the records
     story = page.locator(".ev", has=pg.locator("a[data-story]")).first
     assert story.locator(".ev-kind").inner_text().upper() == "READ IN UPSHOT" and story.locator(".ext").count() == 0  # opens here
@@ -2588,7 +2613,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     family = lambda: page.locator("h1").evaluate("e => getComputedStyle(e).fontFamily")
     assert "Domaine Display" in family()
     pg.locator('#format-pop [data-font="literata"]').click()
-    assert family().startswith("Literata") and page.locator(".cve-desc p").first.evaluate("e => getComputedStyle(e).fontFamily").startswith("Literata")
+    assert family().startswith("Literata") and page.locator(".cve-brief p").first.evaluate("e => getComputedStyle(e).fontFamily").startswith("Literata")
     pg.locator('#format-pop [data-font="domaine"]').click()
     size = lambda: page.locator("h1").evaluate("e => e.getBoundingClientRect().height")
     before = size()
@@ -2602,6 +2627,8 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     # Highlights: exploitation, advisories and scores at first; a kind turned off stays off for the next page.
     lit = lambda: [e.get_attribute("data-g") for e in page.locator(".ev.lit").all()]
     assert set(lit()) == {"exploitation"}
+    ring = lambda g: page.locator(f'.ev.lit[data-g="{g}"]').first.evaluate("e => getComputedStyle(e, '::before').borderTopColor")
+    assert ring("exploitation") == page.locator('.hl-menu .dot[data-g="exploitation"]').evaluate("e => getComputedStyle(e).borderTopColor")  # the menu is the legend
     page.locator(".hl summary").click()
     page.locator('.hl input[data-g="exploitation"]').uncheck()
     assert lit() == [] and pg.evaluate("JSON.parse(localStorage.getItem('cveHighlight'))") == ["advisories", "scores"]
@@ -2612,7 +2639,10 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
 
 def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
-    assert pg.locator("#filters [data-f='tracked']").count() == 0  # nothing tracked: no entry
+    entry = pg.locator("#filters [data-f='tracked']")
+    assert entry.count() == 1 and entry.locator(".f-count").count() == 0  # always listed, like Read later
+    entry.click()
+    assert pg.locator("#items .empty").inner_text().startswith("Nothing tracked yet.")
     pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")  # a link straight to it
     pg.locator(".cve-track").wait_for()
     pg.locator(".cve-track").click()
@@ -2672,6 +2702,15 @@ def test_on_a_phone_back_slides_a_cve_page_off_its_story(browser):
     assert pg.evaluate("document.querySelector('.cve-page')?.getAnimations().length") == 1  # still sliding off
     pg.wait_for_function("() => !document.querySelector('.cve-page')")
     assert pg.evaluate("readerFor") == newer
+    assert pg.problems == []
+
+
+def test_a_cve_pages_story_count_searches_for_its_stories(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate(f"openCve('{CVE_ID}')")
+    pg.locator(".cve-page a.lab.m").click()
+    assert pg.locator("#palette").is_visible() and pg.locator("#palette-q").input_value() == CVE_ID
+    assert sorted(pg.evaluate("pal.results.map(i => i.url)")) == sorted([newer, older])  # by the CVEs they name, not their text
     assert pg.problems == []
 
 

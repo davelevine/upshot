@@ -26,7 +26,7 @@ The last seven days' exploited flaws get their own entry under the essentials, s
 
 ## Search
 
-On a desktop, the search bar, `/` and `⌘K` (`Ctrl K`) open a search panel over the page. Before anything is typed it lists the stories read last, or the newest five; typing searches every story's title, summary, publisher and site, title matches first.
+On a desktop, the search bar, `/` and `⌘K` (`Ctrl K`) open a search panel over the page. Before anything is typed it lists the stories read last, or the newest five; typing searches every story's title, summary, publisher, site and the CVEs it names, title matches first.
 
 On a phone, the header's search icon opens a field under the header, and typing narrows the list itself, newest first, read stories included. In any list but All, a chip with the list's name keeps the search inside that list; tapping the chip, or Backspace in the empty field, searches every story. Back, the search icon or `Esc` closes it, and the list returns as it was. While searching, **Read** marks the matching stories. A keyboard's `/` opens the desktop's panel instead, full screen.
 
@@ -72,14 +72,16 @@ Stored text expires after 100 days, shortly after a story leaves the site.
 
 A CVE's page opens in the reader pane at `/cve/<CVE>`, which back and forward and shared links follow; the Worker names the page with the CVE and its scores, as it does a story. It's drawn on the page, not in the article frame, since all of it is the build's own data.
 
-- **Header:** labels (Exploited, Ransomware, Proof of concept, Trending, how many stories on the site name it), the CVE, its name and weakness, when it was published and updated, and Track CVE, NVD and copy buttons. A gauge shows the CVSS score with its severity, and EPSS with its percentile.
-- **Facts:** CISA's listing and deadline, CISA's exploitation rating with whether it's automatable and its impact, the remedy the site's stories report, and affected products.
-- **Description** from NVD, with the CVSS vector.
-- **Timeline**, oldest first, each event with its kind (exploitation, advisories and fixes, scores, coverage, CVE record) and time in the site's time zone. Highlight events picks the kinds marked with a ring, red for alarms such as exploit code or an EPSS jump; the choice is kept on this device. A story on the site, marked "Read in Upshot" with its publisher's icon, opens in the reader; any other link opens in a new tab and carries an arrow (↗) to say so.
+- **Header:** labels (Exploited, Ransomware, Proof of concept, Trending, and how many stories on the site name it, which opens search for them), the CVE, its name, when it was published and updated, and Track CVE, NVD and copy buttons. A gauge from 0 to 10 shows the CVSS score with its severity, then its CVSS version and EPSS (the percentile is in EPSS's tooltip).
+- **Facts:** CISA's listing and deadline, CISA's exploitation rating and whether it's automatable, the remedy (from the site's stories, or a patch NVD records), and the weakness, linked to MITRE.
+- **Brief:** summary, impact, exploitation, patch and mitigation, each a sentence or two ([The pipeline](pipeline.md#cve-pages) covers how it's written and checked), then NVD's description, its first four lines with "Show more", and the CVSS vector.
+- **Affected systems** and **Proof of exploitation** each show one row, the main product with its fixed versions, and the strongest evidence: CISA's catalog, else a story on the site that reports exploitation, else exploit code. "+N more" opens a card that groups the rest: products by kind (applications; operating systems and firmware; devices), and evidence by kind (exploited in the wild; exploit code, with the three most starred GitHub repositories and a link to the rest).
+- **Attack patterns** for the weakness, as links to MITRE's CAPEC pages.
+- **Timeline**, oldest first, each event with its kind and time in the site's time zone. Each kind has a color: exploitation red, advisories and fixes teal, scores amber, coverage blue, CVE record gray. Highlight events picks the kinds whose events are ringed in that color, and its menu shows the colors, so it's also the legend; the choice is kept on this device. A story on the site, marked "Read in Upshot" with its publisher's icon, opens in the reader; any other link opens in a new tab and carries an arrow (↗) to say so.
 
 On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unread, and display options apply as they do to an article: the typeface sets the heading and description, the text size scales the whole page in the article's steps, and fluid width widens it. Opened from a story, the page sits over the story's article, so on a phone a swipe slides the page off and back to the story as it was. [The pipeline](pipeline.md#cve-pages) covers the data.
 
-**Track CVE** follows a CVE. A **Tracked** entry under Read later, there while anything is tracked, lists tracked CVEs, newest event first; one is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
+**Track CVE** follows a CVE. A **Tracked** entry under Read later, always listed like it, lists tracked CVEs, newest event first, and says how to track one while it's empty; one is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
 
 ## Typography
 
