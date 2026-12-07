@@ -2684,11 +2684,11 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     row = pg.locator('#items .pick:has([data-track="CVE-2098-0001"])')
     assert row.locator(".cve-last .cve-what").inner_text() == "Added to CISA\u2019s exploited list" and row.locator(".cve-last").get_attribute("data-g") == "exploitation"
     assert row.locator(".exploited").count() == 0, "every row here is exploited: no label to collide with Track"
-    was = pg.locator("#items .older-toggle").bounding_box()["y"]
+    above = lambda: pg.locator('#items .pick:has([data-track="CVE-2098-0001"])').bounding_box()["y"]  # a row above the button
+    was = above()
     pg.locator("#items .older-toggle").click()
     assert "CVE-2098-0002" in picks() and "EARLIER" in [h.upper() for h in heads()]
-    now = pg.evaluate("[...document.querySelectorAll('#items .day-head')].find(h => h.textContent === 'Earlier').getBoundingClientRect().top")
-    assert abs(now - was) < 30, f"opened in place, not scrolled away: {was} -> {now}"  # where the button was (a short list can't scroll to match exactly)
+    assert above() == was, "opening adds below: nothing above moves, nor scrolls to the end"
     assert pg.evaluate("document.activeElement.dataset.cve") == "CVE-2098-0002", "focus on the first CVE revealed"
     pg.locator('#items .track-pick[data-track="CVE-2098-0001"]').click()  # tracked: it moves up, under Tracking
     assert heads()[0] == "Tracking" and pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]').count() == 1 and "CVE-2098-0001" not in picks()

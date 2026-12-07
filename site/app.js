@@ -2368,18 +2368,21 @@ function byDay(ids, offered) {
     ? `<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="false">Show ${list.length} earlier</button></p>`
     : `<h4 class="day-head">${g}</h4>${list.map(id => trackedRow(id, offered)).join('')}${g === 'Earlier' && offered ? '<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="true">Hide earlier</button></p>' : ''}`).join('');
 }
-// Earlier opened or closed in place: what replaces the button (the Earlier heading, or the button again) is kept where the
-// button was, so the list doesn't jump to the bottom; focus goes to the first CVE revealed, or back to the button.
+// Earlier opened or closed in place. Opening only adds below the button, so nothing moves: focus goes to the first CVE
+// revealed without scrolling to it. Closing takes rows out above "Hide earlier", so "Show N earlier" is kept where it was.
 function toggleEarlier(btn) {
   const was = btn.getBoundingClientRect().top;
   earlierOpen = !earlierOpen;
   renderTracked();
-  const heads = [...$('items').querySelectorAll('.day-head')], earlier = heads.find(h => h.textContent === 'Earlier');
-  const anchor = earlierOpen ? earlier : $('items').querySelector('.older-toggle');
-  if (!anchor) return;
+  if (earlierOpen) {
+    const earlier = [...$('items').querySelectorAll('.day-head')].find(h => h.textContent === 'Earlier');
+    return (earlier?.nextElementSibling?.querySelector('a.card') || earlier?.nextElementSibling)?.focus({ preventScroll: true });
+  }
+  const again = $('items').querySelector('.older-toggle');
+  if (!again) return;
   const scroller = getComputedStyle($('col')).overflowY === 'auto' ? $('col') : document.scrollingElement;
-  scroller.scrollTop += anchor.getBoundingClientRect().top - was;
-  (earlierOpen ? earlier.nextElementSibling?.querySelector('a.card') || earlier.nextElementSibling : anchor)?.focus({ preventScroll: true });
+  scroller.scrollTop += again.getBoundingClientRect().top - was;
+  again.focus({ preventScroll: true });
 }
 function renderTracked() {
   shown = [];
