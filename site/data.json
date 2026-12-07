@@ -18,7 +18,7 @@
     "at": "2026-12-07T07:28:07+00:00",
     "kind": "flaw",
     "quote": "Attackers are exploiting a previously unknown vulnerability in Outlook Web Access",
-    "fix": "none"
+    "fix": "mitigation"
    },
    "minutes": 3,
    "tldr": [
@@ -26,6 +26,25 @@
     "A specially crafted email can run malicious JavaScript in the victim's webmail session, letting it read or send their mail. Exchange Online is not affected.",
     "Exchange Server 2016 and 2019 will not get a fix and should be considered permanently vulnerable.",
     "Check each server's MitigationsApplied and MitigationsBlocked state, since blocked mitigations do not return on their own."
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "published": "2026-12-07T08:00:00+00:00",
+   "title": "Stolen HashiCorp release keys put Terraform and Vault users at risk",
+   "url": "https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk",
+   "publisher": "Aikido",
+   "cves": [],
+   "category": "security",
+   "summary": "Stolen CI credentials reportedly exposed HashiCorp release keys, which could let attackers sign and publish Terraform and Vault releases. No malicious release found yet.",
+   "relevance": 8,
+   "added": "2026-12-07T09:28:21+00:00",
+   "minutes": 8,
+   "tldr": [
+    "On 5 December, malicious branches in 12 HashiCorp repos stole CI/CD secrets, which appear to include release signing keys.",
+    "Vault, Packer, dev-portal and the AWS, Google and Azure providers had credentials leave CI/CD; the HCP provider is highly likely too.",
+    "Until HashiCorp confirms rotation, pin exact versions, commit .terraform.lock.hcl, and hold automatic upgrades and new releases of affected projects.",
+    "Don't copy install commands or download links from developer.hashicorp.com without checking another source; use only packages published before 5 December."
    ]
   },
   {
@@ -8048,7 +8067,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T08:30:46+00:00",
+ "generated_at": "2026-12-07T09:28:36+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
