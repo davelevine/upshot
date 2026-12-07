@@ -483,7 +483,15 @@ def summary(page, stories, today):
         "epss": epss and {"score": epss["score"], "percentile": epss["percentile"]},
         "kev": kev and {"added": kev["added"], "ransomware": kev["ransomware"]},
         "exploitation": (page.get("ssvc") or {}).get("exploitation") or None,
-        "latest": latest(page, stories), "trending": trending(page, stories, today) or None}.items() if v}
+        "latest": latest(page, stories), "trending": trending(page, stories, today) or None,
+        "sys": systems_named(page)}.items() if v}
+
+
+def systems_named(page):
+    """The products NVD marks vulnerable, as "vendor / product" with spaces for underscores ("php / php", "linux / linux
+    kernel"): what the page matches a reader's stack against, and suggests when they add to it. The first 12."""
+    names = [f"{s['vendor']} / {s['product']}".replace("_", " ") for s in page.get("systems") or []]
+    return list(dict.fromkeys(names))[:12] or None
 
 
 def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=None, briefs=BRIEF_LIMIT):

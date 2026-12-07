@@ -52,7 +52,7 @@ A URL in [`not-exploited.txt`](../../not-exploited.txt) is never flagged. That's
 
 ## CVE pages
 
-Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event, trending) for the Tracked list.
+Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event, trending, and the affected products as "vendor / product") for the Tracked list and My stack.
 
 **Sources**, all free and read without a key:
 

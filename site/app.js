@@ -29,17 +29,17 @@ function watchEnd() {
 watchEnd();
 docked.addEventListener('change', watchEnd);
 let tz, iconArt = {}, icons = new Set(), items = [], cveInfo = {}, filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
-const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', ...CATS };
+const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', stack: 'My stack', ...CATS };
 const label = f => NAMES[f];
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
 const listed = i => !!i.exploited && ageMins(i) < EXPLOITED_DAYS * 1440;
 const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : true);  // the two lists come and go
-const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : f === 'tracked' ? tracksStory(i) : cat(i.category) === f);
+const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : f === 'tracked' ? tracksStory(i) : f === 'stack' ? inStack(i) : cat(i.category) === f);
 const plural = (n, one, many) => (n === 1 ? one : many);
 // What the list showing holds, counted: a topic is where the stories are ("3 stories in Other"), not a word about them ("3 Other stories").
 const listNoun = n => query ? plural(n, 'matching story', 'matching stories') : (filter === 'essentials' ? plural(n, 'essential', 'essentials') : filter === 'exploited' ? plural(n, 'exploited flaw', 'exploited flaws')
-  : filter === 'later' ? plural(n, 'saved story', 'saved stories') : filter === 'tracked' ? plural(n, 'story on a tracked CVE', 'stories on tracked CVEs') : plural(n, 'story', 'stories') + (filter === 'all' ? '' : ` in ${label(filter)}`));
+  : filter === 'later' ? plural(n, 'saved story', 'saved stories') : filter === 'tracked' ? plural(n, 'story on a tracked CVE', 'stories on tracked CVEs') : filter === 'stack' ? plural(n, 'story in your stack', 'stories in your stack') : plural(n, 'story', 'stories') + (filter === 'all' ? '' : ` in ${label(filter)}`));
 // An exploited flaw and its remedy, in CISA's terms: "Patch available" (the accent), "Mitigation only" (quiet), or "No patch
 // yet", the one alarm on a row, a red pill (nothing to apply: watch it); nothing when the story doesn't say. A
 // supply-chain attack says "Compromised" instead, as GitHub and OSV keep malware apart from vulnerabilities, in yellow, Carbon's
@@ -77,6 +77,62 @@ function age(i) {
 }
 const ageHtml = i => `<time class="card-age" datetime="${esc(i.published || i.added || i.date)}">${age(i)}</time>`;
 // Saved for later: a bookmark beside the age, as Feedbin marks a starred row. Every row has one, shown by the `saved` class, so saving needs no redraw.
+// My stack: the vendors and products a reader runs. A security story (or a flagged one) is in it when one of its CVEs
+// affects a product NVD names with a stack term (cveInfo's `sys`), or when a term is a whole word of its headline: a word
+// in the summary or upshot is too often incidental ("PHP execution" in a WordPress plugin's flaw).
+const STACK_ICON = '<svg viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>';
+// With sync on, the stack goes to the reader's other devices as one list, [terms, when]: the newest edit wins (`stackAt`;
+// `stackPending`, unsent).
+const readStack = () => { try { return JSON.parse(localStorage.getItem('stack') || '[]').filter(t => typeof t === 'string'); } catch { return []; } };
+let stack = readStack(), stackAt = +localStorage.getItem('stackAt') || 0, stackPending = !!localStorage.getItem('stackPending');
+const saveStack = () => { localStorage.setItem('stack', JSON.stringify(stack)); localStorage.setItem('stackAt', stackAt); stackPending ? localStorage.setItem('stackPending', 1) : localStorage.removeItem('stackPending'); };
+const stackMemo = new Map();  // url -> the terms it matched; cleared when the stack or the stories change
+const termRe = t => new RegExp(`(^|[^\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'iu');
+function stackHits(i) {
+  if (!stack.length) return [];
+  if (stackMemo.has(i.url)) return stackMemo.get(i.url);
+  const security = cat(i.category) === 'security' || !!i.exploited, prods = (i.cves || []).flatMap(c => cveInfo[c]?.sys || []);
+  const hits = !security ? [] : stack.filter(t => { const re = termRe(t); return prods.some(p => re.test(p)) || re.test(i.title); });
+  stackMemo.set(i.url, hits);
+  return hits;
+}
+const inStack = i => stackHits(i).length > 0;
+// Above the list: the stack's terms as chips, and a field that suggests the vendors and products on the site's CVE pages.
+function stackEditor() {
+  const known = [...new Set(Object.values(cveInfo).flatMap(c => (c.sys || []).flatMap(n => n.split(' / '))))]
+    .filter(t => !stack.some(s => s.toLowerCase() === t.toLowerCase())).sort();
+  return `<div class="stack-edit"><p class="stack-chips">${stack.map(t => `<span class="stack-chip">${esc(t)}<button type="button" data-unstack="${esc(t)}" aria-label="Remove ${esc(t)}" title="Remove">\u00d7</button></span>`).join('')}</p>
+<form class="stack-add"><input type="text" name="term" list="stack-known" maxlength="40" autocomplete="off" placeholder="Add a vendor or product" aria-label="Add a vendor or product to your stack"><datalist id="stack-known">${known.map(t => `<option value="${esc(t)}">`).join('')}</datalist><button type="submit">Add</button></form></div>`;
+}
+function setStack(next, from) {  // from: a synced [terms, when], taken as it is
+  stack = next; stackAt = from ? from[1] : Date.now();
+  if (!from && syncOn) { stackPending = true; queuePush(); }
+  saveStack();
+  stackMemo.clear();
+  renderFilters();
+  renderItems(true);
+  refreshRead();
+}
+$('items').addEventListener('submit', e => {
+  const form = e.target.closest('.stack-add');
+  if (!form) return;
+  e.preventDefault();
+  const term = form.term.value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (term && !stack.some(t => t.toLowerCase() === term.toLowerCase()) && stack.length < 50) {
+    setStack([...stack, term]);
+    $('status').textContent = `Added ${term} to your stack`;
+  }
+  $('items').querySelector('.stack-add input')?.focus();
+});
+$('items').addEventListener('click', e => {
+  const b = e.target.closest('[data-unstack]');
+  if (!b) return;
+  setStack(stack.filter(t => t !== b.dataset.unstack));
+  $('status').textContent = `Removed ${b.dataset.unstack} from your stack`;
+  $('items').querySelector('.stack-add input')?.focus();
+});
+const sysInStack = name => stack.some(t => termRe(t).test(name));
+const STACK_MARK = `<span class="card-stack">${STACK_ICON}<span class="sr-only">In your stack</span></span>`;
 const TRACKED_MARK = '<span class="card-tracked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span class="sr-only">On a tracked CVE</span></span>';
 const SAVED_MARK = '<span class="card-saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span class="sr-only">Saved</span></span>';
 // A sync or another tab changes only which stories are read, never which are listed, so the rows stay: rebuilding them would
@@ -85,7 +141,7 @@ const refreshRead = () => $('items').querySelectorAll('a.card').forEach(a => {
   a.classList.toggle('read', isRead(a.getAttribute('href')));
   a.classList.toggle('saved', isSaved(a.getAttribute('href')));
   const i = items.find(x => x.url === a.getAttribute('href'));
-  if (i) a.classList.toggle('tracked', tracksStory(i));
+  if (i) { a.classList.toggle('tracked', tracksStory(i)); a.classList.toggle('in-stack', inStack(i)); }
 });
 const refreshAges = () => document.querySelectorAll('a.card').forEach(a => {
   const i = items.find(x => x.url === a.getAttribute('href')), t = a.querySelector('.card-age');
@@ -122,6 +178,7 @@ function renderFilters() {
       saved ? `<span class="f-count">${saved}<span class="sr-only"> saved</span></span>` : '') +
     // Tracked, likewise always listed: the reader's own list, and otherwise only a CVE page's button tells of it.
     btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') +
+    btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, STACK_ICON) +
     '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c).map(c => btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
   if (focused) $('filters').querySelector(`[data-f="${focused}"]`)?.focus();
   $('list-name').textContent = label(filter);  // phones: the list's name above it, so a filter never makes stories look missing
@@ -177,21 +234,24 @@ document.addEventListener('click', e => { if (e.target.closest('.show-read')) se
 // already there and stay (showMore), so the row that has focus keeps it and nothing above moves.
 function renderPage(from = 0) {
   const rows = shown.slice(from, limit).map(i => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `
-    <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
+    <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${inStack(i) ? ' in-stack' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
       ${iconHtml(i.publisher)}
       <div class="card-body">
         <div class="card-title">${highlight(i.title, query)}</div>
         <div class="card-meta"><span class="card-src">${esc(source(i))}</span>${label1(i, ess)}</div>
         ${preview ? `<div class="card-sum${why ? ' full' : ''}">${why ? '<b>What to do: </b>' : ''}${esc(preview)}</div>` : ''}
-        <div class="card-foot">${ageHtml(i)}${TRACKED_MARK}${SAVED_MARK}</div>
+        <div class="card-foot">${ageHtml(i)}${STACK_MARK}${filter === 'stack' && inStack(i) ? `<span class="stack-terms">${esc(stackHits(i).join(', '))}</span>` : ''}${TRACKED_MARK}${SAVED_MARK}</div>
       </div>
     </a>`; }).join('');
   // No headings or counts: the list starts at the top, each story says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
-  else $('items').innerHTML = shown.length ? rows
+  else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows
     : `<p class="empty">${query ? `No stories match “${esc(query)}”${scoped ? ` in ${esc(label(filter))}. <button type="button" class="sync-link-btn search-all">Search all stories</button>` : '.'}`
-      : filter === 'later' ? 'Nothing saved yet. Open a story and use its bookmark to save it here.' : hidesRead() && items.some(i => inList(i, filter)) ? 'No unread stories here. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button>' : 'Nothing in this list right now.'}</p>`;
+      : filter === 'later' ? 'Nothing saved yet. Open a story and use its bookmark to save it here.'
+      : filter === 'stack' && !stack.length ? 'Add the vendors and products you run, and stories about them collect here.'
+      : filter === 'stack' && !items.some(inStack) ? 'No stories about your stack right now.'
+      : hidesRead() && items.some(i => inList(i, filter)) ? 'No unread stories here. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button>' : 'Nothing in this list right now.'}</p>`);
   // Without sync, saves stay in this browser: said once, under the list, rather than on every save. showSync hides it once syncing.
   if (!from && filter === 'later' && !query) $('items').insertAdjacentHTML('beforeend', `<p class="later-note"${syncOn ? ' hidden' : ''}>Saved on this device only. <button type="button" class="sync-link-btn">Turn on sync</button> to see them on your other devices.</p>`);
   $('items').removeAttribute('aria-busy');
@@ -424,6 +484,7 @@ const loadSync = () => {
   cursor = +localStorage.getItem('syncCursor') || 0; takeSince = !!localStorage.getItem('syncTakeSince');
   later = stored('later', {}); laterPending = new Set(storedList('laterPending'));
   prefAt = stored('prefAt', {}); prefsPending = new Set(storedList('prefsPending'));
+  stack = readStack(); stackAt = +localStorage.getItem('stackAt') || 0; stackPending = !!localStorage.getItem('stackPending');
   if (was === undefined || syncOn === was) return;  // undefined: loading the page
   syncOn ? setTimeout(connectLive) : disconnectLive();  // later: this may be partway through a sync
   if ($('sync').open && syncViewName !== 'code') renderSync();
@@ -441,8 +502,9 @@ addEventListener('storage', e => {
   if (e.key === 'theme') { swapTheme(e.newValue || (systemDark.matches ? 'dark' : 'light')); markTheme(); return; }
   if (e.key === 'hideRead') { if (hideRead !== (e.newValue === '1')) setHideRead(e.newValue === '1', true); return; }
   if (e.key === 'font') { if (font !== e.newValue && Object.hasOwn(TYPEFACES, e.newValue)) setFont(e.newValue, true); return; }
-  if (!['syncOn', 'marks', 'syncPending', 'syncCursor', 'syncTakeSince', 'since', 'read', 'kept', 'later', 'laterPending', 'prefAt', 'prefsPending'].includes(e.key)) return;
+  if (!['syncOn', 'marks', 'syncPending', 'syncCursor', 'syncTakeSince', 'since', 'read', 'kept', 'later', 'laterPending', 'prefAt', 'prefsPending', 'stack', 'stackAt', 'stackPending'].includes(e.key)) return;
   loadSync();
+  stackMemo.clear();
   since = localStorage.getItem('since');
   readSet.clear(); for (const u of storedList('read')) readSet.add(u);
   kept.clear(); for (const u of storedList('kept')) kept.add(u);
@@ -492,6 +554,7 @@ function signedIn(joined = false) {
   // Joining takes the sync's preferences, so a new device looks like the others; the first device's go in, older than any change.
   if (joined) { prefAt = {}; prefsPending = new Set(); } else { for (const k in PREFS) prefAt[k] ??= 1; prefsPending = new Set(Object.keys(PREFS)); }
   savePrefs();
+  stackPending = !joined && stack.length > 0; saveStack();  // likewise the stack: a new device takes the sync's, unless it has none (syncNow)
   takeSince = joined; joined ? localStorage.setItem('syncTakeSince', 1) : localStorage.removeItem('syncTakeSince');  // stored: another tab, or a reload, mustn't send the old cutoff either
   disconnectLive(); setTimeout(connectLive);  // a new session: its own connection, once the cookie is set
 }
@@ -502,6 +565,7 @@ function signedOut(notice = '') {
   for (const u in later) if (!later[u][0]) delete later[u];  // keeps what's saved; unsaves were only for the other devices
   laterPending.clear(); saveLater();
   prefAt = {}; prefsPending.clear(); savePrefs();  // the settings stay as they are
+  stackPending = false; saveStack();  // and the stack
   syncNotice = notice;
   disconnectLive();
   showSync();  // the sync button goes
@@ -561,7 +625,8 @@ async function syncNow() {
   const sent = Object.fromEntries([...pending].slice(0, SYNC_BATCH).map(u => [u, marks[u]]));
   const sentLater = Object.fromEntries([...laterPending].slice(0, SYNC_BATCH - Object.keys(sent).length).map(u => [u, later[u]]));  // one batch between them
   const sentPrefs = Object.fromEntries([...prefsPending].filter(k => Object.hasOwn(PREFS, k)).map(k => [k, [PREFS[k].get(), prefAt[k] ?? 1]]));
-  const payload = { marks: sent, later: sentLater, prefs: sentPrefs, cursor, since: takeSince ? null : since }, gen = syncGen;
+  const sentStack = stackPending ? [stack, stackAt || 1] : undefined;
+  const payload = { marks: sent, later: sentLater, prefs: sentPrefs, stack: sentStack, cursor, since: takeSince ? null : since }, gen = syncGen;
   if (syncOn) setSync('busy');
   // keepalive lets a send finish after the tab is hidden or closed, but only up to 64 KB.
   syncing = call('/api/sync', payload, { keepalive: JSON.stringify(payload).length < 6e4 });
@@ -569,7 +634,7 @@ async function syncNow() {
   syncing = null;
   if (gen !== syncGen) return;  // this device joined or left a sync meanwhile
   loadSync();  // another tab may have written meanwhile
-  if (res?.status === 400) { for (const u in sent) pending.delete(u); for (const u in sentLater) laterPending.delete(u); prefsPending.clear(); saveMarks(); saveLater(); savePrefs(); }  // malformed: it would never get through
+  if (res?.status === 400) { for (const u in sent) pending.delete(u); for (const u in sentLater) laterPending.delete(u); prefsPending.clear(); stackPending = false; saveMarks(); saveLater(); savePrefs(); saveStack(); }  // malformed: it would never get through
   if (!res?.data) { if (syncOn) setSync('error'); return; }  // offline: the marks stay pending, sent when it's back
   if (res.data.signedIn === false) {  // removed elsewhere, or never in
     if (syncOn) { signedOut(STOPPED); if ($('sync').open && ['in', 'show'].includes(syncViewName)) syncView('out'); }
@@ -600,6 +665,12 @@ async function syncNow() {
       if (!Object.hasOwn(PREFS, k) || prefsPending.has(k) || !PREFS[k].ok(v) || PREFS[k].get() === v) continue;
       PREFS[k].set(v);
     }
+  }
+  if ('stack' in res.data) {  // a server from before stacks sends none, and the stack stays pending
+    if (sentStack && stackAt === sentStack[1]) { stackPending = false; saveStack(); }
+    const theirs = res.data.stack;
+    if (theirs && !stackPending && theirs[1] > stackAt) setStack(theirs[0], theirs);
+    else if (!theirs && stack.length && !stackPending) { stackPending = true; saveStack(); queuePush(); }  // joined a sync that has none: this one's goes in
   }
   if (res.data.since && (takeSince || !since || res.data.since < since)) { localStorage.setItem('since', since = res.data.since); changed = true; }
   if (takeSince) { takeSince = false; localStorage.removeItem('syncTakeSince'); changed = true; }  // joined: the read list is the sync's, even with nothing in it
@@ -658,7 +729,7 @@ function disconnectLive() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return connectLive();
   disconnectLive();
-  if (pending.size || laterPending.size || prefsPending.size) syncNow();
+  if (pending.size || laterPending.size || prefsPending.size || stackPending) syncNow();
 });
 addEventListener('online', () => (document.hidden ? syncNow() : connectLive()));
 
@@ -1128,6 +1199,7 @@ function load() {
     items = data.items || [];
     cveInfo = data.cves || {};  // a summary of each CVE stories name (cves.py)
     cvePages.clear();  // a new build may have changed their pages
+    stackMemo.clear();
     loadVoiced(data.audio);  // each build, as audio for its stories arrives
     if (!since) {  // just before the fifth newest, if the last day holds fewer
       const fifth = items.map(arrived).sort((a, b) => b - a)[FRESH_MIN - 1] ?? Infinity;
@@ -1358,7 +1430,8 @@ function storyMeta(i, byline, minutes) {
   let by = (byline || '').replace(/\s+/g, ' ').replace(/\s*\|.*$/, '').replace(/^(posted|published|updated)\b.*?\bby\s+/i, '').replace(/^by\s+/i, '').trim();
   if (/\b\d{4}\b/.test(by) && !Number.isNaN(Date.parse(by))) by = '';  // nothing left but a date
   const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}${x.ransomware ? ' · used in ransomware' : ''}` : '';  // the list's label, as is; ransomware only here, from CISA's catalog
-  const flag = exploited;
+  const mine = items.some(o => o.url === i.url) ? stackHits(i) : [];
+  const flag = [exploited, mine.length && `<span class="in-stack" title="Matches ${esc(mine.join(', '))}">${exploited ? 'in your stack' : 'In your stack'}</span>`].filter(Boolean).join(' · ');
   // Its CVE pages, at the end of the date line in the line's own type: the CVE, or "N CVEs" opening a menu of them (a native
   // disclosure: the frame runs no script of its own). A click is relayed like any link, and the page opens the CVE.
   const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>';
@@ -1444,6 +1517,7 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 .cve-menu li + li { margin: 0; } .cve-menu a { display: flex; align-items: baseline; gap: 10px; padding: 6px 14px; color: var(--text); text-decoration: none; }
 .cve-menu a:hover { background: var(--border); } .cve-menu b { flex: none; font-weight: 600; }
 .cve-menu .nm { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; } .cve-menu .sc { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.in-stack { color: var(--accent); font-weight: 600; }
 .cve-link { color: var(--accent); text-decoration: none; white-space: nowrap; } .cve-link:hover { text-decoration: underline; }
 .late { animation: late .2s ease .4s both; } @keyframes late { from { opacity: 0; } }
 .status { color: var(--text-muted); font: 370 .9375rem/1.5 Sohne, system-ui, sans-serif; }
@@ -1755,12 +1829,14 @@ function affectedHtml(id, p) {
   const sys = p?.systems || [];
   if (!sys.length) return '';
   const cna = (p.cna || '').toLowerCase().split(/\s+/)[0];  // "PHP Group" leads with php's products
-  const order = [...sys].sort((a, b) => (!(cna && a.vendor.startsWith(cna)) - !(cna && b.vendor.startsWith(cna))) || (b.fixed.length + b.versions) - (a.fixed.length + a.versions));
+  const yours = s => sysInStack(`${s.vendor} / ${s.product}`.replace(/_/g, ' '));
+  const order = [...sys].sort((a, b) => (yours(b) - yours(a)) || (!(cna && a.vendor.startsWith(cna)) - !(cna && b.vendor.startsWith(cna))) || (b.fixed.length + b.versions) - (a.fixed.length + a.versions));
   const note = s => (s.fixed.length ? `fixed in ${s.fixed.slice(0, 3).join(', ')}${s.fixed.length > 3 ? ` +${s.fixed.length - 3}` : ''}` : s.versions > 1 ? `${s.versions} versions` : '');
   const name = s => `<b>${esc(s.vendor.replace(/_/g, ' '))}</b> / ${esc(s.product.replace(/_/g, ' '))}`;
-  const row = s => `<li><span class="ico">${SYS_ICONS[s.part] || SYS_ICONS.a}</span><span class="nm">${name(s)}</span>${note(s) ? `<span class="vr">${esc(note(s))}</span>` : ''}</li>`;
+  const mine = s => sysInStack(`${s.vendor} / ${s.product}`.replace(/_/g, ' ')) ? '<span class="mine">In your stack</span>' : '';
+  const row = s => `<li><span class="ico">${SYS_ICONS[s.part] || SYS_ICONS.a}</span><span class="nm">${name(s)}</span>${mine(s)}${note(s) ? `<span class="vr">${esc(note(s))}</span>` : ''}</li>`;
   const f = order[0];
-  const head = `<span class="cve-row sys-row"><span class="ico">${SYS_ICONS[f.part] || SYS_ICONS.a}</span><span class="url">${name(f)}</span>${note(f) ? `<span class="vr">${esc(note(f))}</span>` : ''}</span>`;
+  const head = `<span class="cve-row sys-row"><span class="ico">${SYS_ICONS[f.part] || SYS_ICONS.a}</span><span class="url">${name(f)}</span>${mine(f)}${note(f) ? `<span class="vr">${esc(note(f))}</span>` : ''}</span>`;
   const card = SYS_KINDS.filter(([k]) => order.some(s => s.part === k)).map(([k, n]) => `<div class="grp"><h3>${n}</h3><ul>${order.filter(s => s.part === k).map(row).join('')}</ul></div>`).join('');
   return openable('Affected systems', head, order.length > 1 ? `+${order.length - 1} more` : '', card);
 }
@@ -1802,6 +1878,7 @@ function cveHtml(id, p) {
   const n = stories.length;
   const labels = [exploited && '<span class="lab x">Exploited</span>', kev?.ransomware && '<span class="lab x">Ransomware</span>',
     !exploited && exploitation === 'poc' && '<span class="lab w">Proof of concept</span>', c.trending && '<span class="lab w">Trending</span>',
+    (c.sys || []).some(sysInStack) && '<span class="lab a">In your stack</span>',
     `<a class="lab m" href="#" data-cve-search="${id}" title="Show these stories">${n} ${plural(n, 'story', 'stories')} on Upshot</a>`].filter(Boolean);
   const sev = cvss?.severity || '', sevClass = { Critical: 'crit', High: 'high', Medium: 'med' }[sev] || 'low';
   const day = s => s && cveDay(s.length > 10 ? s : s.slice(0, 10));
@@ -1839,7 +1916,7 @@ ${cvss ? `<div class="cve-score">${cveGauge(cvss.score)}<p class="cvss"><b>${cvs
 <dl class="cve-facts${facts.length === 4 ? ' four' : ''}">${facts.map(([k, v, cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="${cl}"` : ''}>${v}</dd></div>`).join('')}</dl>
 ${brief.length ? `<section class="cve-brief">${brief.map(([h, t]) => `<h3>${h}</h3><p>${esc(t)}</p>`).join('')}</section>` : ''}
 ${desc.length ? `<section class="cve-nvd"><h3>NVD description</h3><div class="cve-desc clamp">${desc.map(d => `<p>${esc(d)}</p>`).join('')}</div><button type="button" class="show-more" hidden>Show more</button>${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</section>`
-  : `<p class="cve-wait">${p?.checked ? 'NVD hasn’t published its details yet.' : 'Its details arrive with the next builds.'}</p>`}  // checked: looked up, and NVD had nothing
+  : `<p class="cve-wait">${/* checked: looked up, and NVD had nothing */ p?.checked ? 'NVD hasn’t published its details yet.' : 'Its details arrive with the next builds.'}</p>`}
 ${affectedHtml(id, p)}${proofHtml(id, p, stories)}
 <section class="cve-timeline" aria-labelledby="cve-tl"><div class="tl-head"><h2 id="cve-tl">Timeline</h2><span class="rule"></span>
 <details class="hl"><summary>Highlight events</summary><div class="hl-menu">${Object.entries(CVE_GROUPS).map(([g, gn]) => `<label><input type="checkbox" data-g="${g}"${cveLit.has(g) ? ' checked' : ''}><span class="dot" data-g="${g}"></span>${gn}</label>`).join('')}</div></details></div>

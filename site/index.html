@@ -301,6 +301,20 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-tracked { display: none; flex: none; color: var(--accent); }  /* names a tracked CVE: a shield beside the age */
   .card-tracked svg { display: block; width: 12px; height: 12px; fill: currentColor; stroke: none; }
   .card.tracked .card-tracked { display: block; }
+  .card-stack { display: none; flex: none; color: var(--accent); }  /* in the reader's stack: layers beside the age */
+  .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+  .card.in-stack .card-stack { display: block; }
+  .stack-terms { color: var(--accent); font-size: 12px; font-weight: 600; }  /* in My stack: the term a story matched */
+  /* My stack's editor, above its list: the terms as chips, then a field to add one */
+  .stack-edit { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
+  .stack-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; } .stack-chips:empty { display: none; }
+  .stack-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 13px; font-weight: 500; }
+  .stack-chip button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 15px; line-height: 1; cursor: pointer; }
+  .stack-chip button:hover { background: var(--bg-card-hover); color: var(--text); }
+  .stack-add { display: flex; gap: 8px; } .stack-chips:not(:empty) + .stack-add { margin-top: 10px; }
+  .stack-add input { flex: 1; min-width: 0; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+  .stack-add input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  .stack-add button { height: 34px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 8px; background: none; color: var(--accent); font: 600 13px Sohne, system-ui, sans-serif; cursor: pointer; }
   .cve-mark { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }  /* a tracked CVE's row: a shield where a story has its publisher */
   .cve-mark svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
   .card.read .card-title { color: var(--text-muted); font-weight: 500; }
@@ -685,7 +699,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-page.sliding { box-shadow: -10px 0 30px rgba(0, 0, 0, .25); will-change: transform; }  /* sliding off the story beneath, on a phone */
   .cve-head { display: grid; grid-template-columns: 1fr 200px; gap: 8px 24px; align-items: start; }
   .cve-page .labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 0 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
-  .lab.x { color: var(--exploited-ink); } .lab.w { color: var(--caution-ink); } .lab.m { color: var(--text-muted); }
+  .lab.x { color: var(--exploited-ink); } .lab.w { color: var(--caution-ink); } .lab.m { color: var(--text-muted); } .lab.a { color: var(--accent); }
+  .cve-page .mine { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 650; white-space: nowrap; }  /* an affected system in the reader's stack */
   a.lab.m { text-decoration: none; border-bottom: 1px dotted currentColor; } a.lab.m:hover { color: var(--accent); }  /* the site's stories on it: search */
   .cve-page .sep { display: inline-block; margin: 0 .3em; color: var(--text-muted); font-weight: 700; font-size: 1.05em; } .labels .sep { margin: 0 .6em; font-size: 1.1em; }
   .cve-page h1 { margin: 0; font: 600 34px/1.15 var(--cve-face-head, "Domaine Display", Georgia, serif); }  /* the reader's typeface (app.js syncPaneDisplay), as an article's headline */
@@ -1006,6 +1021,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/app.js?v=38bcfc0f34"></script>
+<script src="/app.js?v=2bb27ab374"></script>
 </body>
 </html>

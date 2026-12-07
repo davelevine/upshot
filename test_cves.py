@@ -298,3 +298,10 @@ def test_a_loud_hacker_news_story_this_week_is_trending_and_in_the_timeline():
     page["hn"][0][1] = 40
     assert not cves.trending(page, [story("2026-11-01")], date(2026, 12, 6))
     assert [(e["t"], e["d"]) for e in cves.timeline(page)] == [("Discussed on Hacker News", "Big thread · 40 points · 90 comments")]
+
+
+def test_the_summary_names_the_affected_products_for_matching_a_stack():
+    page = {"systems": [{"part": "a", "vendor": "php", "product": "php", "fixed": [], "versions": 0},
+                        {"part": "o", "vendor": "linux", "product": "linux_kernel", "fixed": [], "versions": 0}], "timeline": []}
+    assert cves.summary(page, [], date(2026, 12, 6))["sys"] == ["php / php", "linux / linux kernel"]
+    assert "sys" not in cves.summary({"timeline": []}, [], date(2026, 12, 6))

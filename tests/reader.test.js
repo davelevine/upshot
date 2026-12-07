@@ -179,3 +179,17 @@ test('a reader that doesn’t exist stores nothing, whatever asks for it, and ne
   r.addSession('c', 'Chrome on Android');
   assert.equal(r.devices('c').length, 1, 'and the same object can start again');
 });
+
+test('the stack: none until one is sent, then the newest edit wins and the other devices hear of it', () => {
+  const r = reader(), other = r.socket('b');
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  assert.equal(r.sync('a', {}, 0, null).stack, null);
+  let res = r.sync('a', {}, 0, null, {}, {}, [['Fortinet', 'PHP'], now - 1000]);
+  assert.deepEqual(res.stack, [['Fortinet', 'PHP'], now - 1000]);
+  assert.ok(other.sent.length > 0, 'the other device is told');
+  res = r.sync('b', {}, 0, null, {}, {}, [['nginx'], now - 5000]);  // older: kept as it was
+  assert.deepEqual(res.stack, [['Fortinet', 'PHP'], now - 1000]);
+  res = r.sync('b', {}, 0, null, {}, {}, [[], now + 60 * MIN]);  // a clock running ahead can't win every future edit
+  assert.deepEqual(res.stack, [[], now]);
+  assert.deepEqual(r.sync('a', {}, 0, null).stack, [[], now], 'and it stays');
+});
