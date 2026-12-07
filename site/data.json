@@ -29,6 +29,25 @@
    ]
   },
   {
+   "date": "2026-12-07",
+   "published": "2026-12-07T07:51:00+00:00",
+   "title": "AWS Relaunches Amplify as a Full-Stack Platform with Postgres and Agent-Driven Deploys",
+   "url": "https://www.infoq.com/news/2026/12/aws-amplify-relaunch-postgres/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "AWS relaunched Amplify as a full-stack platform bundling hosting, managed PostgreSQL, auth, and a PostgREST-compatible Data API on flat monthly plans.",
+   "relevance": 6,
+   "added": "2026-12-07T08:28:06+00:00",
+   "minutes": 4,
+   "tldr": [
+    "AWS relaunched Amplify as a full-stack platform with managed PostgreSQL, authentication, and a generated Data API, billed on one monthly plan.",
+    "Available in nine regions. Existing Amplify apps keep running without code changes.",
+    "To try it, run aws amplifygen3 local init --type fullstack, then deploy to preview with aws amplifygen3 deploy -e preview.",
+    "No migration path from Gen 1 or Gen 2 is documented, and the Enterprise plan with listed compliance certifications is not yet released."
+   ]
+  },
+  {
    "date": "2026-12-06",
    "published": "2026-12-06T14:58:31+00:00",
    "title": "PSA: Supply Chain Compromise in ExtendThemes Ecosystem via Poisoned Notification Feeds",
@@ -8029,7 +8048,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T07:32:25+00:00",
+ "generated_at": "2026-12-07T08:30:46+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9347,6 +9366,10 @@
   },
   "CVE-2026-81578": {
    "name": "PaperCut NG/MF Missing Authentication for Critical Function Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.85283,
     "percentile": 0.99717
@@ -9355,21 +9378,36 @@
     "added": "2026-08-31",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-08T17:16:03+00:00",
    "sys": [
-    "PaperCut / NG",
-    "PaperCut / MF"
-   ]
+    "PaperCut / PaperCut MF",
+    "PaperCut / PaperCut NG"
+   ],
+   "poc": "2026-08-29"
   },
   "CVE-2026-82077": {
+   "name": "Path traversal",
+   "cvss": {
+    "score": 7.3,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.0084,
     "percentile": 0.59213
    },
-   "latest": "2026-11-08T17:16:03+00:00"
+   "exploitation": "none",
+   "latest": "2026-11-08T17:16:03+00:00",
+   "sys": [
+    "PaperCut / PaperCut NG/MF"
+   ]
   },
   "CVE-2026-82078": {
    "name": "PaperCut NG/MF Unsafe Reflection Vulnerability",
+   "cvss": {
+    "score": 9.1,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.63047,
     "percentile": 0.99222
@@ -9378,10 +9416,11 @@
     "added": "2026-08-31",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-08T17:16:03+00:00",
    "sys": [
-    "PaperCut / NG",
-    "PaperCut / MF"
+    "PaperCut / PaperCut MF",
+    "PaperCut / PaperCut NG"
    ]
   },
   "CVE-2026-82981": {
@@ -9516,6 +9555,10 @@
   },
   "CVE-2026-96951": {
    "name": "Microsoft Windows Command Injection Vulnerability",
+   "cvss": {
+    "score": 8.8,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.13093,
     "percentile": 0.96472
@@ -9524,13 +9567,29 @@
     "added": "2026-10-13",
     "ransomware": false
    },
-   "latest": "2026-10-13T12:00:00+00:00",
+   "exploitation": "active",
+   "latest": "2026-10-15T23:19:28.417+00:00",
    "sys": [
-    "Microsoft / Windows"
+    "Microsoft / Outlook Web",
+    "Microsoft / Windows 10 1607",
+    "Microsoft / Windows 10 1809",
+    "Microsoft / Windows 10 21H2",
+    "Microsoft / Windows 10 22H2",
+    "Microsoft / Windows 11 23H2",
+    "Microsoft / Windows 11 24H2",
+    "Microsoft / Windows 11 25H2",
+    "Microsoft / Windows 11 26H1",
+    "Microsoft / Windows 11 26H2",
+    "Microsoft / Windows Server 2012",
+    "Microsoft / Windows Server 2016"
    ]
   },
   "CVE-2026-97229": {
    "name": "GitLab Community Edition and Enterprise Edition Integer Overflow or Wraparound Vulnerability",
+   "cvss": {
+    "score": 10.0,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.76447,
     "percentile": 0.99546
@@ -9539,10 +9598,11 @@
     "added": "2026-10-29",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-26T12:00:00+00:00",
    "sys": [
-    "GitLab / Community Edition",
-    "GitLab / Enterprise Edition"
+    "GitLab / GitLab",
+    "Ruby-Lang / Ruby"
    ]
   },
   "CVE-2026-97631": {
