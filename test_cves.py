@@ -400,9 +400,12 @@ def test_lowercase_cpe_names_take_the_catalogs_casing():
     casing = cves.word_casing(kev)
     assert casing["ruggedcom"] == "RUGGEDCOM" and casing["fortimanager"] == "FortiManager" and "2019" not in casing
     assert [cves.written(r, [], casing=casing) for r in ("ruggedcom_ape1808_firmware", "fortimanager_cloud", "linux_kernel", "x64_build")] == \
-        ["RUGGEDCOM APE1808 firmware", "FortiManager Cloud", "Linux Kernel", "X64 build"]  # an unknown plain word keeps its case
+        ["RUGGEDCOM APE1808 Firmware", "FortiManager Cloud", "Linux Kernel", "X64 Build"]  # an unknown plain word capitalized, never half-cased
+    assert cves.recase("spectrum power for windows", casing) == "Spectrum Power for Windows"  # short joining words stay
+    assert cves.written("simatic_s7-1500_cpu_1518-4_pn\\/dp_mfp_firmware", [], casing={"simatic": "SIMATIC"}) == "SIMATIC S7-1500 CPU 1518-4 PN/DP MFP Firmware"  # escapes dropped, acronyms in capitals
+    assert cves.recase("local monitoring bt-monitoring-vm", casing) == "Local Monitoring BT-Monitoring-VM"
     assert cves.written("linux_kernel", ["linux kernel"], casing=casing) == "linux kernel"  # as CVE.org spells it, left alone
-    assert cves.written("apache_software_foundation", [], vendor=True, casing={"apache": "Apache"}) == "Apache software foundation"
+    assert cves.written("apache_software_foundation", [], vendor=True, casing={"apache": "Apache"}) == "Apache Software Foundation"
     assert cves.written("siemens", [], vendor=True, casing=casing) == "Siemens" and cves.written("redhat", [], vendor=True, casing=casing) == "Red Hat"
     assert cves.system_name({"vendor": "linux", "product": "linux_kernel"}, [], casing) == "Linux / Linux Kernel"
 

@@ -274,7 +274,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   /* How fresh the list is, at the sidebar's foot, just above the toolbar. The wordmark's pass says it once on opening; this stays. */
   .side-foot { display: flex; flex: none; align-items: center; height: 44px; margin: auto 0 0; padding: 0 10px; color: var(--text-muted); font-size: .8125rem; }
   .card-foot { display: flex; align-items: center; gap: 6px; margin-top: 4px; }  /* the bookmark beside the age: the selected row's "…" holds the far end */
-  .card-age { display: block; color: var(--text-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+  .card-age { display: block; flex: none; color: var(--text-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .card { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: var(--radius-md); transition: background-color .15s ease; }
   .card[aria-current="true"] { background: var(--bg-card); }
   .card-body { flex: 1; min-width: 0; }
@@ -304,14 +304,21 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-stack { display: none; flex: none; color: var(--accent); }  /* in the reader's stack: layers beside the age */
   .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
   .card.in-stack .card-stack { display: block; }
-  .stack-terms { color: var(--accent); font-size: 12px; font-weight: 600; }  /* in My stack: the term a story matched */
+  .stack-terms { min-width: 0; color: var(--accent); font-size: 12px; font-weight: 600; }  /* in My stack: the term a story matched, wrapping beside the age */
   /* My stack's editor, above its list: the terms as chips, then a field to add one */
   .stack-edit { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
-  .stack-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; } .stack-chips:empty { display: none; }
+  .stack-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }  /* the stack as a sentence: chips joined by muted words */
+  .stack-word { color: var(--text-muted); font-size: 13px; padding: 0 2px; }
   .stack-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 13px; font-weight: 500; }
+  .stack-chip.sig { border-color: transparent; background: var(--accent-soft); }  /* a signal narrows; a name widens */
+  .stack-chip.not { border-style: dashed; color: var(--text-muted); }
   .stack-chip button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 15px; line-height: 1; cursor: pointer; }
   .stack-chip button:hover { background: var(--bg-card-hover); color: var(--text); }
-  .stack-add { display: flex; gap: 8px; } .stack-chips:not(:empty) + .stack-add { margin-top: 10px; }
+  .stack-chips + .stack-add { margin-top: 10px; }
+  .stack-foot { margin: 10px 0 0; color: var(--text-muted); font-size: 12.5px; }
+  .stack-via { color: var(--text-muted); font-weight: 400; }  /* the product a vendor term matched in */
+  .stack-up { color: var(--urgent); font-size: 12px; font-weight: 600; }  /* the flaw got worse since the story */
+  .stack-add { display: flex; gap: 8px; }
   .stack-field { position: relative; flex: 1; min-width: 0; display: flex; }
   .stack-suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; max-height: 300px; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none;
     border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }  /* as the site's other menus */
@@ -319,6 +326,16 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-suggest li:hover, .stack-suggest li[aria-selected="true"] { background: var(--bg-card-hover); }
   .stack-suggest .nm { min-width: 0; overflow: hidden; color: var(--text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; } .stack-suggest .nm b { font-weight: 650; }
   .stack-suggest .meta { color: var(--text-muted); font-size: 12px; } .stack-suggest .meta span { white-space: nowrap; }
+  .stack-suggest { max-height: 380px; }
+  .stack-suggest li:not(.head) { flex-direction: row; align-items: baseline; gap: 12px; }  /* the count is short, so it can't crowd the name */
+  .stack-suggest li .nm { flex: 1; } .stack-suggest li .meta { flex: none; display: inline-flex; align-items: baseline; gap: 6px; }
+  .stack-suggest .sub { color: var(--text-muted); font-size: 12px; }
+  .stack-suggest li.back .nm { color: var(--text-muted); font-size: 13px; }
+  .stack-suggest .chev { font-size: 16px; line-height: 1; }
+  .stack-suggest li.rule { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 11px; }
+  .stack-suggest li.head { padding: 10px 12px 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; cursor: default; }
+  .stack-suggest li.head:hover { background: none; }
+  .stack-suggest li.none .nm { color: var(--text-muted); }
   .stack-add input { flex: 1; width: 100%; min-width: 0; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
   .stack-add input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
   .stack-add button { height: 34px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 8px; background: none; color: var(--accent); font: 600 13px Sohne, system-ui, sans-serif; cursor: pointer; }
@@ -707,6 +724,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-head { display: grid; grid-template-columns: 1fr 200px; gap: 8px 24px; align-items: start; }
   .cve-page .labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 0 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
   .lab.x { color: var(--exploited-ink); } .lab.w { color: var(--caution-ink); } .lab.m { color: var(--text-muted); } .lab.a { color: var(--accent); }
+  .cve-page .watch { flex: none; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-muted); font: 600 11.5px Sohne, system-ui, sans-serif; cursor: pointer; }  /* adds an affected system to the stack */
+  .cve-page .watch:hover { border-color: var(--accent); color: var(--accent); }
   .cve-page .mine { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 650; white-space: nowrap; }  /* an affected system in the reader's stack */
   a.lab.m { text-decoration: none; border-bottom: 1px dotted currentColor; } a.lab.m:hover { color: var(--accent); }  /* the site's stories on it: search */
   .cve-page .sep { display: inline-block; margin: 0 .3em; color: var(--text-muted); font-weight: 700; font-size: 1.05em; } .labels .sep { margin: 0 .6em; font-size: 1.1em; }
@@ -871,6 +890,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   <span class="popover send-pop more-pop" id="more-pop" role="menu" aria-label="More actions" hidden>
     <button type="button" role="menuitem" id="read-above"><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></svg>Mark above as read</button>
     <button type="button" role="menuitem" id="read-below"><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/></svg>Mark below as read</button>
+    <button type="button" role="menuitem" id="more-watch" hidden><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg><span></span></button>
   </span>
 </span>
 <footer class="site-foot feed" id="end" hidden><span id="end-msg"></span><span class="hidden-note" id="hidden-note" hidden>Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></span></footer>
@@ -1028,6 +1048,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/app.js?v=f517727435"></script>
+<script src="/stack.js?v=9a2345239b"></script>
+<script src="/app.js?v=c6dc107afe"></script>
 </body>
 </html>

@@ -616,12 +616,22 @@ def word_casing(kev):
     return {k: c.most_common(1)[0][0] for k, c in seen.items()}
 
 
+SMALL_WORDS = {"a", "and", "for", "in", "of", "on", "or", "the", "to", "with"}  # kept lowercase inside a recased name
+
+
 def recase(name, casing):
-    """An all-lowercase name with each word as `casing` writes it, and a word of letters and digits it doesn't know in
-    capitals ("ape1808" is "APE1808"); other words, and a name with any capital, stay as they are."""
+    """An all-lowercase name with each word as `casing` writes it, a word of letters and digits it doesn't know in capitals
+    ("ape1808" is "APE1808"), as is one of three letters or fewer, nearly always an acronym ("cpu", "pn/dp"), and any other
+    word of letters capitalized, short joining words aside ("ruggedcom ape1808 firmware" is "Ruggedcom APE1808 Firmware"):
+    one casing through the name, never half. A name with any capital stays."""
     if not casing or name != name.lower():
         return name
-    fix = lambda w: casing.get(w) or (w.upper() if re.search(r"[a-z]", w) and re.search(r"\d", w) else w)
+    def fix(w):  # a hyphenated word the catalog doesn't have whole ("pan-os" it does), part by part ("bt-monitoring-vm")
+        if w in casing:
+            return casing[w]
+        if "-" in w.strip("-"):
+            return "-".join(fix(part) for part in w.split("-"))
+        return w if w in SMALL_WORDS else w.upper() if re.search(r"\d", w) and re.search(r"[a-z]", w) or (w.isalpha() and len(w) <= 3) else w.capitalize() if w.isalpha() else w
     return WORD.sub(lambda m: fix(m.group()), name)
 
 
@@ -638,7 +648,7 @@ def written(raw, affected, vendor=False, casing=None):
             for j in range(i + 1, len(words) + 1):
                 if norm(" ".join(words[i:j])) == target:
                     return " ".join(words[i:j])
-    name = (vendor and CPE_VENDORS.get(raw)) or recase(raw.replace("_", " "), casing)
+    name = (vendor and CPE_VENDORS.get(raw)) or recase(raw.replace("\\", "").replace("_", " "), casing)  # CPE escapes punctuation: "pn\\/dp"
     return name.capitalize() if vendor and re.fullmatch(r"[a-z]+", name) else name
 
 

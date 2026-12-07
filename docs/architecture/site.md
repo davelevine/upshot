@@ -84,15 +84,24 @@ On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unrea
 
 ## My stack
 
-**My stack**, under Tracked and always listed, collects the security stories about the vendors and products a reader runs. Its list opens with the stack itself: each term a chip that removes it, and a field to add one. The field suggests, in a menu like the site's others, every vendor and product with an exploited flaw in CISA's catalog, about a thousand, and the products the site's CVEs affect: each with its vendor, how many of its flaws CISA lists as exploited and how many CVEs on the site name it. Those starting with what's typed come first, then those on the site's stories and the most exploited, fifty at a time; arrow keys and Enter pick one, and any other word can be typed too. The catalog's list is fetched the first time the field opens.
+**My stack**, under Tracked and always listed, collects the security stories about the vendors and products a reader runs. A stack is names, any of which a story may match; exclusions, none of which it may; and signals, all of which must hold. Its list opens with the stack as a sentence of chips, each removing itself: "Cisco or Juniper but not Edge · exploited · with proof of concept". With signals and no names, it reads "All security stories" and narrows those.
 
-A security story, or one flagged Exploited or Compromised, is in the stack when one of its CVEs affects a product NVD names with a stack term, or when a term is a whole word of its headline. A word in its summary or upshot doesn't count, since it's too often incidental ("PHP execution" in a WordPress plugin's flaw). Other topics never match, so release notes and engineering posts about the same software stay out.
+**Matching**, in [`site/stack.js`](../../site/stack.js), which the page and the Worker's feed share:
 
-- **Rows:** a story in the stack shows a layers icon beside its age in every list; in My stack, the term it matched follows.
+- **Names:** a security story, or one flagged Exploited or Compromised, matches a name that is a whole word or phrase of its headline, or of a product one of its CVEs affects (`sys`, [Pipeline](pipeline.md#cve-pages)). A word in its summary or upshot doesn't count, since it's too often incidental ("PHP execution" in a WordPress plugin's flaw). Other topics never match, so release notes and engineering posts about the same software stay out. A name also matches its aliases from `stack-names.json` ("Citrix ADC" for "NetScaler ADC").
+- **Signals:** Exploited (on CISA's list, rated active by CISA, or the story's own flag), Proof of concept, Ransomware, Trending, CVSS 9+ or 7+, and EPSS 50%, 10% or 1% and up, each holding for one of the story's CVEs. CVSS and EPSS take one threshold each.
+- **Presets:** "Act now" (exploited and CVSS 9+) and "Exploit code out" (proof of concept and EPSS 10%+) set those signals in one pick.
+
+**The field** opens a menu like the site's others. Before anything is typed, it lists the presets and signals, then CVSS, EPSS, Vendors and Products to open; Vendors and Products list every name with stories now first, most stories first, then the rest under "No stories now". The names are every vendor and product with an exploited flaw in CISA's catalog and the products the site's CVEs affect, merged by spelling; the catalog's list is fetched the first time the field opens, or at the start when the stack has names. Typed, the menu lists the signals and names containing it, those starting with it first, the best one chosen so Enter takes it, then rows to add the words as typed and to exclude them. Every count is the stories picking that row would list, by the same rule as the list, so a count is what picking it shows. Esc clears what's typed and closes the menu; every pick and removal leaves the field empty with the menu at its top. Pasting a list (names between line breaks, commas or semicolons) adds them all, each spelled as the menu has it.
+
+**Adding from elsewhere:** a CVE page's affected systems each have **Watch**, which adds the product, and the story menu's "…" offers "Add *vendor* to My stack" for the story's own vendor: of its CVEs' vendors, the one its headline or a CVE's name says, so a vendor shipping another's component isn't offered for it.
+
+- **Rows:** a story that matches a name shows a layers icon beside its age in every list; signals alone mark nothing, since every exploited story would carry one. In My stack, each name it matched follows, with the product when the name is its vendor ("Siemens in Ruggedcom APE1808 Firmware"), and "Now exploited" or "Exploit code out" when CISA listed its flaw, or exploit code first appeared, after the story and in the last week.
 - **Reader:** its flag line says "in your stack", after the Exploited label when there is one.
 - **CVE pages:** an "In your stack" label, and the matching products are listed first in Affected systems and marked.
+- **Feed:** "Copy feed link" under the field copies `/stack-feed?t=…&x=…&s=…` (names, exclusions, signals), an RSS feed of the stories that fit, which the Worker filters from `data.json` with the same rule, each item saying what it matched. The stack is the address, so nothing is stored for it.
 
-The stack is kept on this device and syncs as a whole list, the newest edit winning ([Sync](sync.md)).
+The stack is kept on this device and syncs as a whole, the newest edit winning ([Sync](sync.md)).
 
 ## Typography
 

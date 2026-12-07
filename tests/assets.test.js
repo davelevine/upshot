@@ -14,6 +14,14 @@ test('index.html loads app.js by the hash of its contents', () => {
   assert.equal(html.match(/<script[^>]*\ssrc="[^"]*app\.js/g).length, 1, 'app.js is loaded in one place');
 });
 
+// stack.js (My stack's matching, shared with the Worker) is cached the same way, and loads before app.js, which uses it.
+test('index.html loads stack.js by the hash of its contents, before app.js', () => {
+  const v = createHash('sha256').update(read('site/stack.js')).digest('hex').slice(0, 10);
+  const html = read('site/index.html').toString();
+  assert.ok(html.includes(`<script src="/stack.js?v=${v}"></script>`), `site/index.html must load /stack.js?v=${v}`);
+  assert.ok(html.indexOf('/stack.js?v=') < html.indexOf('/app.js?v='), 'stack.js loads first');
+});
+
 // The sync server turns down a whole request over one URL it won't take, and the page then drops that batch, so the page
 // must hold back exactly what the server refuses.
 test('the page sends sync only URLs the server accepts', () => {

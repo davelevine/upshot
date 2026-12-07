@@ -317,7 +317,8 @@ test('run writes at most MAX_WRITES articles a build, newest first', async () =>
 test('the reader function stays a lookup: no libraries, so no parsing against the CPU limit', async () => {
   const { readFileSync } = await import('node:fs');
   const code = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(code, /^\s*import\s/m, 'worker.js imports a library; parse in extract.mjs instead');
+  const imports = code.match(/^\s*import\s.*$/gm) || [];  // the site's own My stack matching (site/stack.js) is no library
+  assert.deepEqual(imports.filter(l => !l.includes("'./site/stack.js'")), [], 'worker.js imports a library; parse in extract.mjs instead');
 });
 
 test('run hands back article text for TL;DRs: fresh, from the store, and none when blocked', async () => {

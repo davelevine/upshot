@@ -4,7 +4,7 @@ Upshot is served by Cloudflare Workers and built and deployed from GitHub. This 
 
 ## The Worker
 
-[`worker.js`](../../worker.js) serves the static files from `site/`, answers `/api/read` from KV, fetches a page an article links to for `/api/link` ([The site](site.md#the-reader)), passes `/api/sync` and `/api/auth/*` to `upshot-sync`, and starts the build on a cron trigger ([Configuration](../setup/configuration.md)). Pages get a per-request CSP nonce. [`wrangler.jsonc`](../../wrangler.jsonc) sets the `ARTICLES` KV binding, the `FONTS` R2 binding, the `SYNC` service binding, the custom domain, and Workers Logs.
+[`worker.js`](../../worker.js) serves the static files from `site/`, answers `/api/read` from KV, fetches a page an article links to for `/api/link` ([The site](site.md#the-reader)), writes a reader's My stack as an RSS feed for `/stack-feed` ([The site](site.md#my-stack)), passes `/api/sync` and `/api/auth/*` to `upshot-sync`, and starts the build on a cron trigger ([Configuration](../setup/configuration.md)). Pages get a per-request CSP nonce. [`wrangler.jsonc`](../../wrangler.jsonc) sets the `ARTICLES` KV binding, the `FONTS` R2 binding, the `SYNC` service binding, the custom domain, and Workers Logs.
 
 ### Caching
 

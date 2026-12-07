@@ -193,3 +193,12 @@ test('the stack: none until one is sent, then the newest edit wins and the other
   assert.deepEqual(res.stack, [[], now]);
   assert.deepEqual(r.sync('a', {}, 0, null).stack, [[], now], 'and it stays');
 });
+
+test('the stack keeps its exclusions and signals', () => {
+  const r = reader();
+  r.addSession('a', 'A');
+  const extra = { not: ['FortiManager'], signals: ['exploited'] };
+  assert.deepEqual(r.sync('a', {}, 0, null, {}, {}, [['Fortinet'], now - 1000, extra]).stack, [['Fortinet'], now - 1000, extra]);
+  assert.deepEqual(r.sync('a', {}, 0, null).stack, [['Fortinet'], now - 1000, extra], 'kept');
+  assert.deepEqual(r.sync('a', {}, 0, null, {}, {}, [['PHP'], now]).stack, [['PHP'], now], 'an older page sends none, and none is kept');
+});

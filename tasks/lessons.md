@@ -434,3 +434,12 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 **Rules:**
 - Inside a template literal, a comment goes in a `${/* … */ expr}` or outside the literal, never after a `}` on the same line.
 - After editing any HTML template in `app.js`, look at the rendered page's text, not just the markup the tests select.
+
+## 2026-12-07 — A count must be the thing it names, and a prototype must be timed on real data
+
+**Mistake:** My stack's menu showed "20 on Upshot" for Siemens: it counted CVE product lines, while picking Siemens listed 7 stories. Its prototype then took 2.7 s to open the menu, compiling a Unicode pattern for each of a thousand names, and I only measured after the user reported it slow. Its "About"/"Only" labels went to the user unmocked against alternatives and read as odd.
+
+**Rules:**
+- A count beside a choice is computed by the same function that applies the choice, and a test checks a count against the result of picking it.
+- Time any new menu or filter in the browser with the full data before showing it (open, type, pick); anything over ~50 ms gets profiled first.
+- For a new label or wording, mock two or three options side by side before building one.

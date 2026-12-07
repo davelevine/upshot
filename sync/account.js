@@ -104,10 +104,13 @@ const MAX_PREFS = 8;
 export const validPrefs = prefs => prefs === undefined || (isObj(prefs)
   && Object.keys(prefs).length <= MAX_PREFS && Object.entries(prefs).every(([k, p]) => /^[a-zA-Z]{1,16}$/.test(k) && Array.isArray(p)
   && p.length === 2 && typeof p[0] === 'string' && /^[a-z0-9-]{1,24}$/.test(p[0]) && when(p[1])));  // a page from before preferences sends none
-// My stack: [terms, when], the whole list, the newest edit kept. Terms are the reader's own words, so only bounded here.
-const MAX_STACK = 50, MAX_TERM = 40;
-export const validStack = s => s === undefined || (Array.isArray(s) && s.length === 2 && Array.isArray(s[0]) && s[0].length <= MAX_STACK
-  && s[0].every(t => typeof t === 'string' && t.trim().length > 0 && t.length <= MAX_TERM) && when(s[1]));  // a page from before stacks sends none
+// My stack: [terms, when, { not, signals }], the whole stack, the newest edit kept; a page from before exclusions and signals
+// sends [terms, when]. Terms and exclusions are the reader's own words, so only bounded here; signals are short keys.
+const MAX_STACK = 50, MAX_TERM = 40, MAX_SIGNALS = 12;
+const terms = (a, max) => Array.isArray(a) && a.length <= max && a.every(t => typeof t === 'string' && t.trim().length > 0 && t.length <= MAX_TERM);
+const extra = x => x === undefined || (isObj(x) && Object.keys(x).every(k => k === 'not' || k === 'signals')
+  && (x.not === undefined || terms(x.not, MAX_STACK)) && (x.signals === undefined || (Array.isArray(x.signals) && x.signals.length <= MAX_SIGNALS && x.signals.every(k => typeof k === 'string' && /^[a-z0-9]{1,16}$/.test(k)))));
+export const validStack = s => s === undefined || (Array.isArray(s) && (s.length === 2 || s.length === 3) && terms(s[0], MAX_STACK) && when(s[1]) && extra(s[2]));  // a page from before stacks sends none
 
 const routes = {
   // Turning sync on: a new reader, with this device as its first.

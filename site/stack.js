@@ -1,0 +1,87 @@
+// My stack's matching, shared by the page (loaded before app.js) and the Worker's feed (worker.js imports it): one rule, so
+// a count in the menu, the list and the feed always agree. Sets globalThis.Stack.
+//
+// A stack is { terms, not, signals }. A security story (or a flagged one) is in it when a term, or one of its aliases, is a
+// whole word or phrase of its headline or of a product one of its CVEs affects; none of `not` is; and every signal holds
+// for one of its CVEs (Exploited also for the story's own flag). With no terms, every security story is a candidate. A word
+// in the summary is too often incidental ("PHP execution" in a WordPress plugin's flaw), so only the headline counts.
+(() => {
+  const WORD_CH = /[\p{L}\p{N}]/u;
+  // Found, with no letter or digit either side; both lowercased. One shared pattern for the edges: compiling a Unicode
+  // pattern per name took seconds over the menu's thousand names.
+  function hasWord(text, term) {
+    if (!term) return false;
+    for (let k = text.indexOf(term); k >= 0; k = text.indexOf(term, k + 1))
+      if ((k === 0 || !WORD_CH.test(text[k - 1])) && (k + term.length === text.length || !WORD_CH.test(text[k + term.length]))) return true;
+    return false;
+  }
+  const DAY = 864e5, FRESH_DAYS = 7;
+  const fresh = (day, story, now) => !!day && day > story.date && now - Date.parse(day) < FRESH_DAYS * DAY;
+  // Each signal: its chip, how it reads in the stack's sentence, and its test over the story's CVE summaries. CVSS and EPSS
+  // thresholds are groups: one of each at a time.
+  const SIGNALS = {
+    exploited: { name: 'Exploited', says: 'exploited', test: (i, cs) => !!i.exploited || cs.some(c => c.kev || c.exploitation === 'active') },
+    poc: { name: 'Proof of concept', says: 'with proof of concept', test: (i, cs) => cs.some(c => c.poc) },
+    ransomware: { name: 'Ransomware', says: 'used in ransomware', test: (i, cs) => cs.some(c => c.kev?.ransomware) },
+    trending: { name: 'Trending', says: 'trending', test: (i, cs) => cs.some(c => c.trending) },
+    cvss9: { name: 'CVSS 9+', says: 'CVSS 9+', group: 'cvss', menu: 'Critical (9.0 or higher)', test: (i, cs) => cs.some(c => c.cvss?.score >= 9) },
+    cvss7: { name: 'CVSS 7+', says: 'CVSS 7+', group: 'cvss', menu: 'High or critical (7.0 or higher)', test: (i, cs) => cs.some(c => c.cvss?.score >= 7) },
+    epss50: { name: 'EPSS 50%+', says: 'EPSS 50%+', group: 'epss', menu: '50% or higher', test: (i, cs) => cs.some(c => c.epss?.score >= 0.5) },
+    epss10: { name: 'EPSS 10%+', says: 'EPSS 10%+', group: 'epss', menu: '10% or higher', test: (i, cs) => cs.some(c => c.epss?.score >= 0.1) },
+    epss1: { name: 'EPSS 1%+', says: 'EPSS 1%+', group: 'epss', menu: '1% or higher', test: (i, cs) => cs.some(c => c.epss?.score >= 0.01) },
+  };
+  // Presets: signal sets picked in one go.
+  const PRESETS = [
+    { key: 'act', name: 'Act now', says: 'Exploited and critical', signals: ['exploited', 'cvss9'] },
+    { key: 'watch', name: 'Exploit code out', says: 'Proof of concept, likely to be exploited', signals: ['poc', 'epss10'] },
+  ];
+  // An alias table, { canonical: [alias, ...] }, as a lookup from any spelling to all of its group's.
+  function aliasIndex(aliases = {}) {
+    const ix = new Map();
+    for (const [canon, alts] of Object.entries(aliases)) {
+      const group = [canon, ...alts].map(s => s.toLowerCase());
+      for (const s of group) ix.set(s, [...new Set([...(ix.get(s) || []), ...group])]);
+    }
+    return ix;
+  }
+  const spellings = (term, ix) => ix?.get(term.toLowerCase()) || [term.toLowerCase()];
+  // What a term is matched against: the headline and the story's CVEs' products, one per line (a line break is a word edge,
+  // so no term spans two), lowercased; with the products alone, for saying where a term matched.
+  function hay(i, cs) {
+    const sys = cs.flatMap(c => c.sys || []);
+    return { all: [i.title, ...sys].join('\n').toLowerCase(), title: i.title.toLowerCase(), sys };
+  }
+  const security = i => i.category === 'security' || !!i.exploited;
+  const hits = (h, term, ix) => spellings(term, ix).some(s => hasWord(h.all, s));
+  // The terms of `terms` the story matches.
+  const matched = (h, terms, ix) => terms.filter(t => hits(h, t, ix));
+  function matches(i, cs, stack, ix, h = hay(i, cs)) {
+    if (!security(i)) return false;
+    if (stack.terms.length && !matched(h, stack.terms, ix).length) return false;
+    if ((stack.not || []).some(t => hits(h, t, ix))) return false;
+    return (stack.signals || []).every(k => SIGNALS[k]?.test(i, cs));
+  }
+  // Why a story matched a term: in its headline (null), or the product it affects, when that's not the term itself
+  // ("Siemens" in "Siemens / RUGGEDCOM APE1808 Firmware" is "RUGGEDCOM APE1808 Firmware"); '' when the product is the term.
+  function why(h, term, ix) {
+    const ss = spellings(term, ix);
+    if (ss.some(s => hasWord(h.title, s))) return null;
+    for (const p of h.sys) {
+      const [vendor, product = ''] = p.split(' / '), pl = product.toLowerCase();
+      if (ss.some(s => hasWord(pl, s))) return '';
+      if (ss.some(s => hasWord(vendor.toLowerCase(), s))) return product;
+    }
+    return null;
+  }
+  // An escalation since the story came out, in the last week: CISA listing the flaw, or exploit code appearing.
+  function escalation(i, cs, now = Date.now()) {
+    if (cs.some(c => fresh(c.kev?.added, i, now))) return 'Now exploited';
+    if (cs.some(c => fresh(c.poc, i, now))) return 'Exploit code out';
+    return '';
+  }
+  // A stack as a query string and back, for the feed's address: t (terms), x (not), s (signals), comma-separated.
+  const toQuery = st => new URLSearchParams(Object.entries({ t: st.terms, x: st.not || [], s: st.signals || [] }).filter(([, v]) => v.length).map(([k, v]) => [k, v.join(',')])).toString();
+  const fromQuery = q => { const p = new URLSearchParams(q), list = k => (p.get(k) || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 50).map(s => s.slice(0, 40));
+    return { terms: list('t'), not: list('x'), signals: list('s').filter(k => SIGNALS[k]) }; };
+  globalThis.Stack = { hasWord, SIGNALS, PRESETS, aliasIndex, hay, security, matched, matches, why, escalation, toQuery, fromQuery };
+})();
