@@ -1755,7 +1755,9 @@ addEventListener('keydown', e => {  // keys pressed while the article has focus 
   if (k === ' ' && !mod) { e.preventDefault(); return page(e.shiftKey); }
   // Letters only without ⌘/Ctrl, so the browser keeps ⌘L, ⌘A and the rest.
   if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); parent.postMessage({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }, '*'); }
-});`;
+});
+// Esc's release too, which closes a linked page (see the link dialog's message listener).
+addEventListener('keyup', e => { if (e.key === 'Escape') parent.postMessage({ tw: 'keyup', key: 'escape' }, '*'); });`;
 
 // The article frame's fonts. The article is set in the reader's typeface (Display options; it syncs, PREFS.font), Domaine
 // by default, and the rest (the upshot, the date line) in Söhne, as on the page. Domaine and Söhne are licensed, Literata
@@ -2122,8 +2124,10 @@ $('link').addEventListener('close', () => { linkFor = null; $('link-body').repla
 let linkPressed = false;
 $('link').addEventListener('pointerdown', e => { linkPressed = e.target === $('link'); });
 $('link').addEventListener('click', e => { if (linkPressed && e.target === $('link')) $('link').close(); });
-addEventListener('message', e => {  // Esc pressed inside the page's frame, which the dialog never sees
-  if (e.source === $('link-body').querySelector('iframe')?.contentWindow && e.data?.tw === 'key' && e.data.key === 'escape') $('link').close();
+// Esc pressed inside the page's frame, which the dialog never sees. On its release, not its press: closing removes the frame,
+// and a release still on its way to a removed frame is never answered (in Chrome, where the frame has its own process).
+addEventListener('message', e => {
+  if (e.source === $('link-body').querySelector('iframe')?.contentWindow && e.data?.tw === 'keyup' && e.data.key === 'escape') $('link').close();
 });
 // The reader's display options: the theme (above), the typeface, the text size, and full screen and fluid width, each kept
 // on this device.
