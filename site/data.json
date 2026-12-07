@@ -8001,7 +8001,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T03:32:06+00:00",
+ "generated_at": "2026-12-07T04:31:56+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8573,6 +8573,10 @@
   },
   "CVE-2026-120705": {
    "name": "OSGeo GeoServer XML Injection Vulnerability",
+   "cvss": {
+    "score": 8.6,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.40193,
     "percentile": 0.98675
@@ -8581,8 +8585,13 @@
     "added": "2026-11-27",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-12-05T12:00:00+00:00",
-   "trending": true
+   "trending": true,
+   "sys": [
+    "Osgeo / geoserver",
+    "Osgeo / geotools"
+   ]
   },
   "CVE-2026-121481": {
    "epss": {
@@ -8695,11 +8704,17 @@
    "latest": "2026-11-10T12:00:00+00:00"
   },
   "CVE-2026-125812": {
+   "name": "Path traversal",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.07323,
     "percentile": 0.94557
    },
-   "latest": "2026-12-01T06:20:22+00:00"
+   "exploitation": "none",
+   "latest": "2026-12-06T06:12:48Z"
   },
   "CVE-2026-127148": {
    "name": "Out-of-bounds write",
@@ -8716,6 +8731,10 @@
   },
   "CVE-2026-129243": {
    "name": "OSGeo GeoServer Incorrect Authorization Vulnerability",
+   "cvss": {
+    "score": 8.6,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.38507,
     "percentile": 0.98615
@@ -8724,7 +8743,11 @@
     "added": "2026-11-27",
     "ransomware": false
    },
-   "latest": "2026-11-27T12:00:00+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-30T20:54:53.117+00:00",
+   "sys": [
+    "Osgeo / geoserver"
+   ]
   },
   "CVE-2026-129448": {
    "name": "Apache Roller Deserialization of Untrusted Data Vulnerability",
@@ -8747,6 +8770,10 @@
   },
   "CVE-2026-132165": {
    "name": "Drupal Core Remote Code Execution Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.14952,
     "percentile": 0.96814
@@ -8755,7 +8782,11 @@
     "added": "2026-11-24",
     "ransomware": false
    },
-   "latest": "2026-11-26T07:02:34+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-27T15:17:37.093+00:00",
+   "sys": [
+    "Drupal / Drupal"
+   ]
   },
   "CVE-2026-132224": {
    "name": "Optimizely Web Experimentation External Control of Critical State Data Vulnerability",
@@ -8786,6 +8817,10 @@
   },
   "CVE-2026-133275": {
    "name": "Mitel MiCollab Unrestricted Upload of File with Dangerous Type Vulnerability",
+   "cvss": {
+    "score": 5.3,
+    "severity": "Medium"
+   },
    "epss": {
     "score": 0.00903,
     "percentile": 0.61049
@@ -8794,10 +8829,18 @@
     "added": "2026-11-25",
     "ransomware": false
    },
-   "latest": "2026-11-26T11:35:25+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-26T11:35:25+00:00",
+   "sys": [
+    "Mitel / MiCollab"
+   ]
   },
   "CVE-2026-133303": {
    "name": "Mitel MiCollab XML Injection Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.01551,
     "percentile": 0.76015
@@ -8806,10 +8849,18 @@
     "added": "2026-11-25",
     "ransomware": false
    },
-   "latest": "2026-11-26T11:35:25+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-26T11:35:25+00:00",
+   "sys": [
+    "Mitel / MiCollab"
+   ]
   },
   "CVE-2026-136716": {
    "name": "Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.05559,
     "percentile": 0.93085
@@ -8818,7 +8869,11 @@
     "added": "2026-11-27",
     "ransomware": false
    },
-   "latest": "2026-11-27T12:00:00+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-27T21:17:13.487+00:00",
+   "sys": [
+    "Drupal / Drupal"
+   ]
   },
   "CVE-2026-136858": {
    "name": "Authorization bypass through user-controlled key",
@@ -8891,6 +8946,10 @@
   },
   "CVE-2026-46300": {
    "name": "Linux Kernel Missing Initialization of a Variable Vulnerability",
+   "cvss": {
+    "score": 7.8,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.23562,
     "percentile": 0.97861
@@ -8899,8 +8958,19 @@
     "added": "2026-10-28",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-30T12:00:00+00:00",
-   "trending": true
+   "trending": true,
+   "sys": [
+    "Linux / linux kernel",
+    "Siemens / simatic s7-1500 cpu 1518-4 pn\\/dp mfp firmware",
+    "Red Hat / openshift container platform",
+    "Red Hat / enterprise linux",
+    "Red Hat / enterprise linux aus",
+    "Red Hat / enterprise linux eus",
+    "Red Hat / enterprise linux tus",
+    "Red Hat / enterprise linux update services for sap solutions"
+   ]
   },
   "CVE-2026-58072": {
    "name": "Path traversal",
@@ -9112,10 +9182,16 @@
    "latest": "2026-11-26T12:00:00+00:00"
   },
   "CVE-2026-97631": {
+   "name": "Classic buffer overflow",
+   "cvss": {
+    "score": 9.5,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.01699,
     "percentile": 0.78036
    },
+   "exploitation": "none",
    "latest": "2026-11-30T00:00:00+00:00"
   },
   "CVE-2026-98432": {
@@ -9126,6 +9202,11 @@
    "latest": "2026-11-21T12:00:00+00:00"
   },
   "CVE-2026-99362": {
+   "name": "nfsd: preflight SEQUENCE replies before accepting a slot",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.04822,
     "percentile": 0.92239
