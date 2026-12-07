@@ -468,3 +468,12 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 **Rules:**
 - Replace an icon, color or string at the one call site meant (anchor on the surrounding markup, e.g. the button's class), never by its content across a file.
 - Before a content-wide replace, list every match and check each one belongs to the change.
+
+## 2026-12-07 — CI failed on every push of a PR while local suites passed
+
+**Mistake:** PR #300's smoke job failed on all five pushes with an axe `label-content-name-mismatch` violation ("Mark read" named "Mark all as read"). Locally the test passed because the venv had axe-playwright-python 0.1.8 while CI pins 0.1.10. I reported green suites without looking at CI, and the user found the failure.
+
+**Rules:**
+- After pushing, check `gh pr checks` before reporting the PR as passing.
+- Keep local test dependencies at CI's pins (`.github/workflows/build.yml`'s pip line); when a local and a CI result disagree, compare versions first.
+- A button's accessible name must contain its visible text; put a longer hint in `title`, not `aria-label`.
