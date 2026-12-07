@@ -384,11 +384,26 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .pick { position: relative; }
   .track-pick { position: absolute; right: 14px; bottom: 12px; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg-card); color: var(--accent); font: 600 12px Sohne, system-ui, sans-serif; cursor: pointer; }
   .track-pick:hover { background: var(--accent-soft); }
-  .pick .card-sum, .pick .card-foot { padding-right: 72px; }  /* the facts wrap clear of Track */
   .pick + .pick { margin-top: 6px; } .pick .card-src { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }  /* a CVE's name in two lines, not cut short */
   .go-rows { display: grid; gap: 6px; margin: 18px 4px 0; }
   .go-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; }
-  .go-row:hover { background: var(--bg-card-hover); } .go-row span { color: var(--text-muted); font-size: .78125rem; }
+  .go-row:hover { background: var(--bg-card-hover); }
+  /* Tracked: each CVE's last event, in its timeline color; the section of exploited CVEs to track. */
+  .cve-last { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; min-width: 0; color: var(--text-muted); font-size: .8125rem; }
+  .cve-last .cve-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--k, var(--border-strong)); transform: translateY(-1px); }
+  .cve-last .cve-what { min-width: 0; flex: 1; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }  /* two lines, so a headline isn't cut at its first words */
+  .cve-last time { flex: none; }
+  .pick .track-pick { top: 12px; bottom: auto; }  /* beside the CVE, clear of the last event's line */
+  .pick .card-title, .pick .card-meta { padding-right: 76px; }  /* the CVE and its name wrap clear of Track */
+  .card-src.unnamed { font-style: italic; color: var(--text-muted); }
+  .cve-mine { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 650; vertical-align: 2px; }
+  .sec-head { margin: 22px 8px 2px; color: var(--text); font-size: .9375rem; font-weight: 650; }
+  .sec-head:first-child { margin-top: 8px; }
+  .day-head { margin: 0; padding: 12px 8px 6px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .day-head.mine { color: var(--accent); }
+  .lead-h span { margin-left: 8px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .older-toggle { padding: 10px 14px; border: 0; background: none; color: var(--accent); font: 600 .8125rem Sohne, system-ui, sans-serif; cursor: pointer; }
+  .older-toggle:hover { text-decoration: underline; }
   .list-foot { padding: 18px 20px; color: var(--text-muted); font-size: .8125rem; text-align: center; }
   .lead ~ .later-note, .go-rows + .later-note { margin-top: 0; padding-top: 18px; }
   .later-note { padding: 16px 24px 0; color: var(--text-muted); font-size: .8125rem; text-align: center; }  /* Read later without sync: saves stay on this device */
@@ -576,7 +591,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     /* One bar across the top, as in Feedbin: the header shrinks to the sidebar's top (logo, then search), the reader runs to the
        top of the window, and the menu button sits at the end of the reader bar, with the story's controls beside it. */
     html { overflow: hidden; scrollbar-gutter: auto; }  /* the list scrolls itself, so its scrollbar sits beside it, not at the window's edge */
-    .col { height: 100dvh; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 12px; }
+    .col { height: 100dvh; overflow-y: auto; scrollbar-gutter: stable both-edges; overscroll-behavior: contain; scroll-padding-top: 12px; }  /* room kept for the scrollbar on both sides: a list growing past the screen keeps its width, centered */
     header { position: fixed; inset: 0 auto auto 0; border-bottom: 0; border-right: 1px solid var(--border); background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
     .controls { position: fixed; top: 8px; right: 12px; z-index: 101; gap: 8px; }  /* fixed to the window: the header no longer reaches here. The reader bar's gap, so they read as one row */
     .reader .reader-bar { padding-right: 56px; }  /* room for the menu button: 12px from the edge, 36px, and the bar's 8px gap */
@@ -1085,6 +1100,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=6fa91777e5"></script>
-<script src="/app.js?v=0822b2e5f8"></script>
+<script src="/app.js?v=432b1b2a64"></script>
 </body>
 </html>

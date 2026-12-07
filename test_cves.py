@@ -153,7 +153,7 @@ def test_a_new_cve_is_read_once_then_only_when_nvd_changes_it(monkeypatch, tmp_p
     page = json.loads((tmp_path / f"{CVE}.json").read_text())
     assert page["cna"] == "PHP Group" and page["cwe_name"] == "Use after free" and page["ssvc"]["exploitation"] == "active"
     assert page["epss"]["score"] == .82 and page["epss_jumps"] == [{"day": "2026-11-21", "from": .008, "to": .82}]
-    assert data["cves"][CVE] | {"latest": None} == {"name": "Use after free", "cvss": {"score": 9.8, "severity": "Critical"}, "epss": {"score": .82, "percentile": .99},
+    assert data["cves"][CVE] | {"latest": None, "last": None} == {"last": None, "name": "Use after free", "cvss": {"score": 9.8, "severity": "Critical"}, "epss": {"score": .82, "percentile": .99},
         "kev": {"added": "2026-10-26", "ransomware": True}, "exploitation": "active", "latest": None,
         "sys": ["PHP Group / PHP"]}  # NVD lists no products: CVE.org's stand in
     stamp = (tmp_path / f"{CVE}.json").stat().st_mtime_ns
@@ -364,6 +364,14 @@ def test_poc_is_the_day_the_first_exploit_repo_was_made_never_the_build_day(monk
     data = {"items": [story("2026-12-05")]}
     cves.update_cves(data, {}, pause=0)
     assert data["cves"][CVE]["poc"] == "2026-12-02"  # before the story: no escalation, whatever day the build ran
+
+
+def test_the_summary_carries_the_newest_timeline_event_for_tracked():
+    page = {"timeline": [{"at": "2026-10-23T15:03:48Z", "g": "record", "t": "Published by Fortinet"},
+                         {"at": "2026-12-01", "g": "exploitation", "t": "Added to CISA\u2019s exploited list"},
+                         {"at": "2026-11-30T09:00:00+00:00", "g": "scores", "t": "EPSS jumped to 40%"}]}
+    assert cves.summary(page, [], date(2026, 12, 6))["last"] == ["exploitation", "Added to CISA\u2019s exploited list", "2026-12-01"]
+    assert "last" not in cves.summary({"timeline": []}, [], date(2026, 12, 6))
 
 
 def test_without_nvds_products_the_summary_names_cve_orgs_then_cisas_once_each():

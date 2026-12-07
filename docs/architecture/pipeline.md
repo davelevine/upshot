@@ -52,7 +52,7 @@ A URL in [`not-exploited.txt`](../../not-exploited.txt) is never flagged. That's
 
 ## CVE pages
 
-Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event, trending, the affected products as `sys`, and as `poc` the day public exploit code was first counted) for the Tracked list and Exposure.
+Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event's time, the newest timeline event itself as `last` (`[group, what, when]`, for Tracked), trending, the affected products as `sys`, and as `poc` the day public exploit code was first counted) for the Tracked list and Exposure.
 
 - **`sys`:** up to 12 names as "Vendor / Product", each once whatever its case. They're NVD's vulnerable products, named as CVE.org's record writes them where it spells NVD's lowercase CPE name ("paloaltonetworks" is "Palo Alto Networks"). A vendor otherwise comes from a short list in `cves.py`. Any name still all lowercase is recased word by word:
   - as CISA's catalog most often writes the word ("fortimanager" is "FortiManager"), or as a short list of brands writes it ("ruggedcom" is "RUGGEDCOM", "node.js" "Node.js");

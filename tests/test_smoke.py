@@ -193,9 +193,11 @@ def test_feed_renders(browser):
     assert "0" not in pg.locator("#filters .f-count").all_inner_texts()  # no empty topics
     assert re.fullmatch(r"Updated (just now|\d+[mhd] ago)", pg.inner_text(".side-foot #updated"))
     assert pg.locator("#end").is_hidden()  # not until the list runs out
-    # No headings or counts over the list, as in Feedbin: it starts at the top, and each story says how old it is.
-    assert pg.locator("#items > :not(a.card)").count() == 0
-    assert pg.evaluate("document.querySelector('a.card').getBoundingClientRect().top - document.getElementById('items').getBoundingClientRect().top") < 12
+    # Day headings and stories, no counts: the list starts at the top with its first day, and each story says how old it is.
+    assert pg.locator("#items > :not(a.card, .day-head)").count() == 0
+    heads = pg.locator("#items > .day-head").all_inner_texts()
+    assert heads and len(heads) == len(set(heads)), "one heading a day, in order"
+    assert pg.evaluate("document.querySelector('#items > *').matches('.day-head') && document.querySelector('#items > *').getBoundingClientRect().top - document.getElementById('items').getBoundingClientRect().top < 12")
     assert all(re.fullmatch(r"\d+[mhd]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?", t) for t in pg.locator("a.card .card-age").all_text_contents())
     assert pg.locator(".card-arrow").count() == 0 and pg.locator(".card-time").count() == 0
     # After Feedbin: the publisher's icon, then title, source, the one-line summary and how old it is. The topic is the sidebar's job.
@@ -2362,7 +2364,7 @@ def test_read_marks_the_list_read_once_confirmed(browser):
     wait_until_closed(pg)
     bar, side, col = (pg.locator(s).bounding_box() for s in ("#list-bar", ".side", "#col"))
     assert bar["x"] == 0 and bar["width"] == side["width"] and bar["y"] + bar["height"] == 900  # the sidebar's foot
-    assert pg.locator("a.card").first.bounding_box()["y"] < 20 and col["y"] == 0  # the list runs to the top
+    assert pg.locator("#items > *").first.bounding_box()["y"] < 20 and col["y"] == 0  # the list (its first day's heading) runs to the top
     keys, read = pg.locator("#bar-keys").bounding_box(), pg.locator("#read-all").bounding_box()
     center = lambda b: b["x"] + b["width"] / 2
     assert abs(center(keys) - bar["width"] / 4) <= 1 and abs(center(read) - bar["width"] * 3 / 4) <= 1  # balanced halves
@@ -2662,16 +2664,34 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
 
 
 def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
+    """Tracked is CVEs throughout, each with its last event: those tracked, then Exploited now, the ones in Exposure first,
+    then by the day of their last event, Earlier on request. Read later links elsewhere, and back returns."""
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate("""() => {
+      const at = d => new Date(Date.now() - d * 864e5).toISOString();
+      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s exploited list', at(0)], latest: at(0) };
+      cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) };
+      cveInfo['CVE-2098-0003'] = { name: 'Mine', kev: { added: '2098-01-01' }, last: ['advisories', 'Patched', at(3)], latest: at(3), sys: ['Acme / Router'] };
+      setStack({ terms: ['Acme'] }); }""")
     pg.locator("#filters [data-f='tracked']").click()
-    pg.locator(f'#items .track-pick[data-track="{CVE_ID}"]').click()  # tracked in place
-    assert pg.evaluate("trackedIds()") == [CVE_ID] and pg.locator("#items .track-pick").count() == 0
-    assert pg.locator(f'#items a.cve-row[data-cve="{CVE_ID}"]').count() == 1
-    assert pg.inner_text("#items .list-foot") == "Find more to track in Exploited \u203a"  # the fixture flags exploited stories
-    pg.locator("#items .list-foot [data-go]").click()
-    assert pg.evaluate("filter") == "exploited"
-    pg.go_back()
-    assert until(pg, "filter === 'tracked'"), "back returns to the list the link was in"
+    until(pg, "document.querySelector('#items .cve-last') !== null")
+    heads = lambda: pg.locator("#items .sec-head, #items .day-head").all_inner_texts()
+    picks = lambda: [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()]
+    assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
+    hs = heads()
+    assert hs[0] == "Exploited now" and hs[1].upper() == "IN YOUR EXPOSURE" and hs[2].upper() == "TODAY" and hs[-1].upper() != "EARLIER", hs
+    assert picks()[0] == "CVE-2098-0003" and "CVE-2098-0001" in picks() and "CVE-2098-0002" not in picks(), "Exposure first; Earlier waits"
+    row = pg.locator('#items .pick:has([data-track="CVE-2098-0001"])')
+    assert row.locator(".cve-last .cve-what").inner_text() == "Added to CISA\u2019s exploited list" and row.locator(".cve-last").get_attribute("data-g") == "exploitation"
+    assert row.locator(".exploited").count() == 0, "every row here is exploited: no label to collide with Track"
+    above = lambda: pg.locator('#items .pick:has([data-track="CVE-2098-0001"])').bounding_box()["y"]  # a row above the button
+    was = above()
+    pg.locator("#items .older-toggle").click()
+    assert "CVE-2098-0002" in picks() and "EARLIER" in [h.upper() for h in heads()]
+    assert above() == was, "opening adds below: nothing above moves, nor scrolls to the end"
+    assert pg.evaluate("document.activeElement.dataset.cve") == "CVE-2098-0002", "focus on the first CVE revealed"
+    pg.locator('#items .track-pick[data-track="CVE-2098-0001"]').click()  # tracked: it moves up, under Tracking
+    assert heads()[0] == "Tracking" and pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]').count() == 1 and "CVE-2098-0001" not in picks()
     pg.locator("#filters [data-f='later']").click()
     rows = pg.locator("#items .go-row")
     assert [r.get_attribute("data-go") for r in rows.all()] == ["essentials", "exploited"]
@@ -2681,6 +2701,9 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     assert pg.evaluate("filter") == go
     pg.go_back()
     assert until(pg, "filter === 'later'")
+    pg.locator("#filters [data-f='exploited']").click()  # a sidebar pick is a step too
+    pg.go_back()
+    assert until(pg, "filter === 'later'"), "back returns to the list picked before"
     assert pg.problems == []
 
 
@@ -2854,6 +2877,10 @@ def test_exposure_collects_the_security_stories_about_what_you_run(browser):
     assert entry.locator(".f-name").inner_text() == "Exposure"  # always listed
     entry.click()
     assert pg.locator("#items .empty").inner_text().startswith("Add the vendors and products you run")
+    tries = pg.locator(".stack-try").all_inner_texts()
+    assert "widget co" in tries and "acme" not in tries, "only vendors with stories about them directly; acme is only a component"
+    pg.evaluate("renderItems()")
+    assert pg.locator(".stack-try").all_inner_texts() == tries, "drawn once, not on every redraw"
     field, menu = pg.locator(".stack-add input"), pg.locator("#stack-suggest")
     names = lambda: [li.locator(".nm").inner_text() for li in menu.locator("li:not(.head)").all()]
     right = lambda name: menu.locator("li:not(.head)").filter(has=pg.locator(".nm", has_text=name)).first.locator(".meta").inner_text()

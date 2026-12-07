@@ -75,6 +75,15 @@ function age(i) {
   const d = new Date(i.date + 'T12:00:00Z'), year = i.date.slice(0, 4) !== isoDay().slice(0, 4);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }), timeZone: 'UTC' });
 }
+// A day as a list heads it, in the site's time zone: Today, Yesterday, a weekday within the week, then the date.
+function dayLabel(iso) {
+  const days = dayNumber(isoDay()) - dayNumber(iso), d = new Date(`${iso}T12:00:00Z`);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', ...(iso.slice(0, 4) !== isoDay().slice(0, 4) && { year: 'numeric' }), timeZone: 'UTC' });
+}
+const storyDay = i => (i.published ? isoDay(new Date(i.published)) : i.date);  // the day it was published, here
 const ageHtml = i => `<time class="card-age" datetime="${esc(i.published || i.added || i.date)}">${age(i)}</time>`;
 // Saved for later: a bookmark beside the age, as Feedbin marks a starred row. Every row has one, shown by the `saved` class, so saving needs no redraw.
 // Exposure: the vendors and products a reader runs, narrowed by signals. Which stories fit is site/stack.js (Stack), shared
@@ -144,12 +153,22 @@ function stackEditor() {
 <form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or signal" aria-label="Add a vendor, product or signal to Exposure"
 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div></form>${stackSet() ? '' : stackStarters()}${feed}</div>`;
 }
-// With nothing set, three vendors with the most security stories now, to add in one tap.
+// With nothing set, three vendors to add in one tap: drawn at random from the vendors with the most security stories that
+// are about them directly (not only through a component they ship), once per visit and again when new stories arrive, so
+// they don't change under the reader while the page is open.
+let starters = null, startersFor = null;
 function stackStarters() {
-  const n = {};
-  for (const i of items) if (Stack.security(i)) for (const v of new Set(cvesOf(i).flatMap(c => (c.sys || []).map(x => x.split(' / ')[0])))) n[v] = (n[v] || 0) + 1;
-  const top = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
-  return top.length ? `<p class="stack-start">${word('Try')}${top.map(([v, c]) => `<button type="button" class="stack-try" data-try="${esc(v)}" title="${esc(storiesN(c))}">${esc(v)}</button>`).join('')}</p>` : '';
+  if (startersFor !== generatedAt) {
+    const n = {};
+    for (const i of items) if (Stack.security(i)) for (const v of new Set(cvesOf(i).flatMap(c => (c.sys || []).map(x => x.split(' / ')[0])))) {
+      const w = Stack.why(hayOf(i), v, aliases());
+      if (!w?.via) n[v] = (n[v] || 0) + 1;  // in its headline, or its own product
+    }
+    const pool = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
+    for (let k = pool.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [pool[k], pool[r]] = [pool[r], pool[k]]; }
+    starters = pool.slice(0, 3); startersFor = generatedAt;
+  }
+  return starters.length ? `<p class="stack-start">${word('Try')}${starters.map(([v, c]) => `<button type="button" class="stack-try" data-try="${esc(v)}" title="${esc(storiesN(c))}">${esc(v)}</button>`).join('')}</p>` : '';
 }
 // The names the menu offers: every vendor and product with an exploited flaw in CISA's catalog (/stack-names.json, written by
 // the build) and the products the site's CVEs affect, merged by spelling. Each counts the stories picking it would show, by
@@ -467,10 +486,10 @@ document.addEventListener('click', e => { if (e.target.closest('.show-read')) se
 
 // Renders the first `limit` matches; the sentinel below the list raises it as you scroll. `from`: the rows before it are
 // already there and stay (showMore), so the row that has focus keeps it and nothing above moves.
-function renderPage(from = 0) {
-  const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
-    ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
-  const rows = shown.slice(from, limit).map((i, k) => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `${viaHead(i, from + k)}
+// A story's row, as every list draws it.
+function cardHtml(i) {
+  const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary;
+  return `
     <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${marked(i) ? ' in-stack' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
       ${iconHtml(i.publisher)}
       <div class="card-body">
@@ -479,8 +498,15 @@ function renderPage(from = 0) {
         ${preview ? `<div class="card-sum${why ? ' full' : ''}">${why ? '<b>What to do: </b>' : ''}${esc(preview)}</div>` : ''}
         <div class="card-foot">${ageHtml(i)}${STACK_MARK}${filter === 'stack' && inStack(i) ? stackFoot(i) : ''}${TRACKED_MARK}${SAVED_MARK}</div>
       </div>
-    </a>`; }).join('');
-  // No headings or counts: the list starts at the top, each story says how old it is, and the sidebar says which list it is.
+    </a>`;
+}
+function renderPage(from = 0) {
+  const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
+    ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
+  // A heading wherever the publish day changes (and again after Exposure's divider); none in search results.
+  const dayHead = (i, at, restart) => { if (query) return ''; const d = dayLabel(storyDay(i)); return restart || at === 0 || dayLabel(storyDay(shown[at - 1])) !== d ? `<h4 class="day-head">${d}</h4>` : ''; };
+  const rows = shown.slice(from, limit).map((i, k) => { const via = viaHead(i, from + k); return via + dayHead(i, from + k, !!via) + cardHtml(i); }).join('');
+  // Day headings, no counts: each story still says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
   else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
@@ -563,6 +589,7 @@ $('filters').onclick = e => {
   const b = e.target.closest('.filter-btn');
   if (!b) return;
   const same = b.dataset.f === filter && lastList !== null;  // back into the list just left, on a phone
+  const left = filter, reading = document.body.classList.contains('reading');
   filter = b.dataset.f;
   if (!same) lastClosed = null;  // a new list: nothing to swipe back into
   if (document.body.classList.contains('reading')) { if (history.state?.pushed) picked = filter; dismiss(); }  // as in Feedbin: picking a topic, even the current one, closes the story
@@ -570,7 +597,11 @@ $('filters').onclick = e => {
   if (!(same && phone.matches)) renderItems();
   showList(true);  // picking a topic slides to its list, as in Feedbin
   if (phone.matches && document.body.classList.contains('home')) enterList(same);  // into the list, as a page: back returns to the topics
-  else if (history.state?.list) history.replaceState({ ...history.state, f: filter }, '');
+  else if (!phone.matches && !reading && filter !== left) {  // another list: a step forward, so back returns to the one left
+    history.replaceState({ ...history.state, f: left }, '');
+    history.pushState({ list: true, pushed: true, f: filter }, '', location.pathname + location.search);
+    syncHome();
+  } else if (history.state?.list) history.replaceState({ ...history.state, f: filter }, '');
 };
 // A topic picked while a story was open: the list entry dismiss() goes back to still names the old one, so popstate
 // gives it this one before syncHome reads it.
@@ -2036,8 +2067,9 @@ $('reader-next').onclick = () => step(1);
 // build's own data, escaped; that lets its buttons act. Times in the site's time zone.
 let readerCve = null, cveFrom = null;  // the CVE showing, and the story it was opened from (its frame stays beneath)
 const cvePages = new Map();  // id -> the fetch of its page
+const cveRead = new Map();  // id -> its page, once in (null: none)
 const cvePage = id => {
-  if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(p => { cveRead.set(id, p); return p; }));
   return cvePages.get(id);
 };
 // A link that leaves Upshot says so; a story on the site (its publisher's icon, "Read in Upshot") opens in the reader.
@@ -2276,15 +2308,26 @@ $('reader-body').addEventListener('change', e => {
 // A list with nothing in it yet says what it's for and offers somewhere to start: for Tracked, the exploited CVEs with the
 // latest news, to track in place; a link to a list (data-go) works as the sidebar's button does.
 const goRow = (f, note) => `<button type="button" class="go-row" data-go="${f}">${esc(label(f))}<span>${esc(note)} ›</span></button>`;
-function trackedRow(id, offered = false) {  // offered: suggested, not yet tracked, so never dimmed as read
-    const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On\u00a0CISA’s\u00a0list'].filter(Boolean);
-    const when = c.latest ? age({ date: c.latest.slice(0, 10), published: c.latest }) : '';
-    return `<a class="card cve-row${offered || cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
+// Tracked is CVEs throughout: the reader's, then every exploited CVE on the site to track. Each row says what happened last
+// to it, a timeline event or a story, in the timeline's colors, so what changed is read off the list.
+function lastEvent(id) {
+  // The build's newest timeline event (cves.py last_event), or, from a data.json before it, the event read off the page.
+  const c = cveInfo[id] || {}, page = (cveRead.get(id)?.timeline || []).map(e => [e.g, e.t, e.at]);
+  const evs = (c.last ? [c.last] : page).map(([g, t, at]) => ({ g, t, at: at.length > 10 ? at : `${at}T12:00:00Z` }));
+  for (const o of storiesOn(id)) evs.push({ g: 'coverage', t: `${o.publisher}: ${o.title}`, at: o.published || o.added || `${o.date}T12:00:00Z` });
+  return evs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || null;
+}
+const sinceText = at => age({ date: at.slice(0, 10), published: at });
+function trackedRow(id, offered = false) {  // offered: not tracked yet, with Track, and never dimmed as read
+  const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s list'].filter(Boolean);
+  const last = lastEvent(id), mine = (c.sys || []).some(sysInStack);
+  const row = `<a class="card cve-row${offered || cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
       <span class="src-icon cve-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg></span>
-      <div class="card-body"><div class="card-title">${id}</div>
-        <div class="card-meta"><span class="card-src">${esc(c.name || (cveInfo[id] ? '' : 'No longer on Upshot'))}</span>${c.kev || c.exploitation === 'active' ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
+      <div class="card-body"><div class="card-title">${id}${mine && !offered ? '<span class="cve-mine">In Exposure</span>' : ''}</div>
+        <div class="card-meta"><span class="card-src${c.name ? '' : ' unnamed'}">${esc(c.name || (cveInfo[id] ? 'Details not published yet' : 'No longer on Upshot'))}</span>${!offered && (c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
         ${facts.length ? `<div class="card-sum">${esc(facts.join(' · '))}</div>` : ''}
-        <div class="card-foot">${when ? `<time class="card-age">${when}</time>` : ''}</div></div></a>`;
+        ${last ? `<div class="cve-last" data-g="${esc(last.g)}"><span class="cve-dot" aria-hidden="true"></span><span class="cve-what">${esc(last.t)}</span><time>${sinceText(last.at)}</time></div>` : ''}</div></a>`;
+  return offered ? `<div class="pick">${row}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>` : row;
 }
 // A list opened from inside another is a step forward: the one left keeps its history entry, so back returns to it (on a
 // phone too, where the topics' entry stays below both).
@@ -2296,36 +2339,66 @@ function goList(f) {
   renderFilters(); renderItems(); scrollTo(0, 0);
   syncHome();
 }
-// Up to three exploited CVEs not tracked, the newest timeline events first, each with Track. Offered while fewer than three
-// are tracked, so tracking one leaves the others in place.
-function trackPicks() {
-  if (trackedIds().length >= 3) return '';
-  const ids = Object.entries(cveInfo).filter(([id, c]) => (c.kev || c.exploitation === 'active') && !isTracked(id))
-    .sort((a, b) => (b[1].latest || '').localeCompare(a[1].latest || '')).slice(0, 3).map(([id]) => id);
-  return ids.length ? `<p class="lead-h">Worth a look now</p>${ids.map(id => `<div class="pick">${trackedRow(id, true)}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>`).join('')}` : '';
-}
 const EXPLOITED_NOTE = 'Flaws under attack';  // no count: the sidebar's is unread, so two numbers would disagree
-function trackedEmpty() {
-  return `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Tracked CVEs collect here, and come back as unread when an advisory, exploit code, a CISA listing or a new story lands on their timeline.</p></div>
-${trackPicks()}${exists('exploited') ? `<div class="go-rows">${goRow('exploited', EXPLOITED_NOTE)}</div>` : ''}`;
-}
 function laterEmpty() {
   const nEss = picks.size, nExp = items.filter(listed).length;
   const rows = [nEss && goRow('essentials', `${nEss} ${plural(nEss, 'pick', 'picks')}`), nExp && goRow('exploited', EXPLOITED_NOTE)].filter(Boolean).join('');
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
 $('items').addEventListener('click', e => {
+  if (e.target.closest('.older-toggle')) { toggleEarlier(e.target.closest('.older-toggle')); return; }
   const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
   if (go) goList(go.dataset.go);
   else if (track) { toggleTrack(track.dataset.track); say(`Tracking ${track.dataset.track}`); }
 });
+const lastAt = id => lastEvent(id)?.at || cveInfo[id]?.latest || '';
+const newest = (a, b) => lastAt(b).localeCompare(lastAt(a));
+// The day a CVE's last event fell on, in the site's time zone, as the list heads it: Today, Yesterday, This week, Earlier.
+function dayGroup(at) {
+  if (!at) return 'Earlier';
+  const iso = isoDay(new Date(at));
+  return dayNumber(isoDay()) - dayNumber(iso) < 7 ? dayLabel(iso) : 'Earlier';
+}
+let earlierOpen = false;
+// Rows under day headings, newest first; Earlier opens on request.
+function byDay(ids, offered) {
+  const labels = [...new Set(ids.map(id => dayGroup(lastAt(id))))];  // newest first, as the ids are sorted
+  const groups = labels.map(g => [g, ids.filter(id => dayGroup(lastAt(id)) === g)]);
+  return groups.map(([g, list]) => g === 'Earlier' && offered && !earlierOpen
+    ? `<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="false">Show ${list.length} earlier</button></p>`
+    : `<h4 class="day-head">${g}</h4>${list.map(id => trackedRow(id, offered)).join('')}${g === 'Earlier' && offered ? '<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="true">Hide earlier</button></p>' : ''}`).join('');
+}
+// Earlier opened or closed in place. Opening only adds below the button, so nothing moves: focus goes to the first CVE
+// revealed without scrolling to it. Closing takes rows out above "Hide earlier", so "Show N earlier" is kept where it was.
+function toggleEarlier(btn) {
+  const was = btn.getBoundingClientRect().top;
+  earlierOpen = !earlierOpen;
+  renderTracked();
+  if (earlierOpen) {
+    const earlier = [...$('items').querySelectorAll('.day-head')].find(h => h.textContent === 'Earlier');
+    return (earlier?.nextElementSibling?.querySelector('a.card') || earlier?.nextElementSibling)?.focus({ preventScroll: true });
+  }
+  const again = $('items').querySelector('.older-toggle');
+  if (!again) return;
+  const scroller = getComputedStyle($('col')).overflowY === 'auto' ? $('col') : document.scrollingElement;
+  scroller.scrollTop += again.getBoundingClientRect().top - was;
+  again.focus({ preventScroll: true });
+}
 function renderTracked() {
   shown = [];
-  const ids = trackedIds();
-  $('items').innerHTML = ids.length ? ids.map(id => trackedRow(id)).join('') + trackPicks() + (exists('exploited') ? `<p class="list-foot">Find more to track in <button type="button" class="sync-link-btn" data-go="exploited">Exploited ›</button></p>` : '') : trackedEmpty();
+  const mine = trackedIds().sort((a, b) => cveUnread(b) - cveUnread(a) || newest(a, b));
+  const inExposure = id => (cveInfo[id]?.sys || []).some(sysInStack);
+  const offers = Object.keys(cveInfo).filter(id => { const c = cveInfo[id]; return (c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) && !isTracked(id); }).sort(newest);
+  const yours = offers.filter(inExposure), rest = offers.filter(id => !inExposure(id));
+  $('items').innerHTML = (mine.length ? `<h3 class="sec-head">Tracking</h3>${byDay(mine, false)}`
+    : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track one and it collects here, back as unread when an advisory, exploit code, a CISA listing or a new story lands on its timeline.</p></div>`)
+    + (offers.length ? `<h3 class="sec-head">Exploited now</h3>${yours.length ? `<h4 class="day-head mine">In your Exposure</h4>${yours.map(id => trackedRow(id, true)).join('')}` : ''}${byDay(rest, true)}` : '');
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;
+  // A summary from before the build kept the last event: read off its page, fetched once, and the list drawn again.
+  const missing = [...mine, ...offers].filter(id => !cveInfo[id]?.last && !cveRead.has(id));
+  if (missing.length) Promise.all(missing.map(cvePage)).then(() => { if (filter === 'tracked' && !query) renderTracked(); });
 }
 let lastClosed = null;  // what a swipe left on a phone's list brings back
 function closeReader() {
