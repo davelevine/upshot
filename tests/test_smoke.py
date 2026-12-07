@@ -2726,6 +2726,44 @@ def test_back_from_a_story_opened_on_a_cve_page_returns_to_the_cve(browser):
     assert pg.problems == []
 
 
+def test_a_storys_heading_links_its_cve_page_on_the_date_line(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.locator(f'a.card[href="{newer}"]').click()
+    doc = pg.frame_locator("#reader-body iframe:not(.loading)")
+    link = doc.locator(".meta a.cve-in")
+    assert link.inner_text().strip() == CVE_ID and doc.locator(".meta").inner_text().strip().endswith(f"\u00b7 {CVE_ID}")  # last on the date line
+    assert doc.locator(".meta .flag .cve-in").count() == 0  # not on the flag line
+    link.click()
+    pg.wait_for_function("() => readerCve !== null")
+    assert pg.locator(".cve-page h1").inner_text() == CVE_ID
+    assert pg.problems == []
+
+
+def test_a_story_naming_several_cves_lists_them_from_the_date_line(browser):
+    def several(data):
+        cve_stories(data)
+        newer = next(i for i in data["items"] if i["url"] == data["flagged"][0])
+        newer["cves"] = ["CVE-2026-5678", CVE_ID]
+        data["cves"]["CVE-2026-5678"] = {"name": "Widget Info Leak", "cvss": {"score": 5.3, "severity": "Medium"}}
+    pg = open_site(browser, patch=several, viewport={"width": 1440, "height": 900})
+    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
+    pg.context.route("**/cves/CVE-2026-5678.json", lambda r: r.fulfill(json={"id": "CVE-2026-5678"}))  # every CVE in the summary has a page
+    newer = pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.flagged[0])")
+    pg.locator(f'a.card[href="{newer}"]').click()
+    doc = pg.frame_locator("#reader-body iframe:not(.loading)")
+    menu = doc.locator(".meta .cve-menu")
+    assert menu.locator("summary").inner_text().strip() == "2 CVEs"
+    menu.locator("summary").click()
+    rows = [" ".join(t.split()) for t in menu.locator("li").all_inner_texts()]
+    box, col = menu.locator("ul").bounding_box(), doc.locator("main .meta").bounding_box()
+    assert box["x"] >= col["x"] - 1 and box["x"] + box["width"] <= col["x"] + col["width"] + 1  # within the column
+    assert rows == [f"{CVE_ID} Widget Use-After-Free 9.8", "CVE-2026-5678 Widget Info Leak 5.3"]  # on CISA's list first
+    menu.locator("li a").first.click()
+    pg.wait_for_function("() => readerCve !== null")
+    assert pg.evaluate("readerCve") == CVE_ID
+    assert pg.problems == []
+
+
 def test_tracked_cves_survive_pruning_while_on_the_site(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     key = f"https://nvd.nist.gov/vuln/detail/{CVE_ID}"

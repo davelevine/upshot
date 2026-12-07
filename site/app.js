@@ -1359,8 +1359,19 @@ function storyMeta(i, byline, minutes) {
   if (/\b\d{4}\b/.test(by) && !Number.isNaN(Date.parse(by))) by = '';  // nothing left but a date
   const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}${x.ransomware ? ' · used in ransomware' : ''}` : '';  // the list's label, as is; ransomware only here, from CISA's catalog
   const flag = exploited;
+  // Its CVE pages, at the end of the date line in the line's own type: the CVE, or "N CVEs" opening a menu of them (a native
+  // disclosure: the frame runs no script of its own). A click is relayed like any link, and the page opens the CVE.
+  const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>';
+  const rank = id => (cveInfo[id]?.kev ? 100 : 0) + (cveInfo[id]?.cvss?.score || 0);
+  const ids = (i.cves || []).filter(id => cveInfo[id]).sort((a, b) => rank(b) - rank(a));
+  const score = id => (cveInfo[id]?.cvss ? `<span class="sc">${cveInfo[id].cvss.score}</span>` : '');
+  const cve = !ids.length ? '' : ids.length === 1
+    ? `<a class="cve-in" href="${nvdUrl(ids[0])}" title="Open the CVE page">${SHIELD}${ids[0]}</a>`
+    : `<details class="cve-in cve-menu"><summary>${SHIELD}${ids.length} CVEs</summary><ul>${ids.map(id =>
+      `<li><a href="${nvdUrl(id)}"><b>${id}</b><span class="nm">${esc(cveInfo[id].name || '')}</span>${score(id)}</a></li>`).join('')}</ul></details>`;
   const who = by ? (when ? `${when} by ${by}` : `By ${by}`) : when;
-  return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${esc([who, minutes && `${minutes} min read`].filter(Boolean).join(' · '))}</div>`;
+  const line = [who, minutes && `${minutes} min read`].filter(Boolean).map(esc);
+  return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${[...line, cve].filter(Boolean).join(' · ')}</div>`;
 }
 // CVE pages (cves.py): /cve/<ID> in the reader pane. A story's CVEs are links on its flag line and in its upshot; a CVE
 // on the site has a summary in data.json (cveInfo) and a page of its own (/cves/<ID>.json), fetched when it opens.
@@ -1425,6 +1436,14 @@ hr { border: 0; border-top: 1px solid var(--border); }
 .flag { margin: 0 0 .35em; } .exploited { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; } .x-word { color: var(--text); } .x-word.compromised { color: var(--caution-ink); }
 .fix-pill { padding: 1px 8px; border-radius: 999px; font-size: .9em; font-weight: 700; line-height: 1.35; }  /* a chip, as in the list; not .pill, the "Read it on" button's */ .no-patch { background: var(--exploited); color: var(--exploited-text); } .patch-out, .mitigation { padding: 0; color: var(--accent); font-size: 1em; font-weight: 600; line-height: inherit; }
 .mitigation { color: var(--text-muted); font-weight: 500; } .patch-out::before, .mitigation::before { content: "·"; margin-right: 6px; color: var(--text-muted); }
+.meta { position: relative; } .cve-in { display: inline; color: var(--accent); font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; }
+a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in svg { width: .95em; height: .95em; margin-right: .25em; fill: currentColor; vertical-align: -.12em; }
+.cve-in summary { display: inline; list-style: none; } .cve-in summary::-webkit-details-marker { display: none; } .cve-in summary::after { content: " \\25BE"; font-size: .8em; }
+.cve-menu ul { position: absolute; z-index: 2; left: 0; top: calc(100% + 6px); box-sizing: border-box; width: min(28em, 100%); margin: 0; padding: 6px 0; list-style: none;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); white-space: normal; }
+.cve-menu li + li { margin: 0; } .cve-menu a { display: flex; align-items: baseline; gap: 10px; padding: 6px 14px; color: var(--text); text-decoration: none; }
+.cve-menu a:hover { background: var(--border); } .cve-menu b { flex: none; font-weight: 600; }
+.cve-menu .nm { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; } .cve-menu .sc { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .cve-link { color: var(--accent); text-decoration: none; white-space: nowrap; } .cve-link:hover { text-decoration: underline; }
 .late { animation: late .2s ease .4s both; } @keyframes late { from { opacity: 0; } }
 .status { color: var(--text-muted); font: 370 .9375rem/1.5 Sohne, system-ui, sans-serif; }
