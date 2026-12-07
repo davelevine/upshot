@@ -143,8 +143,8 @@ function showSuggestions(input) {
   if (!stackNames) loadStackNames().then(() => { if (document.activeElement === input) showSuggestions(input); });  // once it's in, again
   const mark = name => { const i = ql ? name.toLowerCase().indexOf(ql) : -1;
     return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<b>${esc(name.slice(i, i + ql.length))}</b>${esc(name.slice(i + ql.length))}`; };
-  ul.innerHTML = stackSuggest.list.map((s, n) => `<li role="option" id="stack-opt-${n}" data-n="${n}" aria-selected="false"><span class="nm">${mark(s.name)}</span><span class="meta">${esc([s.kind === 'Product' ? s.vendor || 'Product' : 'Vendor',
-    s.here && `${s.here} on Upshot`, s.exploited && `${s.exploited} exploited`].filter(Boolean).join(' \u00b7 '))}</span></li>`).join('');
+  ul.innerHTML = stackSuggest.list.map((s, n) => `<li role="option" id="stack-opt-${n}" data-n="${n}" aria-selected="false"><span class="nm">${mark(s.name)}</span><span class="meta">${[s.kind === 'Product' ? s.vendor || 'Product' : 'Vendor',
+    s.here && `${s.here} on Upshot`, s.exploited && `${s.exploited} exploited`].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join(' \u00b7 ')}</span></li>`).join('');
   const open = stackSuggest.list.length > 0;
   ul.hidden = !open; input.setAttribute('aria-expanded', String(open)); input.removeAttribute('aria-activedescendant');
 }
