@@ -7,8 +7,8 @@
 // in the summary is too often incidental ("PHP execution" in a WordPress plugin's flaw), so only the headline counts.
 (() => {
   const WORD_CH = /[\p{L}\p{N}]/u;
-  // Found, with no letter or digit either side; both lowercased. One shared pattern for the edges: compiling a Unicode
-  // pattern per name took seconds over the menu's thousand names.
+  // Found, with no letter or digit either side; both lowercased. One shared pattern checks the edges, so no pattern is
+  // compiled per name.
   function hasWord(text, term) {
     if (!term) return false;
     for (let k = text.indexOf(term); k >= 0; k = text.indexOf(term, k + 1))
@@ -20,20 +20,21 @@
   // Each signal: its chip, how it reads in the stack's sentence, and its test over the story's CVE summaries. CVSS and EPSS
   // thresholds are groups: one of each at a time.
   const SIGNALS = {
-    exploited: { name: 'Exploited', says: 'exploited', test: (i, cs) => !!i.exploited || cs.some(c => c.kev || c.exploitation === 'active') },
-    poc: { name: 'Proof of concept', says: 'with proof of concept', test: (i, cs) => cs.some(c => c.poc) },
-    ransomware: { name: 'Ransomware', says: 'used in ransomware', test: (i, cs) => cs.some(c => c.kev?.ransomware) },
-    trending: { name: 'Trending', says: 'trending', test: (i, cs) => cs.some(c => c.trending) },
+    exploited: { name: 'Exploited', says: 'exploited', hint: 'On CISA’s list or under attack', test: (i, cs) => !!i.exploited || cs.some(c => c.kev || c.exploitation === 'active') },
+    poc: { name: 'Proof of concept', says: 'with proof of concept', hint: 'Public exploit code', test: (i, cs) => cs.some(c => c.poc) },
+    ransomware: { name: 'Ransomware', says: 'used in ransomware', hint: 'Used by ransomware groups, per CISA', test: (i, cs) => cs.some(c => c.kev?.ransomware) },
+    trending: { name: 'Trending', says: 'trending', hint: 'More coverage or a jump in EPSS this week', test: (i, cs) => cs.some(c => c.trending) },
     cvss9: { name: 'CVSS 9+', says: 'CVSS 9+', group: 'cvss', menu: 'Critical (9.0 or higher)', test: (i, cs) => cs.some(c => c.cvss?.score >= 9) },
     cvss7: { name: 'CVSS 7+', says: 'CVSS 7+', group: 'cvss', menu: 'High or critical (7.0 or higher)', test: (i, cs) => cs.some(c => c.cvss?.score >= 7) },
     epss50: { name: 'EPSS 50%+', says: 'EPSS 50%+', group: 'epss', menu: '50% or higher', test: (i, cs) => cs.some(c => c.epss?.score >= 0.5) },
     epss10: { name: 'EPSS 10%+', says: 'EPSS 10%+', group: 'epss', menu: '10% or higher', test: (i, cs) => cs.some(c => c.epss?.score >= 0.1) },
     epss1: { name: 'EPSS 1%+', says: 'EPSS 1%+', group: 'epss', menu: '1% or higher', test: (i, cs) => cs.some(c => c.epss?.score >= 0.01) },
   };
-  // Presets: signal sets picked in one go.
+  const isSignal = k => Object.hasOwn(SIGNALS, k);  // never a key every object has ("constructor")
+  // Presets: signal sets added in one go.
   const PRESETS = [
-    { key: 'act', name: 'Act now', says: 'Exploited and critical', signals: ['exploited', 'cvss9'] },
-    { key: 'watch', name: 'Exploit code out', says: 'Proof of concept, likely to be exploited', signals: ['poc', 'epss10'] },
+    { key: 'act', name: 'Act now', says: 'Exploited, CVSS 9+', signals: ['exploited', 'cvss9'] },
+    { key: 'watch', name: 'Exploit likely', says: 'Exploit code, EPSS 10%+', signals: ['poc', 'epss10'] },
   ];
   // An alias table, { canonical: [alias, ...] }, as a lookup from any spelling to all of its group's.
   function aliasIndex(aliases = {}) {
@@ -59,7 +60,7 @@
     if (!security(i)) return false;
     if (stack.terms.length && !matched(h, stack.terms, ix).length) return false;
     if ((stack.not || []).some(t => hits(h, t, ix))) return false;
-    return (stack.signals || []).every(k => SIGNALS[k]?.test(i, cs));
+    return (stack.signals || []).every(k => isSignal(k) && SIGNALS[k].test(i, cs));
   }
   // Why a story matched a term, when its headline doesn't say: the product its CVE affects, short, as people name it, and,
   // when that product only carries another vendor's flawed software, which: { product, via, full }, or null. Short is
@@ -89,9 +90,14 @@
     if (cs.some(c => fresh(c.poc, i, now))) return 'Exploit code out';
     return '';
   }
-  // A stack as a query string and back, for the feed's address: t (terms), x (not), s (signals), comma-separated.
-  const toQuery = st => new URLSearchParams(Object.entries({ t: st.terms, x: st.not || [], s: st.signals || [] }).filter(([, v]) => v.length).map(([k, v]) => [k, v.join(',')])).toString();
-  const fromQuery = q => { const p = new URLSearchParams(q), list = k => (p.get(k) || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 50).map(s => s.slice(0, 40));
-    return { terms: list('t'), not: list('x'), signals: list('s').filter(k => SIGNALS[k]) }; };
-  globalThis.Stack = { hasWord, SIGNALS, PRESETS, aliasIndex, hay, security, matched, matches, why, escalation, toQuery, fromQuery };
+  // A stack as a query string and back, for the feed's address: each name, exclusion and signal its own t, x or s, so a
+  // name with a comma stays one; at most 50 of each and 80 characters a name, as the page and sync allow, each once.
+  const MAX = 50, MAX_TERM = 80;
+  const toQuery = st => { const q = new URLSearchParams();
+    for (const [k, list] of [['t', st.terms], ['x', st.not || []], ['s', st.signals || []]]) for (const v of list) q.append(k, v);
+    return q.toString(); };
+  const fromQuery = query => { const q = new URLSearchParams(query);
+    const list = k => { const seen = new Set(); return q.getAll(k).map(v => v.trim().replace(/\s+/g, ' ').slice(0, MAX_TERM)).filter(v => v && !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase())).slice(0, MAX); };
+    return { terms: list('t'), not: list('x'), signals: list('s').filter(isSignal) }; };
+  globalThis.Stack = { hasWord, SIGNALS, isSignal, MAX, MAX_TERM, PRESETS, aliasIndex, hay, security, matched, matches, why, escalation, toQuery, fromQuery };
 })();

@@ -206,8 +206,9 @@ def fetch_epss(ids):
 
 
 def fetch_pocs(cve, reserved=""):
-    """Public exploit code on GitHub (PoC-in-GitHub's index): how many repos, the three most starred, and how many more are
-    detection or patch tools. A repo made before the CVE was reserved is an index false match and is dropped."""
+    """Public exploit code on GitHub (PoC-in-GitHub's index): how many repos, the three most starred, how many more are
+    detection or patch tools, and the day the first exploit repo was made (`first`). A repo made before the CVE was
+    reserved is an index false match and is dropped."""
     try:
         repos = get_json(POC_URL.format(year=cve[4:8], cve=cve))
     except urllib.error.HTTPError as e:
@@ -217,7 +218,8 @@ def fetch_pocs(cve, reserved=""):
     repos = [r for r in repos if r.get("created_at", "")[:10] >= reserved[:10]]
     tools = [r for r in repos if NOT_EXPLOIT.search(f"{r.get('full_name', '')} {r.get('description') or ''}")]
     code = sorted((r for r in repos if r not in tools), key=lambda r: -r.get("stargazers_count", 0))
-    return {"count": len(code), "tools": len(tools),
+    made = sorted(r["created_at"][:10] for r in code if r.get("created_at"))
+    return {"count": len(code), "tools": len(tools), **({"first": made[0]} if made else {}),
             "top": [[r["full_name"], r["html_url"], r.get("stargazers_count", 0)] for r in code[:3]]}
 
 
@@ -438,20 +440,20 @@ ALIASES = {
     "NetScaler Gateway": ["Citrix Gateway"],
     "XenMobile Server": ["Citrix Endpoint Management"],
     "Citrix Virtual Apps and Desktops": ["XenApp", "XenDesktop"],
-    "Exchange Server": ["Microsoft Exchange"],
+    "Exchange Server": ["Microsoft Exchange Server"],
     "Microsoft Entra ID": ["Azure Active Directory", "Azure AD"],
     "Connect Secure": ["Pulse Connect Secure"],
     "Policy Secure": ["Pulse Policy Secure"],
     "Endpoint Manager Mobile": ["EPMM", "MobileIron Core"],
-    "Ivanti Sentry": ["MobileIron Sentry"],
-    "Ivanti Endpoint Manager": ["Ivanti EPM", "LANDesk Management Suite"],
+    "Sentry": ["MobileIron Sentry", "Ivanti Sentry"],
+    "Endpoint Manager": ["Ivanti Endpoint Manager", "Ivanti EPM", "LANDesk Management Suite"],
     "Confluence Server": ["Confluence Data Center"],
     "Jira Server": ["Jira Data Center"],
     "Bitbucket Server": ["Bitbucket Data Center"],
     "Adaptive Security Appliance": ["Cisco ASA", "Secure Firewall ASA"],
     "Firepower Threat Defense": ["Cisco FTD", "Secure Firewall Threat Defense"],
-    "Catalyst SD-WAN Manager": ["SD-WAN vManage", "vManage"],
-    "Cisco Secure Email Gateway": ["Cisco Email Security Appliance", "Cisco ESA"],
+    "Catalyst SD-WAN Manager": ["Catalyst SD-WAN Manger", "SD-WAN vManage", "vManage"],  # CISA's catalog spells it both ways
+    "Secure Email Gateway": ["Cisco Secure Email Gateway", "Cisco Email Security Appliance", "Cisco ESA"],
     "ScreenConnect": ["ConnectWise Control"],
     "vCenter Server": ["vCenter"],
     "Workspace ONE Access": ["VMware Identity Manager", "vIDM"],
@@ -462,7 +464,7 @@ ALIASES = {
     "Apex One": ["OfficeScan"],
     "XG Firewall": ["Sophos Firewall"],
     "SMA100": ["SMA 100"],
-    "SMA1000": ["SMA 1000"],
+    "SMA1000 Appliances": ["SMA1000", "SMA 1000"],
     "Zimbra Collaboration Suite": ["Zimbra Collaboration"],
 }
 
@@ -571,7 +573,14 @@ def summary(page, stories, today):
         "kev": kev and {"added": kev["added"], "ransomware": kev["ransomware"]},
         "exploitation": (page.get("ssvc") or {}).get("exploitation") or None,
         "latest": latest(page, stories), "trending": trending(page, stories, today) or None,
-        "sys": systems_named(page), "poc": (page.get("pocs") or {}).get("count") and page.get("poc_seen")}.items() if v}
+        "sys": systems_named(page), "poc": poc_day(page)}.items() if v}
+
+
+def poc_day(page):
+    """The summary's `poc`: the day the first public exploit repo was made, "0000-00-00" when there is exploit code but
+    the page was read before the day was kept (counted, never new), or "" (left out) when there is none."""
+    pocs = page.get("pocs") or {}
+    return pocs.get("count") and (pocs.get("first") or "0000-00-00") or ""
 
 
 def systems_named(page):
@@ -594,7 +603,9 @@ def systems_named(page):
 CPE_VENDORS = {"redhat": "Red Hat", "paloaltonetworks": "Palo Alto Networks", "vmware": "VMware", "ibm": "IBM", "hp": "HP", "hpe": "HPE",
                "netapp": "NetApp", "sonicwall": "SonicWall", "f5": "F5", "jetbrains": "JetBrains", "gitlab": "GitLab", "github": "GitHub",
                "wordpress": "WordPress", "connectwise": "ConnectWise", "solarwinds": "SolarWinds", "watchguard": "WatchGuard", "suse": "SUSE",
-               "php": "PHP", "d-link": "D-Link", "dlink": "D-Link", "tp-link": "TP-Link", "zyxel": "Zyxel", "qnap": "QNAP"}
+               "php": "PHP", "d-link": "D-Link", "dlink": "D-Link", "tp-link": "TP-Link", "zyxel": "Zyxel", "qnap": "QNAP",
+               "pingidentity": "Ping Identity", "nodejs": "Node.js", "envoyproxy": "Envoy", "tianocore": "TianoCore", "osgeo": "OSGeo",
+               "apache": "Apache", "microsoft": "Microsoft", "fortinet": "Fortinet", "ivanti": "Ivanti", "citrix": "Citrix"}
 
 
 def system_name(s, affected, casing=None):
@@ -607,7 +618,9 @@ WORD = re.compile(r"[^\s,;()/]+")  # a word of a name, punctuation inside it kep
 
 # Brands their makers write in capitals that CISA's catalog doesn't spell (Siemens's above all), kept as written over its casing.
 BRANDS = {w.lower(): w for w in ("RUGGEDCOM", "SIMATIC", "SCALANCE", "SINEC", "SICAM", "SIPROTEC", "SINUMERIK", "SIMOTION", "SENTRON",
-                                  "SIMIT", "SIPLUS", "TIA", "WinCC", "OPC", "UA", "VPN", "SSL", "HTTP", "API", "SDK", "IoT", "NAS", "NVR", "DVR")}
+                                  "SIMIT", "SIPLUS", "TIA", "WinCC", "CPU", "COMOS", "PADS", "HyperLynx", "OPC", "UA", "VPN", "SSL", "HTTP", "API",
+                                  "SDK", "IoT", "NAS", "NVR", "DVR", "Node.js", "Next.js", "OpenJDK", "OpenShift", "ClickHouse", "DuckDB",
+                                  "GeoServer", "GeoTools", "NGINX", "7-Zip")}
 
 
 def word_casing(kev):
@@ -626,9 +639,10 @@ SMALL_WORDS = {"a", "and", "for", "in", "of", "on", "or", "the", "to", "with"}  
 
 def recase(name, casing):
     """An all-lowercase name with each word as `casing` writes it, a word of letters and digits it doesn't know in capitals
-    ("ape1808" is "APE1808"), as is one of three letters or fewer, nearly always an acronym ("cpu", "pn/dp"), and any other
-    word of letters capitalized, short joining words aside ("ruggedcom ape1808 firmware" is "Ruggedcom APE1808 Firmware"):
-    one casing through the name, never half. A name with any capital stays."""
+    with three letters or fewer ("ape1808" is "APE1808", "nx3" "NX3"), as is one of three letters or fewer and no vowel,
+    an acronym ("pn", "mfp"), and any other word capitalized ("hub" is "Hub", "log4j" "Log4j"), short joining words
+    aside: one casing through the name, never half ("bt-monitoring-vm" is "BT-Monitoring-VM"). A name with any capital
+    stays."""
     if not casing or name != name.lower():
         return name
     def fix(w):  # a hyphenated word the catalog doesn't have whole ("pan-os" it does), part by part ("bt-monitoring-vm")
@@ -636,7 +650,12 @@ def recase(name, casing):
             return casing[w]
         if "-" in w.strip("-"):
             return "-".join(fix(part) for part in w.split("-"))
-        return w if w in SMALL_WORDS else w.upper() if re.search(r"\d", w) and re.search(r"[a-z]", w) or (w.isalpha() and len(w) <= 3) else w.capitalize() if w.isalpha() else w
+        letters = re.sub(r"[^a-z]", "", w)
+        if w in SMALL_WORDS or not letters:
+            return w
+        if (re.search(r"\d", w) and len(letters) <= 3) or (w.isalpha() and len(w) <= 3 and not re.search(r"[aeiouy]", w)):
+            return w.upper()  # a model or an acronym: "ape1808", "nx3", "pn", "mfp"
+        return w.capitalize() if w[0].isalpha() else w
     return WORD.sub(lambda m: fix(m.group()), name)
 
 
@@ -652,7 +671,7 @@ def written(raw, affected, vendor=False, casing=None):
         for i in range(len(words)):
             for j in range(i + 1, len(words) + 1):
                 if norm(" ".join(words[i:j])) == target:
-                    return " ".join(words[i:j])
+                    return recase(" ".join(words[i:j]), casing)  # as spelled, or recased if CVE.org wrote it all lowercase
     name = (vendor and CPE_VENDORS.get(raw)) or recase(raw.replace("\\", "").replace("_", " "), casing)  # CPE escapes punctuation: "pn\\/dp"
     return name.capitalize() if vendor and re.fullmatch(r"[a-z]+", name) else name
 
@@ -734,10 +753,6 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
         for s in p.get("systems") or []:  # the page shows the same names the summary matches against
             if kev or "name" not in s:  # an unread catalog leaves names spelled with its casing as they were
                 s["name"] = system_name(s, p.get("affected") or [], casing)
-        if (p.get("pocs") or {}).get("count"):  # the day public exploit code was first counted, kept while there is some
-            p.setdefault("poc_seen", today.isoformat())
-        else:
-            p.pop("poc_seen", None)
     briefs_done = 0
     for c, p in pages.items():  # a page with NVD's record in, whose sources changed since its brief
         if llm and briefs_done < briefs and p.get("description") and p.get("brief_of") != hashlib.sha1(brief_sources(c, p, by_cve[c]).encode()).hexdigest():

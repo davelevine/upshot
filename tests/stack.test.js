@@ -57,10 +57,15 @@ test('an escalation is CISA listing the flaw or exploit code appearing after the
   assert.equal(Stack.escalation(i, [{ kev: { added: '2026-11-25' } }], now), '', 'more than a week ago');
 });
 
-test('a stack goes into an address and back, bounded, with unknown signals dropped', () => {
-  const st = { terms: ['Palo Alto Networks', 'C++'], not: ['Edge'], signals: ['exploited', 'cvss9'] };
+test('a stack goes into an address and back: a comma stays in its name, each once, bounded, unknown signals dropped', () => {
+  const st = { terms: ['Palo Alto Networks', 'C++', 'Cisco, Inc.'], not: ['Edge'], signals: ['exploited', 'cvss9'] };
   assert.deepEqual(Stack.fromQuery(Stack.toQuery(st)), st);
-  assert.deepEqual(Stack.fromQuery('t=' + 'x'.repeat(60) + '&s=exploited,nope'), { terms: ['x'.repeat(40)], not: [], signals: ['exploited'] });
+  assert.deepEqual(Stack.fromQuery(`t=${'x'.repeat(100)}&t=Go&t=go&s=exploited&s=nope&s=constructor`), { terms: ['x'.repeat(80), 'Go'], not: [], signals: ['exploited'] });
+});
+
+test('a key every object has is no signal, so it can never throw', () => {
+  assert.equal(Stack.isSignal('constructor'), false);
+  assert.equal(fits(story('x'), [], { signals: ['constructor'] }), false);
 });
 
 test('the feed lists the stories that fit, newest first, saying why, escaped', async () => {
@@ -76,4 +81,6 @@ test('the feed lists the stories that fit, newest first, saying why, escaped', a
   const all = await (await worker.fetch(new Request('https://site.test/stack-feed?t=Siemens'), { ASSETS })).text();
   assert.deepEqual([...all.matchAll(/<item><title>(.*?)<\/title>/g)].map(m => m[1]), ['New PAN-OS flaw', 'Old Siemens &lt;b&gt;news&lt;/b&gt;']);
   assert.doesNotMatch(await (await worker.fetch(new Request('https://site.test/stack-feed'), { ASSETS })).text(), /<item>/, 'an empty stack lists nothing');
+  assert.equal((await worker.fetch(new Request('https://site.test/stack-feed?t=Siemens&s=toString'), { ASSETS })).status, 200, 'a made-up signal is dropped, not thrown on');
+  assert.equal((await worker.fetch(new Request(`https://site.test/stack-feed?t=${'x'.repeat(9000)}`), { ASSETS })).status, 414);
 });

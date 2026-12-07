@@ -166,8 +166,16 @@ export async function dispatchBuild(env) {
 // stories that fit, newest first, written as the site's own feed writes them. The stack is the address, so nothing is stored;
 // names spelled several ways match by stack-names.json's aliases, as on the page.
 const xml = s => String(s ?? '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
-async function stackFeed(request, env) {
-  const url = new URL(request.url), st = Stack.fromQuery(url.search);
+// Answers are kept at the edge for 15 minutes under the stack as read (names in order, each once), so readers polling the
+// same feed don't each parse data.json against the free plan's CPU limit.
+const FEED_QUERY_MAX = 8192;
+async function stackFeed(request, env, ctx) {
+  const url = new URL(request.url);
+  if (url.search.length > FEED_QUERY_MAX) return new Response('That stack is too long for a feed address.', { status: 414 });
+  const st = Stack.fromQuery(url.search), edge = typeof caches === 'undefined' ? null : caches.default;
+  const key = new Request(`${url.origin}/stack-feed?${Stack.toQuery(st)}`);
+  const hit = edge && await edge.match(key);
+  if (hit) return hit;
   const [data, names] = await Promise.all(['/data.json', '/stack-names.json'].map(p => env.ASSETS.fetch(new URL(p, url)).then(r => (r.ok ? r.json() : null)).catch(() => null)));
   if (!data) return new Response('The stories are unavailable right now.', { status: 503 });
   const ix = Stack.aliasIndex(names?.aliases), cves = data.cves || {}, csOf = i => (i.cves || []).map(c => cves[c]).filter(Boolean);
@@ -182,17 +190,19 @@ async function stackFeed(request, env) {
   };
   const site = `${url.origin}/`;
   const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Upshot: Exposure</title><link>${xml(site)}</link><description>${xml(says)}</description>${fit.map(item).join('')}</channel></rss>`;
-  return new Response(body, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
+  const res = new Response(body, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
+  if (edge) ctx?.waitUntil(edge.put(key, res.clone()));
+  return res;
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
     if (path === '/api/read') return read(request, env);
     if (path === '/api/link') return link(request, env);
     if (path === '/api/sync' || path.startsWith('/api/auth/')) return toSync(request, env);
     if (path.startsWith(FONT_PREFIX)) return font(request, path, env);
-    if (path === '/stack-feed') return stackFeed(request, env);
+    if (path === '/stack-feed') return stackFeed(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res) : res);
   },

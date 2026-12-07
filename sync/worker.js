@@ -142,8 +142,8 @@ export class Reader extends DurableObject {
   // stories as read.
   // `prefs`: display preferences, {key: [value, when]}, each key's newest kept. A handful at most, so they're one row of
   // meta and the whole set goes back with every answer: no cursor needed.
-  // `stack`: the reader's Exposure, [terms, when, { not, signals }] ([terms, when] from an older page), kept whole and
-  // newest first, the same way; null until one is sent.
+  // `stack`: the reader's Exposure, [terms, when, { not, signals }] ([terms, when] from an older page, which keeps the
+  // exclusions and signals already here), the newest edit kept, the same way; null until one is sent.
   sync(hash, changes, cursor, since, later = {}, prefs = {}, stack = undefined) {
     if (!this.checkSession(hash)) return null;
     const now = Date.now();
@@ -181,7 +181,9 @@ export class Reader extends DurableObject {
     if (prefsChanged) this.#set('prefs', JSON.stringify(settings));
     let mine = JSON.parse(this.#get('stack') ?? 'null'), stackChanged = false;
     if (stack && (!mine || mine[1] < Math.min(stack[1], now))) {  // as above: a clock running ahead can't win every future change
-      mine = [stack[0], Math.min(stack[1], now), ...(stack[2] ? [stack[2]] : [])]; this.#set('stack', JSON.stringify(mine)); stackChanged = true;
+      // Exclusions and signals as sent, or as kept when an older page sends the names alone; only the fields this knows.
+      const more = stack[2] ?? mine?.[2], kept = more && Object.fromEntries(['not', 'signals'].filter(k => Array.isArray(more[k])).map(k => [k, more[k]]));
+      mine = [stack[0], Math.min(stack[1], now), ...(kept ? [kept] : [])]; this.#set('stack', JSON.stringify(mine)); stackChanged = true;
     }
     if (seq !== was || prefsChanged || stackChanged) this.#tell('marks', hash);  // the other devices' pages pull
     this.#set('seq', seq);

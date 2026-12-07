@@ -155,14 +155,16 @@ test('validStack takes a list of up to 50 short terms with when, and a body with
   assert.ok(validStack([[], 1]), 'an emptied stack');
   assert.ok(validStack([['Fortinet', 'Linux kernel', 'PHP'], Date.now()]));
   for (const bad of [null, [], [['PHP']], [['PHP'], 1, 1], ['PHP', 1], [['PHP'], -1], [['PHP'], 1.5], [[''], 1], [['   '], 1],
-    [[1], 1], [['x'.repeat(41)], 1], [Array.from({ length: 51 }, (_, i) => `t${i}`), 1]]) assert.equal(validStack(bad), false, JSON.stringify(bad));
+    [[1], 1], [['x'.repeat(81)], 1], [Array.from({ length: 51 }, (_, i) => `t${i}`), 1]]) assert.equal(validStack(bad), false, JSON.stringify(bad));
 });
 
 test('validStack takes exclusions and signals with the terms, and the shape from before them', () => {
   assert.ok(validStack([['Fortinet'], 1, { not: ['FortiManager'], signals: ['exploited', 'cvss9'] }]));
   assert.ok(validStack([[], 1, { signals: ['poc'] }]), 'signals alone');
   assert.ok(validStack([['PHP'], 1, {}]));
-  for (const bad of [[['PHP'], 1, null], [['PHP'], 1, []], [['PHP'], 1, { other: [] }], [['PHP'], 1, { not: [''] }], [['PHP'], 1, { not: 'Edge' }],
+  assert.ok(validStack([['PHP'], 1, { later: true }]), 'a newer page\'s field is ignored, never refused');
+  assert.ok(validStack([['x'.repeat(80)], 1]), 'a long product name');
+  for (const bad of [[['PHP'], 1, null], [['PHP'], 1, []], [['PHP'], 1, { not: [''] }], [['PHP'], 1, { not: 'Edge' }],
     [['PHP'], 1, { signals: ['Exploited!'] }], [['PHP'], 1, { signals: Array.from({ length: 13 }, (_, i) => `s${i}`) }], [['PHP'], 1, {}, 1]])
     assert.equal(validStack(bad), false, JSON.stringify(bad));
 });

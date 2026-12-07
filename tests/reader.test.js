@@ -200,5 +200,6 @@ test('the stack keeps its exclusions and signals', () => {
   const extra = { not: ['FortiManager'], signals: ['exploited'] };
   assert.deepEqual(r.sync('a', {}, 0, null, {}, {}, [['Fortinet'], now - 1000, extra]).stack, [['Fortinet'], now - 1000, extra]);
   assert.deepEqual(r.sync('a', {}, 0, null).stack, [['Fortinet'], now - 1000, extra], 'kept');
-  assert.deepEqual(r.sync('a', {}, 0, null, {}, {}, [['PHP'], now]).stack, [['PHP'], now], 'an older page sends none, and none is kept');
+  assert.deepEqual(r.sync('a', {}, 0, null, {}, {}, [['PHP'], now]).stack, [['PHP'], now, extra], 'an older page sends the names alone; the rest stays');
+  assert.deepEqual(r.sync('a', {}, 0, null, {}, {}, [['Go'], now + 1, { ...extra, later: 1 }]).stack[2], extra, 'a field it doesn\'t know isn\'t kept');
 });

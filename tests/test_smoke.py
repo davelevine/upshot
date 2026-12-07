@@ -2591,7 +2591,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert "//" not in page.inner_text()  # no source comment leaks into the page's text
     # Affected systems and Proof of exploitation: one row each, opening to a card.
     sys, proof = page.locator(".cve-sec").nth(0), page.locator(".cve-sec").nth(1)
-    assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget Watch fixed in 2.0.1, 3.1.4" and sys.locator(".more-btn").inner_text() == "+1 more"
+    assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget Add fixed in 2.0.1, 3.1.4" and sys.locator(".more-btn").inner_text() == "+1 more"
     sys.locator(".more-btn").click()
     assert sys.locator(".more-btn").get_attribute("aria-expanded") == "true"
     assert [h.upper() for h in sys.locator(".cve-card h3").all_inner_texts()] == ["APPLICATIONS", "OPERATING SYSTEMS AND FIRMWARE"]
@@ -2644,15 +2644,15 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     pg.locator(f'#items .track-pick[data-track="{CVE_ID}"]').click()  # tracked in place
     assert pg.evaluate("trackedIds()") == [CVE_ID] and pg.locator("#items .track-pick").count() == 0
     assert pg.locator(f'#items a.cve-row[data-cve="{CVE_ID}"]').count() == 1
-    if pg.evaluate("exists('exploited')"):
-        assert pg.inner_text("#items .list-foot") == "Find more to track in Exploited \u203a"
-        pg.locator("#items .list-foot [data-go]").click()
-        assert pg.evaluate("filter") == "exploited"
-        pg.go_back()
-        assert until(pg, "filter === 'tracked'"), "back returns to the list the link was in"
+    assert pg.inner_text("#items .list-foot") == "Find more to track in Exploited \u203a"  # the fixture flags exploited stories
+    pg.locator("#items .list-foot [data-go]").click()
+    assert pg.evaluate("filter") == "exploited"
+    pg.go_back()
+    assert until(pg, "filter === 'tracked'"), "back returns to the list the link was in"
     pg.locator("#filters [data-f='later']").click()
     rows = pg.locator("#items .go-row")
-    assert rows.count() >= 1
+    assert [r.get_attribute("data-go") for r in rows.all()] == ["essentials", "exploited"]
+    assert rows.last.inner_text().replace("\n", " ") == "Exploited Flaws under attack \u203a"
     go = rows.first.get_attribute("data-go")
     rows.first.click()
     assert pg.evaluate("filter") == go
@@ -2835,11 +2835,11 @@ def test_exposure_collects_the_security_stories_about_what_you_run(browser):
     pg.wait_for_function("() => stackNames !== null")  # CISA's names, fetched as the field opened
     # Before typing: presets and signals, then the lists to open; never a wall of names.
     assert [n.split(" ")[0] for n in names()] == ["Act", "Exploit", "Exploited", "Proof", "Ransomware", "Trending", "CVSS", "EPSS", "Vendors", "Products"]
-    assert right("Exploited") == "2 stories" and right("Trending") == "" and right("Vendors").startswith("3")  # Acme, Microsoft, widget co
-    menu.locator("li.open", has_text="Vendors").dispatch_event("pointerdown")
+    assert right("Exploited") == "2 stories" and right("Trending") == "None now" and right("Vendors").startswith("3")  # Acme, Microsoft, widget co
+    menu.locator("li.open", has_text="Vendors").dispatch_event("click")
     assert [h.upper() for h in menu.locator("li.head").all_inner_texts()] == ["WITH STORIES NOW"]  # every vendor here has stories
     assert names()[1:] == ["Microsoft", "Acme", "widget co"] and right("widget co") == "2 stories"  # most first; one Acme, CISA's spelling
-    menu.locator("li.name", has_text="widget co").dispatch_event("pointerdown")
+    menu.locator("li.name", has_text="widget co").dispatch_event("click")
     assert pg.evaluate("stack") == ["widget co"] and field.input_value() == "" and menu.is_hidden()  # in, and the menu closed
     assert pg.evaluate("document.activeElement.matches('.stack-add input')")  # focus stays, for the keyboard
     field.click()
@@ -2861,19 +2861,19 @@ def test_exposure_collects_the_security_stories_about_what_you_run(browser):
     assert pg.evaluate("u => !inStack(items.find(i => i.url === u))", sec)  # Widget only in its summary
     # Exclusions and signals narrow; the sentence says so.
     field.fill("Router")
-    menu.locator("li.exclude").dispatch_event("pointerdown")
+    menu.locator("li.exclude").dispatch_event("click")
     assert pg.evaluate("stackNot") == ["Router"] and pg.evaluate("shown.length") == 0  # the CVE affects acme / router firmware too
     assert " ".join(pg.locator(".stack-chips").inner_text().split()) == "widget co × or widget × but not Router ×"
     pg.locator('[data-unnot="Router"]').click()
     assert menu.is_hidden()  # a removal leaves it closed too
     field.click()
-    menu.locator("li.signal", has_text="Trending").dispatch_event("pointerdown")
-    assert pg.evaluate("stackSignals") == ["trending"] and pg.locator("#items .empty").inner_text() == "No stories fit right now."
+    menu.locator("li.signal", has_text="Trending").dispatch_event("click")
+    assert pg.evaluate("stackSignals") == ["trending"] and pg.locator("#items .empty").inner_text() == "No stories match right now."
     pg.locator('[data-unsignal="trending"]').click()
     field.click()
-    menu.locator("li.preset", has_text="Act now").dispatch_event("pointerdown")
+    menu.locator("li.preset", has_text="Act now").dispatch_event("click")
     assert pg.evaluate("stackSignals") == ["exploited", "cvss9"] and pg.evaluate("shown.length") == 2
-    assert " ".join(pg.locator(".stack-chips").inner_text().split()) == "widget co × or widget × · exploited × · CVSS 9+ ×"
+    assert " ".join(pg.locator(".stack-chips").inner_text().split()) == "widget co × or widget × · Exploited × · CVSS 9+ ×"
     assert entry.locator(".f-count").inner_text().startswith("2")
     # A pasted list adds every name, spelled as the menu has it.
     field.evaluate("el => { const dt = new DataTransfer(); dt.setData('text', 'acme\\nMicrosoft Exchange, nginx'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }")
@@ -2908,6 +2908,30 @@ def test_exposure_feed_lists_what_the_page_lists(browser):
     assert pg.problems == []
 
 
+def test_exposure_takes_long_names_odd_keys_and_its_limits(browser):
+    pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
+    pg.evaluate("localStorage.setItem('stackSignals', JSON.stringify(['constructor', 'exploited']))")  # a key every object has
+    pg.reload()
+    assert until(pg, "typeof items !== 'undefined' && items.length > 0")
+    assert pg.evaluate("stackSignals") == ["exploited"], "an unknown key is dropped, not run"
+    long = "SIMATIC S7-1500 CPU 1518-4 PN/DP MFP Firmware Extended Edition"  # 62 characters
+    pg.evaluate("n => { setStack({ signals: [] }); const k = items.findIndex(x => x.category === 'security'); items[k] = { ...items[k], title: `${n} flaw` }; stackMemo.clear(); }", long)
+    pg.evaluate("n => addTerms([n])", long)
+    assert pg.evaluate("stack") == [long] and pg.evaluate("items.filter(inStack).length") >= 1, "a long name goes in whole, and matches"
+    pg.evaluate("setStack({ signals: ['exploited'] })")
+    pg.locator("#filters [data-f='stack']").click()
+    field = pg.locator(".stack-add input")
+    field.click()
+    pg.locator("#stack-suggest li.preset", has_text="Act now").dispatch_event("click")
+    assert pg.evaluate("stackSignals") == ["exploited", "cvss9"], "a preset adds to the signals set"
+    pg.evaluate("setStack({ not: Array.from({ length: 50 }, (_, k) => `x${k}`) })")
+    field.click()
+    field.fill("Edge")
+    pg.locator("#stack-suggest li.exclude").dispatch_event("click")
+    assert pg.evaluate("stackNot.length") == 50 and pg.inner_text("#status") == "Exposure holds 50 exclusions"
+    assert pg.problems == []
+
+
 def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
     pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
     pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
@@ -2916,7 +2940,7 @@ def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
     page = pg.locator(".cve-page")
     page.locator(".cve-timeline li").first.wait_for()
     watch = page.locator(".cve-sec").first.locator(".cve-line button.watch")
-    assert watch.inner_text() == "Watch"
+    assert watch.inner_text() == "Add"
     watch.click()
     assert pg.evaluate("stack") == ["widget"] and page.locator(".cve-sec").first.locator(".cve-line .mine").inner_text() == "In Exposure"
     pg.keyboard.press("Escape")
@@ -2941,8 +2965,8 @@ def test_exposure_syncs_between_devices(browser):
     b = open_site(browser, url=SYNC_URL, **size)
     join(b, code)
     assert until(b, "stack.join() === 'Fortinet,PHP' && stackSignals.join() === 'exploited'", timeout=8000), "the new device takes the sync's stack, signals too"
-    b.evaluate("() => { setStack({ terms: [...stack, 'nginx'], not: ['Edge'] }); syncNow(); }")
-    assert until(a, "stack.join() === 'Fortinet,PHP,nginx' && stackNot.join() === 'Edge'", timeout=8000), "an edit reaches the other device"
+    b.evaluate("() => { setStack({ terms: [...stack, 'nginx'], not: ['Edge'] }); syncNow(); }")  # signals untouched: kept
+    assert until(a, "stack.join() === 'Fortinet,PHP,nginx' && stackNot.join() === 'Edge' && stackSignals.join() === 'exploited'", timeout=8000), "an edit reaches the other device, the parts it didn't touch kept"
     assert a.problems == [] and b.problems == []
 
 

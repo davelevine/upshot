@@ -310,23 +310,28 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-edit { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
   .stack-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }  /* the stack as a sentence: chips joined by muted words */
   .stack-word { color: var(--text-muted); font-size: 13px; padding: 0 2px; }
-  .stack-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 13px; font-weight: 500; }
+  .stack-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border: 1px solid color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 999px; font-size: 13px; font-weight: 500; }
   .stack-chip.sig { border-color: transparent; background: var(--accent-soft); }  /* a signal narrows; a name widens */
   .stack-chip.not { border-style: dashed; color: var(--text-muted); }
+  .stack-pair { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }  /* a joining word stays with the chip after it */
+  .stack-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+  .stack-try { padding: 3px 10px; border: 1px dashed color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 999px; background: none; color: var(--text); font: 500 13px Sohne, system-ui, sans-serif; cursor: pointer; }
+  .stack-try:hover { border-color: var(--accent); color: var(--accent); }
   .stack-chip button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 15px; line-height: 1; cursor: pointer; }
+  .stack-chip button { position: relative; } .stack-chip button::after { content: ''; position: absolute; inset: -11px; }  /* a 44px target around the 22px mark */
+  .stack-chip button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .stack-chip button:hover { background: var(--bg-card-hover); color: var(--text); }
   .stack-chips + .stack-add { margin-top: 10px; }
   .stack-foot { margin: 10px 0 0; color: var(--text-muted); font-size: 12.5px; }
-  .stack-up { color: var(--urgent); font-size: 12px; font-weight: 600; }  /* the flaw got worse since the story */
+  .stack-up { color: color-mix(in srgb, var(--urgent) 78%, var(--text)); font-size: 12px; font-weight: 600; }  /* the flaw got worse since the story; darker than the pill's red, for small text */
   .stack-add { display: flex; gap: 8px; }
   .stack-field { position: relative; flex: 1; min-width: 0; display: flex; }
-  .stack-suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; max-height: 300px; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none;
+  .stack-suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; max-height: 380px; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none;
     border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }  /* as the site's other menus */
   .stack-suggest li { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; cursor: pointer; }  /* name over details, so a narrow column cuts neither */
   .stack-suggest li:hover, .stack-suggest li[aria-selected="true"] { background: var(--bg-card-hover); }
   .stack-suggest .nm { min-width: 0; overflow: hidden; color: var(--text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; } .stack-suggest .nm b { font-weight: 650; }
   .stack-suggest .meta { color: var(--text-muted); font-size: 12px; } .stack-suggest .meta span { white-space: nowrap; }
-  .stack-suggest { max-height: 380px; }
   .stack-suggest li:not(.head) { flex-direction: row; align-items: baseline; gap: 12px; }  /* the count is short, so it can't crowd the name */
   .stack-suggest li .nm { flex: 1; } .stack-suggest li .meta { flex: none; display: inline-flex; align-items: baseline; gap: 6px; }
   .stack-suggest .sub { color: var(--text-muted); font-size: 12px; }
@@ -370,9 +375,10 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .lead kbd { padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 4px; font: 600 .75rem Sohne, system-ui, sans-serif; }
   .lead-h { margin: 22px 8px 6px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
   .pick { position: relative; }
-  .track-pick { position: absolute; right: 14px; bottom: 12px; padding: 3px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg-card); color: var(--accent); font: 600 12px Sohne, system-ui, sans-serif; cursor: pointer; }
+  .track-pick { position: absolute; right: 14px; bottom: 12px; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg-card); color: var(--accent); font: 600 12px Sohne, system-ui, sans-serif; cursor: pointer; }
   .track-pick:hover { background: var(--accent-soft); }
   .pick .card-sum, .pick .card-foot { padding-right: 72px; }  /* the facts wrap clear of Track */
+  .pick + .pick { margin-top: 6px; } .pick .card-src { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }  /* a CVE's name in two lines, not cut short */
   .go-rows { display: grid; gap: 6px; margin: 18px 4px 0; }
   .go-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; }
   .go-row:hover { background: var(--bg-card-hover); } .go-row span { color: var(--text-muted); font-size: .78125rem; }
@@ -456,6 +462,9 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     body.paging .list-bar { transition: none; }
     #bar-top { display: flex; } #bar-keys, #top { display: none !important; }  /* Back to top lives in the bar here */
     .kbd-hint { display: none; }  /* a phone has no keys to press */
+    .stack-add input { height: 44px; font-size: 16px; }  /* 16px: iOS doesn't zoom into the field */
+    .stack-suggest li:not(.head) { min-height: 44px; align-items: center; }
+    .stack-try { padding: 8px 12px; }
     /* When it updated, in a thin strip on the bar, where the late bar takes its place when a build is late; the topics' foot leaves it to the strip. */
     .bar-status { position: absolute; inset: auto 0 100% 0; display: block; height: 26px; line-height: 25px; text-align: center; border-top: 1px solid var(--border);
       background: var(--bg); font-size: .75rem; }
@@ -739,7 +748,9 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-head { display: grid; grid-template-columns: 1fr 200px; gap: 8px 24px; align-items: start; }
   .cve-page .labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 0 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
   .lab.x { color: var(--exploited-ink); } .lab.w { color: var(--caution-ink); } .lab.m { color: var(--text-muted); } .lab.a { color: var(--accent); }
-  .cve-page .watch { flex: none; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-muted); font: 600 11.5px Sohne, system-ui, sans-serif; cursor: pointer; }  /* adds an affected system to the stack */
+  .cve-page .watch { flex: none; display: inline-flex; align-items: center; gap: 4px; position: relative; padding: 2px 9px 2px 7px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-muted); font: 600 11.5px Sohne, system-ui, sans-serif; cursor: pointer; }  /* adds an affected system to the stack */
+  .cve-page .watch svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+  .cve-page .watch::after, .track-pick::after { content: ''; position: absolute; inset: -10px -4px; }  /* a larger target than the pill */
   .cve-page .watch:hover { border-color: var(--accent); color: var(--accent); }
   .cve-page .mine { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 650; white-space: nowrap; }  /* an affected system in the reader's stack */
   a.lab.m { text-decoration: none; border-bottom: 1px dotted currentColor; } a.lab.m:hover { color: var(--accent); }  /* the site's stories on it: search */
@@ -1063,7 +1074,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/stack.js?v=f9f77f6d3a"></script>
-<script src="/app.js?v=1e4be74dc6"></script>
+<script src="/stack.js?v=6fa91777e5"></script>
+<script src="/app.js?v=b296668ac0"></script>
 </body>
 </html>
