@@ -1368,7 +1368,7 @@ function storyMeta(i, byline, minutes) {
   const cve = !ids.length ? '' : ids.length === 1
     ? `<a class="cve-in" href="${nvdUrl(ids[0])}" title="Open the CVE page">${SHIELD}${ids[0]}</a>`
     : `<details class="cve-in cve-menu"><summary>${SHIELD}${ids.length} CVEs</summary><ul>${ids.map(id =>
-      `<li><a href="${nvdUrl(id)}"><b>${id}</b><span class="nm">${esc(cveInfo[id].name || '')}</span>${score(id)}</a></li>`).join('')}</ul></details>`;
+      `<li><a href="${nvdUrl(id)}"><b>${id}</b><span class="nm">${esc(cveInfo[id].name || 'Details coming')}</span>${score(id)}</a></li>`).join('')}</ul></details>`;  // not looked up yet: no name or score
   const who = by ? (when ? `${when} by ${by}` : `By ${by}`) : when;
   const line = [who, minutes && `${minutes} min read`].filter(Boolean).map(esc);
   return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${[...line, cve].filter(Boolean).join(' · ')}</div>`;
