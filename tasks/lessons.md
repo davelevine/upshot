@@ -477,3 +477,12 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - After pushing, check `gh pr checks` before reporting the PR as passing.
 - Keep local test dependencies at CI's pins (`.github/workflows/build.yml`'s pip line); when a local and a CI result disagree, compare versions first.
 - A button's accessible name must contain its visible text; put a longer hint in `title`, not `aria-label`.
+
+## 2026-12-07 — Reproduce a CI-only hang under CI's conditions before theorizing
+
+**Mistake:** The link dialog's Esc hang had been "fixed" once on an inferred cause, and my own hand-forced orderings (keyup after removal, a busy keydown handler, a slow teardown) all passed, because the real window is a few milliseconds wide. It reproduced at once (5 of 40) when the real test ran 40 times on 8 xdist workers against full Chromium, the browser CI uses (headless shell keeps sandboxed frames in-process; Chrome isolates them). Splitting press into down and up then showed the keyup was the call that hung.
+
+**Rules:**
+- For a CI-only flake, first run the real test many times in parallel, on CI's browser build (`PW_CHROMIUM` = full Chromium, not the headless shell) and CI's pinned versions; measure the failure rate before and after the fix.
+- Start the local test server with CI's command (`-c wrangler.jsonc -c sync/wrangler.jsonc --infer-origin-from-routes=false --ip 127.0.0.1`, plus `--port 8790 --inspector-port 9230 --persist-to /tmp/upshot-test-state`); without its own sync worker it borrows another server's, and sync tests fail for that reason alone.
+- An action that removes a focused frame should run on the key's release, not its press.
