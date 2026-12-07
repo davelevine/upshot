@@ -59,6 +59,21 @@ SMOKE_URL=http://127.0.0.1:8788 .venv/bin/pytest -q -n auto tests/test_smoke.py
 
 It loads the site in Chromium under its real CSP and checks the feed, the reader, search, swipe-back, sync between two browsers, and WCAG 2.2 AA with axe. It fails on any CSP violation, console error or page error. It serves Public Sans from `fonts/` in place of every font in R2. Drop `-n auto` to run tests one at a time when debugging.
 
+## The architecture diagram
+
+[`docs/architecture/diagram/upshot_architecture.py`](architecture/diagram/upshot_architecture.py) writes `upshot-architecture.drawio`, using the cards, lines and boxes in `drawio_lib.py` and icons from the pinned `lucide-static` and `simple-icons` packages. Change the diagram by editing the script, never the `.drawio` file. Regenerate it, then export the SVG the overview embeds and the 1.5× PNG it links to with draw.io's headless exporter:
+
+```bash
+npm ci
+python3 docs/architecture/diagram/upshot_architecture.py
+mkdir -p /tmp/diagram && cp docs/architecture/diagram/upshot-architecture.drawio /tmp/diagram/
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v /tmp/diagram:/data rlespinasse/drawio-export -f svg --svg-theme light --embed-svg-fonts false --remove-page-suffix -b 20 -o export /data
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v /tmp/diagram:/data rlespinasse/drawio-export -f png -s 1.5 --remove-page-suffix -b 20 -o export /data
+cp /tmp/diagram/export/upshot-architecture.{svg,png} docs/architecture/diagram/
+```
+
+Every color is set in the script, which is why the SVG exports with `--svg-theme light` (the dark theme inverts them); fonts stay unembedded so it stays small. The alt text in [the overview](architecture/overview.md) describes the diagram card by card, so update it with any change.
+
 ## Things to know
 
 - **CSP hashes.** If you change the theme script in `index.html` or the relay script in `app.js`, `node --test` prints the new hash for `site/_headers`.
