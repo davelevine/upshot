@@ -153,7 +153,8 @@ def test_a_new_cve_is_read_once_then_only_when_nvd_changes_it(monkeypatch, tmp_p
     assert page["cna"] == "PHP Group" and page["cwe_name"] == "Use after free" and page["ssvc"]["exploitation"] == "active"
     assert page["epss"]["score"] == .82 and page["epss_jumps"] == [{"day": "2026-11-21", "from": .008, "to": .82}]
     assert data["cves"][CVE] | {"latest": None} == {"name": "Use after free", "cvss": {"score": 9.8, "severity": "Critical"}, "epss": {"score": .82, "percentile": .99},
-        "kev": {"added": "2026-10-26", "ransomware": True}, "exploitation": "active", "latest": None}
+        "kev": {"added": "2026-10-26", "ransomware": True}, "exploitation": "active", "latest": None,
+        "sys": ["PHP Group / PHP"]}  # NVD lists no products: CVE.org's stand in
     stamp = (tmp_path / f"{CVE}.json").stat().st_mtime_ns
     src.calls.clear()
     assert cves.update_cves(data, kev, pause=0) == 0 and src.calls == []  # same day: not due, and EPSS was read today
@@ -343,3 +344,86 @@ def test_stack_names_list_every_vendor_and_product_most_named_first():
     assert names["vendors"] == [["Microsoft", 3], ["Apple", 1]]  # one spelling, counted together; "Multiple Vendors" isn't one
     assert names["products"][0] == ["Windows", "Microsoft", 2]
     assert ["iPadOS", "Apple", 1] in names["products"]
+
+
+def test_the_day_exploit_code_was_first_counted_is_kept_until_there_is_none(monkeypatch, tmp_path):
+    src = Sources(monkeypatch, tmp_path)
+    pocs = {"count": 2, "tools": 0, "top": []}
+    monkeypatch.setattr(cves, "fetch_pocs", lambda cve, reserved="": dict(pocs))
+    data = {"items": [story("2026-12-05")]}
+    read = lambda: json.loads((tmp_path / f"{CVE}.json").read_text())
+    cves.update_cves(data, {}, pause=0)
+    assert read()["poc_seen"] == "2026-12-06" and data["cves"][CVE]["poc"] == "2026-12-06"
+    page = read()  # a page saved with code counted but no day: the next build adds it, with no lookup
+    del page["poc_seen"]
+    (tmp_path / f"{CVE}.json").write_text(json.dumps(page))
+    monkeypatch.setattr(cves, "now", lambda: NOW + timedelta(hours=1))
+    src.calls.clear()
+    cves.update_cves(data, {}, pause=0)
+    assert src.calls == [] and read()["poc_seen"] == "2026-12-06" and data["cves"][CVE]["poc"] == "2026-12-06"
+    monkeypatch.setattr(cves, "now", lambda: NOW + timedelta(days=1, hours=1))
+    cves.update_cves(data, {}, pause=0)  # checked again, still code: the first day stays
+    assert read()["poc_seen"] == "2026-12-06" and data["cves"][CVE]["poc"] == "2026-12-06"
+    pocs["count"] = 0
+    monkeypatch.setattr(cves, "now", lambda: NOW + timedelta(days=2, hours=2))
+    cves.update_cves(data, {}, pause=0)
+    assert "poc_seen" not in read() and "poc" not in data["cves"][CVE]
+
+
+def test_without_nvds_products_the_summary_names_cve_orgs_then_cisas_once_each():
+    page = {"timeline": [], "affected_pairs": [["Fortinet", "FortiOS"], ["Fortinet", "FortiProxy"]],
+            "kev": cves.kev_entry({"vendorProject": "Fortinet", "product": "FortiOS and FortiProxy and FortiSwitchManager"})}
+    assert cves.summary(page, [], date(2026, 12, 6))["sys"] == ["Fortinet / FortiOS", "Fortinet / FortiProxy", "Fortinet / FortiSwitchManager"]
+    page["affected_pairs"] = [["fortinet", "fortios"]]  # the same name in another case is listed once, as first written
+    assert cves.systems_named(page) == ["fortinet / fortios", "Fortinet / FortiProxy", "Fortinet / FortiSwitchManager"]
+    page["kev"]["product"] = "Multiple Products"
+    page.pop("affected_pairs")
+    assert "sys" not in cves.summary(page, [], date(2026, 12, 6))
+    page["systems"] = [{"part": "a", "vendor": "php", "product": "php", "fixed": [], "versions": 0}]
+    page["affected_pairs"] = [["PHP Group", "PHP"]]
+    assert cves.systems_named(page) == ["PHP / php"]  # NVD's list, when there is one, is the whole answer
+
+
+def test_cve_org_keeps_each_affected_product_with_its_vendor(monkeypatch):
+    org = json.loads(json.dumps(ORG))
+    org["containers"]["cna"]["affected"] += [{"vendor": "n/a", "product": "Some Library"}, {"vendor": "Fortinet", "product": "FortiOS"}]
+    monkeypatch.setattr(cves, "get_json", lambda url: org)
+    out = cves.cve_org(CVE)
+    assert out["affected"] == ["Fortinet FortiOS", "PHP", "Some Library"]  # what the page shows
+    assert out["affected_pairs"] == [["Fortinet", "FortiOS"], ["PHP Group", "PHP"]]  # no vendor, no pair
+
+
+def test_lowercase_cpe_names_take_the_catalogs_casing():
+    entry = lambda v, p: cves.kev_entry({"vendorProject": v, "product": p})
+    kev = {"1": entry("Siemens", "RUGGEDCOM APE1808 Devices"), "2": entry("Fortinet", "FortiManager"), "3": entry("Linux", "Kernel"),
+           "4": entry("Fortinet", "FortiManager Cloud"), "5": entry("Example", "fortimanager"), "6": entry("Microsoft", "Windows Server 2019")}
+    casing = cves.word_casing(kev)
+    assert casing["ruggedcom"] == "RUGGEDCOM" and casing["fortimanager"] == "FortiManager" and "2019" not in casing
+    assert [cves.written(r, [], casing=casing) for r in ("ruggedcom_ape1808_firmware", "fortimanager_cloud", "linux_kernel", "x64_build")] == \
+        ["RUGGEDCOM APE1808 firmware", "FortiManager Cloud", "Linux Kernel", "X64 build"]  # an unknown plain word keeps its case
+    assert cves.written("linux_kernel", ["linux kernel"], casing=casing) == "linux kernel"  # as CVE.org spells it, left alone
+    assert cves.written("apache_software_foundation", [], vendor=True, casing={"apache": "Apache"}) == "Apache software foundation"
+    assert cves.written("siemens", [], vendor=True, casing=casing) == "Siemens" and cves.written("redhat", [], vendor=True, casing=casing) == "Red Hat"
+    assert cves.system_name({"vendor": "linux", "product": "linux_kernel"}, [], casing) == "Linux / Linux Kernel"
+
+
+def test_update_names_systems_with_the_catalogs_casing(monkeypatch, tmp_path):
+    Sources(monkeypatch, tmp_path)
+    (tmp_path / f"{CVE}.json").write_text(json.dumps({"checked": NOW.isoformat(), "epss_checked": "2026-12-06", "modified": "x", "record_events": [],
+        "systems": [{"part": "o", "vendor": "linux", "product": "linux_kernel", "fixed": [], "versions": 0}]}))
+    kev = {"CVE-2020-1": cves.kev_entry({"vendorProject": "Linux", "product": "Kernel"})}
+    data = {"items": [story("2026-12-05")]}
+    cves.update_cves(data, kev, pause=0)
+    assert data["cves"][CVE]["sys"] == ["Linux / Linux Kernel"]
+    cves.update_cves(data, {}, pause=0)  # an unread catalog leaves the names as they were
+    assert json.loads((tmp_path / f"{CVE}.json").read_text())["systems"][0]["name"] == "Linux / Linux Kernel"
+
+
+def test_stack_names_carry_the_aliases(tmp_path, monkeypatch):
+    monkeypatch.setattr(cves, "NAMES", tmp_path / "stack-names.json")
+    cves.write_stack_names({"CVE-1": cves.kev_entry({"vendorProject": "Citrix", "product": "NetScaler ADC"})})
+    assert json.loads((tmp_path / "stack-names.json").read_text())["aliases"] == cves.ALIASES
+    names = [n for canon, aliases in cves.ALIASES.items() for n in [canon, *aliases]]
+    assert all(isinstance(n, str) and n and n.strip() == n for n in names)
+    assert all(isinstance(a, list) and a for a in cves.ALIASES.values())
+    assert len({n.lower() for n in names}) == len(names)  # each name in one entry, once

@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -149,7 +150,8 @@ def tidy_cwe(name):
 
 def cve_org(cve):
     """CVE.org's record: when the ID was reserved and published, by whom (as the vendor writes its name), the weakness's
-    name, what's affected, and CISA's SSVC rating (exploitation none, poc or active)."""
+    name, what's affected (as display names, and as [vendor, product] pairs for those with a vendor), and CISA's SSVC
+    rating (exploitation none, poc or active)."""
     d = get_json(CVE_ORG_URL + cve)
     meta, cna = d.get("cveMetadata", {}), d.get("containers", {}).get("cna", {})
     vendors = [a.get("vendor", "") for a in cna.get("affected", []) if a.get("vendor") not in (None, "", "n/a")]
@@ -157,6 +159,9 @@ def cve_org(cve):
     out = {"reserved": meta.get("dateReserved", ""), "published": meta.get("datePublished", ""),
            "cna": next((v for v in vendors if v.lower().startswith(short.lower())), short) if short else "",
            "affected": sorted({product_name(a.get("vendor"), a["product"]) for a in cna.get("affected", []) if a.get("product") not in (None, "", "n/a")})[:6]}
+    pairs = {product_name(a.get("vendor"), a["product"]): [a["vendor"].strip(), a["product"].strip()] for a in cna.get("affected", [])
+             if a.get("product") not in (None, "", "n/a") and (a.get("vendor") or "").strip().lower() not in ("", "n/a", "unknown")}
+    out["affected_pairs"] = [pairs[n] for n in out["affected"] if n in pairs]
     named = next((x for p in cna.get("problemTypes", []) for x in p.get("descriptions", []) if (x.get("cweId") or "").startswith("CWE-")), None)
     if named:
         out["cwe"], out["cwe_name"] = named["cweId"], named.get("description", "").removeprefix(named["cweId"]).strip(" :-")
@@ -425,12 +430,50 @@ def stack_names(kev):
             "products": sorted(([*spelled[k], n] for k, n in products.items()), key=lambda r: (-r[2], r[0].lower()))}
 
 
+# Products readers name one way and sources another (renames, old and marketing names): {canonical: [alias, ...]}, the
+# canonical name as stack-names.json's products write it where they list it. My stack matches a term's aliases too, so
+# each entry must name the same product under another name: a related product isn't an alias (FortiGate isn't FortiOS).
+ALIASES = {
+    "NetScaler ADC": ["Citrix ADC", "Citrix Application Delivery Controller"],
+    "NetScaler Gateway": ["Citrix Gateway"],
+    "XenMobile Server": ["Citrix Endpoint Management"],
+    "Citrix Virtual Apps and Desktops": ["XenApp", "XenDesktop"],
+    "Exchange Server": ["Microsoft Exchange"],
+    "Microsoft Entra ID": ["Azure Active Directory", "Azure AD"],
+    "Connect Secure": ["Pulse Connect Secure"],
+    "Policy Secure": ["Pulse Policy Secure"],
+    "Endpoint Manager Mobile": ["EPMM", "MobileIron Core"],
+    "Ivanti Sentry": ["MobileIron Sentry"],
+    "Ivanti Endpoint Manager": ["Ivanti EPM", "LANDesk Management Suite"],
+    "Confluence Server": ["Confluence Data Center"],
+    "Jira Server": ["Jira Data Center"],
+    "Bitbucket Server": ["Bitbucket Data Center"],
+    "Adaptive Security Appliance": ["Cisco ASA", "Secure Firewall ASA"],
+    "Firepower Threat Defense": ["Cisco FTD", "Secure Firewall Threat Defense"],
+    "Catalyst SD-WAN Manager": ["SD-WAN vManage", "vManage"],
+    "Cisco Secure Email Gateway": ["Cisco Email Security Appliance", "Cisco ESA"],
+    "ScreenConnect": ["ConnectWise Control"],
+    "vCenter Server": ["vCenter"],
+    "Workspace ONE Access": ["VMware Identity Manager", "vIDM"],
+    "Workspace One UEM": ["AirWatch"],
+    "VMware Aria Operations": ["vRealize Operations", "vROps"],
+    "Aria Operations for Networks": ["vRealize Network Insight"],
+    "VMware Aria Automation": ["vRealize Automation"],
+    "Apex One": ["OfficeScan"],
+    "XG Firewall": ["Sophos Firewall"],
+    "SMA100": ["SMA 100"],
+    "SMA1000": ["SMA 1000"],
+    "Zimbra Collaboration Suite": ["Zimbra Collaboration"],
+}
+
+
 def write_stack_names(kev):
-    """Writes site/stack-names.json, only if it changed; an unread catalog leaves it as it was."""
+    """Writes site/stack-names.json (stack_names, with ALIASES as "aliases"), only if it changed; an unread catalog leaves
+    it as it was."""
     if not kev:
         return
     path = NAMES or DIR.parent / "stack-names.json"
-    text = json.dumps(stack_names(kev), ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps(stack_names(kev) | {"aliases": ALIASES}, ensure_ascii=False, separators=(",", ":"))
     if not path.exists() or path.read_text() != text:
         path.write_text(text)
 
@@ -465,7 +508,8 @@ def refresh(cve, page, calls, pause):
             org = cve_org(cve)
         except Exception:  # reserved IDs aren't public there either
             org = {}
-        page.update({"reserved": org.get("reserved", ""), "cna": org.get("cna", ""), "record_events": record_events(None, org, [])})
+        page.update({"reserved": org.get("reserved", ""), "cna": org.get("cna", ""), "affected": org.get("affected", []),
+                     "affected_pairs": org.get("affected_pairs", []), "record_events": record_events(None, org, [])})
         return
     if rec["modified"] == page.get("modified") and "record_events" in page:
         return
@@ -485,7 +529,7 @@ def refresh(cve, page, calls, pause):
     page.update({k: v for k, v in {
         "modified": rec["modified"], "published": org.get("published") or rec["published"], "reserved": org.get("reserved", ""),
         "cna": org.get("cna", ""), "description": desc, "title": title, "cvss": rec.get("cvss"), "cwe": cwe, "cwe_name": tidy_cwe(name),
-        "affected": org.get("affected", []), "systems": rec["systems"], "patched": rec["patched"], "ssvc": org.get("ssvc"),
+        "affected": org.get("affected", []), "affected_pairs": org.get("affected_pairs", []), "systems": rec["systems"], "patched": rec["patched"], "ssvc": org.get("ssvc"),
         "record_events": record_events(rec, org, history)}.items()})
 
 
@@ -527,15 +571,23 @@ def summary(page, stories, today):
         "kev": kev and {"added": kev["added"], "ransomware": kev["ransomware"]},
         "exploitation": (page.get("ssvc") or {}).get("exploitation") or None,
         "latest": latest(page, stories), "trending": trending(page, stories, today) or None,
-        "sys": systems_named(page)}.items() if v}
+        "sys": systems_named(page), "poc": (page.get("pocs") or {}).get("count") and page.get("poc_seen")}.items() if v}
 
 
 def systems_named(page):
     """The products NVD marks vulnerable, as "vendor / product" written as CVE.org writes them where it can ("PHP / PHP",
-    "Palo Alto Networks / PAN-OS", else "linux / linux kernel"): what the page matches a reader's stack against, and
-    suggests when they add to it. The first 12."""
+    "Palo Alto Networks / PAN-OS", else "Linux / Linux Kernel"): what the page matches a reader's stack against, and
+    suggests when they add to it. Without NVD's list, CVE.org's affected products, then CISA's catalog entry. The first
+    12, each name once whatever its case."""
     names = [s.get("name") or system_name(s, page.get("affected") or []) for s in page.get("systems") or []]
-    return list(dict.fromkeys(names))[:12] or None
+    if not names:
+        kev = page.get("kev") or {}
+        names = [f"{v} / {p}" for v, p in page.get("affected_pairs") or []]
+        names += [f"{kev['vendor']} / {p}" for p in product_names(kev.get("product", ""))] if kev.get("vendor") else []
+    once = {}
+    for n in names:
+        once.setdefault(n.lower(), n)
+    return list(once.values())[:12] or None
 
 
 # How common CPE vendors are written, for one CVE.org's record doesn't name (its CNA listed only its own product).
@@ -545,16 +597,39 @@ CPE_VENDORS = {"redhat": "Red Hat", "paloaltonetworks": "Palo Alto Networks", "v
                "php": "PHP", "d-link": "D-Link", "dlink": "D-Link", "tp-link": "TP-Link", "zyxel": "Zyxel", "qnap": "QNAP"}
 
 
-def system_name(s, affected):
-    """An affected system's name for the page: "Palo Alto Networks / PAN-OS", "Siemens / ruggedcom ape1808 firmware"."""
-    return f"{written(s['vendor'], affected, vendor=True)} / {written(s['product'], affected)}"
+def system_name(s, affected, casing=None):
+    """An affected system's name for the page: "Palo Alto Networks / PAN-OS", "Linux / Linux Kernel"."""
+    return f"{written(s['vendor'], affected, vendor=True, casing=casing)} / {written(s['product'], affected, casing=casing)}"
 
 
-def written(raw, affected, vendor=False):
+WORD = re.compile(r"[^\s,;()/]+")  # a word of a name, punctuation inside it kept: "PAN-OS", "Next.js"
+
+
+def word_casing(kev):
+    """How CISA's catalog writes each word of its vendor and product names, the commonest spelling of each: "pan-os" is
+    "PAN-OS", "fortimanager" "FortiManager", "kernel" "Kernel"."""
+    seen = {}
+    for e in kev.values():
+        for w in WORD.findall(f"{e.get('vendor', '')} {e.get('product', '')}"):
+            if re.search(r"[A-Za-z]", w):
+                seen.setdefault(w.lower(), Counter())[w] += 1
+    return {k: c.most_common(1)[0][0] for k, c in seen.items()}
+
+
+def recase(name, casing):
+    """An all-lowercase name with each word as `casing` writes it, and a word of letters and digits it doesn't know in
+    capitals ("ape1808" is "APE1808"); other words, and a name with any capital, stay as they are."""
+    if not casing or name != name.lower():
+        return name
+    fix = lambda w: casing.get(w) or (w.upper() if re.search(r"[a-z]", w) and re.search(r"\d", w) else w)
+    return WORD.sub(lambda m: fix(m.group()), name)
+
+
+def written(raw, affected, vendor=False, casing=None):
     """NVD's lowercase CPE name as CVE.org writes it, where a run of words in CVE.org's affected products spells it:
-    "paloaltonetworks" is "Palo Alto Networks", "fortios" "FortiOS". Else a vendor as CPE_VENDORS has it, or capitalized
-    if it's one plain word ("siemens" is "Siemens"); a product keeps the CPE name (capitals would misspell a model), with
-    spaces for underscores."""
+    "paloaltonetworks" is "Palo Alto Networks", "fortios" "FortiOS". Else a vendor as CPE_VENDORS has it; else, with
+    spaces for underscores, its words as CISA's catalog writes them (`casing`, from word_casing), and a vendor still all
+    lowercase and one plain word capitalized ("siemens" is "Siemens")."""
     norm = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
     target = norm(raw)
     for name in affected:
@@ -563,9 +638,8 @@ def written(raw, affected, vendor=False):
             for j in range(i + 1, len(words) + 1):
                 if norm(" ".join(words[i:j])) == target:
                     return " ".join(words[i:j])
-    if vendor:
-        return CPE_VENDORS.get(raw) or (raw.capitalize() if re.fullmatch(r"[a-z]+", raw) else raw.replace("_", " "))
-    return raw.replace("_", " ")
+    name = (vendor and CPE_VENDORS.get(raw)) or recase(raw.replace("_", " "), casing)
+    return name.capitalize() if vendor and re.fullmatch(r"[a-z]+", name) else name
 
 
 def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=None, briefs=BRIEF_LIMIT):
@@ -575,6 +649,7 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
     are deleted. Returns how many NVD calls were made."""
     DIR.mkdir(parents=True, exist_ok=True)
     today = now().date()
+    casing = word_casing(kev or {})
     by_cve = {}
     for i in data["items"]:
         for c in i.get("cves", []):
@@ -642,7 +717,12 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
                 p.pop("kev", None)
         p["timeline"] = timeline(p)
         for s in p.get("systems") or []:  # the page shows the same names the summary matches against
-            s["name"] = system_name(s, p.get("affected") or [])
+            if kev or "name" not in s:  # an unread catalog leaves names spelled with its casing as they were
+                s["name"] = system_name(s, p.get("affected") or [], casing)
+        if (p.get("pocs") or {}).get("count"):  # the day public exploit code was first counted, kept while there is some
+            p.setdefault("poc_seen", today.isoformat())
+        else:
+            p.pop("poc_seen", None)
     briefs_done = 0
     for c, p in pages.items():  # a page with NVD's record in, whose sources changed since its brief
         if llm and briefs_done < briefs and p.get("description") and p.get("brief_of") != hashlib.sha1(brief_sources(c, p, by_cve[c]).encode()).hexdigest():
