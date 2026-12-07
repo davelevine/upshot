@@ -301,8 +301,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-tracked { display: none; flex: none; color: var(--accent); }  /* names a tracked CVE: a shield beside the age */
   .card-tracked svg { display: block; width: 12px; height: 12px; fill: currentColor; stroke: none; }
   .card.tracked .card-tracked { display: block; }
-  .card-stack { display: none; flex: none; color: var(--accent); }  /* in the reader's stack: layers beside the age */
-  .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+  .card-stack { display: none; flex: none; color: var(--accent); }  /* in Exposure: a crosshair beside the age */
+  .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .card.in-stack .card-stack { display: block; }
   .stack-terms { min-width: 0; color: var(--text-muted); font-size: 12px; }  /* in Exposure: the product it affects, when the headline doesn't say; wraps beside the age */
   .stack-terms b { color: var(--accent); font-weight: 600; }
@@ -889,7 +889,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   <span class="popover send-pop more-pop" id="more-pop" role="menu" aria-label="More actions" hidden>
     <button type="button" role="menuitem" id="read-above"><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></svg>Mark above as read</button>
     <button type="button" role="menuitem" id="read-below"><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/></svg>Mark below as read</button>
-    <button type="button" role="menuitem" id="more-watch" hidden><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg><span></span></button>
+    <button type="button" role="menuitem" id="more-watch" hidden><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span></span></button>
   </span>
 </span>
 <footer class="site-foot feed" id="end" hidden><span id="end-msg"></span><span class="hidden-note" id="hidden-note" hidden>Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></span></footer>
@@ -1048,6 +1048,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=f9f77f6d3a"></script>
-<script src="/app.js?v=fcbb340b81"></script>
+<script src="/app.js?v=84bab07d2b"></script>
 </body>
 </html>

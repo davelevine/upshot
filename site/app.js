@@ -79,7 +79,8 @@ const ageHtml = i => `<time class="card-age" datetime="${esc(i.published || i.ad
 // Saved for later: a bookmark beside the age, as Feedbin marks a starred row. Every row has one, shown by the `saved` class, so saving needs no redraw.
 // Exposure: the vendors and products a reader runs, narrowed by signals. Which stories fit is site/stack.js (Stack), shared
 // with the Worker's feed: a term of the headline or of a product its CVEs affect, none of the exclusions, every signal.
-const STACK_ICON = '<svg viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>';
+// Exposure's mark: a crosshair, in every list beside a story's age and on the sidebar.
+const STACK_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>';
 // Kept as `stack` (the terms), `stackNot` and `stackSignals`. With sync on, the stack goes to the reader's other devices whole,
 // [terms, when, { not, signals }]: the newest edit wins (`stackAt`; `stackPending`, unsent).
 const readList = (key, ok = () => true) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.filter(t => typeof t === 'string' && ok(t)) : []; } catch { return []; } };
@@ -106,7 +107,7 @@ function fits(i) {
   return stackMemo.get(i.url);
 }
 const inStack = fits;  // Exposure's list
-const marked = i => stack.length > 0 && fits(i);  // the layers mark elsewhere: signals alone would mark every exploited story
+const marked = i => stack.length > 0 && fits(i);  // the crosshair elsewhere: signals alone would mark every exploited story
 const stackHits = i => Stack.matched(hayOf(i), stack, aliases());
 // Why a story is here, under it in Exposure: each term it matched, with the product when the term is the vendor ("Siemens ·
 // in RUGGEDCOM APE1808 Firmware"), so a vendor's component inside another's flaw is plain; with signals alone, nothing.
