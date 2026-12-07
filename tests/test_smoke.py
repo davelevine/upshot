@@ -2932,6 +2932,22 @@ def test_exposure_takes_long_names_odd_keys_and_its_limits(browser):
     assert pg.problems == []
 
 
+def test_exposure_lists_component_matches_below_the_direct_ones(browser):
+    """acme's router firmware is affected only through Widget's flaw (the CVE is named for Widget), so with "acme" alone
+    its stories come under "Through components", unmarked elsewhere; adding "widget" makes them direct."""
+    pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
+    pg.locator("#filters [data-f='stack']").click()
+    pg.evaluate("addTerms(['acme'])")
+    order = lambda: pg.evaluate("[...document.querySelectorAll('#items > a.card, #items > .via-head, #items > .via-none')].map(e => e.matches('a') ? 'story' : e.className)")
+    assert order()[:3] == ["via-none", "via-head", "story"], "nothing direct: said, then the component matches"
+    assert "via widget" in pg.locator("#items a.card .stack-terms").first.inner_text()
+    assert pg.evaluate("items.filter(inStack).every(i => !marked(i))"), "no crosshair elsewhere for a component match"
+    assert pg.locator("#toast").inner_text() == "Added acme to Exposure" and pg.locator("#toast").is_visible(), "what happened, shown"
+    pg.evaluate("addTerms(['widget'])")
+    assert "via-head" not in order(), "now direct: no divider"
+    assert pg.problems == []
+
+
 def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
     pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
     pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))

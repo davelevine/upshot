@@ -322,6 +322,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-chip button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .stack-chip button:hover { background: var(--bg-card-hover); color: var(--text); }
   .stack-chips + .stack-add { margin-top: 10px; }
+  .stack-feed-url { width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: 12px ui-monospace, monospace; }
   .stack-foot { margin: 10px 0 0; color: var(--text-muted); font-size: 12.5px; }
   .stack-up { color: color-mix(in srgb, var(--urgent) 78%, var(--text)); font-size: 12px; font-weight: 600; }  /* the flaw got worse since the story; darker than the pill's red, for small text */
   .stack-add { display: flex; gap: 8px; }
@@ -368,6 +369,12 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .skeleton.card { min-height: 96px; }
   @keyframes pulse { 50% { opacity: .45; } }
   .empty { padding: 60px 24px; color: var(--text-muted); text-align: center; }
+  /* The status line, shown: what an action did, for a moment. Screen readers hear #status itself. */
+  .toast { position: fixed; z-index: 300; left: 50%; bottom: 24px; width: max-content; max-width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 9px 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); color: var(--text); font-size: .8125rem; box-shadow: 0 6px 24px rgb(0 0 0 / .14); transform: translate(-50%, 8px); opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; overflow-wrap: anywhere; text-align: center; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .via-head { display: flex; flex-direction: column; gap: 2px; margin: 18px 8px 6px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .via-none { margin: 14px 8px 0; color: var(--text-muted); font-size: .84375rem; }
+  .via-head span { font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
   /* An empty list's start: what it's for, then somewhere to begin. */
   .lead { padding: 32px 20px 4px; text-align: center; }
   .lead h2 { margin: 0 0 6px; color: var(--text); font-size: .9375rem; font-weight: 600; }
@@ -462,6 +469,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     body.paging .list-bar { transition: none; }
     #bar-top { display: flex; } #bar-keys, #top { display: none !important; }  /* Back to top lives in the bar here */
     .kbd-hint { display: none; }  /* a phone has no keys to press */
+    .toast { bottom: calc(132px + env(safe-area-inset-bottom)); }  /* above the toolbar and the update line */
     .stack-add input { height: 44px; font-size: 16px; }  /* 16px: iOS doesn't zoom into the field */
     .stack-suggest li:not(.head) { min-height: 44px; align-items: center; }
     .stack-try { padding: 8px 12px; }
@@ -909,6 +917,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <div class="list-bar feed" id="list-bar"><button class="bar-btn" id="bar-top" type="button" aria-label="Scroll to the top" title="Scroll to the top" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Top</button><button class="bar-btn" id="bar-keys" type="button" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Shortcuts</button><time class="bar-status" id="bar-updated"></time><button class="bar-btn" id="read-all" type="button" aria-label="Mark all as read" title="Mark all as read"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>Read</button></div>
 <div class="col" id="col">
 <div class="sr-only" id="status" role="status"></div>
+<div class="toast" id="toast" aria-hidden="true" hidden></div>
 <main class="items feed" id="items" aria-busy="true"><div class="card skeleton" aria-hidden="true"><span class="src-icon bone"></span><div class="card-body"><span class="bone title" style="width:70%"></span><span class="bone" style="width:30%;margin-top:.5em"></span><span class="bone" style="width:95%;margin-top:.6em"></span><span class="bone" style="width:60%;margin-top:.5em"></span></div></div><div class="card skeleton" aria-hidden="true"><span class="src-icon bone"></span><div class="card-body"><span class="bone title" style="width:70%"></span><span class="bone" style="width:30%;margin-top:.5em"></span><span class="bone" style="width:95%;margin-top:.6em"></span><span class="bone" style="width:60%;margin-top:.5em"></span></div></div><div class="card skeleton" aria-hidden="true"><span class="src-icon bone"></span><div class="card-body"><span class="bone title" style="width:70%"></span><span class="bone" style="width:30%;margin-top:.5em"></span><span class="bone" style="width:95%;margin-top:.6em"></span><span class="bone" style="width:60%;margin-top:.5em"></span></div></div><div class="card skeleton" aria-hidden="true"><span class="src-icon bone"></span><div class="card-body"><span class="bone title" style="width:70%"></span><span class="bone" style="width:30%;margin-top:.5em"></span><span class="bone" style="width:95%;margin-top:.6em"></span><span class="bone" style="width:60%;margin-top:.5em"></span></div></div></main>
 <div id="sentinel"></div>
 <span class="more-wrap" id="card-more" hidden>
@@ -1075,6 +1084,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=6fa91777e5"></script>
-<script src="/app.js?v=b296668ac0"></script>
+<script src="/app.js?v=dd20b78c9d"></script>
 </body>
 </html>

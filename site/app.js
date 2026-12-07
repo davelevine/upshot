@@ -96,7 +96,7 @@ const stackSet = () => stack.length + stackNot.length + stackSignals.length > 0;
 let aliasIx = null;
 const aliases = () => (aliasIx ??= Stack.aliasIndex(stackNames?.aliases));
 // With a name or an exclusion in the stack, the names list comes in for its aliases, and the lists are drawn again with them.
-const needAliases = () => { if (stack.length + stackNot.length && !stackNames) loadStackNames().then(n => { if (Object.keys(n.aliases || {}).length) { stackMemo.clear(); renderFilters(); renderItems(true); } }); };
+const needAliases = () => { if (stack.length + stackNot.length && !stackNames) loadStackNames().then(n => { if (Object.keys(n.aliases || {}).length) { stackMemo.clear(); viaMemo.clear(); renderFilters(); renderItems(true); } }); };
 const cvesOf = i => (i.cves || []).map(c => cveInfo[c]).filter(Boolean);
 const hayMemo = new WeakMap();  // story -> what its terms are matched against; a new data.json brings new stories
 const hayOf = i => { let h = hayMemo.get(i); if (!h) hayMemo.set(i, h = Stack.hay(i, cvesOf(i))); return h; };
@@ -107,7 +107,11 @@ function fits(i) {
   return stackMemo.get(i.url);
 }
 const inStack = fits;  // Exposure's list
-const marked = i => stack.length > 0 && fits(i);  // the crosshair elsewhere: signals alone would mark every exploited story
+// A story every name reaches only through another vendor's software ("RUGGEDCOM APE1808 via PHP"): listed after the
+// direct ones, under "Through components", and not marked elsewhere.
+const viaMemo = new Map();
+const viaOnly = i => { if (!viaMemo.has(i.url)) { const hits = stackHits(i); viaMemo.set(i.url, hits.length > 0 && hits.every(t => !!Stack.why(hayOf(i), t, aliases())?.via)); } return viaMemo.get(i.url); };
+const marked = i => stack.length > 0 && fits(i) && !viaOnly(i);  // the crosshair elsewhere: signals alone would mark every exploited story
 const stackHits = i => Stack.matched(hayOf(i), stack, aliases());
 // Why a story is here, under it in Exposure, when its headline doesn't say: the products its CVEs affect that matched,
 // short, with the software they carry for another vendor's flaw ("Affects RUGGEDCOM APE1808 via PHP"), the full name on
@@ -236,7 +240,7 @@ function showSuggestions(input) {
 // A picked item goes in (a name, the words typed, a signal, a preset's signals, an exclusion); Vendors, Products, CVSS and
 // EPSS open; All goes back.
 function pickSuggestion(input, x) {
-  if (x.kind === 'open' || x.kind === 'back') { stackMenu.level = x.kind === 'open' ? x.level : 'root'; showSuggestions(input); say(x.kind === 'open' ? `${x.name}, ${stackSuggest.list.filter(o => o.kind !== 'head' && o.kind !== 'back').length} options` : 'Back'); return; }
+  if (x.kind === 'open' || x.kind === 'back') { stackMenu.level = x.kind === 'open' ? x.level : 'root'; showSuggestions(input); sayQuietly(x.kind === 'open' ? `${x.name}, ${stackSuggest.list.filter(o => o.kind !== 'head' && o.kind !== 'back').length} options` : 'Back'); return; }
   const S = Stack.SIGNALS;
   if (x.kind === 'signal') { const on = stackSignals.includes(x.key); setStack({ signals: on ? stackSignals.filter(k => k !== x.key) : withSignal(x.key) }); say(on ? `Removed the ${S[x.key].name} signal` : `Added the ${S[x.key].name} signal`); }
   else if (x.kind === 'preset') { const p = Stack.PRESETS.find(o => o.key === x.key); setStack({ signals: p.signals.reduce((all, k) => withSignalIn(all, k), stackSignals) }); say(`Added ${p.name}: ${p.says}`); }
@@ -245,6 +249,17 @@ function pickSuggestion(input, x) {
   focusField();
 }
 const say = text => { $('status').textContent = text; };
+// What #status says is shown for a moment too (#toast), but for a menu's own announcements and copies that confirm in place.
+let quietStatus = false;
+const sayQuietly = text => { quietStatus = true; $('status').textContent = text; };
+let toastTimer;
+new MutationObserver(() => {
+  if (quietStatus) { quietStatus = false; return; }
+  const t = $('toast'), text = $('status').textContent;
+  if (!text) return;
+  t.textContent = text; t.hidden = false; requestAnimationFrame(() => t.classList.add('on'));
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('on'); toastTimer = setTimeout(() => { t.hidden = true; }, 200); }, 2500);
+}).observe($('status'), { childList: true, characterData: true, subtree: true });
 // Names in, each once and as spelled, up to Stack.MAX; says what went in and what didn't fit. Returns those added.
 function addTerms(names) {
   const add = [];
@@ -273,7 +288,7 @@ function setStack(change, from) {
   stackAt = from ? from[1] : Date.now(); stackPool = null; stackMenu.level = 'root';
   if (!from && syncOn) { stackPending = true; queuePush(); }
   saveStack();
-  stackMemo.clear();
+  stackMemo.clear(); viaMemo.clear();
   needAliases();
   renderFilters();
   renderItems(true);
@@ -339,7 +354,11 @@ $('items').addEventListener('click', e => {
   if (b.dataset.try) { addTerms([b.dataset.try]); focusField(); return; }
   if (b.matches('.stack-feed')) {
     const url = new URL(`/stack-feed?${Stack.toQuery(stackNow())}`, location.href).href;
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => say(`Feed link: ${url}`));
+    // Copied, or, where the browser won't, the link in a field to copy by hand.
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => {
+      b.closest('.stack-foot').insertAdjacentHTML('beforeend', `<input class="stack-feed-url" readonly aria-label="Feed link" value="${esc(url)}">`);
+      const f = b.closest('.stack-foot').querySelector('.stack-feed-url'); f.focus(); f.select(); b.remove(); say('Copy the feed link from the field');
+    });
     return;
   }
   if (b.dataset.unstack) { setStack({ terms: stack.filter(t => t !== b.dataset.unstack) }); say(`Removed ${b.dataset.unstack} from Exposure`); }
@@ -430,6 +449,7 @@ function renderItems(keepLimit) {
   const ql = query.toLowerCase();
   shown = ql ? items.filter(i => inList(i, scoped ? filter : 'all') && searchHit(i, ql))
     : items.filter(i => inList(i, filter) && (!hidesRead() || isUnread(i) || held.has(i.url) || i.url === readerFor));
+  if (filter === 'stack' && !ql) shown = [...shown.filter(i => !viaOnly(i)), ...shown.filter(viaOnly)];  // direct matches lead
   renderPage();
 }
 function setHideRead(on, fromSync = false) {
@@ -448,7 +468,9 @@ document.addEventListener('click', e => { if (e.target.closest('.show-read')) se
 // Renders the first `limit` matches; the sentinel below the list raises it as you scroll. `from`: the rows before it are
 // already there and stay (showMore), so the row that has focus keeps it and nothing above moves.
 function renderPage(from = 0) {
-  const rows = shown.slice(from, limit).map(i => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `
+  const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
+    ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
+  const rows = shown.slice(from, limit).map((i, k) => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `${viaHead(i, from + k)}
     <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${marked(i) ? ' in-stack' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
       ${iconHtml(i.publisher)}
       <div class="card-body">
@@ -720,7 +742,7 @@ addEventListener('storage', e => {
   if (e.key === 'font') { if (font !== e.newValue && Object.hasOwn(TYPEFACES, e.newValue)) setFont(e.newValue, true); return; }
   if (!['syncOn', 'marks', 'syncPending', 'syncCursor', 'syncTakeSince', 'since', 'read', 'kept', 'later', 'laterPending', 'prefAt', 'prefsPending', 'stack', 'stackNot', 'stackSignals', 'stackAt', 'stackPending'].includes(e.key)) return;
   loadSync();
-  stackMemo.clear(); stackPool = null;
+  stackMemo.clear(); viaMemo.clear(); stackPool = null;
   since = localStorage.getItem('since');
   readSet.clear(); for (const u of storedList('read')) readSet.add(u);
   kept.clear(); for (const u of storedList('kept')) kept.add(u);
@@ -1411,7 +1433,7 @@ $('stale-check').onclick = async () => {
   try { await load(); } catch {}
   b.disabled = false; b.classList.remove('checking');
   if (generatedAt !== before) { checking = false; return showUpdated(); }  // new stories: the list redrew, and the bar goes
-  $('stale-msg').textContent = $('status').textContent = 'No new stories yet';
+  $('stale-msg').textContent = 'No new stories yet'; sayQuietly('No new stories yet');
   setTimeout(() => { checking = false; showUpdated(); }, 2500);
 };
 // Redraws only when a new build has landed, keeping the filter, search and loaded depth.
@@ -1428,7 +1450,7 @@ function load() {
     items = data.items || [];
     cveInfo = data.cves || {};  // a summary of each CVE stories name (cves.py)
     cvePages.clear();  // a new build may have changed their pages
-    stackMemo.clear(); stackPool = null;  // the menu's names and counts too
+    stackMemo.clear(); viaMemo.clear(); stackPool = null;  // the menu's names and counts too
     needAliases();
     loadVoiced(data.audio);  // each build, as audio for its stories arrives
     if (!since) {  // just before the fifth newest, if the last day holds fewer
@@ -2235,7 +2257,7 @@ $('reader-body').addEventListener('click', e => {
   if (more) { const open = more.previousElementSibling.classList.toggle('open'); more.textContent = open ? 'Show less' : 'Show more'; }
   if (find) { e.preventDefault(); openPalette(); $('palette-q').value = find.dataset.cveSearch; renderPalette(); }  // the site's stories on it
   if (track) toggleTrack(track.dataset.cve);
-  if (copy) navigator.clipboard.writeText(copy.dataset.cve).then(() => { $('status').textContent = `Copied ${copy.dataset.cve}`; copy.classList.add('done'); setTimeout(() => copy.classList.remove('done'), 1500); }, () => {});
+  if (copy) navigator.clipboard.writeText(copy.dataset.cve).then(() => { sayQuietly(`Copied ${copy.dataset.cve}`); copy.classList.add('done'); setTimeout(() => copy.classList.remove('done'), 1500); }, () => {});
   if (story && !(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
     const i = items.find(x => x.url === story.getAttribute('href'));
     if (i) { e.preventDefault(); openReader(i); }
@@ -2591,7 +2613,7 @@ async function copyLink(url) {
   let msg = 'Copied';
   try { await navigator.clipboard.writeText(url); } catch { msg = 'Couldn\u2019t copy'; }
   const done = $('send-done');
-  done.textContent = msg; done.hidden = false; $('status').textContent = msg === 'Copied' ? 'Link copied' : msg;
+  done.textContent = msg; done.hidden = false; sayQuietly(msg === 'Copied' ? 'Link copied' : msg);
   clearTimeout(done.timer);
   done.timer = setTimeout(() => { done.hidden = true; }, 1600);
 }
