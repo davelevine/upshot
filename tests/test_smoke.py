@@ -2663,15 +2663,22 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
 
 def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    # Four more exploited CVEs, newest events first after the fixture's (2099-01-01).
+    pg.evaluate("""() => { for (let k = 1; k <= 4; k++) cveInfo[`CVE-2098-000${k}`] = { name: `Flaw ${k}`, kev: { added: '2098-01-01' }, latest: `2098-0${k}-01T00:00:00+00:00` }; }""")
     pg.locator("#filters [data-f='tracked']").click()
-    pg.locator(f'#items .track-pick[data-track="{CVE_ID}"]').click()  # tracked in place
-    assert pg.evaluate("trackedIds()") == [CVE_ID] and pg.locator("#items .track-pick").count() == 0
+    picks = lambda: [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()]
+    toggle = pg.locator("#items .picks-toggle")
+    assert picks() == [CVE_ID, "CVE-2098-0004", "CVE-2098-0003"] and toggle.inner_text() == "Show all 5 exploited CVEs"
+    toggle.click()  # opens in place, a click saved over a trip to Exploited
+    assert len(picks()) == 5 and toggle.get_attribute("aria-expanded") == "true" and toggle.inner_text() == "Show fewer"
+    toggle.click()
+    assert len(picks()) == 3
+    pg.locator(f'#items .track-pick[data-track="{CVE_ID}"]').click()  # tracked in place, the others stay
+    assert pg.evaluate("trackedIds()") == [CVE_ID] and picks() == ["CVE-2098-0004", "CVE-2098-0003", "CVE-2098-0002"]
     assert pg.locator(f'#items a.cve-row[data-cve="{CVE_ID}"]').count() == 1
-    assert pg.inner_text("#items .list-foot") == "Find more to track in Exploited \u203a"  # the fixture flags exploited stories
-    pg.locator("#items .list-foot [data-go]").click()
-    assert pg.evaluate("filter") == "exploited"
-    pg.go_back()
-    assert until(pg, "filter === 'tracked'"), "back returns to the list the link was in"
+    for cve in ("CVE-2098-0004", "CVE-2098-0003"):
+        pg.locator(f'#items .track-pick[data-track="{cve}"]').click()
+    assert picks() == [] and toggle.inner_text() == "Show 2 exploited CVEs to track", "three tracked: offered on request"
     pg.locator("#filters [data-f='later']").click()
     rows = pg.locator("#items .go-row")
     assert [r.get_attribute("data-go") for r in rows.all()] == ["essentials", "exploited"]
@@ -2854,6 +2861,10 @@ def test_exposure_collects_the_security_stories_about_what_you_run(browser):
     assert entry.locator(".f-name").inner_text() == "Exposure"  # always listed
     entry.click()
     assert pg.locator("#items .empty").inner_text().startswith("Add the vendors and products you run")
+    tries = pg.locator(".stack-try").all_inner_texts()
+    assert "widget co" in tries and "acme" not in tries, "only vendors with stories about them directly; acme is only a component"
+    pg.evaluate("renderItems()")
+    assert pg.locator(".stack-try").all_inner_texts() == tries, "drawn once, not on every redraw"
     field, menu = pg.locator(".stack-add input"), pg.locator("#stack-suggest")
     names = lambda: [li.locator(".nm").inner_text() for li in menu.locator("li:not(.head)").all()]
     right = lambda name: menu.locator("li:not(.head)").filter(has=pg.locator(".nm", has_text=name)).first.locator(".meta").inner_text()

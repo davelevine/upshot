@@ -144,12 +144,22 @@ function stackEditor() {
 <form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or signal" aria-label="Add a vendor, product or signal to Exposure"
 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div></form>${stackSet() ? '' : stackStarters()}${feed}</div>`;
 }
-// With nothing set, three vendors with the most security stories now, to add in one tap.
+// With nothing set, three vendors to add in one tap: drawn at random from the vendors with the most security stories that
+// are about them directly (not only through a component they ship), once per visit and again when new stories arrive, so
+// they don't change under the reader while the page is open.
+let starters = null, startersFor = null;
 function stackStarters() {
-  const n = {};
-  for (const i of items) if (Stack.security(i)) for (const v of new Set(cvesOf(i).flatMap(c => (c.sys || []).map(x => x.split(' / ')[0])))) n[v] = (n[v] || 0) + 1;
-  const top = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
-  return top.length ? `<p class="stack-start">${word('Try')}${top.map(([v, c]) => `<button type="button" class="stack-try" data-try="${esc(v)}" title="${esc(storiesN(c))}">${esc(v)}</button>`).join('')}</p>` : '';
+  if (startersFor !== generatedAt) {
+    const n = {};
+    for (const i of items) if (Stack.security(i)) for (const v of new Set(cvesOf(i).flatMap(c => (c.sys || []).map(x => x.split(' / ')[0])))) {
+      const w = Stack.why(hayOf(i), v, aliases());
+      if (!w?.via) n[v] = (n[v] || 0) + 1;  // in its headline, or its own product
+    }
+    const pool = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
+    for (let k = pool.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [pool[k], pool[r]] = [pool[r], pool[k]]; }
+    starters = pool.slice(0, 3); startersFor = generatedAt;
+  }
+  return starters.length ? `<p class="stack-start">${word('Try')}${starters.map(([v, c]) => `<button type="button" class="stack-try" data-try="${esc(v)}" title="${esc(storiesN(c))}">${esc(v)}</button>`).join('')}</p>` : '';
 }
 // The names the menu offers: every vendor and product with an exploited flaw in CISA's catalog (/stack-names.json, written by
 // the build) and the products the site's CVEs affect, merged by spelling. Each counts the stories picking it would show, by
@@ -2298,16 +2308,22 @@ function goList(f) {
 }
 // Up to three exploited CVEs not tracked, the newest timeline events first, each with Track. Offered while fewer than three
 // are tracked, so tracking one leaves the others in place.
+// Exploited CVEs not tracked, the newest timeline events first, each with Track: three while fewer than three are tracked
+// (so tracking one leaves the others in place), and all of them on "Show all", which opens in place, a click saved over
+// a trip to Exploited, whose stories aren't all CVEs to track.
+let allPicks = false;
 function trackPicks() {
-  if (trackedIds().length >= 3) return '';
   const ids = Object.entries(cveInfo).filter(([id, c]) => (c.kev || c.exploitation === 'active') && !isTracked(id))
-    .sort((a, b) => (b[1].latest || '').localeCompare(a[1].latest || '')).slice(0, 3).map(([id]) => id);
-  return ids.length ? `<p class="lead-h">Worth a look now</p>${ids.map(id => `<div class="pick">${trackedRow(id, true)}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>`).join('')}` : '';
+    .sort((a, b) => (b[1].latest || '').localeCompare(a[1].latest || '')).map(([id]) => id);
+  const few = trackedIds().length < 3, shown = allPicks ? ids : few ? ids.slice(0, 3) : [];
+  const toggle = ids.length > (few ? 3 : 0)
+    ? `<button type="button" class="picks-toggle" aria-expanded="${allPicks}">${allPicks ? 'Show fewer' : few ? `Show all ${ids.length} exploited CVEs` : `Show ${ids.length} exploited ${plural(ids.length, 'CVE', 'CVEs')} to track`}</button>` : '';
+  return `${shown.length ? `<p class="lead-h">${allPicks ? 'Exploited CVEs' : 'Worth a look now'}</p>${shown.map(id => `<div class="pick">${trackedRow(id, true)}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>`).join('')}` : ''}${toggle ? `<p class="list-foot">${toggle}</p>` : ''}`;
 }
 const EXPLOITED_NOTE = 'Flaws under attack';  // no count: the sidebar's is unread, so two numbers would disagree
 function trackedEmpty() {
   return `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Tracked CVEs collect here, and come back as unread when an advisory, exploit code, a CISA listing or a new story lands on their timeline.</p></div>
-${trackPicks()}${exists('exploited') ? `<div class="go-rows">${goRow('exploited', EXPLOITED_NOTE)}</div>` : ''}`;
+${trackPicks()}`;
 }
 function laterEmpty() {
   const nEss = picks.size, nExp = items.filter(listed).length;
@@ -2315,6 +2331,7 @@ function laterEmpty() {
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
 $('items').addEventListener('click', e => {
+  if (e.target.closest('.picks-toggle')) { allPicks = !allPicks; renderTracked(); $('items').querySelector('.picks-toggle')?.focus(); return; }
   const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
   if (go) goList(go.dataset.go);
   else if (track) { toggleTrack(track.dataset.track); say(`Tracking ${track.dataset.track}`); }
@@ -2322,7 +2339,7 @@ $('items').addEventListener('click', e => {
 function renderTracked() {
   shown = [];
   const ids = trackedIds();
-  $('items').innerHTML = ids.length ? ids.map(id => trackedRow(id)).join('') + trackPicks() + (exists('exploited') ? `<p class="list-foot">Find more to track in <button type="button" class="sync-link-btn" data-go="exploited">Exploited ›</button></p>` : '') : trackedEmpty();
+  $('items').innerHTML = ids.length ? ids.map(id => trackedRow(id)).join('') + trackPicks() : trackedEmpty();
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;

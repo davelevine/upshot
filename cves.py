@@ -605,7 +605,8 @@ CPE_VENDORS = {"redhat": "Red Hat", "paloaltonetworks": "Palo Alto Networks", "v
                "wordpress": "WordPress", "connectwise": "ConnectWise", "solarwinds": "SolarWinds", "watchguard": "WatchGuard", "suse": "SUSE",
                "php": "PHP", "d-link": "D-Link", "dlink": "D-Link", "tp-link": "TP-Link", "zyxel": "Zyxel", "qnap": "QNAP",
                "pingidentity": "Ping Identity", "nodejs": "Node.js", "envoyproxy": "Envoy", "tianocore": "TianoCore", "osgeo": "OSGeo",
-               "apache": "Apache", "microsoft": "Microsoft", "fortinet": "Fortinet", "ivanti": "Ivanti", "citrix": "Citrix"}
+               "apache": "Apache", "microsoft": "Microsoft", "fortinet": "Fortinet", "ivanti": "Ivanti", "citrix": "Citrix",
+               "checkpoint": "Check Point"}
 
 
 def system_name(s, affected, casing=None):
