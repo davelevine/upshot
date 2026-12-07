@@ -29,7 +29,7 @@ function watchEnd() {
 watchEnd();
 docked.addEventListener('change', watchEnd);
 let tz, iconArt = {}, icons = new Set(), items = [], cveInfo = {}, filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
-const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', stack: 'My stack', ...CATS };
+const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', stack: 'Exposure', ...CATS };
 const label = f => NAMES[f];
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
@@ -39,7 +39,7 @@ const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) :
 const plural = (n, one, many) => (n === 1 ? one : many);
 // What the list showing holds, counted: a topic is where the stories are ("3 stories in Other"), not a word about them ("3 Other stories").
 const listNoun = n => query ? plural(n, 'matching story', 'matching stories') : (filter === 'essentials' ? plural(n, 'essential', 'essentials') : filter === 'exploited' ? plural(n, 'exploited flaw', 'exploited flaws')
-  : filter === 'later' ? plural(n, 'saved story', 'saved stories') : filter === 'tracked' ? plural(n, 'story on a tracked CVE', 'stories on tracked CVEs') : filter === 'stack' ? plural(n, 'story in your stack', 'stories in your stack') : plural(n, 'story', 'stories') + (filter === 'all' ? '' : ` in ${label(filter)}`));
+  : filter === 'later' ? plural(n, 'saved story', 'saved stories') : filter === 'tracked' ? plural(n, 'story on a tracked CVE', 'stories on tracked CVEs') : filter === 'stack' ? plural(n, 'story in Exposure', 'stories in Exposure') : plural(n, 'story', 'stories') + (filter === 'all' ? '' : ` in ${label(filter)}`));
 // An exploited flaw and its remedy, in CISA's terms: "Patch available" (the accent), "Mitigation only" (quiet), or "No patch
 // yet", the one alarm on a row, a red pill (nothing to apply: watch it); nothing when the story doesn't say. A
 // supply-chain attack says "Compromised" instead, as GitHub and OSV keep malware apart from vulnerabilities, in yellow, Carbon's
@@ -77,136 +77,296 @@ function age(i) {
 }
 const ageHtml = i => `<time class="card-age" datetime="${esc(i.published || i.added || i.date)}">${age(i)}</time>`;
 // Saved for later: a bookmark beside the age, as Feedbin marks a starred row. Every row has one, shown by the `saved` class, so saving needs no redraw.
-// My stack: the vendors and products a reader runs. A security story (or a flagged one) is in it when one of its CVEs
-// affects a product NVD names with a stack term (cveInfo's `sys`), or when a term is a whole word of its headline: a word
-// in the summary or upshot is too often incidental ("PHP execution" in a WordPress plugin's flaw).
-const STACK_ICON = '<svg viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>';
-// With sync on, the stack goes to the reader's other devices as one list, [terms, when]: the newest edit wins (`stackAt`;
-// `stackPending`, unsent).
-const readStack = () => { try { return JSON.parse(localStorage.getItem('stack') || '[]').filter(t => typeof t === 'string'); } catch { return []; } };
-let stack = readStack(), stackAt = +localStorage.getItem('stackAt') || 0, stackPending = !!localStorage.getItem('stackPending');
-const saveStack = () => { localStorage.setItem('stack', JSON.stringify(stack)); localStorage.setItem('stackAt', stackAt); stackPending ? localStorage.setItem('stackPending', 1) : localStorage.removeItem('stackPending'); };
-const stackMemo = new Map();  // url -> the terms it matched; cleared when the stack or the stories change
-const termRe = t => new RegExp(`(^|[^\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}])`, 'iu');
-function stackHits(i) {
-  if (!stack.length) return [];
-  if (stackMemo.has(i.url)) return stackMemo.get(i.url);
-  const security = cat(i.category) === 'security' || !!i.exploited, prods = (i.cves || []).flatMap(c => cveInfo[c]?.sys || []);
-  const hits = !security ? [] : stack.filter(t => { const re = termRe(t); return prods.some(p => re.test(p)) || re.test(i.title); });
-  stackMemo.set(i.url, hits);
-  return hits;
+// Exposure: the vendors and products a reader runs, narrowed by signals. Which stories fit is site/stack.js (Stack), shared
+// with the Worker's feed: a term of the headline or of a product its CVEs affect, none of the exclusions, every signal.
+// Exposure's mark: a crosshair, in every list beside a story's age and on the sidebar.
+const STACK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>';
+// Kept as `stack` (the terms), `stackNot` and `stackSignals`. With sync on, the stack goes to the reader's other devices whole,
+// [terms, when, { not, signals }]: the newest edit wins (`stackAt`; `stackPending`, unsent).
+const readList = (key, ok = () => true) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.filter(t => typeof t === 'string' && ok(t)) : []; } catch { return []; } };
+const readStack = () => readList('stack');
+let stack = readStack(), stackNot = readList('stackNot'), stackSignals = readList('stackSignals', Stack.isSignal);
+let stackAt = +localStorage.getItem('stackAt') || 0, stackPending = !!localStorage.getItem('stackPending');
+const saveStack = () => { localStorage.setItem('stack', JSON.stringify(stack)); localStorage.setItem('stackNot', JSON.stringify(stackNot)); localStorage.setItem('stackSignals', JSON.stringify(stackSignals));
+  localStorage.setItem('stackAt', stackAt); stackPending ? localStorage.setItem('stackPending', 1) : localStorage.removeItem('stackPending'); };
+const stackNow = () => ({ terms: stack, not: stackNot, signals: stackSignals });
+const stackSet = () => stack.length + stackNot.length + stackSignals.length > 0;
+// Names spelled several ways (stack-names.json `aliases`) match each other. The list arrives with the names, fetched when the
+// menu first opens, or at the start when the stack has terms.
+let aliasIx = null;
+const aliases = () => (aliasIx ??= Stack.aliasIndex(stackNames?.aliases));
+// With a name or an exclusion in the stack, the names list comes in for its aliases, and the lists are drawn again with them.
+const needAliases = () => { if (stack.length + stackNot.length && !stackNames) loadStackNames().then(n => { if (Object.keys(n.aliases || {}).length) { stackMemo.clear(); viaMemo.clear(); renderFilters(); renderItems(true); } }); };
+const cvesOf = i => (i.cves || []).map(c => cveInfo[c]).filter(Boolean);
+const hayMemo = new WeakMap();  // story -> what its terms are matched against; a new data.json brings new stories
+const hayOf = i => { let h = hayMemo.get(i); if (!h) hayMemo.set(i, h = Stack.hay(i, cvesOf(i))); return h; };
+const stackMemo = new Map();  // url -> whether the story fits; cleared when the stack or the stories change
+function fits(i) {
+  if (!stackSet()) return false;
+  if (!stackMemo.has(i.url)) stackMemo.set(i.url, Stack.matches(i, cvesOf(i), stackNow(), aliases(), hayOf(i)));
+  return stackMemo.get(i.url);
 }
-const inStack = i => stackHits(i).length > 0;
-// Above the list: the stack's terms as chips, and a field that suggests the vendors and products on the site's CVE pages.
+const inStack = fits;  // Exposure's list
+// A story every name reaches only through another vendor's software ("RUGGEDCOM APE1808 via PHP"): listed after the
+// direct ones, under "Through components", and not marked elsewhere.
+const viaMemo = new Map();
+const viaOnly = i => { if (!viaMemo.has(i.url)) { const hits = stackHits(i); viaMemo.set(i.url, hits.length > 0 && hits.every(t => !!Stack.why(hayOf(i), t, aliases())?.via)); } return viaMemo.get(i.url); };
+const marked = i => stack.length > 0 && fits(i) && !viaOnly(i);  // the crosshair elsewhere: signals alone would mark every exploited story
+const stackHits = i => Stack.matched(hayOf(i), stack, aliases());
+// Why a story is here, under it in Exposure, when its headline doesn't say: the products its CVEs affect that matched,
+// short, with the software they carry for another vendor's flaw ("Affects RUGGEDCOM APE1808 via PHP"), the full name on
+// hover; with signals alone, nothing.
+const whyLine = i => {  // each product said once: one another reason names after "via" isn't listed on its own
+  const ws = [], seen = new Set();
+  for (const t of stackHits(i)) { const w = Stack.why(hayOf(i), t, aliases()); if (w && !seen.has(w.product)) { seen.add(w.product); ws.push(w); } }
+  const vias = new Set(ws.map(w => w.via).filter(Boolean));
+  const parts = ws.filter(w => w.via || !vias.has(w.product)).map(w => `<b title="${esc(w.full)}">${esc(w.product)}</b>${w.via ? ` via ${esc(w.via)}` : ''}`);
+  return parts.length ? `Affects ${parts.join(', ')}` : ''; };
+// Under a story in Exposure: why it's here, and a flaw that got worse since the story ("Now exploited").
+const stackFoot = i => { const why = whyLine(i), up = Stack.escalation(i, cvesOf(i));
+  return `${why ? `<span class="stack-terms">${why}</span>` : ''}${up ? `<span class="stack-up">${up}</span>` : ''}`; };
+// A product a CVE page lists, by the stories' rule: one of the names or its aliases, and none of the exclusions.
+const sysInStack = name => { const h = { all: name.toLowerCase() }, ix = aliases(); return Stack.matched(h, stack, ix).length > 0 && !Stack.matched(h, stackNot, ix).length; };
+// Above the list, the stack as a sentence of chips: "[Cisco] or [Juniper] but not [Edge] · [Exploited] · [CVSS 9+]". A joining
+// word stays on the line of the chip after it.
+const chip = (name, attr, label) => `<span class="stack-chip">${esc(name)}<button type="button" ${attr} aria-label="${esc(label)}" title="${esc(label)}">×</button></span>`;
+const word = w => `<span class="stack-word">${w}</span>`;
+const together = (w, c) => `<span class="stack-pair">${word(w)}${c}</span>`;
 function stackEditor() {
-  return `<div class="stack-edit"><p class="stack-chips">${stack.map(t => `<span class="stack-chip">${esc(t)}<button type="button" data-unstack="${esc(t)}" aria-label="Remove ${esc(t)}" title="Remove">\u00d7</button></span>`).join('')}</p>
-<form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Add a vendor or product" aria-label="Add a vendor or product to your stack"
-role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div><button type="submit">Add</button></form></div>`;
+  const S = Stack.SIGNALS;
+  const names = stack.map((t, k) => { const c = chip(t, `data-unstack="${esc(t)}"`, `Remove ${t}`); return k ? together('or', c) : c; }).join('');
+  const not = stackNot.map((t, k) => together(k ? 'or' : 'but not', chip(t, `data-unnot="${esc(t)}"`, `Stop excluding ${t}`).replace('stack-chip', 'stack-chip not'))).join('');
+  const sigs = stackSignals.map(k => together('·', chip(S[k].name, `data-unsignal="${k}"`, `Remove the ${S[k].name} signal`).replace('stack-chip', 'stack-chip sig'))).join('');
+  const lead = stack.length ? names : stackSet() ? word('All security stories') : '';
+  const sentence = lead + not + sigs;
+  const feed = stackSet() ? `<p class="stack-foot"><button type="button" class="sync-link-btn stack-feed" title="An RSS feed of these stories, for a feed reader">Copy feed link</button></p>` : '';
+  return `<div class="stack-edit" role="group" aria-label="Exposure filter">${sentence ? `<p class="stack-chips">${sentence}</p>` : ''}
+<form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or signal" aria-label="Add a vendor, product or signal to Exposure"
+role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div></form>${stackSet() ? '' : stackStarters()}${feed}</div>`;
 }
-// What the field suggests: every vendor and product with an exploited flaw in CISA's catalog (/stack-names.json, written by
-// the build and fetched the first time the field opens), and the products the site's CVEs affect, merged by name. The
-// ones starting with what's typed first, then the ones containing it; within each, those on the site's stories, then the
-// most exploited. Nothing already in the stack.
+// With nothing set, three vendors with the most security stories now, to add in one tap.
+function stackStarters() {
+  const n = {};
+  for (const i of items) if (Stack.security(i)) for (const v of new Set(cvesOf(i).flatMap(c => (c.sys || []).map(x => x.split(' / ')[0])))) n[v] = (n[v] || 0) + 1;
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
+  return top.length ? `<p class="stack-start">${word('Try')}${top.map(([v, c]) => `<button type="button" class="stack-try" data-try="${esc(v)}" title="${esc(storiesN(c))}">${esc(v)}</button>`).join('')}</p>` : '';
+}
+// The names the menu offers: every vendor and product with an exploited flaw in CISA's catalog (/stack-names.json, written by
+// the build) and the products the site's CVEs affect, merged by spelling. Each counts the stories picking it would show, by
+// the same rule as the list, so a count is what picking it shows.
 let stackNames = null, stackNamesLoading = null;  // the list, once in; its fetch, once started
-const loadStackNames = () => (stackNamesLoading ??= fetch('/stack-names.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(n => (stackNames = n)));
-const nameKey = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');  // "paloaltonetworks" and "Palo Alto Networks" are one
-const STACK_SHOWN = 50;
-function stackSuggestions(q, names = {}) {
-  const seen = new Map();  // key -> { name, kind, vendor, exploited, here }
-  const add = (name, kind, vendor, exploited, here) => {
-    const key = name && nameKey(name);
-    if (!key || stack.some(t => nameKey(t) === key)) return;
+const loadStackNames = () => (stackNamesLoading ??= fetch('/stack-names.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(n => { stackNames = n; aliasIx = null; stackPool = null; return n; }));
+// "paloaltonetworks" and "Palo Alto Networks" are one; "C++" and "C#" aren't, nor two names in another script.
+const nameKey = n => n.toLowerCase().replace(/[\s._-]+/g, '') || n.toLowerCase();
+const inUse = name => [...stack, ...stackNot].some(t => nameKey(t) === nameKey(name));
+let stackPool = null;  // [{ name, kind, vendor, n }], built when the menu opens
+function namePool() {
+  const seen = new Map(), add = (name, kind, vendor) => { const key = name && nameKey(name);
+    if (!key || inUse(name)) return;
     const had = seen.get(key);
-    if (!had) return void seen.set(key, { name, kind, vendor, exploited, here });
-    if (name !== name.toLowerCase() && had.name === had.name.toLowerCase()) had.name = name;  // the written spelling wins
-    if (exploited > had.exploited) { had.exploited = exploited; had.vendor = vendor || had.vendor; had.kind = kind; }
-    had.here += here;
-  };
-  for (const [name, n] of names.vendors || []) add(name, 'Vendor', '', n, 0);
-  for (const [name, vendor, n] of names.products || []) add(name, 'Product', vendor, n, 0);
-  for (const c of Object.values(cveInfo)) for (const n of c.sys || []) {
-    const [vendor, product] = n.split(' / ');
-    add(vendor, 'Vendor', '', 0, 1);
-    add(product, 'Product', vendor, 0, 1);
+    if (!had) seen.set(key, { name, kind, vendor });
+    else if (name !== name.toLowerCase() && had.name === had.name.toLowerCase()) had.name = name; };
+  for (const [name] of stackNames?.vendors || []) add(name, 'Vendor', '');
+  for (const [name, vendor] of stackNames?.products || []) add(name, 'Product', vendor);
+  for (const c of Object.values(cveInfo)) for (const n of c.sys || []) { const [vendor, product] = n.split(' / '); add(vendor, 'Vendor', ''); if (product) add(product, 'Product', vendor); }
+  const now = stackNow(), ix = aliases();
+  const pool = items.filter(i => Stack.matches(i, cvesOf(i), { ...now, terms: [] }, ix, hayOf(i)));  // the exclusions and signals already set
+  return [...seen.values()].map(x => ({ ...x, n: pool.filter(i => Stack.matched(hayOf(i), [x.name], ix).length).length }));
+}
+const countWith = change => { const st = { ...stackNow(), ...change }, ix = aliases(); return items.filter(i => Stack.matches(i, cvesOf(i), st, ix, hayOf(i))).length; };
+const storiesN = n => `${n} ${plural(n, 'story', 'stories')}`;
+// A signal added to a set: it replaces one of its own group (one CVSS threshold, one EPSS), and is never there twice.
+const withSignalIn = (set, k) => { const g = Stack.SIGNALS[k].group; return [...set.filter(o => o !== k && (!g || Stack.SIGNALS[o].group !== g)), k]; };
+const withSignal = k => withSignalIn(stackSignals, k);
+const byCount = (a, b) => b.n - a.n || a.name.localeCompare(b.name);
+// The menu's items: { kind: 'signal' | 'preset' | 'name' | 'keyword' | 'exclude' | 'open' | 'back' | 'head', ... }. Before
+// typing: the presets and signals, then CVSS, EPSS, Vendors and Products to open. Typed: whatever contains it, those
+// starting with it first, then the words as typed, to add or to exclude.
+const stackMenu = { level: 'root' };
+function stackSuggestions(q) {
+  stackPool ??= namePool();
+  const ql = q.trim().toLowerCase(), S = Stack.SIGNALS;
+  const sig = k => ({ kind: 'signal', key: k, name: S[k].menu || S[k].name, n: countWith({ signals: withSignal(k) }) });
+  const free = Object.keys(S).filter(k => !stackSignals.includes(k));
+  const asName = x => ({ ...x, type: x.kind, kind: 'name' });
+  if (ql) {
+    const rank = name => (name.toLowerCase().startsWith(ql) ? 2 : name.toLowerCase().includes(ql) ? 1 : 0);
+    const typed = q.trim().replace(/\s+/g, ' ').slice(0, 40), same = stackPool.find(x => x.name.toLowerCase() === typed.toLowerCase());
+    const word = same?.name || typed, used = inUse(word);
+    // Signals and names ranked together, a name first on a tie: "trend" is Trend Micro before Trending.
+    const found = [...stackPool.filter(x => rank(x.name)).map(asName), ...free.filter(k => rank(S[k].name)).map(sig)];
+    const order = x => (x.kind === 'signal' ? 1 : 0), r = x => rank(x.kind === 'signal' ? S[x.key].name : x.name);
+    return [...found.sort((a, b) => r(b) - r(a) || order(a) - order(b) || byCount(a, b)).slice(0, 60),
+      ...(same || used ? [] : [{ kind: 'keyword', name: typed, n: countWith({ terms: [...stack, typed] }), rule: true }]),
+      ...(used ? [] : [{ kind: 'exclude', name: word, n: countWith({ not: [...stackNot, word] }), rule: !!same }])];
   }
-  const ql = q.trim().toLowerCase();
-  const rank = s => (!ql ? 1 : s.name.toLowerCase().startsWith(ql) ? 2 : s.name.toLowerCase().includes(ql) ? 1 : 0);
-  return [...seen.values()].filter(rank)
-    .sort((a, b) => rank(b) - rank(a) || b.here - a.here || b.exploited - a.exploited || a.name.localeCompare(b.name)).slice(0, STACK_SHOWN);
+  const lv = stackMenu.level, back = { kind: 'back', name: 'Back' };
+  if (lv === 'cvss' || lv === 'epss') return [back, ...Object.keys(S).filter(k => S[k].group === lv).map(k => ({ ...sig(k), on: stackSignals.includes(k) }))];
+  if (lv === 'Vendor' || lv === 'Product') {
+    const all = stackPool.filter(x => x.kind === lv), on = all.filter(x => x.n).sort(byCount), off = all.filter(x => !x.n).sort(byCount);
+    return [back, ...(on.length ? [{ kind: 'head', name: 'With stories now' }] : []), ...on.map(asName),
+      ...(off.length ? [{ kind: 'head', name: 'No stories now' }] : []), ...off.map(asName)];
+  }
+  const presets = Stack.PRESETS.filter(p => p.signals.some(k => !stackSignals.includes(k))).map(p => ({ kind: 'preset', key: p.key, name: p.name, sub: p.says, n: countWith({ signals: p.signals.reduce((all, k) => withSignalIn(all, k), stackSignals) }) }));
+  return [...presets, ...free.filter(k => !S[k].group).map(sig).map((x, k) => (k === 0 && presets.length ? { ...x, rule: true } : x)),
+    { kind: 'open', level: 'cvss', name: 'CVSS', meta: 'Severity' }, { kind: 'open', level: 'epss', name: 'EPSS', meta: 'Likelihood' },
+    { kind: 'open', level: 'Vendor', name: 'Vendors', meta: `${stackPool.filter(x => x.kind === 'Vendor').length}`, rule: true },
+    { kind: 'open', level: 'Product', name: 'Products', meta: `${stackPool.filter(x => x.kind === 'Product').length}` }];
 }
 const stackSuggest = { list: [], at: -1 };
 function showSuggestions(input) {
   const ul = $('stack-suggest');
   if (!ul) return;
+  if (!stackNames) loadStackNames().then(() => { if (document.activeElement === input) showSuggestions(input); });  // again, with every name
   const q = input.value, ql = q.trim().toLowerCase();
-  stackSuggest.list = stackSuggestions(q, stackNames || {}); stackSuggest.at = -1;
-  if (!stackNames) loadStackNames().then(() => { if (document.activeElement === input) showSuggestions(input); });  // once it's in, again
+  if (ql) stackMenu.level = 'root';
+  stackSuggest.list = stackSuggestions(q); stackSuggest.at = ql ? 0 : -1;  // typed: the best match is chosen, so Enter takes it
   const mark = name => { const i = ql ? name.toLowerCase().indexOf(ql) : -1;
     return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<b>${esc(name.slice(i, i + ql.length))}</b>${esc(name.slice(i + ql.length))}`; };
-  ul.innerHTML = stackSuggest.list.map((s, n) => `<li role="option" id="stack-opt-${n}" data-n="${n}" aria-selected="false"><span class="nm">${mark(s.name)}</span><span class="meta">${[s.kind === 'Product' ? s.vendor || 'Product' : 'Vendor',
-    s.here && `${s.here} on Upshot`, s.exploited && `${s.exploited} exploited`].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join(' \u00b7 ')}</span></li>`).join('');
+  // One line each: the name (a product's vendor after it, a typed match's kind), then the stories picking it shows, or where it leads.
+  const sub = x => x.kind === 'keyword' ? 'Matches headlines and products' : x.kind === 'exclude' ? 'Hide stories that mention it' : x.kind === 'preset' ? x.sub
+    : x.kind === 'signal' ? (ql ? 'Signal' : Stack.SIGNALS[x.key].hint || '') : x.kind === 'name' ? (x.type === 'Product' ? x.vendor : ql ? 'Vendor' : '') : '';
+  const label = x => x.kind === 'back' ? `‹ ${esc(x.name)}` : x.kind === 'keyword' ? `Add “${esc(x.name)}”` : x.kind === 'exclude' ? `Exclude “${esc(x.name)}”` : mark(x.name);
+  const right = x => x.on ? 'Selected ✓' : x.kind === 'open' ? `${esc(x.meta)}<span class="chev">›</span>` : x.kind === 'back' || x.kind === 'exclude' ? ''
+    : x.n ? esc(storiesN(x.n)) : x.kind === 'keyword' ? 'No matches yet' : x.kind === 'signal' || x.kind === 'preset' ? 'None now' : '';
+  let head = '';  // the heading a row sits under, read with the row ("With stories now")
+  ul.innerHTML = stackSuggest.list.map((x, n) => x.kind === 'head' ? `<li class="head" role="presentation" id="${head = `stack-head-${n}`}">${esc(x.name)}</li>`
+    : `<li role="option" id="stack-opt-${n}" data-n="${n}"${head ? ` aria-describedby="${head}"` : ''} aria-selected="false" class="${x.kind}${x.rule ? ' rule' : ''}${x.n === 0 ? ' none' : ''}"><span class="nm">${label(x)}${sub(x) ? ` <span class="sub">${esc(sub(x))}</span>` : ''}</span><span class="meta">${right(x)}</span></li>`).join('');
   const open = stackSuggest.list.length > 0;
   ul.hidden = !open; input.setAttribute('aria-expanded', String(open)); input.removeAttribute('aria-activedescendant');
+  ul.scrollTop = 0;
+  if (stackSuggest.at >= 0 && open) { ul.children[0].setAttribute('aria-selected', 'true'); input.setAttribute('aria-activedescendant', 'stack-opt-0'); }
+}
+// A picked item goes in (a name, the words typed, a signal, a preset's signals, an exclusion); Vendors, Products, CVSS and
+// EPSS open; All goes back.
+function pickSuggestion(input, x) {
+  if (x.kind === 'open' || x.kind === 'back') { stackMenu.level = x.kind === 'open' ? x.level : 'root'; showSuggestions(input); sayQuietly(x.kind === 'open' ? `${x.name}, ${stackSuggest.list.filter(o => o.kind !== 'head' && o.kind !== 'back').length} options` : 'Back'); return; }
+  const S = Stack.SIGNALS;
+  if (x.kind === 'signal') { const on = stackSignals.includes(x.key); setStack({ signals: on ? stackSignals.filter(k => k !== x.key) : withSignal(x.key) }); say(on ? `Removed the ${S[x.key].name} signal` : `Added the ${S[x.key].name} signal`); }
+  else if (x.kind === 'preset') { const p = Stack.PRESETS.find(o => o.key === x.key); setStack({ signals: p.signals.reduce((all, k) => withSignalIn(all, k), stackSignals) }); say(`Added ${p.name}: ${p.says}`); }
+  else if (x.kind === 'exclude') { if (stackNot.length >= Stack.MAX) say(`Exposure holds ${Stack.MAX} exclusions`); else { setStack({ not: [...stackNot, x.name.slice(0, Stack.MAX_TERM)] }); say(`Hiding stories about ${x.name}`); } }
+  else addTerms([x.name]);
+  focusField();
+}
+const say = text => { $('status').textContent = text; };
+// What #status says is shown for a moment too (#toast), but for a menu's own announcements and copies that confirm in place.
+let quietStatus = false;
+const sayQuietly = text => { quietStatus = true; $('status').textContent = text; };
+let toastTimer;
+new MutationObserver(() => {
+  if (quietStatus) { quietStatus = false; return; }
+  const t = $('toast'), text = $('status').textContent;
+  if (!text) return;
+  t.textContent = text; t.hidden = false; requestAnimationFrame(() => t.classList.add('on'));
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('on'); toastTimer = setTimeout(() => { t.hidden = true; }, 200); }, 2500);
+}).observe($('status'), { childList: true, characterData: true, subtree: true });
+// Names in, each once and as spelled, up to Stack.MAX; says what went in and what didn't fit. Returns those added.
+function addTerms(names) {
+  const add = [];
+  for (const raw of names) { const t = raw.trim().replace(/\s+/g, ' ').slice(0, Stack.MAX_TERM); if (t && !inUse(t) && !add.some(a => nameKey(a) === nameKey(t))) add.push(t); }
+  const room = add.slice(0, Math.max(0, Stack.MAX - stack.length)), left = add.length - room.length;
+  if (room.length) setStack({ terms: [...stack, ...room] });
+  say([room.length && (room.length === 1 ? `Added ${room[0]} to Exposure` : `Added ${room.length} names to Exposure`),
+    left && `${left} more didn\u2019t fit: Exposure holds ${Stack.MAX} names`].filter(Boolean).join('. '));
+  return room;
 }
 function moveSuggestion(input, by) {
   const ul = $('stack-suggest'), n = stackSuggest.list.length;
   if (!ul || ul.hidden || !n) return;
-  const next = stackSuggest.at + by;  // past either end: back to the field (-1), then round
-  stackSuggest.at = next >= n ? -1 : next < -1 ? n - 1 : next;
+  let next = stackSuggest.at + by;  // past either end: back to the field (-1), then round; headings are skipped
+  for (;;) { next = next >= n ? -1 : next < -1 ? n - 1 : next; if (next < 0 || stackSuggest.list[next].kind !== 'head') break; next += by; }
+  stackSuggest.at = next;
   ul.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === stackSuggest.at)));
   if (stackSuggest.at >= 0) { input.setAttribute('aria-activedescendant', `stack-opt-${stackSuggest.at}`); ul.children[stackSuggest.at].scrollIntoView({ block: 'nearest' }); }
   else input.removeAttribute('aria-activedescendant');
 }
-const hideSuggestions = input => { const ul = $('stack-suggest'); if (ul) ul.hidden = true; input?.setAttribute('aria-expanded', 'false'); input?.removeAttribute('aria-activedescendant'); };
-function setStack(next, from) {  // from: a synced [terms, when], taken as it is
-  stack = next; stackAt = from ? from[1] : Date.now();
+// Closed, the menu opens at the top again.
+const hideSuggestions = input => { const ul = $('stack-suggest'); if (ul) ul.hidden = true; stackMenu.level = 'root'; input?.setAttribute('aria-expanded', 'false'); input?.removeAttribute('aria-activedescendant'); };
+// A change to any part; from: a synced [terms, when, { not, signals }], taken as it is.
+function setStack(change, from) {
+  ({ terms: stack = stack, not: stackNot = stackNot, signals: stackSignals = stackSignals } = change);
+  stackAt = from ? from[1] : Date.now(); stackPool = null; stackMenu.level = 'root';
   if (!from && syncOn) { stackPending = true; queuePush(); }
   saveStack();
-  stackMemo.clear();
+  stackMemo.clear(); viaMemo.clear();
+  needAliases();
   renderFilters();
   renderItems(true);
   refreshRead();
 }
+const fromSync = s => ({ terms: s[0], not: s[2]?.not || [], signals: (s[2]?.signals || []).filter(Stack.isSignal) });
 $('items').addEventListener('input', e => { if (e.target.matches('.stack-add input')) showSuggestions(e.target); });
-$('items').addEventListener('focusin', e => { if (e.target.matches('.stack-add input')) showSuggestions(e.target); });
+// After a pick or a removal, focus goes back to the field with the menu closed: one pick is often all there is. A click on
+// the field, typing or the arrow keys open it again.
+let quietFocus = false;
+const focusField = () => { const input = $('items').querySelector('.stack-add input');
+  if (!input) return;
+  quietFocus = true; input.focus(); quietFocus = false;
+  input.value = ''; hideSuggestions(input);
+};
+$('items').addEventListener('focusin', e => { if (e.target.matches('.stack-add input') && !quietFocus) showSuggestions(e.target); });
+$('items').addEventListener('click', e => { if (e.target.matches('.stack-add input') && $('stack-suggest').hidden) showSuggestions(e.target); });
 $('items').addEventListener('focusout', e => { if (e.target.matches('.stack-add input')) hideSuggestions(e.target); });
+// A pasted list (a line, comma or semicolon between names) adds them all, each spelled as the menu has it where it has it.
+$('items').addEventListener('paste', e => {
+  if (!e.target.matches('.stack-add input')) return;
+  const names = (e.clipboardData?.getData('text') || '').split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  if (names.length < 2) return;
+  e.preventDefault();
+  loadStackNames().then(() => { stackPool ??= namePool(); addTerms(names.map(n => stackPool.find(x => nameKey(x.name) === nameKey(n))?.name || n)); focusField(); });
+});
 $('items').addEventListener('keydown', e => {
   if (!e.target.matches('.stack-add input')) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if ($('stack-suggest').hidden) showSuggestions(e.target);
     moveSuggestion(e.target, e.key === 'ArrowDown' ? 1 : -1);
-  } else if (e.key === 'Escape' && !$('stack-suggest').hidden) { e.preventDefault(); e.stopPropagation(); hideSuggestions(e.target); }
-  else if (e.key === 'Enter' && stackSuggest.at >= 0 && !$('stack-suggest').hidden) { e.target.value = stackSuggest.list[stackSuggest.at].name; }  // then the form submits it
+  } else if (e.key === 'Escape' && (e.target.value || !$('stack-suggest').hidden)) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; hideSuggestions(e.target); }  // Esc clears what's typed with the menu
+  else if (e.key === 'Enter' && stackSuggest.at >= 0 && !$('stack-suggest').hidden) { e.preventDefault(); pickSuggestion(e.target, stackSuggest.list[stackSuggest.at]); }
 }, true);
-$('items').addEventListener('pointerdown', e => {  // a suggestion picked with the pointer: added, and the field keeps focus
+// A row is picked on click, so a finger that starts scrolling the menu doesn't pick the row it lands on; pressing a row
+// doesn't take focus from the field.
+$('items').addEventListener('pointerdown', e => { if (e.target.closest('#stack-suggest li')) e.preventDefault(); });
+$('items').addEventListener('click', e => {
   const li = e.target.closest('#stack-suggest li');
-  if (!li) return;
-  e.preventDefault();
-  const input = $('items').querySelector('.stack-add input');
-  input.value = stackSuggest.list[+li.dataset.n].name;
-  input.form.requestSubmit();
+  if (li?.dataset.n) pickSuggestion($('items').querySelector('.stack-add input'), stackSuggest.list[+li.dataset.n]);
 });
-$('items').addEventListener('submit', e => {
+$('items').addEventListener('submit', e => {  // Enter with nothing chosen: the words as typed
   const form = e.target.closest('.stack-add');
   if (!form) return;
   e.preventDefault();
-  const term = form.term.value.trim().replace(/\s+/g, ' ').slice(0, 40);
-  if (term && !stack.some(t => t.toLowerCase() === term.toLowerCase()) && stack.length < 50) {
-    setStack([...stack, term]);
-    $('status').textContent = `Added ${term} to your stack`;
-  }
-  $('items').querySelector('.stack-add input')?.focus();
+  addTerms([form.term.value]);
+  focusField();
+});
+// Watch on a CVE page's affected system: added, and the row says so.
+document.addEventListener('click', e => {
+  const w = e.target.closest('button[data-watch]');
+  if (!w) return;
+  addTerms([w.dataset.watch]);
+  if (!sysInStack(w.dataset.watch)) return;  // full: addTerms said so
+  const all = document.querySelectorAll(`button[data-watch="${CSS.escape(w.dataset.watch)}"]`);
+  all.forEach(b => b.outerHTML = '<span class="mine" tabindex="-1">In Exposure</span>');
+  document.querySelector('.cve-page .mine[tabindex]')?.focus();
 });
 $('items').addEventListener('click', e => {
-  const b = e.target.closest('[data-unstack]');
+  const b = e.target.closest('[data-unstack], [data-unnot], [data-unsignal], [data-try], .stack-feed');
   if (!b) return;
-  setStack(stack.filter(t => t !== b.dataset.unstack));
-  $('status').textContent = `Removed ${b.dataset.unstack} from your stack`;
-  $('items').querySelector('.stack-add input')?.focus();
+  if (b.dataset.try) { addTerms([b.dataset.try]); focusField(); return; }
+  if (b.matches('.stack-feed')) {
+    const url = new URL(`/stack-feed?${Stack.toQuery(stackNow())}`, location.href).href;
+    // Copied, or, where the browser won't, the link in a field to copy by hand.
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => {
+      b.closest('.stack-foot').insertAdjacentHTML('beforeend', `<input class="stack-feed-url" readonly aria-label="Feed link" value="${esc(url)}">`);
+      const f = b.closest('.stack-foot').querySelector('.stack-feed-url'); f.focus(); f.select(); b.remove(); say('Copy the feed link from the field');
+    });
+    return;
+  }
+  if (b.dataset.unstack) { setStack({ terms: stack.filter(t => t !== b.dataset.unstack) }); say(`Removed ${b.dataset.unstack} from Exposure`); }
+  else if (b.dataset.unnot) { setStack({ not: stackNot.filter(t => t !== b.dataset.unnot) }); say(`Showing stories about ${b.dataset.unnot} again`); }
+  else { setStack({ signals: stackSignals.filter(k => k !== b.dataset.unsignal) }); say(`Removed the ${Stack.SIGNALS[b.dataset.unsignal].name} signal`); }
+  focusField();
 });
-const sysInStack = name => stack.some(t => termRe(t).test(name));
-const STACK_MARK = `<span class="card-stack">${STACK_ICON}<span class="sr-only">In your stack</span></span>`;
+const STACK_MARK = `<span class="card-stack">${STACK_ICON}<span class="sr-only">In Exposure</span></span>`;
 const TRACKED_MARK = '<span class="card-tracked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span class="sr-only">On a tracked CVE</span></span>';
 const SAVED_MARK = '<span class="card-saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span class="sr-only">Saved</span></span>';
 // A sync or another tab changes only which stories are read, never which are listed, so the rows stay: rebuilding them would
@@ -215,7 +375,7 @@ const refreshRead = () => $('items').querySelectorAll('a.card').forEach(a => {
   a.classList.toggle('read', isRead(a.getAttribute('href')));
   a.classList.toggle('saved', isSaved(a.getAttribute('href')));
   const i = items.find(x => x.url === a.getAttribute('href'));
-  if (i) { a.classList.toggle('tracked', tracksStory(i)); a.classList.toggle('in-stack', inStack(i)); }
+  if (i) { a.classList.toggle('tracked', tracksStory(i)); a.classList.toggle('in-stack', marked(i)); }
 });
 const refreshAges = () => document.querySelectorAll('a.card').forEach(a => {
   const i = items.find(x => x.url === a.getAttribute('href')), t = a.querySelector('.card-age');
@@ -289,6 +449,7 @@ function renderItems(keepLimit) {
   const ql = query.toLowerCase();
   shown = ql ? items.filter(i => inList(i, scoped ? filter : 'all') && searchHit(i, ql))
     : items.filter(i => inList(i, filter) && (!hidesRead() || isUnread(i) || held.has(i.url) || i.url === readerFor));
+  if (filter === 'stack' && !ql) shown = [...shown.filter(i => !viaOnly(i)), ...shown.filter(viaOnly)];  // direct matches lead
   renderPage();
 }
 function setHideRead(on, fromSync = false) {
@@ -307,24 +468,25 @@ document.addEventListener('click', e => { if (e.target.closest('.show-read')) se
 // Renders the first `limit` matches; the sentinel below the list raises it as you scroll. `from`: the rows before it are
 // already there and stay (showMore), so the row that has focus keeps it and nothing above moves.
 function renderPage(from = 0) {
-  const rows = shown.slice(from, limit).map(i => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `
-    <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${inStack(i) ? ' in-stack' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
+  const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
+    ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
+  const rows = shown.slice(from, limit).map((i, k) => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `${viaHead(i, from + k)}
+    <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${marked(i) ? ' in-stack' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
       ${iconHtml(i.publisher)}
       <div class="card-body">
         <div class="card-title">${highlight(i.title, query)}</div>
         <div class="card-meta"><span class="card-src">${esc(source(i))}</span>${label1(i, ess)}</div>
         ${preview ? `<div class="card-sum${why ? ' full' : ''}">${why ? '<b>What to do: </b>' : ''}${esc(preview)}</div>` : ''}
-        <div class="card-foot">${ageHtml(i)}${STACK_MARK}${filter === 'stack' && inStack(i) ? `<span class="stack-terms">${esc(stackHits(i).join(', '))}</span>` : ''}${TRACKED_MARK}${SAVED_MARK}</div>
+        <div class="card-foot">${ageHtml(i)}${STACK_MARK}${filter === 'stack' && inStack(i) ? stackFoot(i) : ''}${TRACKED_MARK}${SAVED_MARK}</div>
       </div>
     </a>`; }).join('');
   // No headings or counts: the list starts at the top, each story says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
-  else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows
+  else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
     : `<p class="empty">${query ? `No stories match “${esc(query)}”${scoped ? ` in ${esc(label(filter))}. <button type="button" class="sync-link-btn search-all">Search all stories</button>` : '.'}`
-      : filter === 'later' ? 'Nothing saved yet. Open a story and use its bookmark to save it here.'
-      : filter === 'stack' && !stack.length ? 'Add the vendors and products you run, and stories about them collect here.'
-      : filter === 'stack' && !items.some(inStack) ? 'No stories about your stack right now.'
+      : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A signal such as Exploited narrows them.'
+      : filter === 'stack' && !items.some(inStack) ? 'No stories match right now.'
       : hidesRead() && items.some(i => inList(i, filter)) ? 'No unread stories here. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button>' : 'Nothing in this list right now.'}</p>`);
   // Without sync, saves stay in this browser: said once, under the list, rather than on every save. showSync hides it once syncing.
   if (!from && filter === 'later' && !query) $('items').insertAdjacentHTML('beforeend', `<p class="later-note"${syncOn ? ' hidden' : ''}>Saved on this device only. <button type="button" class="sync-link-btn">Turn on sync</button> to see them on your other devices.</p>`);
@@ -560,7 +722,7 @@ const loadSync = () => {
   cursor = +localStorage.getItem('syncCursor') || 0; takeSince = !!localStorage.getItem('syncTakeSince');
   later = stored('later', {}); laterPending = new Set(storedList('laterPending'));
   prefAt = stored('prefAt', {}); prefsPending = new Set(storedList('prefsPending'));
-  stack = readStack(); stackAt = +localStorage.getItem('stackAt') || 0; stackPending = !!localStorage.getItem('stackPending');
+  stack = readStack(); stackNot = readList('stackNot'); stackSignals = readList('stackSignals', Stack.isSignal); stackAt = +localStorage.getItem('stackAt') || 0; stackPending = !!localStorage.getItem('stackPending');
   if (was === undefined || syncOn === was) return;  // undefined: loading the page
   syncOn ? setTimeout(connectLive) : disconnectLive();  // later: this may be partway through a sync
   if ($('sync').open && syncViewName !== 'code') renderSync();
@@ -578,14 +740,14 @@ addEventListener('storage', e => {
   if (e.key === 'theme') { swapTheme(e.newValue || (systemDark.matches ? 'dark' : 'light')); markTheme(); return; }
   if (e.key === 'hideRead') { if (hideRead !== (e.newValue === '1')) setHideRead(e.newValue === '1', true); return; }
   if (e.key === 'font') { if (font !== e.newValue && Object.hasOwn(TYPEFACES, e.newValue)) setFont(e.newValue, true); return; }
-  if (!['syncOn', 'marks', 'syncPending', 'syncCursor', 'syncTakeSince', 'since', 'read', 'kept', 'later', 'laterPending', 'prefAt', 'prefsPending', 'stack', 'stackAt', 'stackPending'].includes(e.key)) return;
+  if (!['syncOn', 'marks', 'syncPending', 'syncCursor', 'syncTakeSince', 'since', 'read', 'kept', 'later', 'laterPending', 'prefAt', 'prefsPending', 'stack', 'stackNot', 'stackSignals', 'stackAt', 'stackPending'].includes(e.key)) return;
   loadSync();
-  stackMemo.clear();
+  stackMemo.clear(); viaMemo.clear(); stackPool = null;
   since = localStorage.getItem('since');
   readSet.clear(); for (const u of storedList('read')) readSet.add(u);
   kept.clear(); for (const u of storedList('kept')) kept.add(u);
   showSync();
-  if (items.length) { renderFilters(); refreshRead(); }
+  if (items.length) { renderFilters(); if (filter === 'stack' && e.key.startsWith('stack')) renderItems(true); else refreshRead(); }  // another tab's edit to the stack, drawn here too
   if (readerFor) syncLater();
 });
 const queuePush = () => { clearTimeout(pushTimer); pushTimer = setTimeout(syncNow, SYNC_DELAY); };  // a burst of changes goes as one request
@@ -701,7 +863,7 @@ async function syncNow() {
   const sent = Object.fromEntries([...pending].slice(0, SYNC_BATCH).map(u => [u, marks[u]]));
   const sentLater = Object.fromEntries([...laterPending].slice(0, SYNC_BATCH - Object.keys(sent).length).map(u => [u, later[u]]));  // one batch between them
   const sentPrefs = Object.fromEntries([...prefsPending].filter(k => Object.hasOwn(PREFS, k)).map(k => [k, [PREFS[k].get(), prefAt[k] ?? 1]]));
-  const sentStack = stackPending ? [stack, stackAt || 1] : undefined;
+  const sentStack = stackPending ? [stack, stackAt || 1, { not: stackNot, signals: stackSignals }] : undefined;
   const payload = { marks: sent, later: sentLater, prefs: sentPrefs, stack: sentStack, cursor, since: takeSince ? null : since }, gen = syncGen;
   if (syncOn) setSync('busy');
   // keepalive lets a send finish after the tab is hidden or closed, but only up to 64 KB.
@@ -745,8 +907,8 @@ async function syncNow() {
   if ('stack' in res.data) {  // a server from before stacks sends none, and the stack stays pending
     if (sentStack && stackAt === sentStack[1]) { stackPending = false; saveStack(); }
     const theirs = res.data.stack;
-    if (theirs && !stackPending && theirs[1] > stackAt) setStack(theirs[0], theirs);
-    else if (!theirs && stack.length && !stackPending) { stackPending = true; saveStack(); queuePush(); }  // joined a sync that has none: this one's goes in
+    if (theirs && !stackPending && theirs[1] > stackAt) setStack(fromSync(theirs), theirs);
+    else if (!theirs && stackSet() && !stackPending) { stackPending = true; saveStack(); queuePush(); }  // joined a sync that has none: this one's goes in
   }
   if (res.data.since && (takeSince || !since || res.data.since < since)) { localStorage.setItem('since', since = res.data.since); changed = true; }
   if (takeSince) { takeSince = false; localStorage.removeItem('syncTakeSince'); changed = true; }  // joined: the read list is the sync's, even with nothing in it
@@ -1019,13 +1181,26 @@ moreBtn.onclick = e => {
   closeMenus();
   morePop.hidden = !open;
   moreBtn.setAttribute('aria-expanded', String(open));
-  if (open) $('read-above').focus({ preventScroll: true });
+  if (open) {
+    const i = items.find(o => o.url === selectedUrl()), name = i && vendorToWatch(i);
+    $('more-watch').hidden = !name;
+    if (name) { $('more-watch').dataset.name = name; $('more-watch').lastElementChild.textContent = `Add ${name} to Exposure`; }
+    $('read-above').focus({ preventScroll: true });
+  }
 };
+// The vendor a story is about, to add from its menu: of its CVEs' vendors, the one its headline or a CVE's name says, else the
+// first; none already in the stack. A vendor shipping another's component (Siemens with PHP inside) isn't the story's.
+function vendorToWatch(i) {
+  const cs = cvesOf(i), vendors = [...new Set(cs.flatMap(c => (c.sys || []).map(n => n.split(' / ')[0])))].filter(v => !inUse(v));
+  const says = text => vendors.find(v => Stack.hasWord(text.toLowerCase(), v.toLowerCase()));
+  return says(i.title) || cs.map(c => says(c.name || '')).find(Boolean) || vendors[0] || '';
+}
 morePop.onclick = e => {
   e.stopPropagation();
   const id = e.target.closest('button')?.id, at = shown.findIndex(i => i.url === selectedUrl());
   if (!id || at < 0) return;
   closeMore();
+  if (id === 'more-watch') { addTerms([$('more-watch').dataset.name]); moreBtn.focus({ preventScroll: true }); return; }
   markAllRead(id === 'read-above' ? shown.slice(0, at) : shown.slice(at + 1));
   moreBtn.focus({ preventScroll: true });
 };
@@ -1258,7 +1433,7 @@ $('stale-check').onclick = async () => {
   try { await load(); } catch {}
   b.disabled = false; b.classList.remove('checking');
   if (generatedAt !== before) { checking = false; return showUpdated(); }  // new stories: the list redrew, and the bar goes
-  $('stale-msg').textContent = $('status').textContent = 'No new stories yet';
+  $('stale-msg').textContent = 'No new stories yet'; sayQuietly('No new stories yet');
   setTimeout(() => { checking = false; showUpdated(); }, 2500);
 };
 // Redraws only when a new build has landed, keeping the filter, search and loaded depth.
@@ -1275,7 +1450,8 @@ function load() {
     items = data.items || [];
     cveInfo = data.cves || {};  // a summary of each CVE stories name (cves.py)
     cvePages.clear();  // a new build may have changed their pages
-    stackMemo.clear();
+    stackMemo.clear(); viaMemo.clear(); stackPool = null;  // the menu's names and counts too
+    needAliases();
     loadVoiced(data.audio);  // each build, as audio for its stories arrives
     if (!since) {  // just before the fifth newest, if the last day holds fewer
       const fifth = items.map(arrived).sort((a, b) => b - a)[FRESH_MIN - 1] ?? Infinity;
@@ -1507,8 +1683,8 @@ function storyMeta(i, byline, minutes) {
   let by = (byline || '').replace(/\s+/g, ' ').replace(/\s*\|.*$/, '').replace(/^(posted|published|updated)\b.*?\bby\s+/i, '').replace(/^by\s+/i, '').trim();
   if (/\b\d{4}\b/.test(by) && !Number.isNaN(Date.parse(by))) by = '';  // nothing left but a date
   const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}${x.ransomware ? ' · used in ransomware' : ''}` : '';  // the list's label, as is; ransomware only here, from CISA's catalog
-  const mine = items.some(o => o.url === i.url) ? stackHits(i) : [];
-  const flag = [exploited, mine.length && `<span class="in-stack" title="Matches ${esc(mine.join(', '))}">${exploited ? 'in your stack' : 'In your stack'}</span>`].filter(Boolean).join(' · ');
+  const mine = items.some(o => o.url === i.url) && marked(i) ? stackHits(i) : [];
+  const flag = [exploited, mine.length && `<span class="in-stack" title="Matches ${esc(mine.join(', '))}">${exploited ? 'in Exposure' : 'In Exposure'}</span>`].filter(Boolean).join(' · ');
   // Its CVE pages, at the end of the date line in the line's own type: the CVE, or "N CVEs" opening a menu of them (a native
   // disclosure: the frame runs no script of its own). A click is relayed like any link, and the page opens the CVE.
   const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>';
@@ -1911,7 +2087,9 @@ function affectedHtml(id, p) {
   const note = s => (s.fixed.length ? `fixed in ${s.fixed.slice(0, 3).join(', ')}${s.fixed.length > 3 ? ` +${s.fixed.length - 3}` : ''}` : s.versions > 1 ? `${s.versions} versions` : '');
   const label = s => s.name || `${s.vendor} / ${s.product}`.replace(/_/g, ' ');  // as the build names it (cves.py system_name)
   const name = s => { const [v, ...pr] = label(s).split(' / '); return `<b>${esc(v)}</b> / ${esc(pr.join(' / '))}`; };
-  const mine = s => sysInStack(label(s)) ? '<span class="mine">In your stack</span>' : '';
+  const mine = s => { if (sysInStack(label(s))) return '<span class="mine">In Exposure</span>';
+    const product = label(s).split(' / ').slice(1).join(' / ') || label(s);
+    return `<button type="button" class="watch" data-watch="${esc(product)}" aria-label="Add ${esc(product)} to Exposure" title="Add ${esc(product)} to Exposure">${STACK_ICON}Add</button>`; };
   const row = s => `<li><span class="ico">${SYS_ICONS[s.part] || SYS_ICONS.a}</span><span class="nm">${name(s)}</span>${mine(s)}${note(s) ? `<span class="vr">${esc(note(s))}</span>` : ''}</li>`;
   const f = order[0];
   const head = `<span class="cve-row sys-row"><span class="ico">${SYS_ICONS[f.part] || SYS_ICONS.a}</span><span class="url">${name(f)}</span>${mine(f)}${note(f) ? `<span class="vr">${esc(note(f))}</span>` : ''}</span>`;
@@ -1956,7 +2134,7 @@ function cveHtml(id, p) {
   const n = stories.length;
   const labels = [exploited && '<span class="lab x">Exploited</span>', kev?.ransomware && '<span class="lab x">Ransomware</span>',
     !exploited && exploitation === 'poc' && '<span class="lab w">Proof of concept</span>', c.trending && '<span class="lab w">Trending</span>',
-    (c.sys || []).some(sysInStack) && '<span class="lab a">In your stack</span>',
+    (c.sys || []).some(sysInStack) && '<span class="lab a">In Exposure</span>',
     `<a class="lab m" href="#" data-cve-search="${id}" title="Show these stories">${n} ${plural(n, 'story', 'stories')} on Upshot</a>`].filter(Boolean);
   const sev = cvss?.severity || '', sevClass = { Critical: 'crit', High: 'high', Medium: 'med' }[sev] || 'low';
   const day = s => s && cveDay(s.length > 10 ? s : s.slice(0, 10));
@@ -2079,7 +2257,7 @@ $('reader-body').addEventListener('click', e => {
   if (more) { const open = more.previousElementSibling.classList.toggle('open'); more.textContent = open ? 'Show less' : 'Show more'; }
   if (find) { e.preventDefault(); openPalette(); $('palette-q').value = find.dataset.cveSearch; renderPalette(); }  // the site's stories on it
   if (track) toggleTrack(track.dataset.cve);
-  if (copy) navigator.clipboard.writeText(copy.dataset.cve).then(() => { $('status').textContent = `Copied ${copy.dataset.cve}`; copy.classList.add('done'); setTimeout(() => copy.classList.remove('done'), 1500); }, () => {});
+  if (copy) navigator.clipboard.writeText(copy.dataset.cve).then(() => { sayQuietly(`Copied ${copy.dataset.cve}`); copy.classList.add('done'); setTimeout(() => copy.classList.remove('done'), 1500); }, () => {});
   if (story && !(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
     const i = items.find(x => x.url === story.getAttribute('href'));
     if (i) { e.preventDefault(); openReader(i); }
@@ -2093,19 +2271,56 @@ $('reader-body').addEventListener('change', e => {
   $('reader-body').querySelectorAll(`.ev[data-g="${box.dataset.g}"]`).forEach(li => li.classList.toggle('lit', box.checked));
 });
 // The Tracked list: a row per tracked CVE, newest event first, bold while it has one unseen.
-function renderTracked() {
-  shown = [];
-  const ids = trackedIds();
-  $('items').innerHTML = ids.length ? ids.map(id => {
-    const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s list'].filter(Boolean);
+// A list with nothing in it yet says what it's for and offers somewhere to start: for Tracked, the exploited CVEs with the
+// latest news, to track in place; a link to a list (data-go) works as the sidebar's button does.
+const goRow = (f, note) => `<button type="button" class="go-row" data-go="${f}">${esc(label(f))}<span>${esc(note)} ›</span></button>`;
+function trackedRow(id, offered = false) {  // offered: suggested, not yet tracked, so never dimmed as read
+    const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On\u00a0CISA’s\u00a0list'].filter(Boolean);
     const when = c.latest ? age({ date: c.latest.slice(0, 10), published: c.latest }) : '';
-    return `<a class="card cve-row${cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
+    return `<a class="card cve-row${offered || cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
       <span class="src-icon cve-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg></span>
       <div class="card-body"><div class="card-title">${id}</div>
         <div class="card-meta"><span class="card-src">${esc(c.name || (cveInfo[id] ? '' : 'No longer on Upshot'))}</span>${c.kev || c.exploitation === 'active' ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
         ${facts.length ? `<div class="card-sum">${esc(facts.join(' · '))}</div>` : ''}
         <div class="card-foot">${when ? `<time class="card-age">${when}</time>` : ''}</div></div></a>`;
-  }).join('') : '<p class="empty">Nothing tracked yet. Open a CVE from a story and use Track CVE to follow it here.</p>';
+}
+// A list opened from inside another is a step forward: the one left keeps its history entry, so back returns to it (on a
+// phone too, where the topics' entry stays below both).
+function goList(f) {
+  if (!exists(f)) return;
+  history.replaceState({ ...history.state, f: filter }, '');
+  filter = f; lastClosed = null;
+  history.pushState({ list: true, pushed: true, f }, '', location.pathname + location.search);
+  renderFilters(); renderItems(); scrollTo(0, 0);
+  syncHome();
+}
+// Up to three exploited CVEs not tracked, the newest timeline events first, each with Track. Offered while fewer than three
+// are tracked, so tracking one leaves the others in place.
+function trackPicks() {
+  if (trackedIds().length >= 3) return '';
+  const ids = Object.entries(cveInfo).filter(([id, c]) => (c.kev || c.exploitation === 'active') && !isTracked(id))
+    .sort((a, b) => (b[1].latest || '').localeCompare(a[1].latest || '')).slice(0, 3).map(([id]) => id);
+  return ids.length ? `<p class="lead-h">Worth a look now</p>${ids.map(id => `<div class="pick">${trackedRow(id, true)}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>`).join('')}` : '';
+}
+const EXPLOITED_NOTE = 'Flaws under attack';  // no count: the sidebar's is unread, so two numbers would disagree
+function trackedEmpty() {
+  return `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Tracked CVEs collect here, and come back as unread when an advisory, exploit code, a CISA listing or a new story lands on their timeline.</p></div>
+${trackPicks()}${exists('exploited') ? `<div class="go-rows">${goRow('exploited', EXPLOITED_NOTE)}</div>` : ''}`;
+}
+function laterEmpty() {
+  const nEss = picks.size, nExp = items.filter(listed).length;
+  const rows = [nEss && goRow('essentials', `${nEss} ${plural(nEss, 'pick', 'picks')}`), nExp && goRow('exploited', EXPLOITED_NOTE)].filter(Boolean).join('');
+  return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
+}
+$('items').addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
+  if (go) goList(go.dataset.go);
+  else if (track) { toggleTrack(track.dataset.track); say(`Tracking ${track.dataset.track}`); }
+});
+function renderTracked() {
+  shown = [];
+  const ids = trackedIds();
+  $('items').innerHTML = ids.length ? ids.map(id => trackedRow(id)).join('') + trackPicks() + (exists('exploited') ? `<p class="list-foot">Find more to track in <button type="button" class="sync-link-btn" data-go="exploited">Exploited ›</button></p>` : '') : trackedEmpty();
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;
@@ -2398,7 +2613,7 @@ async function copyLink(url) {
   let msg = 'Copied';
   try { await navigator.clipboard.writeText(url); } catch { msg = 'Couldn\u2019t copy'; }
   const done = $('send-done');
-  done.textContent = msg; done.hidden = false; $('status').textContent = msg === 'Copied' ? 'Link copied' : msg;
+  done.textContent = msg; done.hidden = false; sayQuietly(msg === 'Copied' ? 'Link copied' : msg);
   clearTimeout(done.timer);
   done.timer = setTimeout(() => { done.hidden = true; }, 1600);
 }

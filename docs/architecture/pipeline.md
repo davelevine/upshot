@@ -52,9 +52,17 @@ A URL in [`not-exploited.txt`](../../not-exploited.txt) is never flagged. That's
 
 ## CVE pages
 
-Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event, trending, and the affected products as "vendor / product") for the Tracked list and My stack. Products are named as CVE.org's record writes them where it spells NVD's lowercase CPE name ("paloaltonetworks" is "Palo Alto Networks"), else a vendor as a short list in `cves.py` writes it or capitalized, and a product as NVD has it; each affected system in a page carries the same name.
+Every CVE a story on the site names gets a page in the reader, built by [`cves.py`](../../cves.py). Each has a file, `site/cves/<CVE>.json`, which the page fetches only when it opens, and a short summary in `data.json` under `cves` (name, CVSS, EPSS, CISA's listing, CISA's exploitation rating, latest event, trending, the affected products as `sys`, and as `poc` the day public exploit code was first counted) for the Tracked list and Exposure.
 
-**My stack's suggestions:** the build also writes `site/stack-names.json` from CISA's catalog, every vendor and product with an exploited flaw and how many catalog entries name it. A catalog product naming several is split ("iOS, iPadOS, and macOS" is three), parentheses dropped, and generic entries ("Multiple Products") left out. It's rewritten only when it changes.
+- **`sys`:** up to 12 names as "Vendor / Product", each once whatever its case. They're NVD's vulnerable products, named as CVE.org's record writes them where it spells NVD's lowercase CPE name ("paloaltonetworks" is "Palo Alto Networks"). A vendor otherwise comes from a short list in `cves.py`. Any name still all lowercase is recased word by word:
+  - as CISA's catalog most often writes the word ("fortimanager" is "FortiManager"), or as a short list of brands writes it ("ruggedcom" is "RUGGEDCOM", "node.js" "Node.js");
+  - in capitals when it mixes digits with three letters or fewer ("ape1808" is "APE1808"), or has three letters or fewer and no vowel ("pn", "mfp");
+  - capitalized otherwise ("hub" is "Hub", "log4j" "Log4j"), short joining words ("for", "and") aside; a hyphenated word the catalog doesn't have whole is recased part by part, and CPE's escaping backslashes are dropped.
+
+  Each affected system in a page carries the same name. When NVD lists no products yet, CVE.org's affected products stand in (kept on the page as `affected_pairs`, `[vendor, product]`, read when NVD's record changes), then CISA's catalog entry, its product split as below.
+- **`poc`:** the day the first public exploit repository for the CVE was made, from PoC-in-GitHub's index (the earliest `created_at` among the repositories counted as exploit code, kept on the page as `pocs.first`); `0000-00-00` when the page has exploit code but was read before that day was kept, which counts as exploit code but is never new. It's left out when there is none.
+
+**Exposure's suggestions:** the build also writes `site/stack-names.json` from CISA's catalog, every vendor and product with an exploited flaw and how many catalog entries name it (`vendors`: `[name, n]`; `products`: `[name, vendor, n]`). A catalog product naming several is split ("iOS, iPadOS, and macOS" is three), parentheses dropped, and generic entries ("Multiple Products") left out. `aliases` maps a product to other names readers and sources use for it (`{"NetScaler ADC": ["Citrix ADC", ...]}`), from the hand-kept `ALIASES` in `cves.py`: renames and older or marketing names of the same product, never a related product, since Exposure matches a term's aliases too. It's rewritten only when it changes.
 
 **Sources**, all free and read without a key:
 

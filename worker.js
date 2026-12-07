@@ -1,3 +1,5 @@
+import './site/stack.js';  // globalThis.Stack: Exposure's matching, shared with the page
+
 // The Worker behind upshot.me. Files come straight from site/; this runs only for the reader's /api/read and /api/link,
 // for read-state sync's /api/sync and /api/auth/* (passed to sync/), and for pages (run_worker_first in wrangler.jsonc).
 // Nothing is parsed here, because parsing a page costs far more CPU than a request is allowed: stories are extracted in
@@ -160,13 +162,47 @@ export async function dispatchBuild(env) {
   if (!res.ok) throw new Error(`build dispatch failed: ${res.status} ${await res.text()}`);  // lands in Workers Logs
 }
 
+// Exposure as a feed: /stack-feed?t=Fortinet,Ivanti&x=FortiManager&s=exploited (Stack.toQuery in site/stack.js), the security
+// stories that fit, newest first, written as the site's own feed writes them. The stack is the address, so nothing is stored;
+// names spelled several ways match by stack-names.json's aliases, as on the page.
+const xml = s => String(s ?? '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
+// Answers are kept at the edge for 15 minutes under the stack as read (names in order, each once), so readers polling the
+// same feed don't each parse data.json against the free plan's CPU limit.
+const FEED_QUERY_MAX = 8192;
+async function stackFeed(request, env, ctx) {
+  const url = new URL(request.url);
+  if (url.search.length > FEED_QUERY_MAX) return new Response('That stack is too long for a feed address.', { status: 414 });
+  const st = Stack.fromQuery(url.search), edge = typeof caches === 'undefined' ? null : caches.default;
+  const key = new Request(`${url.origin}/stack-feed?${Stack.toQuery(st)}`);
+  const hit = edge && await edge.match(key);
+  if (hit) return hit;
+  const [data, names] = await Promise.all(['/data.json', '/stack-names.json'].map(p => env.ASSETS.fetch(new URL(p, url)).then(r => (r.ok ? r.json() : null)).catch(() => null)));
+  if (!data) return new Response('The stories are unavailable right now.', { status: 503 });
+  const ix = Stack.aliasIndex(names?.aliases), cves = data.cves || {}, csOf = i => (i.cves || []).map(c => cves[c]).filter(Boolean);
+  const set = st.terms.length + st.not.length + st.signals.length > 0;
+  const when = i => i.published || i.added || `${i.date}T12:00:00Z`;
+  const fit = set ? data.items.filter(i => Stack.matches(i, csOf(i), st, ix)).sort((a, b) => Date.parse(when(b)) - Date.parse(when(a))) : [];
+  const says = [st.terms.join(' or ') || 'All security stories', st.not.length && `but not ${st.not.join(' or ')}`, ...st.signals.map(k => Stack.SIGNALS[k].says)].filter(Boolean).join(', ');
+  const item = i => {
+    const h = Stack.hay(i, csOf(i)), why = [...new Set(Stack.matched(h, st.terms, ix).map(t => Stack.why(h, t, ix)).filter(Boolean).map(x => x.full + (x.via ? ` via ${x.via}` : '')))].join(', ');
+    const body = `${why ? `<p>Affects ${xml(why)}</p>` : ''}<p>${xml(i.summary)}</p>${i.tldr?.length ? `<ul>${i.tldr.map(t => `<li>${xml(t)}</li>`).join('')}</ul>` : ''}`;
+    return `<item><title>${xml(i.title)}</title><link>${xml(i.url)}</link><guid>${xml(i.url)}</guid><description>${xml(body)}</description><category>${xml(i.category)}</category><pubDate>${new Date(when(i)).toUTCString().replace('GMT', '+0000')}</pubDate></item>`;
+  };
+  const site = `${url.origin}/`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Upshot: Exposure</title><link>${xml(site)}</link><description>${xml(says)}</description>${fit.map(item).join('')}</channel></rss>`;
+  const res = new Response(body, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
+  if (edge) ctx?.waitUntil(edge.put(key, res.clone()));
+  return res;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
     if (path === '/api/read') return read(request, env);
     if (path === '/api/link') return link(request, env);
     if (path === '/api/sync' || path.startsWith('/api/auth/')) return toSync(request, env);
     if (path.startsWith(FONT_PREFIX)) return font(request, path, env);
+    if (path === '/stack-feed') return stackFeed(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res) : res);
   },
