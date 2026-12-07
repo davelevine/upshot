@@ -1,5 +1,7 @@
 {
- "failing_since": {},
+ "failing_since": {
+  "https://genai.owasp.org/feed/": "2026-12-07"
+ },
  "seen": {
   "http://groundworkcollaborative.org/news/amazons-decoy-deals-groundwork-investigation-reveals-nearly-1-in-3-black-friday-and-cyber-monday-deals-advertised-by-amazon-offered-no-savings-to-shoppers-nearly-1-in-10-w": "2026-11-16",
   "http://muratbuffalo.blogspot.com/2026/11/writing-as-thinking-tool.html": "2026-11-08",
@@ -35,6 +37,7 @@
   "https://about.fb.com/news/2026/11/whatsapp-events-brings-people-together-beyond-the-group-chat": "2026-11-05",
   "https://about.fb.com/news/2026/12/build-your-facebook-dating-profile-with-instagram": "2026-12-02",
   "https://about.fb.com/news/2026/12/meet-muse-charm-the-on-the-go-device-made-just-for-your-muse": "2026-12-03",
+  "https://about.fb.com/news/2026/12/meet-muse-your-personal-ai-agent-now-in-the-eu": "2026-12-07",
   "https://about.fb.com/news/2026/12/messaging-interoperability-whatsapp-brings-group-messaging-to-third-party-chats-in-europe": "2026-12-04",
   "https://about.fb.com/news/2026/12/meta-continues-sextortion-crackdown-with-enhanced-detection-and-law-enforcement-collaboration": "2026-12-04",
   "https://about.fb.com/news/2026/12/new-updates-to-messenger-kids-more-control-for-parents": "2026-12-03",
@@ -423,6 +426,7 @@
   "https://blog.google/products-and-platforms/products/maps/holiday-thanksgiving-travel-trends-2026": "2026-11-16",
   "https://blog.google/products-and-platforms/products/messages/updated-icons-messages-phone-contacts": "2026-11-02",
   "https://blog.google/products-and-platforms/products/photos/google-photo-tools-holiday-season-2026": "2026-11-23",
+  "https://blog.google/products-and-platforms/products/photos/google-photos-recap-2026": "2026-12-07",
   "https://blog.google/products-and-platforms/products/photos/google-photos-video-maker": "2026-12-01",
   "https://blog.google/products-and-platforms/products/registry/new-google-domains-eat-fly-here": "2026-11-10",
   "https://blog.google/products-and-platforms/products/search/connected-apps-holiday-errands": "2026-11-20",
@@ -767,6 +771,7 @@
   "https://cohere.com/blog/shared-or-dedicated-inference-for-embed-rerank": "2026-10-09",
   "https://cohere.com/blog/sovereign-ai-in-germany": "2026-12-04",
   "https://cohere.com/blog/the-cohere-effect": "2026-12-04",
+  "https://cohere.com/blog/transcribe-2": "2026-12-07",
   "https://cohere.com/blog/video-intelligence-preview": "2026-11-15",
   "https://cohere.com/blog/what-is-an-agent-harness": "2026-11-30",
   "https://cohere.com/blog/who-gets-to-build-the-frontier-for-ai": "2026-10-29",
@@ -1854,6 +1859,7 @@
   "https://techpolicy.press/europes-ai-ambitions-meet-the-data-center-backlash": "2026-11-06",
   "https://techpolicy.press/europes-ai-future-and-security-challenges-take-center-stage-at-dublin-summit": "2026-11-12",
   "https://techpolicy.press/eus-ai-data-center-boom-threatens-climate-targets-as-energy-demand-soars": "2026-12-03",
+  "https://techpolicy.press/for-drone-deliveries-in-flight-local-policy-in-the-us-lives-on-the-ground": "2026-12-07",
   "https://techpolicy.press/for-youth-losing-access-to-social-media-means-losing-access-to-power": "2026-11-19",
   "https://techpolicy.press/freedom-house-charts-seismic-shifts-on-the-global-internet": "2026-11-08",
   "https://techpolicy.press/friends-of-the-court-flock-to-the-openai-copyright-fight": "2026-11-11",
@@ -2891,6 +2897,7 @@
   "https://www.crowdstrike.com/en-us/blog/crowdstrike-named-leader-2026-gartner-mq-isoc": "2026-11-25",
   "https://www.crowdstrike.com/en-us/blog/crowdstrike-named-leader-2026-gartner-mq-siem": "2026-11-18",
   "https://www.crowdstrike.com/en-us/blog/crowdstrike-named-leader-2026-idc-marketscape-worldwide-augmented-identity-security-solutions": "2026-11-12",
+  "https://www.crowdstrike.com/en-us/blog/crowdstrike-observed-llm-assisted-campaign-against-apereo-cas": "2026-12-07",
   "https://www.crowdstrike.com/en-us/blog/crowdstrike-safemind-decision-models-catch-malicious-prompts": "2026-12-02",
   "https://www.crowdstrike.com/en-us/blog/crowdstrike-secures-ai-agents-and-aws-workloads": "2026-12-01",
   "https://www.crowdstrike.com/en-us/blog/crowdstrike-secures-ai-agents-inside-claude-cowork": "2026-11-03",
@@ -3556,6 +3563,7 @@
   "https://www.securityweek.com/maersk-confirms-data-theft-amid-5-million-extortion-attempt": "2026-11-12",
   "https://www.securityweek.com/market-research-giant-ipsos-investigating-breach-of-internal-system": "2026-11-17",
   "https://www.securityweek.com/meta-fined-887-million-in-italy-over-android-gallery-photos-and-videos-on-facebook": "2026-11-14",
+  "https://www.securityweek.com/method-security-hits-1-4-billion-valuation-with-140-million-series-b": "2026-12-07",
   "https://www.securityweek.com/microsoft-365-outage-disrupts-outlook-exchange-online-and-teams": "2026-11-12",
   "https://www.securityweek.com/microsoft-agent-framework-releases-poisoned-with-credential-stealer": "2026-11-18",
   "https://www.securityweek.com/microsoft-rules-out-cyberattack-in-outage-warns-of-phishing-campaign": "2026-11-16",
