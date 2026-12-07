@@ -7,10 +7,16 @@ week, and NVD's change history and CVE.org's record are read again only when NVD
 Sources, all free and keyless: NVD (record and change history), CVE.org (CISA's SSVC rating, affected products, the
 weakness's name), MITRE's CWE list, FIRST's EPSS, and CISA's Known Exploited Vulnerabilities catalog (read by build.py).
 """
+import csv
+import hashlib
+import io
 import json
 import re
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -22,6 +28,11 @@ HISTORY_URL = "https://services.nvd.nist.gov/rest/json/cvehistory/2.0?cveId="
 CVE_ORG_URL = "https://cveawg.mitre.org/api/cve/"
 CWE_URL = "https://cwe-api.mitre.org/api/v1/cwe/weakness/"
 EPSS_URL = "https://api.first.org/data/v1/epss?scope=time-series&cve="
+POC_URL = "https://raw.githubusercontent.com/nomi-sec/PoC-in-GitHub/master/{year}/{cve}.json"  # public exploit repos, by CVE
+HN_URL = "https://hn.algolia.com/api/v1/search?tags=story&query="
+CAPEC_URL = "https://capec.mitre.org/data/csv/1000.csv.zip"  # attack patterns' names; the CWE API gives only their IDs
+HN_MIN, HN_LOUD = 20, 100       # a Hacker News story with this many points is listed; this many, this week, is trending
+BRIEF_LIMIT = 20                # briefs written per build: the first after this shipped has a backlog
 # Keyless NVD allows 5 requests in 30 seconds: a build makes at most this many, this far apart. A new CVE takes two.
 NVD_CALLS, NVD_PAUSE = 20, 6
 NEW_DAYS = 14                  # a CVE with a story this young is checked daily, others weekly
@@ -40,6 +51,8 @@ VENDORS = {"cert-portal.siemens.com": "Siemens", "psirt.global.sonicwall.com": "
            "access.redhat.com": "Red Hat", "ubuntu.com": "Ubuntu", "www.debian.org": "Debian", "security-tracker.debian.org": "Debian",
            "www.vmware.com": "VMware", "support.broadcom.com": "Broadcom", "www.ivanti.com": "Ivanti", "forums.ivanti.com": "Ivanti",
            "kb.cert.org": "CERT/CC", "www.oracle.com": "Oracle", "helpx.adobe.com": "Adobe", "security.netapp.com": "NetApp"}
+# Repos that index under a CVE but don't exploit it: detection, scanning, patches and the like.
+NOT_EXPLOIT = re.compile(r"detect|scan|check|nuclei|template|yara|sigma|rule|audit|vulnerable.?test|lab\b|patch|protect|mitigat|fix|harden|waf|defen|block|monitor|ioc", re.I)
 QUIET = re.compile(r"openwall\.com|seclists\.org|lists\.|mailing|cisa\.gov/known-exploited", re.I)  # discussion, not news
 
 
@@ -56,7 +69,7 @@ def get_json(url):
 def kev_entry(v):
     """A CISA catalog entry as the CVE page shows it: when CISA listed it, the deadline it set agencies, and ransomware use."""
     return {"added": v.get("dateAdded", ""), "due": v.get("dueDate", ""), "name": v.get("vulnerabilityName", ""),
-            "ransomware": v.get("knownRansomwareCampaignUse") == "Known"}
+            "ransomware": v.get("knownRansomwareCampaignUse") == "Known", "action": v.get("requiredAction", "")}
 
 
 def utc(stamp):
@@ -95,7 +108,45 @@ def nvd_record(cve):
     cwe = next((d["value"] for w in c.get("weaknesses", []) for d in w.get("description", []) if d["value"].startswith("CWE-")), None)
     if cwe:
         out["cwe"] = cwe
+    out["systems"] = systems(c.get("configurations", []))
+    out["patched"] = any("Patch" in t for t in out["refs"].values()) or any(s["fixed"] for s in out["systems"])
     return out
+
+
+def vkey(v):
+    return [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in re.split(r"[.\-_]", v)]
+
+
+def systems(configurations):
+    """What NVD's analysis says is vulnerable (CPE matches), a product each: its kind ("a" application, "o" operating system
+    or firmware, "h" device), vendor, product, the versions that fix it (where NVD gives a range's end) and how many
+    pinned versions it lists. Platforms a product merely runs on aren't marked vulnerable, so they're left out."""
+    prods = {}
+    for cfg in configurations:
+        for node in cfg.get("nodes", []):
+            for m in node.get("cpeMatch", []):
+                if not m.get("vulnerable"):
+                    continue
+                part, vendor, product, version = (m["criteria"].split(":") + [""] * 6)[2:6]
+                p = prods.setdefault((part, vendor, product), {"fixed": set(), "pinned": set()})
+                if m.get("versionEndExcluding"):
+                    p["fixed"].add(m["versionEndExcluding"])
+                elif version not in ("*", "-", ""):
+                    p["pinned"].add(version)
+    return [{"part": k[0], "vendor": k[1], "product": k[2], "fixed": sorted(v["fixed"], key=vkey), "versions": len(v["pinned"])}
+            for k, v in prods.items()]
+
+
+def tidy_cwe(name):
+    """A weakness's name in sentence case, short form first: MITRE's "Improper Neutralization of ... ('OS Command Injection')"
+    is "OS command injection", and "Use After Free" is "Use after free". All-caps words (OS, SQL, XML) stay."""
+    short = re.search(r"\('([^']+)'\)", name or "")
+    name = (short.group(1) if short else name or "").strip()
+    words = name.split()
+    if not words:
+        return ""
+    out = [w if (w.isupper() and len(w) > 1) or n == 0 else w.lower() for n, w in enumerate(words)]
+    return " ".join(out)[0].upper() + " ".join(out)[1:]
 
 
 def cve_org(cve):
@@ -149,6 +200,108 @@ def fetch_epss(ids):
             series = [[s["date"], float(s["epss"])] for s in d.get("time-series", [])] + [[d["date"], float(d["epss"])]]
             out[d["cve"].upper()] = {"score": float(d["epss"]), "percentile": float(d["percentile"]), "date": d["date"], "series": series}
     return out
+
+
+def fetch_pocs(cve, reserved=""):
+    """Public exploit code on GitHub (PoC-in-GitHub's index): how many repos, the three most starred, and how many more are
+    detection or patch tools. A repo made before the CVE was reserved is an index false match and is dropped."""
+    try:
+        repos = get_json(POC_URL.format(year=cve[4:8], cve=cve))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:  # none indexed
+            return {"count": 0, "top": [], "tools": 0}
+        raise
+    repos = [r for r in repos if r.get("created_at", "")[:10] >= reserved[:10]]
+    tools = [r for r in repos if NOT_EXPLOIT.search(f"{r.get('full_name', '')} {r.get('description') or ''}")]
+    code = sorted((r for r in repos if r not in tools), key=lambda r: -r.get("stargazers_count", 0))
+    return {"count": len(code), "tools": len(tools),
+            "top": [[r["full_name"], r["html_url"], r.get("stargazers_count", 0)] for r in code[:3]]}
+
+
+def fetch_hn(cve):
+    """Hacker News stories that name the CVE, with HN_MIN points or more, most voted first: [title, points, comments, at, url]."""
+    hits = get_json(HN_URL + urllib.parse.quote(f'"{cve}"')).get("hits", [])
+    hits = sorted((h for h in hits if (h.get("points") or 0) >= HN_MIN), key=lambda h: -h["points"])
+    return [[h["title"], h["points"], h.get("num_comments") or 0, h["created_at"], f"https://news.ycombinator.com/item?id={h['objectID']}"]
+            for h in hits[:3]]
+
+
+_capec = {}
+
+
+def capec_names():
+    """CAPEC's attack patterns by ID, read once a build and only if a page needs them."""
+    if not _capec:
+        req = urllib.request.Request(CAPEC_URL, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=60) as r, zipfile.ZipFile(io.BytesIO(r.read())) as z:
+            for row in csv.DictReader(io.TextIOWrapper(z.open(z.namelist()[0]), encoding="utf-8")):
+                key = next((k for k in row if k.strip("'\ufeff") == "ID"), None)
+                if key:
+                    _capec[row[key].strip("'")] = row.get("Name", "")
+    return _capec
+
+
+def attack_patterns(cwe):
+    """The attack patterns MITRE relates to a weakness: [[CAPEC ID, name], ...], [] for one it relates none to."""
+    w = get_json(CWE_URL + cwe.removeprefix("CWE-"))["Weaknesses"][0]
+    ids = w.get("RelatedAttackPatterns") or []
+    names = capec_names() if ids else {}
+    return [[i, names.get(i, "")] for i in ids]
+
+
+# --- The brief ---------------------------------------------------------------------------------------------------------
+
+BRIEF_PROMPT = """You write the brief on a CVE's page in a tech news digest, for a senior engineer deciding what to do about it.
+The page already shows the CVSS score, EPSS, CISA's listing and dates, so don't restate them. From the sources given (NVD's
+record, CISA's catalog entry and exploitation rating, public exploit code, and the digest's own story summaries), return
+five sections, each at most 2 plain sentences and 45 words:
+- summary: what the flaw is and which products and versions it affects.
+- impact: what an attacker gains, and who is exposed.
+- exploitation: who is exploiting it and since when, or that public exploit code exists.
+- patch: the fixed versions, or that there is no fix or the product is end of life.
+- mitigation: what to do now, in plain words; for a flaw on CISA's list, its required action, without the directive's name.
+Use only facts in the sources: never add a version, number, date or name that isn't there, and copy any you use exactly.
+Where the sources don't cover a section, return "" for it: never write that the sources don't say. Don't refer to "the
+sources", NVD or CISA as speakers unless attributing a claim matters. No hype, no markdown, no URLs."""
+BRIEF_KEYS = ("summary", "impact", "exploitation", "patch", "mitigation")
+BRIEF_SCHEMA = {"type": "object", "properties": {k: {"type": "string"} for k in BRIEF_KEYS}, "required": list(BRIEF_KEYS),
+                "additionalProperties": False}
+
+
+def brief_sources(cve, page, stories):
+    """What the brief is written from, as plain lines; its hash says when the brief needs writing again."""
+    kev, ssvc, cvss = page.get("kev"), page.get("ssvc"), page.get("cvss")
+    msf = any("metasploit" in (e.get("link") or "") for e in page.get("record_events", []))
+    code = [w for w, on in (("on GitHub", (page.get("pocs") or {}).get("count")), ("as a Metasploit module", msf)) if on]
+    lines = [f"CVE: {cve}", f"NVD description: {page.get('title', '')} {page.get('description', '')}".strip(),
+             page.get("cwe") and f"Weakness: {page.get('cwe_name', '')} ({page['cwe']})",
+             cvss and f"CVSS {cvss['score']} {cvss['severity']}: {cvss['vector']}",
+             page.get("systems") and "Affected: " + "; ".join(f"{s['vendor']} {s['product']}" + (f" (fixed in {', '.join(s['fixed'])})" if s["fixed"] else "")
+                                                               for s in page["systems"][:12]),
+             kev and f"CISA catalog: listed {kev['added']} as \"{kev['name']}\"; required action: {kev.get('action', '')}; due {kev['due']}; "
+                     f"known ransomware use: {'yes' if kev['ransomware'] else 'unknown'}",
+             ssvc and f"CISA SSVC rating: exploitation {ssvc['exploitation']}, automatable {ssvc['automatable']}, technical impact {ssvc['impact']}",
+             code and f"Public exploit code exists {' and '.join(code)}",
+             *[f"Story ({i['publisher']}): {i['title']}. {i.get('summary', '')} {' '.join(i.get('tldr', []))}".strip() for i in stories]]
+    return "\n".join(l for l in lines if l)
+
+
+def grounded(text, sources):
+    """The sentences whose every figure (a token with a digit: a version, date, count, CVE) is a whole word in the sources.
+    Whole words, so "10.3.4" doesn't pass on the strength of "10.3.4.44"."""
+    clean = lambda t: t.strip("()[]{}\"'\u201c\u201d\u2018\u2019.,;:!?").lower()
+    words = {clean(t) for t in sources.split()}
+    keep = [s for s in re.split(r"(?<=[.!?])\s+", (text or "").strip())
+            if s and all(clean(t) in words for t in s.split() if any(c.isdigit() for c in clean(t)))]
+    return " ".join(keep)
+
+
+def write_brief(llm, cve, page, stories):
+    """The brief, checked: a sentence with a figure not in its sources is dropped, and a section left empty is ""."""
+    src = brief_sources(cve, page, stories)
+    out = llm(BRIEF_PROMPT, src, BRIEF_SCHEMA, whole=True)
+    page["brief"] = {k: grounded(out.get(k, ""), src) for k in BRIEF_KEYS}
+    page["brief_of"] = hashlib.sha1(src.encode()).hexdigest()
 
 
 # --- Turning them into a timeline --------------------------------------------------------------------------------------
@@ -249,7 +402,7 @@ def timeline(page):
     if kev:
         listed = next((e for e in ev if e.get("kev")), None)
         if not listed and kev.get("added"):
-            listed = {"at": kev["added"] + "T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s exploited list", "hot": True,
+            listed = {"at": kev["added"] + "T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s exploited list",
                       "kev": True, "notime": True}
             ev.append(listed)
         if listed:
@@ -257,11 +410,13 @@ def timeline(page):
                                                          kev.get("ransomware") and "Used in ransomware"]))
     for j in page.get("epss_jumps", []):
         ev.append({"at": j["day"] + "T12:00:00+00:00", "g": "scores", "t": f"EPSS jumped to {pct(j['to'])}",
-                   "d": f"From {pct(j['from'])} the day before", "hot": True, "notime": True})
+                   "d": f"From {pct(j['from'])} the day before", "notime": True})
+    for title, points, comments, at, url in (page.get("hn") or [])[:2]:
+        ev.append({"at": at, "g": "coverage", "t": "Discussed on Hacker News", "d": f"{title} \u00b7 {points} points \u00b7 {comments} comments", "link": url})
     for a in page.get("also", []):
         ev.append({"at": a["at"], "g": "coverage", "t": f"Also covered by {a['publisher']}", "d": a["title"], "link": a["url"]}
                   | ({"notime": True} if len(a["at"]) == 10 else {}))
-    return sorted(({k: v for k, v in e.items() if k != "kev"} for e in ev), key=lambda e: utc(e["at"]) if len(e["at"]) > 10 else e["at"] + "T23:59:00+00:00")
+    return sorted(({k: v for k, v in e.items() if k not in ("kev", "hot")} for e in ev), key=lambda e: utc(e["at"]) if len(e["at"]) > 10 else e["at"] + "T23:59:00+00:00")
 
 
 # --- The build step ----------------------------------------------------------------------------------------------------
@@ -313,8 +468,25 @@ def refresh(cve, page, calls, pause):
         title, desc = (parts[1], "\n\n".join(parts[2:])) if len(parts) > 1 else ("", desc)
     page.update({k: v for k, v in {
         "modified": rec["modified"], "published": org.get("published") or rec["published"], "reserved": org.get("reserved", ""),
-        "cna": org.get("cna", ""), "description": desc, "title": title, "cvss": rec.get("cvss"), "cwe": cwe, "cwe_name": name,
-        "affected": org.get("affected", []), "ssvc": org.get("ssvc"), "record_events": record_events(rec, org, history)}.items()})
+        "cna": org.get("cna", ""), "description": desc, "title": title, "cvss": rec.get("cvss"), "cwe": cwe, "cwe_name": tidy_cwe(name),
+        "affected": org.get("affected", []), "systems": rec["systems"], "patched": rec["patched"], "ssvc": org.get("ssvc"),
+        "record_events": record_events(rec, org, history)}.items()})
+
+
+def refresh_more(cve, page):
+    """The sources that change without NVD's record changing, checked on the same schedule: exploit code, Hacker News, and
+    the weakness's attack patterns (only when the weakness changes). Each failure leaves its last answer."""
+    for key, read in (("pocs", lambda: fetch_pocs(cve, page.get("reserved", ""))), ("hn", lambda: fetch_hn(cve))):
+        try:
+            page[key] = read()
+        except Exception as e:
+            print(f"::warning::{key} lookup failed for {cve}: {e}")
+    cwe = page.get("cwe", "")
+    if cwe.startswith("CWE-") and page.get("patterns_of") != cwe:
+        try:
+            page["patterns"], page["patterns_of"] = attack_patterns(cwe), cwe
+        except Exception as e:
+            print(f"::warning::attack patterns lookup failed for {cwe}: {e}")
 
 
 def latest(page, stories):
@@ -326,11 +498,13 @@ def latest(page, stories):
 
 def trending(page, stories, today):
     """In the last TREND_DAYS: 2+ stories on the site, 3+ pieces of coverage counting outlets the repeat check folded in,
-    or an EPSS jump. Repeats are folded into one story, so stories alone undercount how widely a flaw is covered."""
+    an EPSS jump, or a Hacker News story with HN_LOUD points. Repeats are folded into one story, so stories alone
+    undercount how widely a flaw is covered."""
     since = (today - timedelta(days=TREND_DAYS)).isoformat()
     n = sum(i["date"] >= since for i in stories)
     also = sum(a["at"][:10] >= since for a in page.get("also", []))
-    return n >= 2 or n + also >= 3 or any(j["day"] >= since for j in page.get("epss_jumps", []))
+    loud = any(points >= HN_LOUD and at[:10] >= since for _, points, _, at, _ in page.get("hn") or [])
+    return n >= 2 or n + also >= 3 or loud or any(j["day"] >= since for j in page.get("epss_jumps", []))
 
 
 def summary(page, stories, today):
@@ -345,10 +519,11 @@ def summary(page, stories, today):
         "latest": latest(page, stories), "trending": trending(page, stories, today) or None}.items() if v}
 
 
-def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE):
+def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=None, briefs=BRIEF_LIMIT):
     """Brings every CVE page up to date and writes data["cves"]: records checked within the NVD budget (never-read CVEs
     first, then the longest unchecked of those due), EPSS once a day, CISA's entry every build, and outlets this build's
-    repeats came from. Pages no story names any more are deleted. Returns how many NVD calls were made."""
+    repeats came from; then, with `llm`, the briefs whose sources changed (at most `briefs`). Pages no story names any more
+    are deleted. Returns how many NVD calls were made."""
     DIR.mkdir(parents=True, exist_ok=True)
     today = now().date()
     by_cve = {}
@@ -374,6 +549,7 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE):
             break
         try:
             refresh(c, pages[c], calls, pause)
+            refresh_more(c, pages[c])
             failed = 0
         except Exception as e:  # this one waits for the next build; three in a row means a source is down or limiting
             print(f"::warning::CVE lookup failed for {c}: {e}")
@@ -411,6 +587,15 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE):
             else:
                 p.pop("kev", None)
         p["timeline"] = timeline(p)
+    written = 0
+    for c, p in pages.items():  # a page with NVD's record in, whose sources changed since its brief
+        if llm and written < briefs and p.get("description") and p.get("brief_of") != hashlib.sha1(brief_sources(c, p, by_cve[c]).encode()).hexdigest():
+            try:
+                write_brief(llm, c, p, by_cve[c])
+                written += 1
+            except Exception as e:  # left for the next build
+                print(f"::warning::brief failed for {c}: {e}")
+    for c, p in pages.items():
         save(c, p)
     for f in DIR.glob("CVE-*.json"):
         if f.stem not in pages:

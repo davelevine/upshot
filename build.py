@@ -1145,7 +1145,7 @@ def main():
         if i["url"] in gone:
             i.pop("exploited", None)  # retracted by hand: not-exploited.txt
     print(f"Remedies read from upshots: {add_late_fixes(data['items'])}")  # flaws flagged after they were published
-    print(f"CVE pages: {update_cves(data, kev, repeated)}")
+    print(f"CVE pages, NVD calls: {update_cves(data, kev, repeated, llm=llm)}")
     data["generated_at"] = now().isoformat(timespec="seconds")
     data["tz"] = SITE_TZ.key
     data["audio"] = AUDIO_URL

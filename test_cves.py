@@ -72,6 +72,12 @@ class Sources:
             return nvd(self.modified) if url.endswith(CVE) else {"vulnerabilities": []}
         if url.startswith(cves.CVE_ORG_URL):
             return ORG
+        if "PoC-in-GitHub" in url:
+            raise cves.urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        if url.startswith(cves.HN_URL):
+            return {"hits": []}
+        if url.startswith(cves.CWE_URL):
+            return {"Weaknesses": [{}]}
         raise AssertionError(url)
 
     def nvd_calls(self):
@@ -215,3 +221,86 @@ def test_a_day_most_epss_scores_jump_is_a_model_change_not_news(monkeypatch, tmp
     jumps = lambda c: [j["day"] for j in json.loads((tmp_path / f"{c}.json").read_text())["epss_jumps"]]
     assert jumps(ids[0]) == ["2026-12-04"] and jumps(ids[1]) == []
     assert "trending" not in data["cves"][ids[1]] and data["cves"][ids[0]]["trending"]
+
+
+def test_nvd_record_lists_affected_systems_and_whether_a_patch_is_out(monkeypatch):
+    rec = nvd()
+    rec["vulnerabilities"][0]["cve"]["configurations"] = [{"nodes": [{"cpeMatch": [
+        {"vulnerable": True, "criteria": "cpe:2.3:a:php:php:*:*:*:*:*:*:*:*", "versionEndExcluding": "8.3.36"},
+        {"vulnerable": True, "criteria": "cpe:2.3:a:php:php:*:*:*:*:*:*:*:*", "versionEndExcluding": "8.10.2"},
+        {"vulnerable": True, "criteria": "cpe:2.3:a:php:php:*:*:*:*:*:*:*:*", "versionEndExcluding": "8.2.35"},
+        {"vulnerable": True, "criteria": "cpe:2.3:a:siemens:energy_engage:2.0:*:*:*:*:*:*:*"},
+        {"vulnerable": True, "criteria": "cpe:2.3:a:siemens:energy_engage:3.1:*:*:*:*:*:*:*"},
+        {"vulnerable": False, "criteria": "cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*"}]}]}]  # only runs on it
+    monkeypatch.setattr(cves, "get_json", lambda url: rec)
+    out = cves.nvd_record(CVE)
+    assert out["systems"] == [{"part": "a", "vendor": "php", "product": "php", "fixed": ["8.2.35", "8.3.36", "8.10.2"], "versions": 0},
+                              {"part": "a", "vendor": "siemens", "product": "energy_engage", "fixed": [], "versions": 2}]  # versions sort as numbers
+    assert out["patched"]
+
+
+@pytest.mark.parametrize("name, want", [("Use After Free", "Use after free"), ("Use after free", "Use after free"),
+    ("Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')", "OS command injection"),
+    ("Out-of-bounds Write", "Out-of-bounds write"), ("", "")])
+def test_weakness_names_are_in_sentence_case_short_form_first(name, want):
+    assert cves.tidy_cwe(name) == want
+
+
+def test_exploit_code_drops_index_mismatches_and_counts_tools_apart(monkeypatch):
+    repos = [{"full_name": "a/exploit", "html_url": "u1", "stargazers_count": 5, "created_at": "2026-10-22T00:00:00Z", "description": "PoC"},
+             {"full_name": "b/php2shell", "html_url": "u2", "stargazers_count": 50, "created_at": "2026-10-23T00:00:00Z"},
+             {"full_name": "c/scanner", "html_url": "u3", "stargazers_count": 90, "created_at": "2026-10-23T00:00:00Z", "description": "Detect it"},
+             {"full_name": "d/old", "html_url": "u4", "stargazers_count": 99, "created_at": "2023-01-01T00:00:00Z"}]  # before the CVE existed
+    monkeypatch.setattr(cves, "get_json", lambda url: repos)
+    assert cves.fetch_pocs(CVE, "2026-10-12T21:03:58Z") == {"count": 2, "tools": 1, "top": [["b/php2shell", "u2", 50], ["a/exploit", "u1", 5]]}
+    def none(url):
+        raise cves.urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+    monkeypatch.setattr(cves, "get_json", none)
+    assert cves.fetch_pocs(CVE) == {"count": 0, "top": [], "tools": 0}
+
+
+def test_hacker_news_keeps_the_most_voted_stories(monkeypatch):
+    hits = [{"title": "Small", "points": 5, "num_comments": 1, "created_at": "2026-10-20T15:20:00Z", "objectID": "1"},
+            {"title": "Big", "points": 750, "num_comments": 300, "created_at": "2026-10-21T15:20:00Z", "objectID": "2"},
+            {"title": "Mid", "points": 120, "num_comments": None, "created_at": "2026-10-22T15:20:00Z", "objectID": "3"}]
+    monkeypatch.setattr(cves, "get_json", lambda url: {"hits": hits})
+    assert cves.fetch_hn(CVE) == [["Big", 750, 300, "2026-10-21T15:20:00Z", "https://news.ycombinator.com/item?id=2"],
+                                  ["Mid", 120, 0, "2026-10-22T15:20:00Z", "https://news.ycombinator.com/item?id=3"]]
+
+
+def test_attack_patterns_come_with_capec_names(monkeypatch):
+    monkeypatch.setattr(cves, "get_json", lambda url: {"Weaknesses": [{"RelatedAttackPatterns": ["88", "6"]}]})
+    monkeypatch.setattr(cves, "capec_names", lambda: {"88": "OS Command Injection", "6": "Argument Injection"})
+    assert cves.attack_patterns("CWE-78") == [["88", "OS Command Injection"], ["6", "Argument Injection"]]
+
+
+def test_a_brief_keeps_only_sentences_whose_figures_are_whole_words_in_its_sources():
+    src = "Fixed in 10.3.4.44 and 10.3.4.45. Attacks since October 17, 2026."
+    assert cves.grounded("Upgrade to 10.3.4.45. Huntress says 10.3.4 is enough. Attacks began Oct. 17, 2026.", src) == \
+        "Upgrade to 10.3.4.45. Attacks began Oct. 17, 2026."
+
+
+def test_a_brief_is_written_once_and_again_only_when_its_sources_change(monkeypatch, tmp_path):
+    Sources(monkeypatch, tmp_path)
+    asked = []
+    def llm(system, user, schema, whole=False):
+        asked.append(user)
+        return {"summary": "A PHP flaw in 8.2.35 and 9.9.9.", "impact": "Remote code execution.", "exploitation": "", "patch": "Fixed.", "mitigation": "Update."}
+    data = {"items": [story("2026-12-05")]}
+    cves.update_cves(data, {}, pause=0, llm=llm)
+    page = json.loads((tmp_path / f"{CVE}.json").read_text())
+    assert page["brief"]["summary"] == "" and page["brief"]["impact"] == "Remote code execution."  # 9.9.9 isn't in the sources
+    assert "PHP flaw." in asked[0] and "Public exploit code exists as a Metasploit module" in asked[0]
+    cves.update_cves(data, {}, pause=0, llm=llm)
+    assert len(asked) == 1  # nothing changed
+    data["items"].append(story("2026-12-06", url="https://b.test/2", summary="Attackers are exploiting it."))
+    cves.update_cves(data, {}, pause=0, llm=llm)
+    assert len(asked) == 2 and "Attackers are exploiting it." in asked[1]
+
+
+def test_a_loud_hacker_news_story_this_week_is_trending_and_in_the_timeline():
+    page = {"hn": [["Big thread", 300, 90, "2026-12-03T10:00:00Z", "https://news.ycombinator.com/item?id=2"]]}
+    assert cves.trending(page, [story("2026-11-01")], date(2026, 12, 6))
+    page["hn"][0][1] = 40
+    assert not cves.trending(page, [story("2026-11-01")], date(2026, 12, 6))
+    assert [(e["t"], e["d"]) for e in cves.timeline(page)] == [("Discussed on Hacker News", "Big thread · 40 points · 90 comments")]

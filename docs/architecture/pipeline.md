@@ -56,13 +56,20 @@ Every CVE a story on the site names gets a page in the reader, built by [`cves.p
 
 **Sources**, all free and read without a key:
 
-- **NVD:** the CVE's record (published and modified dates, CVSS 3.1 if NVD has it, else 4.0, the weakness, description and references) and its change history.
+- **NVD:** the CVE's record (published and modified dates, CVSS 3.1 if NVD has it, else 4.0, the weakness, description, references, and the products its analysis marks vulnerable, with the versions that fix them) and its change history.
 - **CVE.org:** when the ID was reserved and published, by whom, the weakness's name, affected products, and CISA's SSVC rating (exploitation none, proof of concept or active; automatable; technical impact). MITRE's CWE list names a weakness the record doesn't.
 - **FIRST's [EPSS](https://www.first.org/epss/):** the chance of exploitation in the next 30 days, with its last 30 days, in one batched call a day.
-- **CISA's catalog**, the one the flags use: when it was listed, the deadline it gave US federal agencies, and ransomware use.
+- **CISA's catalog**, the one the flags use: when it was listed, the deadline it gave US federal agencies, its required action, and ransomware use.
+- **[PoC-in-GitHub](https://github.com/nomi-sec/PoC-in-GitHub):** public exploit repositories by CVE. A repository made before the CVE was reserved is an index mismatch and is dropped, and detection, scanning and patch tools are counted apart from exploit code.
+- **Hacker News**, through Algolia's search: stories naming the CVE with 20 points or more.
+- **MITRE:** the attack patterns (CAPEC) related to the CVE's weakness, named from CAPEC's list, read only when the weakness changes.
 
 **The timeline** is built from the change history: the ID reserved and published; scores as NVD or CISA set them; CISA's exploitation rating as it changes; references as they're added, sorted by address and NVD's tags into exploit code (a Metasploit module or exploit database entry), vendor advisories, fixes and research write-ups (mailing lists and catalog links aren't events); and CISA's listing. EPSS adds a day it rose by 10 points or more, or crossed 50%. A day a quarter or more of the site's CVEs (at least 5) jump at once is FIRST's model changing, not news: it's left out, and kept in `data.json` under `epss_shifts` so a CVE added later skips it too. Outlets the repeat check folded into a story are recorded on each CVE they name ("Also covered by"), since repeats otherwise leave no trace. The page adds the site's own stories.
 
-**Trending:** in the last 7 days, 2 or more stories on the site, 3 or more pieces of coverage counting folded repeats, or an EPSS jump.
+Hacker News stories (the two most voted) are timeline events too.
 
-**Caching:** the file is the cache. A CVE is checked daily while a story on it is under 14 days old, else weekly. A check reads NVD's record, and NVD's history and CVE.org only when the record's modified date has changed. NVD allows 5 requests in 30 seconds without a key, so a build makes at most 20 NVD calls, 6 seconds apart, never-checked CVEs first (`NVD_CALLS`, `NVD_PAUSE`, `NEW_DAYS` in `cves.py`). A file is rewritten only when its content changes, so an unchanged CVE makes no commit, and deleted when no story names the CVE. A failed lookup waits for the next build; three in a row, or a rate limit, stop the build's lookups.
+**The brief:** Claude Haiku writes five short sections (summary, impact, exploitation, patch, mitigation) from NVD's record, the affected products, CISA's entry and rating, whether public exploit code exists, and the upshots of the site's stories on the CVE. A sentence with a figure (a version, date, count or CVE) that isn't a whole word in those sources is dropped, so "10.3.4" doesn't pass on the strength of "10.3.4.44"; a section left empty isn't shown. The brief is written again only when its sources change (a hash of them is kept with it), at most 20 a build (`BRIEF_LIMIT`).
+
+**Trending:** in the last 7 days, 2 or more stories on the site, 3 or more pieces of coverage counting folded repeats, an EPSS jump, or a Hacker News story with 100 points or more.
+
+**Caching:** the file is the cache. A CVE is checked daily while a story on it is under 14 days old, else weekly. A check reads NVD's record, and NVD's history and CVE.org only when the record's modified date has changed; exploit code and Hacker News are read with every check, since they change without NVD's record changing. NVD allows 5 requests in 30 seconds without a key, so a build makes at most 20 NVD calls, 6 seconds apart, never-checked CVEs first (`NVD_CALLS`, `NVD_PAUSE`, `NEW_DAYS` in `cves.py`). A file is rewritten only when its content changes, so an unchanged CVE makes no commit, and deleted when no story names the CVE. A failed lookup waits for the next build; three in a row, or a rate limit, stop the build's lookups.
