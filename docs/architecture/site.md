@@ -82,6 +82,18 @@ On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unrea
 
 **Track CVE** follows a CVE. A **Tracked** entry under Read later, always listed like it, lists tracked CVEs, newest event first, and says how to track one while it's empty; one is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
 
+## My stack
+
+**My stack**, under Tracked and always listed, collects the security stories about the vendors and products a reader runs. Its list opens with the stack itself: each term a chip that removes it, and a field to add one. The field suggests, in a menu like the site's others, the vendors and products the site's CVEs affect, each with how many CVEs name it, the ones starting with what's typed first; arrow keys and Enter pick one, and any other word can be typed too.
+
+A security story, or one flagged Exploited or Compromised, is in the stack when one of its CVEs affects a product NVD names with a stack term, or when a term is a whole word of its headline. A word in its summary or upshot doesn't count, since it's too often incidental ("PHP execution" in a WordPress plugin's flaw). Other topics never match, so release notes and engineering posts about the same software stay out.
+
+- **Rows:** a story in the stack shows a layers icon beside its age in every list; in My stack, the term it matched follows.
+- **Reader:** its flag line says "in your stack", after the Exploited label when there is one.
+- **CVE pages:** an "In your stack" label, and the matching products are listed first in Affected systems and marked.
+
+The stack is kept on this device and syncs as a whole list, the newest edit winning ([Sync](sync.md)).
+
 ## Typography
 
 Articles are set in Domaine by default: Domaine Text for the article and Domaine Display for its headline. Everything else is in Söhne, Upshot's own, including the upshot and the date line whatever the article's typeface.

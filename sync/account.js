@@ -104,6 +104,10 @@ const MAX_PREFS = 8;
 export const validPrefs = prefs => prefs === undefined || (isObj(prefs)
   && Object.keys(prefs).length <= MAX_PREFS && Object.entries(prefs).every(([k, p]) => /^[a-zA-Z]{1,16}$/.test(k) && Array.isArray(p)
   && p.length === 2 && typeof p[0] === 'string' && /^[a-z0-9-]{1,24}$/.test(p[0]) && when(p[1])));  // a page from before preferences sends none
+// My stack: [terms, when], the whole list, the newest edit kept. Terms are the reader's own words, so only bounded here.
+const MAX_STACK = 50, MAX_TERM = 40;
+export const validStack = s => s === undefined || (Array.isArray(s) && s.length === 2 && Array.isArray(s[0]) && s[0].length <= MAX_STACK
+  && s[0].every(t => typeof t === 'string' && t.trim().length > 0 && t.length <= MAX_TERM) && when(s[1]));  // a page from before stacks sends none
 
 const routes = {
   // Turning sync on: a new reader, with this device as its first.
@@ -185,9 +189,9 @@ const routes = {
 async function sync(request, env, me) {
   if (!me) return json({ signedIn: false });
   const b = await body(request);
-  if (!b || !validMarks(b.marks) || !validLater(b.later) || !validPrefs(b.prefs) || !Number.isSafeInteger(b.cursor) || b.cursor < 0) return fail(400, 'bad request');
+  if (!b || !validMarks(b.marks) || !validLater(b.later) || !validPrefs(b.prefs) || !validStack(b.stack) || !Number.isSafeInteger(b.cursor) || b.cursor < 0) return fail(400, 'bad request');
   const since = typeof b.since === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(b.since) ? b.since : null;  // UTC ISO dates compare as text
-  const res = await readerOf(env, me.user).sync(me.hash, b.marks, b.cursor, since, b.later ?? {}, b.prefs ?? {});
+  const res = await readerOf(env, me.user).sync(me.hash, b.marks, b.cursor, since, b.later ?? {}, b.prefs ?? {}, b.stack);
   if (!res) return goneRes(json({ signedIn: false }));
   return json(res, 200, cookies(`${me.user}.${me.token}`, COOKIE_AGE));  // renewed on every sync: a device in use never expires
 }

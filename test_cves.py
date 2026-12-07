@@ -300,6 +300,24 @@ def test_a_loud_hacker_news_story_this_week_is_trending_and_in_the_timeline():
     assert [(e["t"], e["d"]) for e in cves.timeline(page)] == [("Discussed on Hacker News", "Big thread · 40 points · 90 comments")]
 
 
+def test_the_summary_names_the_affected_products_for_matching_a_stack():
+    page = {"systems": [{"part": "a", "vendor": "php", "product": "php", "fixed": [], "versions": 0},
+                        {"part": "o", "vendor": "linux", "product": "linux_kernel", "fixed": [], "versions": 0}], "timeline": []}
+    assert cves.summary(page, [], date(2026, 12, 6))["sys"] == ["PHP / php", "Linux / linux kernel"]
+    assert "sys" not in cves.summary({"timeline": []}, [], date(2026, 12, 6))
+
+
+def test_products_are_named_as_cve_org_writes_them_where_it_can():
+    affected = ["Palo Alto Networks PAN-OS", "Fortinet FortiOS", "PHP"]
+    assert [cves.written(r, affected) for r in ("paloaltonetworks", "pan-os", "fortios", "php", "linux_kernel")] == \
+        ["Palo Alto Networks", "PAN-OS", "FortiOS", "PHP", "linux kernel"]
+    assert [cves.written(r, [], vendor=True) for r in ("siemens", "redhat", "f5", "trend_micro")] == ["Siemens", "Red Hat", "F5", "trend micro"]
+    assert cves.written("ruggedcom_ape1808_firmware", []) == "ruggedcom ape1808 firmware"  # a product keeps NVD's spelling
+    page = {"systems": [{"part": "o", "vendor": "paloaltonetworks", "product": "pan-os", "fixed": [], "versions": 0}],
+            "affected": affected, "timeline": []}
+    assert cves.summary(page, [], date(2026, 12, 6))["sys"] == ["Palo Alto Networks / PAN-OS"]
+
+
 def test_never_checked_cves_are_looked_up_newest_story_first(monkeypatch, tmp_path):
     src = Sources(monkeypatch, tmp_path)
     data = {"items": [story("2026-11-01", url="https://a.test/old", cves=["CVE-2026-1111"]),

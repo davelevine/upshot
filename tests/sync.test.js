@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import site from '../worker.js';
-import { account, deviceLabel, readCookie, validLater, validMarks, validPrefs } from '../sync/account.js';
+import { account, deviceLabel, readCookie, validLater, validMarks, validPrefs, validStack } from '../sync/account.js';
 
 const worker = { fetch: account };  // the upshot-sync Worker's handler
 
@@ -148,4 +148,12 @@ test('a code entered by a device removed from that sync joins it again, not "alr
   assert.deepEqual(await res.json(), { ok: true });
   assert.match(res.headers.getSetCookie()[0], new RegExp(`^upshot_session=${USER}\\.`), 'a new session');
   assert.deepEqual(calls, ['add', 'revoke']);
+});
+
+test('validStack takes a list of up to 50 short terms with when, and a body without one', () => {
+  assert.ok(validStack(undefined), 'a page from before stacks');
+  assert.ok(validStack([[], 1]), 'an emptied stack');
+  assert.ok(validStack([['Fortinet', 'Linux kernel', 'PHP'], Date.now()]));
+  for (const bad of [null, [], [['PHP']], [['PHP'], 1, 1], ['PHP', 1], [['PHP'], -1], [['PHP'], 1.5], [[''], 1], [['   '], 1],
+    [[1], 1], [['x'.repeat(41)], 1], [Array.from({ length: 51 }, (_, i) => `t${i}`), 1]]) assert.equal(validStack(bad), false, JSON.stringify(bad));
 });

@@ -142,7 +142,8 @@ export class Reader extends DurableObject {
   // stories as read.
   // `prefs`: display preferences, {key: [value, when]}, each key's newest kept. A handful at most, so they're one row of
   // meta and the whole set goes back with every answer: no cursor needed.
-  sync(hash, changes, cursor, since, later = {}, prefs = {}) {
+  // `stack`: the reader's My stack, [terms, when], kept whole and newest first, the same way; null until one is sent.
+  sync(hash, changes, cursor, since, later = {}, prefs = {}, stack = undefined) {
     if (!this.checkSession(hash)) return null;
     const now = Date.now();
     this.sql.exec('UPDATE sessions SET seen = ? WHERE hash = ?', now, hash);  // every sync, for the device list's "Last synced"
@@ -177,7 +178,11 @@ export class Reader extends DurableObject {
       settings[k] = [v, t]; prefsChanged = true;
     }
     if (prefsChanged) this.#set('prefs', JSON.stringify(settings));
-    if (seq !== was || prefsChanged) this.#tell('marks', hash);  // the other devices' pages pull
+    let mine = JSON.parse(this.#get('stack') ?? 'null'), stackChanged = false;
+    if (stack && (!mine || mine[1] < Math.min(stack[1], now))) {  // as above: a clock running ahead can't win every future change
+      mine = [stack[0], Math.min(stack[1], now)]; this.#set('stack', JSON.stringify(mine)); stackChanged = true;
+    }
+    if (seq !== was || prefsChanged || stackChanged) this.#tell('marks', hash);  // the other devices' pages pull
     this.#set('seq', seq);
     this.#arm();
     const kept = this.#get('since');
@@ -190,7 +195,7 @@ export class Reader extends DurableObject {
     return {
       marks: Object.fromEntries(unseen('url, read, at, opened', 'marks', refusedMarks).map(r => [r.url, [r.read, r.at, r.opened]])),
       later: Object.fromEntries(unseen('url, saved, at', 'later', refusedLater).map(r => [r.url, [r.saved, r.at]])),
-      cursor: seq, since: this.#get('since'), prefs: settings,
+      cursor: seq, since: this.#get('since'), prefs: settings, stack: mine,
     };
   }
 

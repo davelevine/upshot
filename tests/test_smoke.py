@@ -286,7 +286,7 @@ def test_phones_open_on_the_topics(browser):
     for row in pg.locator("#filters .filter-btn").all():
         box = row.bounding_box()
         assert box["height"] >= 44 and box["x"] + box["width"] <= 320
-        for x in range(10, 320, 20):  # nothing sits over a row: every point of it taps the row
+        for x in range(10, 320, 20):  # nothing sits over a row, not even the list's faded toolbar: every point of it taps the row
             assert pg.evaluate("([x, y, f]) => document.elementFromPoint(x, y)?.closest('.filter-btn')?.dataset.f === f",
                                [x, box["y"] + box["height"] / 2, row.get_attribute("data-f")]), x
     pg.tap("#filters .filter-btn[data-f='security']")
@@ -2777,6 +2777,79 @@ def test_a_cve_page_not_looked_up_yet_says_its_details_are_coming(browser):
     pg.evaluate(f"openCve('{CVE_ID}')")
     pg.wait_for_function("() => document.querySelector('.cve-wait')?.textContent.startsWith('NVD')")
     assert pg.problems == []
+
+
+def stack_stories(data):
+    """cve_stories, plus: the newer (flagged, security) story's CVE affects widget co / widget; an Engineering story names
+    Widget in its headline; a security story names it only in its summary."""
+    cve_stories(data)
+    data["cves"][CVE_ID]["sys"] = ["widget co / widget", "acme / router firmware"]
+    eng = next(i for i in data["items"] if i["category"] == "engineering")
+    eng["title"] = "Widget 5.0 ships a faster scheduler"
+    sec = next(i for i in data["items"] if i["category"] == "security" and not i.get("cves"))
+    sec["title"], sec["summary"] = "A new botnet spreads", "It also mentions Widget in passing."
+    data["eng"], data["sec"] = eng["url"], sec["url"]
+
+
+def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
+    pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
+    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
+    d = pg.evaluate("fetch('/data.json').then(r => r.json())")
+    newer, older, eng, sec = d["flagged"][0], d["flagged"][1], d["eng"], d["sec"]
+    entry = pg.locator("#filters [data-f='stack']")
+    assert entry.locator(".f-name").inner_text() == "My stack"  # always listed
+    entry.click()
+    assert pg.locator("#items .empty").inner_text().startswith("Add the vendors and products you run")
+    field = pg.locator(".stack-add input")
+    field.click()
+    menu = pg.locator("#stack-suggest")
+    assert menu.is_visible() and field.get_attribute("aria-expanded") == "true"  # a combobox, with the site's own menu
+    names = [t.split("\n")[0] for t in menu.locator("li").all_inner_texts()]
+    assert {"widget", "widget co", "acme"} <= set(names)  # the CVE pages' vendors and products
+    field.fill("rout")
+    assert menu.locator("li").count() == 1 and menu.locator("li .nm b").inner_text() == "rout"  # narrowed, the typed part marked
+    field.press("ArrowDown")
+    assert menu.locator("li").first.get_attribute("aria-selected") == "true" and field.get_attribute("aria-activedescendant") == "stack-opt-0"
+    field.press("Escape")
+    assert menu.is_hidden() and pg.evaluate("document.body.classList.contains('reading')") is False  # Esc closes the menu only
+    field.fill("Widget")
+    field.press("Enter")
+    assert pg.locator(".stack-chip").inner_text().startswith("Widget") and pg.evaluate("JSON.parse(localStorage.getItem('stack'))") == ["Widget"]
+    assert sorted(pg.evaluate("shown.map(i => i.url)")) == sorted([newer, older])  # both name the CVE that affects widget co / widget
+    assert pg.evaluate("u => !inStack(items.find(i => i.url === u))", eng)  # Engineering: not a security story
+    assert pg.evaluate("u => !inStack(items.find(i => i.url === u))", sec)  # Widget only in its summary
+    row = pg.locator(f'a.card[href="{newer}"]')
+    assert row.locator(".stack-terms").inner_text() == "Widget" and row.locator(".card-stack").is_visible()
+    assert entry.locator(".f-count").inner_text().startswith("2")
+    pg.locator("#filters [data-f='all']").click()
+    assert pg.locator(f'a.card[href="{newer}"] .card-stack').is_visible() and pg.locator(f'a.card[href="{newer}"] .stack-terms').count() == 0  # the icon in every list
+    pg.locator(f'a.card[href="{newer}"]').click()
+    flag = pg.frame_locator("#reader-body iframe:not(.loading)").locator(".meta .flag")
+    assert flag.inner_text().strip().endswith("in your stack")
+    pg.evaluate(f"openCve('{CVE_ID}')")
+    page = pg.locator(".cve-page")
+    page.locator(".cve-timeline li").first.wait_for()
+    assert "IN YOUR STACK" in [t.strip().upper() for t in page.locator(".lab").all_inner_texts()]
+    assert page.locator(".cve-sec").first.locator(".cve-line .mine").inner_text() == "In your stack"  # widget co / widget, listed first
+    pg.keyboard.press("Escape")
+    pg.locator("#filters [data-f='stack']").click()
+    pg.locator('[data-unstack="Widget"]').click()
+    assert pg.evaluate("stack") == [] and pg.locator("#items .empty").count() == 1
+    assert pg.problems == []
+
+
+def test_my_stack_syncs_between_devices(browser):
+    size = {"viewport": {"width": 1300, "height": 900}}
+    a = open_site(browser, url=SYNC_URL, **size)
+    a.evaluate("() => setStack(['Fortinet', 'PHP'])")  # before sync: this device's stack goes in
+    code = turn_on(a)
+    a.keyboard.press("Escape")
+    b = open_site(browser, url=SYNC_URL, **size)
+    join(b, code)
+    assert until(b, "stack.join() === 'Fortinet,PHP'", timeout=8000), "the new device takes the sync's stack"
+    b.evaluate("() => { setStack([...stack, 'nginx']); syncNow(); }")
+    assert until(a, "stack.join() === 'Fortinet,PHP,nginx'", timeout=8000), "an edit reaches the other device"
+    assert a.problems == [] and b.problems == []
 
 
 def test_tracked_cves_survive_pruning_while_on_the_site(browser):
