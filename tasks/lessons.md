@@ -417,3 +417,12 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - When the user shares reference screenshots, treat them as the bar for fidelity and scope. List each element in the reference and say, before building, which ones will be built, changed or left out, and why.
 - Mock the main view and get it agreed before writing the implementation, as with earlier features (side-by-side mockups on real data).
 - Minimal-code preferences govern how something is built, never how much of the requested feature is delivered.
+
+## 2026-12-06 — Guard generated values, and run every suite before committing
+
+**Mistake:** I updated `app.js?v=<hash>` with `node --check site/app.js && h=$(…); sed … $h` while `app.js` had a syntax error. The check failed, `h` stayed empty, and `sed` still ran, leaving `index.html` loading `app.js?v=`. I then committed and pushed with the JS suite showing a failure I hadn't read, and the preview served the broken page while the user was testing it.
+
+**Rules:**
+- Chain a value's use to the step that makes it (`&&`, never `;`), and refuse an empty value (`[ -n "$h" ] && …`).
+- Read every suite's result before `git commit`; a "fail 1" is a stop, not a footnote.
+- While the user is testing the preview, edit in small steps that each leave the page working, and verify the served page after each.
