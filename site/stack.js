@@ -20,10 +20,10 @@
   // Each signal: its chip, how it reads in the stack's sentence, and its test over the story's CVE summaries. CVSS and EPSS
   // thresholds are groups: one of each at a time.
   const SIGNALS = {
-    exploited: { name: 'Exploited', says: 'exploited', hint: 'On CISA’s list or under attack', test: (i, cs) => !!i.exploited || cs.some(c => c.kev || c.exploitation === 'active') },
+    exploited: { name: 'Exploited', says: 'exploited', hint: 'On CISA’s KEV list or under attack', test: (i, cs) => !!i.exploited || cs.some(c => c.kev || c.exploitation === 'active') },
     poc: { name: 'Proof of concept', says: 'with proof of concept', hint: 'Public exploit code', test: (i, cs) => cs.some(c => c.poc) },
-    ransomware: { name: 'Ransomware', says: 'used in ransomware', hint: 'Used by ransomware groups, per CISA', test: (i, cs) => cs.some(c => c.kev?.ransomware) },
-    trending: { name: 'Trending', says: 'trending', hint: 'More coverage or a jump in EPSS this week', test: (i, cs) => cs.some(c => c.trending) },
+    ransomware: { name: 'Ransomware', says: 'used in ransomware', hint: 'Used in ransomware, per CISA', test: (i, cs) => cs.some(c => c.kev?.ransomware) },
+    trending: { name: 'Trending', says: 'trending', hint: 'More coverage or an EPSS rise', test: (i, cs) => cs.some(c => c.trending) },
     cvss9: { name: 'CVSS 9+', says: 'CVSS 9+', group: 'cvss', menu: 'Critical (9.0 or higher)', test: (i, cs) => cs.some(c => c.cvss?.score >= 9) },
     cvss7: { name: 'CVSS 7+', says: 'CVSS 7+', group: 'cvss', menu: 'High or critical (7.0 or higher)', test: (i, cs) => cs.some(c => c.cvss?.score >= 7) },
     epss50: { name: 'EPSS 50%+', says: 'EPSS 50%+', group: 'epss', menu: '50% or higher', test: (i, cs) => cs.some(c => c.epss?.score >= 0.5) },

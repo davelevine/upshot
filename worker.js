@@ -118,7 +118,7 @@ async function storyPage(request, env, res) {
 // CVE pages (/cve/<ID>) likewise: the CVE and its name, with its scores as the description.
 export const cveText = (id, c) => ({
   title: c.name ? `${id}: ${c.name}` : id,
-  description: [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.kev && 'On CISA\u2019s exploited list', c.epss && `EPSS ${(c.epss.score * 100).toFixed(c.epss.score >= .1 ? 0 : 1)}%`]
+  description: [c.cvss && `CVSS ${Number(c.cvss.score).toFixed(1)} ${c.cvss.severity}`, c.kev && 'On CISA\u2019s KEV list', c.epss && `EPSS ${(c.epss.score * 100).toFixed(c.epss.score >= .1 ? 0 : 1)}%`]
     .filter(Boolean).join(' · ') || 'A vulnerability in the week\u2019s tech news',
 });
 async function cvePage(request, env, res) {

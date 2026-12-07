@@ -451,3 +451,12 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 **Rules:**
 - When a request names the content or behavior, build that. If a different version seems better, say so and ask before building it, or build the asked version and mention the alternative in one line.
 - "I can be sold either way" is about the decision to do it at all, not license to redesign it.
+
+## 2026-12-07 — Measure what doesn't move, not just what does
+
+**Mistake:** Opening Tracked's "Earlier" first scrolled to the bottom (focus moved to the toggle), and my fix then shifted every row above by 18 px. In both cases I had checked where the toggle landed, not whether the rest of the list stayed still. The user found both by feel.
+
+**Rules:**
+- For any expand, collapse, toggle, list switch or re-render, measure a stable element above the change (its top before and after), the scroller's scrollTop, and document.activeElement. Above the change, nothing should move by even a pixel unless the change is meant to move it.
+- Focus moved by code uses { preventScroll: true }, unless the point is to bring something into view.
+- Content added only below the point of interaction needs no scroll correction; content removed above it does.

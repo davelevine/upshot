@@ -461,7 +461,7 @@ def test_end_of_feed_message(browser):
             break
         pg.mouse.wheel(0, 3000)
         pg.wait_for_timeout(100)
-    assert re.fullmatch(r"That\u2019s all \d+ stories from the last \d+ days\.", pg.inner_text("#end-msg"))
+    assert re.fullmatch(r"That\u2019s all \d+ stories since [A-Z][a-z]+ \d{1,2}\.", pg.inner_text("#end-msg"))
     assert end.locator("a:visible, button:visible").count() == 0  # just the line: RSS and GitHub live in the menu (Show them, only while read stories are hidden)
     # It respects what's on screen.
     pg.evaluate("scroller().scrollTo({top:0,behavior:'instant'})")
@@ -536,7 +536,7 @@ def test_reader_shows_the_story_before_the_fetch_finishes(browser):
     frame.locator("h1").wait_for()
     assert frame.locator("h1").inner_text() == title
     assert frame.locator(".todo b").last.inner_text().lower() == "what to do"  # last, after any upshot label
-    assert frame.locator(".status").inner_text() == "Loading the full article\u2026"
+    assert frame.locator(".status").inner_text() == "Loading the full story\u2026"
     assert frame.locator("main p").first.inner_text() != ""  # the summary
     # Its body holds back past the panel's slide, so a fast article replaces the card before it's ever seen.
     assert float(frame.locator(".late").evaluate("e => getComputedStyle(e).animationDelay").removesuffix("s")) > 0
@@ -2500,7 +2500,7 @@ def test_exploited_stories_are_tagged_in_place_and_listed_for_a_week(browser, sc
     assert sorted(pg.evaluate("shown.map(i => i.url)")) == sorted([sec, infra]) and by_age()  # the last week's, newest first
     for u in (sec, infra):  # the same label as in every other list
         assert card(u).locator(".x-word").count() == 1 and card(u).locator(".fix-pill").count() == 1
-    assert pg.inner_text("#end-msg") == "That\u2019s all 2 exploited flaws from the last 7 days."
+    assert pg.inner_text("#end-msg") == "That\u2019s all 2 stories on exploited flaws from the last 7 days."
     pg.click("#filters [data-f='all']")
     title = pg.evaluate("u => items.find(i => i.url === u).title", infra)
     pg.keyboard.press("/")
@@ -2528,7 +2528,7 @@ CVE_PAGE = {"id": CVE_ID, "published": "2026-01-02T15:00:00+00:00", "modified": 
             "pocs": {"count": 5, "tools": 2, "top": [["a/widget-exploit", "https://github.test/a", 40], ["b/poc", "https://github.test/b", 3]]},
             "brief": {"summary": "A use-after-free in Widget before 2.0.1.", "impact": "Remote code execution.", "exploitation": "", "patch": "Fixed in 2.0.1.", "mitigation": "Update."},
             "timeline": [{"at": "2026-01-02T15:00:00+00:00", "g": "record", "t": "Published by Widget Co", "d": "The first details"},
-                         {"at": "2026-01-03T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s exploited list", "d": "US agencies must fix it by Jan 24, 2026", "notime": True},
+                         {"at": "2026-01-03T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s KEV list", "d": "US agencies must fix it by Jan 24, 2026", "notime": True},
                          {"at": "2026-01-05T15:30:00+00:00", "g": "exploitation", "t": "Metasploit module", "d": "Exploit code anyone can run", "link": "https://msf.test/1"},
                          {"at": "2026-01-06T15:30:00+00:00", "g": "coverage", "t": "Discussed on Hacker News", "d": "Widget RCE \u00b7 300 points \u00b7 90 comments", "link": "https://news.ycombinator.com/item?id=1"}]}
 
@@ -2604,7 +2604,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     page.locator(".cve-timeline li").first.wait_for()
     assert [t.strip().upper() for t in page.locator(".lab").all_inner_texts()] == ["EXPLOITED", "RANSOMWARE", "2 STORIES ON UPSHOT"]
     assert page.locator(".cve-name").inner_text() == "Widget Use-After-Free" and page.locator(".labels .sep").count() == 2
-    assert " ".join(page.locator(".cvss").inner_text().split()) == "9.8 Critical" and " ".join(page.locator(".sub").inner_text().split()) == "CVSS 3.1 \u2022 EPSS 43%"
+    assert " ".join(page.locator(".cvss").inner_text().split()) == "9.8 Critical" and " ".join(page.locator(".sub").inner_text().split()) == "CVSS 3.1 \u00b7 EPSS 43%"
     assert "higher than 99.0% of CVEs" in page.locator(".sub span[title]").get_attribute("title")  # the percentile, on hover
     facts = dict(zip((t.upper() for t in page.locator(".cve-facts dt").all_inner_texts()), (t.split("\n")[0] for t in page.locator(".cve-facts dd").all_inner_texts())))
     assert list(facts) == ["CISA KEV", "EXPLOITATION", "AUTOMATABLE", "FIX", "WEAKNESS"]
@@ -2616,7 +2616,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert "//" not in page.inner_text()  # no source comment leaks into the page's text
     # Affected systems and Proof of exploitation: one row each, opening to a card.
     sys, proof = page.locator(".cve-sec").nth(0), page.locator(".cve-sec").nth(1)
-    assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget Add fixed in 2.0.1, 3.1.4" and sys.locator(".more-btn").inner_text() == "+1 more"
+    assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget fixed in 2.0.1, 3.1.4 Add" and sys.locator(".more-btn").inner_text() == "+1 more"
     sys.locator(".more-btn").click()
     assert sys.locator(".more-btn").get_attribute("aria-expanded") == "true"
     assert [h.upper() for h in sys.locator(".cve-card h3").all_inner_texts()] == ["APPLICATIONS", "OPERATING SYSTEMS AND FIRMWARE"]
@@ -2627,7 +2627,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert proof.locator(".cve-card .tail").inner_text().startswith("+3 more on GitHub")
     assert page.locator(".cve-sec").count() == 2  # affected systems and proof: no attack patterns
     titles = [t.split("\n")[0] for t in page.locator(".ev-t").all_inner_texts()]  # less the screen-reader note on links that leave
-    assert titles[:4] == ["Published by Widget Co", "Added to CISA\u2019s exploited list", "Metasploit module", "Discussed on Hacker News"]
+    assert titles[:4] == ["Published by Widget Co", "Added to CISA\u2019s KEV list", "Metasploit module", "Discussed on Hacker News"]
     assert [a.get_attribute("href") for a in page.locator(".ev-t a[data-story]").all()] == [older, newer]  # the site's stories, oldest first, after the records
     story = page.locator(".ev", has=pg.locator("a[data-story]")).first
     assert story.locator(".ev-kind").inner_text().upper() == "READ IN UPSHOT" and story.locator(".ext").count() == 0  # opens here
@@ -2669,7 +2669,7 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     pg.evaluate("""() => {
       const at = d => new Date(Date.now() - d * 864e5).toISOString();
-      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s exploited list', at(0)], latest: at(0) };
+      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', at(0)], latest: at(0) };
       cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) };
       cveInfo['CVE-2098-0003'] = { name: 'Mine', kev: { added: '2098-01-01' }, last: ['advisories', 'Patched', at(3)], latest: at(3), sys: ['Acme / Router'] };
       setStack({ terms: ['Acme'] }); }""")
@@ -2682,7 +2682,7 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     assert hs[0] == "Exploited now" and hs[1].upper() == "IN YOUR EXPOSURE" and hs[2].upper() == "TODAY" and hs[-1].upper() != "EARLIER", hs
     assert picks()[0] == "CVE-2098-0003" and "CVE-2098-0001" in picks() and "CVE-2098-0002" not in picks(), "Exposure first; Earlier waits"
     row = pg.locator('#items .pick:has([data-track="CVE-2098-0001"])')
-    assert row.locator(".cve-last .cve-what").inner_text() == "Added to CISA\u2019s exploited list" and row.locator(".cve-last").get_attribute("data-g") == "exploitation"
+    assert row.locator(".cve-last .cve-what").inner_text() == "Added to CISA\u2019s KEV list" and row.locator(".cve-last").get_attribute("data-g") == "exploitation"
     assert row.locator(".exploited").count() == 0, "every row here is exploited: no label to collide with Track"
     above = lambda: pg.locator('#items .pick:has([data-track="CVE-2098-0001"])').bounding_box()["y"]  # a row above the button
     was = above()
@@ -2982,7 +2982,7 @@ def test_exposure_takes_long_names_odd_keys_and_its_limits(browser):
     field.click()
     field.fill("Edge")
     pg.locator("#stack-suggest li.exclude").dispatch_event("click")
-    assert pg.evaluate("stackNot.length") == 50 and pg.inner_text("#status") == "Exposure holds 50 exclusions"
+    assert pg.evaluate("stackNot.length") == 50 and pg.inner_text("#status") == "You can exclude up to 50 names"
     assert pg.problems == []
 
 
@@ -4601,3 +4601,28 @@ def test_listen_works_again_after_a_failed_load(browser):
     btn.click()
     assert until(pg, "!player.paused"), "plays once the file is there"
     assert [p for p in pg.problems if "Failed to load resource" not in p] == []
+
+
+def test_lists_keep_their_place_and_the_basics_hold(browser):
+    """A list switched to opens at its top and Back returns to where the last one was left; search matches word starts;
+    the tab names the story open; a phone shows the toast on screen."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    col = lambda: pg.evaluate("document.getElementById('col').scrollTop")
+    pg.evaluate("document.getElementById('col').scrollTop = 1200")
+    until(pg, "history.state?.y === 1200 || true")
+    pg.wait_for_timeout(300)  # the place is noted a moment after scrolling stops
+    pg.locator("#filters [data-f='security']").click()
+    assert col() == 0, "another list opens at its top"
+    pg.go_back()
+    assert until(pg, "filter === 'all'") and abs(col() - 1200) < 2, "back returns to where All was left"
+    assert pg.evaluate("searchHit({ title: 'New flaws found', summary: '', publisher: 'X', url: 'https://x.test/' }, 'aws')") is False
+    assert pg.evaluate("searchHit({ title: 'AWS outage', summary: '', publisher: 'X', url: 'https://x.test/' }, 'aws')") is True
+    pg.evaluate("openReader(items[0])")
+    assert until(pg, "document.title.includes(items[0].title)"), "the tab names the story"
+    assert pg.problems == []
+    ph = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ph.evaluate("say('Added Acme to Exposure')")
+    ph.wait_for_timeout(300)
+    box = ph.locator("#toast").bounding_box()
+    assert box and 0 <= box["x"] and box["x"] + box["width"] <= 390 and 0 <= box["y"] <= 844, f"on screen: {box}"
+    assert ph.problems == []
