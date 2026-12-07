@@ -14,7 +14,9 @@
    "relevance": 9,
    "added": "2026-12-07T07:28:09+00:00",
    "exploited": {
-    "kev": [],
+    "kev": [
+     "CVE-2026-145693"
+    ],
     "at": "2026-12-07T07:28:07+00:00",
     "kind": "flaw",
     "quote": "Attackers are exploiting a previously unknown vulnerability in Outlook Web Access",
@@ -45,6 +47,30 @@
     "Vault, Packer, dev-portal and the AWS, Google and Azure providers had credentials leave CI/CD; the HCP provider is highly likely too.",
     "Until HashiCorp confirms rotation, pin exact versions, commit .terraform.lock.hcl, and hold automatic upgrades and new releases of affected projects.",
     "Don't copy install commands or download links from developer.hashicorp.com without checking another source; use only packages published before 5 December."
+   ],
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-07T18:28:11+00:00",
+    "kind": "compromise",
+    "quote": "Hackers compromised two HashiCorp bot accounts to run credential-stealing workflows"
+   }
+  },
+  {
+   "date": "2026-12-07",
+   "published": "2026-12-07T17:50:04+00:00",
+   "title": "AI-Assisted Hacker Breaches Apereo CAS Servers, Steals About 9,000 MFA Secrets",
+   "url": "https://thehackernews.com/2026/12/ai-assisted-hacker-breaches-apereo-cas.html",
+   "publisher": "The Hacker News",
+   "cves": [],
+   "category": "security",
+   "summary": "A threat actor used an LLM-assisted workflow to breach Apereo CAS servers and steal about 9,000 MFA secrets, per CrowdStrike.",
+   "relevance": 8,
+   "added": "2026-12-07T18:28:15+00:00",
+   "minutes": 4,
+   "tldr": [
+    "CrowdStrike reports an LLM-assisted attacker breached three organizations, including a U.S. logistics company and two insurers, in October 2026, stealing about 9,000 TOTP seeds.",
+    "Apereo CAS is affected: evidence points to an unauthenticated SpEL injection flaw, patched in September 2026, triggered by a crafted theme header.",
+    "Patch Apereo CAS to the September 2026 fix; the flaw has no CVE and affects any deployment, regardless of custom themes or modules."
    ]
   },
   {
@@ -8144,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T17:28:31+00:00",
+ "generated_at": "2026-12-07T18:28:30+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9287,7 +9313,15 @@
    ]
   },
   "CVE-2026-145693": {
-   "latest": "2026-12-07T06:16:21+00:00"
+   "name": "Microsoft Exchange Server Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) Vulnerability",
+   "kev": {
+    "added": "2026-12-07",
+    "ransomware": false
+   },
+   "latest": "2026-12-07T12:00:00+00:00",
+   "sys": [
+    "Microsoft / Exchange Server"
+   ]
   },
   "CVE-2026-19868": {
    "name": "SonicWall SonicOS SSLVPN Use of Single-factor Authentication Vulnerability",
