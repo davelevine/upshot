@@ -103,33 +103,48 @@ function stackEditor() {
 <form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Add a vendor or product" aria-label="Add a vendor or product to your stack"
 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div><button type="submit">Add</button></form></div>`;
 }
-// What the field suggests: the vendors and products on the site's CVE pages, each with how many CVEs name it, the ones
-// starting with what's typed first, then the ones containing it; nothing already in the stack.
-function stackSuggestions(q) {
-  const seen = new Map();  // name -> { kind, n }
+// What the field suggests: every vendor and product with an exploited flaw in CISA's catalog (/stack-names.json, written by
+// the build and fetched the first time the field opens), and the products the site's CVEs affect, merged by name. The
+// ones starting with what's typed first, then the ones containing it; within each, those on the site's stories, then the
+// most exploited. Nothing already in the stack.
+let stackNames = null, stackNamesLoading = null;  // the list, once in; its fetch, once started
+const loadStackNames = () => (stackNamesLoading ??= fetch('/stack-names.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(n => (stackNames = n)));
+const nameKey = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');  // "paloaltonetworks" and "Palo Alto Networks" are one
+const STACK_SHOWN = 50;
+function stackSuggestions(q, names = {}) {
+  const seen = new Map();  // key -> { name, kind, vendor, exploited, here }
+  const add = (name, kind, vendor, exploited, here) => {
+    const key = name && nameKey(name);
+    if (!key || stack.some(t => nameKey(t) === key)) return;
+    const had = seen.get(key);
+    if (!had) return void seen.set(key, { name, kind, vendor, exploited, here });
+    if (name !== name.toLowerCase() && had.name === had.name.toLowerCase()) had.name = name;  // the written spelling wins
+    if (exploited > had.exploited) { had.exploited = exploited; had.vendor = vendor || had.vendor; had.kind = kind; }
+    had.here += here;
+  };
+  for (const [name, n] of names.vendors || []) add(name, 'Vendor', '', n, 0);
+  for (const [name, vendor, n] of names.products || []) add(name, 'Product', vendor, n, 0);
   for (const c of Object.values(cveInfo)) for (const n of c.sys || []) {
     const [vendor, product] = n.split(' / ');
-    for (const [name, kind] of [[vendor, 'Vendor'], [product, 'Product']]) {
-      const key = name?.toLowerCase().replace(/[^a-z0-9]/g, '');  // "paloaltonetworks" and "Palo Alto Networks" are one
-      if (!key || stack.some(t => t.toLowerCase().replace(/[^a-z0-9]/g, '') === key)) continue;
-      const had = seen.get(key) || { name, kind, n: 0 };
-      if (name !== name.toLowerCase() && had.name === had.name.toLowerCase()) had.name = name;
-      had.n++; seen.set(key, had);
-    }
+    add(vendor, 'Vendor', '', 0, 1);
+    add(product, 'Product', vendor, 0, 1);
   }
-  const ql = q.trim().toLowerCase(), all = [...seen.values()];
+  const ql = q.trim().toLowerCase();
   const rank = s => (!ql ? 1 : s.name.toLowerCase().startsWith(ql) ? 2 : s.name.toLowerCase().includes(ql) ? 1 : 0);
-  return all.filter(rank).sort((a, b) => rank(b) - rank(a) || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 8);
+  return [...seen.values()].filter(rank)
+    .sort((a, b) => rank(b) - rank(a) || b.here - a.here || b.exploited - a.exploited || a.name.localeCompare(b.name)).slice(0, STACK_SHOWN);
 }
 const stackSuggest = { list: [], at: -1 };
 function showSuggestions(input) {
   const ul = $('stack-suggest');
   if (!ul) return;
   const q = input.value, ql = q.trim().toLowerCase();
-  stackSuggest.list = stackSuggestions(q); stackSuggest.at = -1;
+  stackSuggest.list = stackSuggestions(q, stackNames || {}); stackSuggest.at = -1;
+  if (!stackNames) loadStackNames().then(() => { if (document.activeElement === input) showSuggestions(input); });  // once it's in, again
   const mark = name => { const i = ql ? name.toLowerCase().indexOf(ql) : -1;
     return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<b>${esc(name.slice(i, i + ql.length))}</b>${esc(name.slice(i + ql.length))}`; };
-  ul.innerHTML = stackSuggest.list.map((s, n) => `<li role="option" id="stack-opt-${n}" data-n="${n}" aria-selected="false"><span class="nm">${mark(s.name)}</span><span class="meta">${s.kind} \u00b7 ${s.n} ${plural(s.n, 'CVE', 'CVEs')}</span></li>`).join('');
+  ul.innerHTML = stackSuggest.list.map((s, n) => `<li role="option" id="stack-opt-${n}" data-n="${n}" aria-selected="false"><span class="nm">${mark(s.name)}</span><span class="meta">${esc([s.kind === 'Product' ? s.vendor || 'Product' : 'Vendor',
+    s.here && `${s.here} on Upshot`, s.exploited && `${s.exploited} exploited`].filter(Boolean).join(' \u00b7 '))}</span></li>`).join('');
   const open = stackSuggest.list.length > 0;
   ul.hidden = !open; input.setAttribute('aria-expanded', String(open)); input.removeAttribute('aria-activedescendant');
 }

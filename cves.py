@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 DIR = Path(__file__).parent / "site" / "cves"
+NAMES = None  # site/stack-names.json beside DIR unless set (tests)
 UA = "upshot/1.0 (+https://github.com/davelevine/upshot)"
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId="
 HISTORY_URL = "https://services.nvd.nist.gov/rest/json/cvehistory/2.0?cveId="
@@ -65,7 +66,8 @@ def get_json(url):
 def kev_entry(v):
     """A CISA catalog entry as the CVE page shows it: when CISA listed it, the deadline it set agencies, and ransomware use."""
     return {"added": v.get("dateAdded", ""), "due": v.get("dueDate", ""), "name": v.get("vulnerabilityName", ""),
-            "ransomware": v.get("knownRansomwareCampaignUse") == "Known", "action": v.get("requiredAction", "")}
+            "ransomware": v.get("knownRansomwareCampaignUse") == "Known", "action": v.get("requiredAction", ""),
+            "vendor": v.get("vendorProject", "").strip(), "product": v.get("product", "").strip()}
 
 
 def utc(stamp):
@@ -392,6 +394,47 @@ def timeline(page):
     return sorted(({k: v for k, v in e.items() if k not in ("kev", "hot")} for e in ev), key=lambda e: utc(e["at"]) if len(e["at"]) > 10 else e["at"] + "T23:59:00+00:00")
 
 
+# --- What My stack suggests -------------------------------------------------------------------------------------------
+
+GENERIC = re.compile(r"^(multiple|various|unspecified|unknown|mobile devices|devices|products?|software)\b", re.I)
+
+
+def product_names(product):
+    """A catalog product as the names a reader would type: "iOS, iPadOS, and macOS" is three, "Zimbra Collaboration Suite
+    (ZCS)" is "Zimbra Collaboration Suite", and "Multiple Products" is none."""
+    product = re.sub(r"\s*\([^)]*\)", "", product).strip()
+    parts = [p.strip(" ,") for p in re.split(r",\s*(?:and\s+)?|\s+and\s+|\s*/\s*", product)]
+    return [p for p in parts if len(p) > 1 and not GENERIC.match(p)]
+
+
+def stack_names(kev):
+    """What My stack's field suggests, from CISA's catalog: every vendor and product with an exploited flaw, as people
+    write them, with how many catalog entries name each, most first: {"vendors": [[name, n]], "products": [[name, vendor,
+    n]]}."""
+    vendors, products, spelled = {}, {}, {}
+    for e in kev.values():
+        v = e.get("vendor", "")
+        if v and not GENERIC.match(v):
+            vendors[v.lower()] = vendors.get(v.lower(), 0) + 1
+            spelled.setdefault(v.lower(), v)
+        for name in product_names(e.get("product", "")):
+            key = (name.lower(), v.lower())
+            products[key] = products.get(key, 0) + 1
+            spelled.setdefault(key, (name, v))
+    return {"vendors": sorted(([spelled[k], n] for k, n in vendors.items()), key=lambda r: (-r[1], r[0].lower())),
+            "products": sorted(([*spelled[k], n] for k, n in products.items()), key=lambda r: (-r[2], r[0].lower()))}
+
+
+def write_stack_names(kev):
+    """Writes site/stack-names.json, only if it changed; an unread catalog leaves it as it was."""
+    if not kev:
+        return
+    path = NAMES or DIR.parent / "stack-names.json"
+    text = json.dumps(stack_names(kev), ensure_ascii=False, separators=(",", ":"))
+    if not path.exists() or path.read_text() != text:
+        path.write_text(text)
+
+
 # --- The build step ----------------------------------------------------------------------------------------------------
 
 def load(cve):
@@ -614,4 +657,5 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
         if f.stem not in pages:
             f.unlink()
     data["cves"] = {c: summary(p, by_cve[c], today) for c, p in pages.items()}
+    write_stack_names(kev)
     return calls[0]
