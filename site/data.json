@@ -958,7 +958,8 @@
     "at": "2026-12-01T11:28:01+00:00",
     "kind": "flaw",
     "quote": "React2Shell Exploitation",
-    "fix_read": true
+    "fix_read": true,
+    "ransomware": true
    },
    "minutes": 2,
    "tldr": [
@@ -7260,7 +7261,8 @@
      "CVE-2026-0257"
     ],
     "fix_read": true,
-    "fix": "patch"
+    "fix": "patch",
+    "ransomware": true
    }
   },
   {
@@ -7999,7 +8001,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T00:27:49+00:00",
+ "generated_at": "2026-12-07T01:32:25+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8074,5 +8076,814 @@
   "the-github-blog": "dark",
   "watchtowr-labs": "dark"
  },
- "audio": "https://audio.upshot.me"
+ "audio": "https://audio.upshot.me",
+ "epss_shifts": [
+  "2026-12-01"
+ ],
+ "cves": {
+  "CVE-2024-47575": {
+   "name": "Fortinet FortiManager Missing Authentication Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.95764,
+    "percentile": 0.9987
+   },
+   "kev": {
+    "added": "2024-10-23",
+    "ransomware": false
+   },
+   "exploitation": "active",
+   "latest": "2026-10-14T12:00:00+00:00"
+  },
+  "CVE-2025-55182": {
+   "name": "Meta React Server Components Remote Code Execution Vulnerability",
+   "cvss": {
+    "score": 10.0,
+    "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.99731,
+    "percentile": 0.99952
+   },
+   "kev": {
+    "added": "2025-12-05",
+    "ransomware": true
+   },
+   "exploitation": "active",
+   "latest": "2026-12-01T11:22:16+00:00"
+  },
+  "CVE-2025-61624": {
+   "name": "Fortinet Multiple Products Path Traversal Vulnerability",
+   "cvss": {
+    "score": 6.5,
+    "severity": "Medium"
+   },
+   "epss": {
+    "score": 0.01305,
+    "percentile": 0.71585
+   },
+   "kev": {
+    "added": "2026-10-16",
+    "ransomware": false
+   },
+   "exploitation": "active",
+   "latest": "2026-10-16T19:00:01.290+00:00"
+  },
+  "CVE-2026-0257": {
+   "name": "Palo Alto Networks PAN-OS Authentication Bypass Vulnerability",
+   "cvss": {
+    "score": 9.1,
+    "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.96119,
+    "percentile": 0.99875
+   },
+   "kev": {
+    "added": "2026-05-29",
+    "ransomware": true
+   },
+   "exploitation": "active",
+   "latest": "2026-10-20T12:00:00+00:00"
+  },
+  "CVE-2026-102764": {
+   "name": "BeyondTrust Remote Support Authentication Bypass by Spoofing Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.60662,
+    "percentile": 0.99168
+   },
+   "kev": {
+    "added": "2026-10-16",
+    "ransomware": false
+   },
+   "exploitation": "active",
+   "latest": "2026-11-19T14:00:00+00:00"
+  },
+  "CVE-2026-103406": {
+   "name": "Hewlett Packard Enterprise (HPE) Juniper Session Smart Conductor and Session Smart Router OS Command Injection Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.01822,
+    "percentile": 0.79559
+   },
+   "kev": {
+    "added": "2026-11-25",
+    "ransomware": false
+   },
+   "exploitation": "active",
+   "latest": "2026-11-26T13:04:06+00:00"
+  },
+  "CVE-2026-104935": {
+   "name": "Ivanti Connect Secure Authentication Bypass by Spoofing Vulnerability",
+   "cvss": {
+    "score": 8.6,
+    "severity": "High"
+   },
+   "epss": {
+    "score": 0.93096,
+    "percentile": 0.99834
+   },
+   "kev": {
+    "added": "2026-10-13",
+    "ransomware": false
+   },
+   "exploitation": "active",
+   "latest": "2026-11-09T03:12:05+00:00"
+  },
+  "CVE-2026-105133": {
+   "name": "Ahsay AhsayCBS Improper Authentication Vulnerability",
+   "cvss": {
+    "score": 7.3,
+    "severity": "High"
+   },
+   "epss": {
+    "score": 0.84478,
+    "percentile": 0.99704
+   },
+   "kev": {
+    "added": "2026-10-14",
+    "ransomware": false
+   },
+   "exploitation": "active",
+   "latest": "2026-10-26T15:16:34.180+00:00"
+  },
+  "CVE-2026-105134": {
+   "name": "Ahsay AhsayCBS Command Injection Vulnerability",
+   "cvss": {
+    "score": 10.0,
+    "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.87443,
+    "percentile": 0.99755
+   },
+   "kev": {
+    "added": "2026-10-14",
+    "ransomware": false
+   },
+   "exploitation": "active",
+   "latest": "2026-10-26T15:16:34.530+00:00"
+  },
+  "CVE-2026-107441": {
+   "name": "Out-of-bounds write",
+   "cvss": {
+    "score": 8.8,
+    "severity": "High"
+   },
+   "epss": {
+    "score": 0.00978,
+    "percentile": 0.63405
+   },
+   "exploitation": "none",
+   "latest": "2026-11-04T12:00:00+00:00"
+  },
+  "CVE-2026-109618": {
+   "name": "PHP Memory Corruption Vulnerability",
+   "epss": {
+    "score": 0.99999,
+    "percentile": 0.99999
+   },
+   "kev": {
+    "added": "2026-10-26",
+    "ransomware": false
+   },
+   "latest": "2026-11-19T11:52:23+00:00"
+  },
+  "CVE-2026-109619": {
+   "name": "PHP Stale Internal Request-State Vulnerability",
+   "epss": {
+    "score": 0.99999,
+    "percentile": 1.0
+   },
+   "kev": {
+    "added": "2026-10-26",
+    "ransomware": false
+   },
+   "latest": "2026-11-19T11:52:23+00:00"
+  },
+  "CVE-2026-111357": {
+   "name": "Ivanti Connect Secure Missing Authentication for Critical Function Vulnerability",
+   "epss": {
+    "score": 0.00997,
+    "percentile": 0.63917
+   },
+   "kev": {
+    "added": "2026-10-30",
+    "ransomware": false
+   },
+   "latest": "2026-11-09T03:12:05+00:00"
+  },
+  "CVE-2026-111497": {
+   "name": "Google Brotli Unchecked Return Value Vulnerability",
+   "epss": {
+    "score": 0.99998,
+    "percentile": 0.9999
+   },
+   "kev": {
+    "added": "2026-10-27",
+    "ransomware": false
+   },
+   "latest": "2026-11-27T12:00:00+00:00"
+  },
+  "CVE-2026-111560": {
+   "name": "Barracuda Networks Multiple Products OS Command Injection Vulnerability",
+   "epss": {
+    "score": 0.66465,
+    "percentile": 0.99301
+   },
+   "kev": {
+    "added": "2026-11-10",
+    "ransomware": false
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-113425": {
+   "epss": {
+    "score": 0.14872,
+    "percentile": 0.96802
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-114938": {
+   "epss": {
+    "score": 0.72539,
+    "percentile": 0.99452
+   },
+   "latest": "2026-11-27T12:00:00+00:00"
+  },
+  "CVE-2026-115731": {
+   "name": "Perforce Puppet Enterprise Deserialization of Untrusted Data Vulnerability",
+   "epss": {
+    "score": 0.12579,
+    "percentile": 0.96363
+   },
+   "kev": {
+    "added": "2026-11-17",
+    "ransomware": false
+   },
+   "latest": "2026-11-23T12:00:00+00:00"
+  },
+  "CVE-2026-116606": {
+   "name": "Barracuda Networks Email Security Gateway (ESG) Authentication Bypass Using an Alternate Path or Channel Vulnerability",
+   "epss": {
+    "score": 0.77091,
+    "percentile": 0.9956
+   },
+   "kev": {
+    "added": "2026-11-10",
+    "ransomware": false
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-118527": {
+   "name": "Ivanti Connect Secure Generation of Predictable Numbers or Identifiers Vulnerability",
+   "epss": {
+    "score": 0.07772,
+    "percentile": 0.94819
+   },
+   "kev": {
+    "added": "2026-10-30",
+    "ransomware": false
+   },
+   "latest": "2026-10-31T12:00:00+00:00"
+  },
+  "CVE-2026-118737": {
+   "epss": {
+    "score": 0.00723,
+    "percentile": 0.55419
+   },
+   "latest": "2026-11-25T09:02:57+00:00"
+  },
+  "CVE-2026-119618": {
+   "epss": {
+    "score": 0.28224,
+    "percentile": 0.98162
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-119977": {
+   "name": "WordPress WordPress Core Time-of-check Time-of-use (TOCTOU) Race Condition Vulnerability",
+   "epss": {
+    "score": 0.57072,
+    "percentile": 0.99091
+   },
+   "kev": {
+    "added": "2026-11-03",
+    "ransomware": false
+   },
+   "latest": "2026-12-02T12:00:00+00:00",
+   "trending": true
+  },
+  "CVE-2026-120292": {
+   "epss": {
+    "score": 0.00765,
+    "percentile": 0.56855
+   },
+   "latest": "2026-11-20T10:57:43+00:00"
+  },
+  "CVE-2026-120705": {
+   "name": "OSGeo GeoServer XML Injection Vulnerability",
+   "epss": {
+    "score": 0.40193,
+    "percentile": 0.98675
+   },
+   "kev": {
+    "added": "2026-11-27",
+    "ransomware": false
+   },
+   "latest": "2026-12-05T12:00:00+00:00",
+   "trending": true
+  },
+  "CVE-2026-121481": {
+   "epss": {
+    "score": 0.00588,
+    "percentile": 0.49569
+   },
+   "latest": "2026-11-20T02:01:09+00:00"
+  },
+  "CVE-2026-121805": {
+   "epss": {
+    "score": 0.00765,
+    "percentile": 0.56855
+   },
+   "latest": "2026-11-20T10:57:43+00:00"
+  },
+  "CVE-2026-121810": {
+   "epss": {
+    "score": 0.1637,
+    "percentile": 0.97065
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-123007": {
+   "epss": {
+    "score": 0.45977,
+    "percentile": 0.98839
+   },
+   "latest": "2026-11-24T12:00:00+00:00"
+  },
+  "CVE-2026-123039": {
+   "name": "Check Point Multiple Products Incorrect Permission Assignment for Critical Resource Vulnerability",
+   "epss": {
+    "score": 0.03269,
+    "percentile": 0.8882
+   },
+   "kev": {
+    "added": "2026-11-13",
+    "ransomware": false
+   },
+   "latest": "2026-11-13T12:00:00+00:00"
+  },
+  "CVE-2026-123158": {
+   "name": "OpenBSD OpenSSH Unexpected Status Code or Return Value Vulnerability",
+   "epss": {
+    "score": 0.89631,
+    "percentile": 0.99788
+   },
+   "kev": {
+    "added": "2026-11-09",
+    "ransomware": false
+   },
+   "latest": "2026-11-27T12:00:00+00:00"
+  },
+  "CVE-2026-123633": {
+   "epss": {
+    "score": 0.22445,
+    "percentile": 0.97764
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-123634": {
+   "epss": {
+    "score": 0.18333,
+    "percentile": 0.97312
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-123890": {
+   "name": "VMWare vCenter Authentication Bypass Using an Alternate Path or Channel Vulnerability",
+   "epss": {
+    "score": 0.0493,
+    "percentile": 0.92386
+   },
+   "kev": {
+    "added": "2026-11-20",
+    "ransomware": false
+   },
+   "latest": "2026-11-25T12:19:20+00:00"
+  },
+  "CVE-2026-123903": {
+   "epss": {
+    "score": 0.20709,
+    "percentile": 0.97604
+   },
+   "latest": "2026-11-25T12:19:20+00:00"
+  },
+  "CVE-2026-124827": {
+   "epss": {
+    "score": 0.03353,
+    "percentile": 0.89098
+   },
+   "latest": "2026-12-02T13:30:23+00:00"
+  },
+  "CVE-2026-125350": {
+   "name": "Google Chromium Use-After-Free Vulnerability",
+   "epss": {
+    "score": 0.068,
+    "percentile": 0.94186
+   },
+   "kev": {
+    "added": "2026-11-10",
+    "ransomware": false
+   },
+   "latest": "2026-11-10T12:00:00+00:00"
+  },
+  "CVE-2026-125812": {
+   "epss": {
+    "score": 0.07323,
+    "percentile": 0.94557
+   },
+   "latest": "2026-12-01T06:20:22+00:00"
+  },
+  "CVE-2026-127148": {
+   "epss": {
+    "score": 0.01994,
+    "percentile": 0.81425
+   },
+   "latest": "2026-12-03T17:43:10+00:00"
+  },
+  "CVE-2026-129243": {
+   "name": "OSGeo GeoServer Incorrect Authorization Vulnerability",
+   "epss": {
+    "score": 0.38507,
+    "percentile": 0.98615
+   },
+   "kev": {
+    "added": "2026-11-27",
+    "ransomware": false
+   },
+   "latest": "2026-11-27T12:00:00+00:00"
+  },
+  "CVE-2026-129448": {
+   "name": "Apache Roller Deserialization of Untrusted Data Vulnerability",
+   "epss": {
+    "score": 0.51769,
+    "percentile": 0.98977
+   },
+   "kev": {
+    "added": "2026-11-20",
+    "ransomware": false
+   },
+   "latest": "2026-11-24T12:00:00+00:00"
+  },
+  "CVE-2026-129514": {
+   "epss": {
+    "score": 0.03135,
+    "percentile": 0.88327
+   },
+   "latest": "2026-11-25T09:06:59+00:00"
+  },
+  "CVE-2026-132165": {
+   "name": "Drupal Core Remote Code Execution Vulnerability",
+   "epss": {
+    "score": 0.14952,
+    "percentile": 0.96814
+   },
+   "kev": {
+    "added": "2026-11-24",
+    "ransomware": false
+   },
+   "latest": "2026-11-26T07:02:34+00:00"
+  },
+  "CVE-2026-132224": {
+   "name": "Optimizely Web Experimentation External Control of Critical State Data Vulnerability",
+   "epss": {
+    "score": 0.01121,
+    "percentile": 0.67355
+   },
+   "kev": {
+    "added": "2026-11-24",
+    "ransomware": false
+   },
+   "latest": "2026-12-01T16:50:26+00:00"
+  },
+  "CVE-2026-132825": {
+   "epss": {
+    "score": 0.01973,
+    "percentile": 0.81201
+   },
+   "latest": "2026-11-20T00:00:00+00:00"
+  },
+  "CVE-2026-133275": {
+   "name": "Mitel MiCollab Unrestricted Upload of File with Dangerous Type Vulnerability",
+   "epss": {
+    "score": 0.00903,
+    "percentile": 0.61049
+   },
+   "kev": {
+    "added": "2026-11-25",
+    "ransomware": false
+   },
+   "latest": "2026-11-26T11:35:25+00:00"
+  },
+  "CVE-2026-133303": {
+   "name": "Mitel MiCollab XML Injection Vulnerability",
+   "epss": {
+    "score": 0.01551,
+    "percentile": 0.76015
+   },
+   "kev": {
+    "added": "2026-11-25",
+    "ransomware": false
+   },
+   "latest": "2026-11-26T11:35:25+00:00"
+  },
+  "CVE-2026-136716": {
+   "name": "Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability",
+   "epss": {
+    "score": 0.05559,
+    "percentile": 0.93085
+   },
+   "kev": {
+    "added": "2026-11-27",
+    "ransomware": false
+   },
+   "latest": "2026-11-27T12:00:00+00:00"
+  },
+  "CVE-2026-136858": {
+   "epss": {
+    "score": 0.01662,
+    "percentile": 0.77559
+   },
+   "latest": "2026-12-04T10:51:24+00:00"
+  },
+  "CVE-2026-139281": {
+   "epss": {
+    "score": 0.01715,
+    "percentile": 0.78269
+   },
+   "latest": "2026-12-03T18:23:43+00:00"
+  },
+  "CVE-2026-139934": {
+   "name": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
+   "epss": {
+    "score": 0.02827,
+    "percentile": 0.8708
+   },
+   "kev": {
+    "added": "2026-12-04",
+    "ransomware": false
+   },
+   "latest": "2026-12-05T05:51:09+00:00"
+  },
+  "CVE-2026-19868": {
+   "name": "SonicWall SonicOS SSLVPN Use of Single-factor Authentication Vulnerability",
+   "epss": {
+    "score": 0.0804,
+    "percentile": 0.9495
+   },
+   "kev": {
+    "added": "2026-11-06",
+    "ransomware": false
+   },
+   "latest": "2026-11-07T00:18:09+00:00"
+  },
+  "CVE-2026-40217": {
+   "name": "BerriAI LiteLLM Unprotected Alternate Channel Vulnerability",
+   "epss": {
+    "score": 0.84032,
+    "percentile": 0.99695
+   },
+   "kev": {
+    "added": "2026-11-18",
+    "ransomware": false
+   },
+   "latest": "2026-11-19T12:00:00+00:00"
+  },
+  "CVE-2026-46300": {
+   "name": "Linux Kernel Missing Initialization of a Variable Vulnerability",
+   "epss": {
+    "score": 0.23562,
+    "percentile": 0.97861
+   },
+   "kev": {
+    "added": "2026-10-28",
+    "ransomware": false
+   },
+   "latest": "2026-11-30T12:00:00+00:00",
+   "trending": true
+  },
+  "CVE-2026-58072": {
+   "epss": {
+    "score": 0.00474,
+    "percentile": 0.42572
+   },
+   "latest": "2026-12-05T11:04:59+00:00",
+   "trending": true
+  },
+  "CVE-2026-58073": {
+   "epss": {
+    "score": 0.00317,
+    "percentile": 0.26493
+   },
+   "latest": "2026-12-05T11:04:59+00:00",
+   "trending": true
+  },
+  "CVE-2026-7273": {
+   "name": "Zyxel GS1900 Series Switches Stack-Based Buffer Overflow Vulnerability",
+   "epss": {
+    "score": 0.0148,
+    "percentile": 0.7487
+   },
+   "kev": {
+    "added": "2026-09-21",
+    "ransomware": false
+   },
+   "latest": "2026-11-04T12:00:00+00:00"
+  },
+  "CVE-2026-76466": {
+   "name": "Cisco Expressway Series Use of Hard-coded Credentials Vulnerability",
+   "epss": {
+    "score": 0.02697,
+    "percentile": 0.8643
+   },
+   "kev": {
+    "added": "2026-11-20",
+    "ransomware": false
+   },
+   "latest": "2026-11-20T12:00:00+00:00"
+  },
+  "CVE-2026-80325": {
+   "name": "Ping Identity PingIDM Incorrect Permission Assignment for Critical Resource Vulnerability",
+   "epss": {
+    "score": 0.03063,
+    "percentile": 0.88063
+   },
+   "kev": {
+    "added": "2026-12-04",
+    "ransomware": false
+   },
+   "latest": "2026-12-05T05:51:09+00:00"
+  },
+  "CVE-2026-81578": {
+   "name": "PaperCut NG/MF Missing Authentication for Critical Function Vulnerability",
+   "epss": {
+    "score": 0.85283,
+    "percentile": 0.99717
+   },
+   "kev": {
+    "added": "2026-08-31",
+    "ransomware": false
+   },
+   "latest": "2026-11-08T17:16:03+00:00"
+  },
+  "CVE-2026-82077": {
+   "epss": {
+    "score": 0.0084,
+    "percentile": 0.59213
+   },
+   "latest": "2026-11-08T17:16:03+00:00"
+  },
+  "CVE-2026-82078": {
+   "name": "PaperCut NG/MF Unsafe Reflection Vulnerability",
+   "epss": {
+    "score": 0.63047,
+    "percentile": 0.99222
+   },
+   "kev": {
+    "added": "2026-08-31",
+    "ransomware": false
+   },
+   "latest": "2026-11-08T17:16:03+00:00"
+  },
+  "CVE-2026-82981": {
+   "epss": {
+    "score": 0.00947,
+    "percentile": 0.62392
+   },
+   "latest": "2026-11-24T08:34:20+00:00"
+  },
+  "CVE-2026-84869": {
+   "name": "ConnectWise ScreenConnect Improper Privilege Management and Missing Authorization Vulnerability",
+   "epss": {
+    "score": 0.01317,
+    "percentile": 0.7184
+   },
+   "kev": {
+    "added": "2026-09-11",
+    "ransomware": false
+   },
+   "latest": "2026-11-17T06:29:27+00:00"
+  },
+  "CVE-2026-87887": {
+   "name": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+   "epss": {
+    "score": 0.01841,
+    "percentile": 0.79779
+   },
+   "kev": {
+    "added": "2026-12-03",
+    "ransomware": false
+   },
+   "latest": "2026-12-04T07:37:14+00:00"
+  },
+  "CVE-2026-88771": {
+   "name": "Citrix NetScaler Improper Input Validation Vulnerability",
+   "epss": {
+    "score": 0.83043,
+    "percentile": 0.99678
+   },
+   "kev": {
+    "added": "2026-09-27",
+    "ransomware": false
+   },
+   "latest": "2026-10-19T12:00:00+00:00"
+  },
+  "CVE-2026-88779": {
+   "name": "Citrix NetScaler Improper Restriction of Operations within the Bounds of a Memory Buffer Vulnerability",
+   "epss": {
+    "score": 0.11406,
+    "percentile": 0.96124
+   },
+   "kev": {
+    "added": "2026-10-04",
+    "ransomware": false
+   },
+   "latest": "2026-10-19T12:00:00+00:00"
+  },
+  "CVE-2026-90436": {
+   "name": "Apache Axis Unsafe Reflection Vulnerability",
+   "epss": {
+    "score": 0.66633,
+    "percentile": 0.99305
+   },
+   "kev": {
+    "added": "2026-11-18",
+    "ransomware": false
+   },
+   "latest": "2026-11-18T12:00:00+00:00"
+  },
+  "CVE-2026-93700": {
+   "epss": {
+    "score": 0.01097,
+    "percentile": 0.66767
+   },
+   "latest": "2026-11-24T08:34:20+00:00"
+  },
+  "CVE-2026-96951": {
+   "name": "Microsoft Windows Command Injection Vulnerability",
+   "epss": {
+    "score": 0.13093,
+    "percentile": 0.96472
+   },
+   "kev": {
+    "added": "2026-10-13",
+    "ransomware": false
+   },
+   "latest": "2026-10-13T12:00:00+00:00"
+  },
+  "CVE-2026-97229": {
+   "name": "GitLab Community Edition and Enterprise Edition Integer Overflow or Wraparound Vulnerability",
+   "epss": {
+    "score": 0.76447,
+    "percentile": 0.99546
+   },
+   "kev": {
+    "added": "2026-10-29",
+    "ransomware": false
+   },
+   "latest": "2026-11-26T12:00:00+00:00"
+  },
+  "CVE-2026-97631": {
+   "epss": {
+    "score": 0.01699,
+    "percentile": 0.78036
+   },
+   "latest": "2026-11-30T00:00:00+00:00"
+  },
+  "CVE-2026-98432": {
+   "epss": {
+    "score": 0.86655,
+    "percentile": 0.99741
+   },
+   "latest": "2026-11-21T12:00:00+00:00"
+  },
+  "CVE-2026-99362": {
+   "epss": {
+    "score": 0.04822,
+    "percentile": 0.92239
+   },
+   "latest": "2026-11-27T08:06:58+00:00"
+  }
+ }
 }
