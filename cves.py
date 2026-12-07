@@ -399,7 +399,7 @@ def timeline(page):
     return sorted(({k: v for k, v in e.items() if k not in ("kev", "hot")} for e in ev), key=lambda e: utc(e["at"]) if len(e["at"]) > 10 else e["at"] + "T23:59:00+00:00")
 
 
-# --- What My stack suggests -------------------------------------------------------------------------------------------
+# --- What Exposure suggests -------------------------------------------------------------------------------------------
 
 GENERIC = re.compile(r"^(multiple|various|unspecified|unknown|mobile devices|devices|products?|software)\b", re.I)
 
@@ -413,7 +413,7 @@ def product_names(product):
 
 
 def stack_names(kev):
-    """What My stack's field suggests, from CISA's catalog: every vendor and product with an exploited flaw, as people
+    """What Exposure's field suggests, from CISA's catalog: every vendor and product with an exploited flaw, as people
     write them, with how many catalog entries name each, most first: {"vendors": [[name, n]], "products": [[name, vendor,
     n]]}."""
     vendors, products, spelled = {}, {}, {}
@@ -431,7 +431,7 @@ def stack_names(kev):
 
 
 # Products readers name one way and sources another (renames, old and marketing names): {canonical: [alias, ...]}, the
-# canonical name as stack-names.json's products write it where they list it. My stack matches a term's aliases too, so
+# canonical name as stack-names.json's products write it where they list it. Exposure matches a term's aliases too, so
 # each entry must name the same product under another name: a related product isn't an alias (FortiGate isn't FortiOS).
 ALIASES = {
     "NetScaler ADC": ["Citrix ADC", "Citrix Application Delivery Controller"],

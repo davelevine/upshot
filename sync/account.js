@@ -104,7 +104,7 @@ const MAX_PREFS = 8;
 export const validPrefs = prefs => prefs === undefined || (isObj(prefs)
   && Object.keys(prefs).length <= MAX_PREFS && Object.entries(prefs).every(([k, p]) => /^[a-zA-Z]{1,16}$/.test(k) && Array.isArray(p)
   && p.length === 2 && typeof p[0] === 'string' && /^[a-z0-9-]{1,24}$/.test(p[0]) && when(p[1])));  // a page from before preferences sends none
-// My stack: [terms, when, { not, signals }], the whole stack, the newest edit kept; a page from before exclusions and signals
+// Exposure: [terms, when, { not, signals }], the whole stack, the newest edit kept; a page from before exclusions and signals
 // sends [terms, when]. Terms and exclusions are the reader's own words, so only bounded here; signals are short keys.
 const MAX_STACK = 50, MAX_TERM = 40, MAX_SIGNALS = 12;
 const terms = (a, max) => Array.isArray(a) && a.length <= max && a.every(t => typeof t === 'string' && t.trim().length > 0 && t.length <= MAX_TERM);

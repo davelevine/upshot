@@ -14,7 +14,7 @@ test('index.html loads app.js by the hash of its contents', () => {
   assert.equal(html.match(/<script[^>]*\ssrc="[^"]*app\.js/g).length, 1, 'app.js is loaded in one place');
 });
 
-// stack.js (My stack's matching, shared with the Worker) is cached the same way, and loads before app.js, which uses it.
+// stack.js (Exposure's matching, shared with the Worker) is cached the same way, and loads before app.js, which uses it.
 test('index.html loads stack.js by the hash of its contents, before app.js', () => {
   const v = createHash('sha256').update(read('site/stack.js')).digest('hex').slice(0, 10);
   const html = read('site/index.html').toString();

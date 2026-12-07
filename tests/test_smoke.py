@@ -2792,7 +2792,7 @@ def stack_stories(data):
     data["eng"], data["sec"] = eng["url"], sec["url"]
 
 
-def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
+def test_exposure_collects_the_security_stories_about_what_you_run(browser):
     pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
     pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
     pg.context.route("**/stack-names.json", lambda r: r.fulfill(json={"vendors": [["Microsoft", 3], ["Acme", 1]], "aliases": {"Exchange Server": ["Microsoft Exchange"]},
@@ -2800,7 +2800,7 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     d = pg.evaluate("fetch('/data.json').then(r => r.json())")
     newer, older, eng, sec = d["flagged"][0], d["flagged"][1], d["eng"], d["sec"]
     entry = pg.locator("#filters [data-f='stack']")
-    assert entry.locator(".f-name").inner_text() == "My stack"  # always listed
+    assert entry.locator(".f-name").inner_text() == "Exposure"  # always listed
     entry.click()
     assert pg.locator("#items .empty").inner_text().startswith("Add the vendors and products you run")
     field, menu = pg.locator(".stack-add input"), pg.locator("#stack-suggest")
@@ -2844,7 +2844,7 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     assert menu.is_hidden()  # a removal leaves it closed too
     field.click()
     menu.locator("li.signal", has_text="Trending").dispatch_event("pointerdown")
-    assert pg.evaluate("stackSignals") == ["trending"] and pg.locator("#items .empty").inner_text() == "No stories fit your stack right now."
+    assert pg.evaluate("stackSignals") == ["trending"] and pg.locator("#items .empty").inner_text() == "No stories fit right now."
     pg.locator('[data-unsignal="trending"]').click()
     field.click()
     menu.locator("li.preset", has_text="Act now").dispatch_event("pointerdown")
@@ -2859,12 +2859,12 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     assert pg.locator(f'a.card[href="{newer}"] .card-stack').is_visible() and pg.locator(f'a.card[href="{newer}"] .stack-terms').count() == 0  # the icon in every list
     pg.locator(f'a.card[href="{newer}"]').click()
     flag = pg.frame_locator("#reader-body iframe:not(.loading)").locator(".meta .flag")
-    assert flag.inner_text().strip().endswith("in your stack")
+    assert flag.inner_text().strip().endswith("in Exposure")
     pg.evaluate(f"openCve('{CVE_ID}')")
     page = pg.locator(".cve-page")
     page.locator(".cve-timeline li").first.wait_for()
-    assert "IN YOUR STACK" in [t.strip().upper() for t in page.locator(".lab").all_inner_texts()]
-    assert page.locator(".cve-sec").first.locator(".cve-line .mine").inner_text() == "In your stack"  # widget co / widget, listed first
+    assert "IN EXPOSURE" in [t.strip().upper() for t in page.locator(".lab").all_inner_texts()]
+    assert page.locator(".cve-sec").first.locator(".cve-line .mine").inner_text() == "In Exposure"  # widget co / widget, listed first
     pg.keyboard.press("Escape")
     pg.locator("#filters [data-f='stack']").click()
     pg.evaluate("setStack({ terms: [], not: [], signals: [] })")
@@ -2872,7 +2872,7 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     assert pg.problems == []
 
 
-def test_my_stack_feed_lists_what_the_page_lists(browser):
+def test_exposure_feed_lists_what_the_page_lists(browser):
     pg = open_site(browser, viewport={"width": 1300, "height": 900})  # the server's own stories, as the feed reads them
     seen = 0
     for st in ({"terms": ["Microsoft", "Linux"], "not": [], "signals": []}, {"terms": [], "not": [], "signals": ["exploited"]}, {"terms": ["PHP"], "not": ["Siemens"], "signals": ["poc"]}):
@@ -2884,7 +2884,7 @@ def test_my_stack_feed_lists_what_the_page_lists(browser):
     assert pg.problems == []
 
 
-def test_my_stack_adds_from_a_cve_page_and_a_story_menu(browser):
+def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
     pg = open_site(browser, patch=stack_stories, viewport={"width": 1440, "height": 900})
     pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
     newer = pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.flagged[0])")
@@ -2894,21 +2894,21 @@ def test_my_stack_adds_from_a_cve_page_and_a_story_menu(browser):
     watch = page.locator(".cve-sec").first.locator(".cve-line button.watch")
     assert watch.inner_text() == "Watch"
     watch.click()
-    assert pg.evaluate("stack") == ["widget"] and page.locator(".cve-sec").first.locator(".cve-line .mine").inner_text() == "In your stack"
+    assert pg.evaluate("stack") == ["widget"] and page.locator(".cve-sec").first.locator(".cve-line .mine").inner_text() == "In Exposure"
     pg.keyboard.press("Escape")
     pg.locator(f'a.card[href="{newer}"]').click()
     pg.keyboard.press("Escape")
     pg.locator("#card-more-btn").click()
     item = pg.locator("#more-watch")
-    assert item.is_visible() and item.inner_text() == "Add widget co to My stack"  # the CVE's own vendor
+    assert item.is_visible() and item.inner_text() == "Add widget co to Exposure"  # the CVE's own vendor
     item.click()
     assert pg.evaluate("stack") == ["widget", "widget co"]
     pg.locator("#card-more-btn").click()
-    assert item.inner_text() == "Add acme to My stack"  # the next, until none is left
+    assert item.inner_text() == "Add acme to Exposure"  # the next, until none is left
     assert pg.problems == []
 
 
-def test_my_stack_syncs_between_devices(browser):
+def test_exposure_syncs_between_devices(browser):
     size = {"viewport": {"width": 1300, "height": 900}}
     a = open_site(browser, url=SYNC_URL, **size)
     a.evaluate("() => setStack({ terms: ['Fortinet', 'PHP'], signals: ['exploited'] })")  # before sync: this device's stack goes in

@@ -1,4 +1,4 @@
-// My stack's matching, shared by the page (loaded before app.js) and the Worker's feed (worker.js imports it): one rule, so
+// Exposure's matching, shared by the page (loaded before app.js) and the Worker's feed (worker.js imports it): one rule, so
 // a count in the menu, the list and the feed always agree. Sets globalThis.Stack.
 //
 // A stack is { terms, not, signals }. A security story (or a flagged one) is in it when a term, or one of its aliases, is a

@@ -142,7 +142,7 @@ export class Reader extends DurableObject {
   // stories as read.
   // `prefs`: display preferences, {key: [value, when]}, each key's newest kept. A handful at most, so they're one row of
   // meta and the whole set goes back with every answer: no cursor needed.
-  // `stack`: the reader's My stack, [terms, when, { not, signals }] ([terms, when] from an older page), kept whole and
+  // `stack`: the reader's Exposure, [terms, when, { not, signals }] ([terms, when] from an older page), kept whole and
   // newest first, the same way; null until one is sent.
   sync(hash, changes, cursor, since, later = {}, prefs = {}, stack = undefined) {
     if (!this.checkSession(hash)) return null;

@@ -304,9 +304,9 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-stack { display: none; flex: none; color: var(--accent); }  /* in the reader's stack: layers beside the age */
   .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
   .card.in-stack .card-stack { display: block; }
-  .stack-terms { min-width: 0; color: var(--text-muted); font-size: 12px; }  /* in My stack: the product it affects, when the headline doesn't say; wraps beside the age */
+  .stack-terms { min-width: 0; color: var(--text-muted); font-size: 12px; }  /* in Exposure: the product it affects, when the headline doesn't say; wraps beside the age */
   .stack-terms b { color: var(--accent); font-weight: 600; }
-  /* My stack's editor, above its list: the terms as chips, then a field to add one */
+  /* Exposure's editor, above its list: the terms as chips, then a field to add one */
   .stack-edit { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
   .stack-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }  /* the stack as a sentence: chips joined by muted words */
   .stack-word { color: var(--text-muted); font-size: 13px; padding: 0 2px; }
@@ -1047,7 +1047,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/stack.js?v=fca8f0f8c8"></script>
-<script src="/app.js?v=a8f768b7a3"></script>
+<script src="/stack.js?v=f9f77f6d3a"></script>
+<script src="/app.js?v=fcbb340b81"></script>
 </body>
 </html>

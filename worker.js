@@ -1,4 +1,4 @@
-import './site/stack.js';  // globalThis.Stack: My stack's matching, shared with the page
+import './site/stack.js';  // globalThis.Stack: Exposure's matching, shared with the page
 
 // The Worker behind upshot.me. Files come straight from site/; this runs only for the reader's /api/read and /api/link,
 // for read-state sync's /api/sync and /api/auth/* (passed to sync/), and for pages (run_worker_first in wrangler.jsonc).
@@ -162,7 +162,7 @@ export async function dispatchBuild(env) {
   if (!res.ok) throw new Error(`build dispatch failed: ${res.status} ${await res.text()}`);  // lands in Workers Logs
 }
 
-// My stack as a feed: /stack-feed?t=Fortinet,Ivanti&x=FortiManager&s=exploited (Stack.toQuery in site/stack.js), the security
+// Exposure as a feed: /stack-feed?t=Fortinet,Ivanti&x=FortiManager&s=exploited (Stack.toQuery in site/stack.js), the security
 // stories that fit, newest first, written as the site's own feed writes them. The stack is the address, so nothing is stored;
 // names spelled several ways match by stack-names.json's aliases, as on the page.
 const xml = s => String(s ?? '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
@@ -181,7 +181,7 @@ async function stackFeed(request, env) {
     return `<item><title>${xml(i.title)}</title><link>${xml(i.url)}</link><guid>${xml(i.url)}</guid><description>${xml(body)}</description><category>${xml(i.category)}</category><pubDate>${new Date(when(i)).toUTCString().replace('GMT', '+0000')}</pubDate></item>`;
   };
   const site = `${url.origin}/`;
-  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Upshot: My stack</title><link>${xml(site)}</link><description>${xml(says)}</description>${fit.map(item).join('')}</channel></rss>`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Upshot: Exposure</title><link>${xml(site)}</link><description>${xml(says)}</description>${fit.map(item).join('')}</channel></rss>`;
   return new Response(body, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
 }
 
