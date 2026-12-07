@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T21:28:16+00:00",
+ "generated_at": "2026-12-07T22:28:20+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8266,6 +8266,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-14T12:00:00+00:00",
+   "last": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-06-17T07:57:20.260+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-06-17T07:57:20.260+00:00"
+   ],
    "sys": [
     "Fortinet / FortiManager",
     "Fortinet / FortiManager Cloud"
@@ -8288,6 +8298,16 @@
    },
    "exploitation": "active",
    "latest": "2026-12-01T11:22:16+00:00",
+   "last": [
+    "advisories",
+    "facebook.com advisory",
+    "2026-10-07T18:17:14.330+00:00"
+   ],
+   "status": [
+    "advisories",
+    "facebook.com advisory",
+    "2026-10-07T18:17:14.330+00:00"
+   ],
    "sys": [
     "Facebook / React",
     "Vercel / Next.js"
@@ -8310,6 +8330,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-16T19:00:01.290+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-16T19:00:01.290+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-16T19:00:01.290+00:00"
+   ],
    "sys": [
     "Fortinet / FortiOS",
     "Fortinet / FortiPAM",
@@ -8334,6 +8364,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-20T12:00:00+00:00",
+   "last": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-06-17T10:10:37.953+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-06-17T10:10:37.953+00:00"
+   ],
    "sys": [
     "Palo Alto Networks / PAN-OS",
     "Palo Alto Networks / Prisma Access",
@@ -8357,6 +8397,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-19T14:00:00+00:00",
+   "last": [
+    "scores",
+    "NVD scored it CVSS 9.8 Critical",
+    "2026-10-16T19:10:55.057+00:00"
+   ],
+   "status": [
+    "scores",
+    "NVD scored it CVSS 9.8 Critical",
+    "2026-10-16T19:10:55.057+00:00"
+   ],
    "sys": [
     "BeyondTrust / Remote Support"
    ],
@@ -8378,6 +8428,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-26T13:04:06+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-25T17:00:00.400+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-25T17:00:00.400+00:00"
+   ],
    "sys": [
     "Juniper / Session Smart Conductor"
    ]
@@ -8398,6 +8458,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-09T03:12:05+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-13T19:00:00.443+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-13T19:00:00.443+00:00"
+   ],
    "sys": [
     "Ivanti / Connect Secure"
    ],
@@ -8419,6 +8489,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-26T15:16:34.180+00:00",
+   "last": [
+    "coverage",
+    "Research published",
+    "2026-10-26T15:16:34.180+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-14T22:00:00.410+00:00"
+   ],
    "sys": [
     "Ahsay / Cloud Backup Suite"
    ],
@@ -8440,6 +8520,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-26T15:16:34.530+00:00",
+   "last": [
+    "coverage",
+    "Research published",
+    "2026-10-26T15:16:34.530+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-14T22:00:00.410+00:00"
+   ],
    "sys": [
     "Ahsay / Cloud Backup Suite"
    ]
@@ -8455,7 +8545,17 @@
     "percentile": 0.63405
    },
    "exploitation": "none",
-   "latest": "2026-11-04T12:00:00+00:00"
+   "latest": "2026-11-04T12:00:00+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-04T05:18:21.727+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-04T05:18:21.727+00:00"
+   ]
   },
   "CVE-2026-109618": {
    "name": "PHP Memory Corruption Vulnerability",
@@ -8473,6 +8573,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-24T12:17:15.340+00:00",
+   "last": [
+    "advisories",
+    "Siemens advisory",
+    "2026-11-24T12:17:15.340+00:00"
+   ],
+   "status": [
+    "advisories",
+    "Siemens advisory",
+    "2026-11-24T12:17:15.340+00:00"
+   ],
    "sys": [
     "PHP / PHP",
     "Siemens / RUGGEDCOM APE1808 Firmware",
@@ -8505,6 +8615,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-24T12:17:16.113+00:00",
+   "last": [
+    "advisories",
+    "Siemens advisory",
+    "2026-11-24T12:17:16.113+00:00"
+   ],
+   "status": [
+    "advisories",
+    "Siemens advisory",
+    "2026-11-24T12:17:16.113+00:00"
+   ],
    "sys": [
     "PHP / PHP",
     "Siemens / RUGGEDCOM APE1808 Firmware",
@@ -8537,6 +8657,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-09T03:12:05+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-30T19:00:00.343+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-10-30T19:00:00.343+00:00"
+   ],
    "sys": [
     "Ivanti / Connect Secure"
    ],
@@ -8558,6 +8688,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-27T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to >99.9%",
+    "2026-11-27T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to >99.9%",
+    "2026-11-27T12:00:00+00:00"
+   ],
    "sys": [
     "Google / Brotli",
     "Node.js / Node.js",
@@ -8590,6 +8730,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-21T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 64%",
+    "2026-11-21T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 64%",
+    "2026-11-21T12:00:00+00:00"
+   ],
    "sys": [
     "Barracuda / Email Security Gateway 300 Firmware",
     "Barracuda / Email Security Gateway 400 Firmware",
@@ -8615,6 +8765,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 14%",
+    "2026-11-21T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 14%",
+    "2026-11-21T12:00:00+00:00"
+   ],
    "sys": [
     "F5 / Dos",
     "F5 / NGINX Gateway Fabric",
@@ -8638,6 +8798,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-27T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 73%",
+    "2026-11-27T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 73%",
+    "2026-11-27T12:00:00+00:00"
+   ],
    "sys": [
     "Oracle / JDK",
     "Oracle / JRE",
@@ -8670,6 +8840,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-23T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 13%",
+    "2026-11-23T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 13%",
+    "2026-11-23T12:00:00+00:00"
+   ],
    "sys": [
     "Puppet / Puppet",
     "Puppet / Puppet Enterprise"
@@ -8692,6 +8872,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-21T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 75%",
+    "2026-11-21T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 75%",
+    "2026-11-21T12:00:00+00:00"
+   ],
    "sys": [
     "Barracuda / Email Security Gateway 300 Firmware",
     "Barracuda / Email Security Gateway 400 Firmware",
@@ -8717,6 +8907,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-03T17:00:00.547+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-03T17:00:00.547+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-03T17:00:00.547+00:00"
+   ],
    "sys": [
     "Ivanti / Connect Secure"
    ],
@@ -8734,6 +8934,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-25T09:02:57+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-10T20:18:24.997+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-10T20:18:24.997+00:00"
+   ],
    "sys": [
     "Microsoft / Windows 10 1607",
     "Microsoft / Windows 10 1809",
@@ -8761,6 +8971,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 16%",
+    "2026-11-21T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 16%",
+    "2026-11-21T12:00:00+00:00"
+   ],
    "sys": [
     "Apache / HTTP Server",
     "Icing / Mod Http2"
@@ -8768,7 +8988,7 @@
    "poc": "2026-11-12"
   },
   "CVE-2026-119977": {
-   "name": "WordPress WordPress Core Time-of-check Time-of-use (TOCTOU) Race Condition Vulnerability",
+   "name": "WordPress Core Time-of-check Time-of-use (TOCTOU) Race Condition Vulnerability",
    "cvss": {
     "score": 8.1,
     "severity": "High"
@@ -8783,6 +9003,16 @@
    },
    "exploitation": "active",
    "latest": "2026-12-02T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 57%",
+    "2026-12-02T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 57%",
+    "2026-12-02T12:00:00+00:00"
+   ],
    "trending": true,
    "sys": [
     "WordPress / WordPress"
@@ -8800,7 +9030,17 @@
     "percentile": 0.56855
    },
    "exploitation": "none",
-   "latest": "2026-11-20T10:57:43+00:00"
+   "latest": "2026-11-20T10:57:43+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-18T17:17:29.697+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-18T17:17:29.697+00:00"
+   ]
   },
   "CVE-2026-120705": {
    "name": "OSGeo GeoServer XML Injection Vulnerability",
@@ -8818,6 +9058,16 @@
    },
    "exploitation": "active",
    "latest": "2026-12-05T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 40%",
+    "2026-12-05T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 40%",
+    "2026-12-05T12:00:00+00:00"
+   ],
    "trending": true,
    "sys": [
     "OSGeo / GeoServer",
@@ -8836,6 +9086,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-20T20:17:13.820+00:00",
+   "last": [
+    "scores",
+    "CISA scored it CVSS 5.9 Medium",
+    "2026-11-20T20:17:13.820+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA scored it CVSS 5.9 Medium",
+    "2026-11-20T20:17:13.820+00:00"
+   ],
    "sys": [
     "OpenSSL / OpenSSL"
    ]
@@ -8851,7 +9111,17 @@
     "percentile": 0.56855
    },
    "exploitation": "none",
-   "latest": "2026-11-20T10:57:43+00:00"
+   "latest": "2026-11-20T10:57:43+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-18T17:17:31.883+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-18T17:17:31.883+00:00"
+   ]
   },
   "CVE-2026-121810": {
    "name": "Use after free",
@@ -8865,6 +9135,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 16%",
+    "2026-11-21T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 16%",
+    "2026-11-21T12:00:00+00:00"
+   ],
    "sys": [
     "F5 / Dos",
     "F5 / NGINX Gateway Fabric",
@@ -8888,6 +9168,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-24T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 45%",
+    "2026-11-24T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 45%",
+    "2026-11-24T12:00:00+00:00"
+   ],
    "sys": [
     "F5 / Dos",
     "F5 / NGINX Gateway Fabric",
@@ -8918,6 +9208,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-13T20:00:00.387+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-13T20:00:00.387+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-13T20:00:00.387+00:00"
+   ],
    "sys": [
     "Checkpoint / Gaia OS",
     "Checkpoint / Multi-Domain Security Management",
@@ -8940,6 +9240,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-27T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 90%",
+    "2026-11-27T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 90%",
+    "2026-11-27T12:00:00+00:00"
+   ],
    "sys": [
     "OpenBSD / OpenSSH"
    ],
@@ -8957,6 +9267,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 18%",
+    "2026-11-21T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 18%",
+    "2026-11-21T12:00:00+00:00"
+   ],
    "sys": [
     "F5 / Dos",
     "F5 / NGINX Gateway Fabric",
@@ -8983,6 +9303,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 17%",
+    "2026-11-21T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 17%",
+    "2026-11-21T12:00:00+00:00"
+   ],
    "sys": [
     "F5 / Dos",
     "F5 / NGINX Gateway Fabric",
@@ -9009,6 +9339,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-25T12:19:20+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-20T20:00:00.660+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-20T20:00:00.660+00:00"
+   ],
    "sys": [
     "VMware / Cloud Foundation",
     "VMware / Telco Cloud Infrastructure",
@@ -9029,6 +9369,16 @@
    },
    "exploitation": "none",
    "latest": "2026-12-03T16:17:51.903+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-12-03T16:17:51.903+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-12-03T16:17:51.903+00:00"
+   ],
    "poc": "0000-00-00"
   },
   "CVE-2026-124827": {
@@ -9043,6 +9393,16 @@
    },
    "exploitation": "none",
    "latest": "2026-12-02T16:17:42.330+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-12-02T16:17:42.330+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-12-02T16:17:42.330+00:00"
+   ],
    "poc": "0000-00-00"
   },
   "CVE-2026-125350": {
@@ -9061,6 +9421,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-10T20:19:09.460+00:00",
+   "last": [
+    "scores",
+    "CISA scored it CVSS 8.8 High",
+    "2026-11-10T20:19:09.460+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA scored it CVSS 8.8 High",
+    "2026-11-10T20:19:09.460+00:00"
+   ],
    "sys": [
     "Google / Chrome"
    ],
@@ -9078,6 +9448,16 @@
    },
    "exploitation": "none",
    "latest": "2026-12-06T06:12:48Z",
+   "last": [
+    "coverage",
+    "Discussed on Hacker News",
+    "2026-12-06T06:12:48Z"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-25T16:17:38.840+00:00"
+   ],
    "poc": "0000-00-00"
   },
   "CVE-2026-127148": {
@@ -9092,6 +9472,16 @@
    },
    "exploitation": "none",
    "latest": "2026-12-03T17:43:10+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-12-01T20:18:06.730+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-12-01T20:18:06.730+00:00"
+   ],
    "poc": "0000-00-00"
   },
   "CVE-2026-129243": {
@@ -9110,6 +9500,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-30T20:54:53.117+00:00",
+   "last": [
+    "scores",
+    "NVD scored it CVSS 8.6 High",
+    "2026-11-30T20:54:53.117+00:00"
+   ],
+   "status": [
+    "scores",
+    "NVD scored it CVSS 8.6 High",
+    "2026-11-30T20:54:53.117+00:00"
+   ],
    "sys": [
     "OSGeo / GeoServer"
    ]
@@ -9130,6 +9530,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-24T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 40%",
+    "2026-11-24T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 40%",
+    "2026-11-24T12:00:00+00:00"
+   ],
    "sys": [
     "Apache / Roller"
    ],
@@ -9146,7 +9556,17 @@
     "percentile": 0.88327
    },
    "exploitation": "none",
-   "latest": "2026-11-30T18:18:30.640+00:00"
+   "latest": "2026-11-30T18:18:30.640+00:00",
+   "last": [
+    "scores",
+    "CISA scored it CVSS 8.8 High",
+    "2026-11-30T18:18:30.640+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA scored it CVSS 8.8 High",
+    "2026-11-30T18:18:30.640+00:00"
+   ]
   },
   "CVE-2026-132165": {
    "name": "Drupal Core Remote Code Execution Vulnerability",
@@ -9164,6 +9584,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-27T15:17:37.093+00:00",
+   "last": [
+    "scores",
+    "CISA scored it CVSS 8.1 High",
+    "2026-11-27T15:17:37.093+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA scored it CVSS 8.1 High",
+    "2026-11-27T15:17:37.093+00:00"
+   ],
    "sys": [
     "Drupal / Drupal"
    ],
@@ -9185,6 +9615,16 @@
    },
    "exploitation": "active",
    "latest": "2026-12-01T16:50:26+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-24T20:00:00.387+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-24T20:00:00.387+00:00"
+   ],
    "sys": [
     "Optimizely / Web Experimentation"
    ]
@@ -9201,6 +9641,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-20T18:18:46.813+00:00",
+   "last": [
+    "coverage",
+    "Research published",
+    "2026-11-20T18:18:46.813+00:00"
+   ],
+   "status": [
+    "advisories",
+    "Fix committed",
+    "2026-11-20T01:17:09.777+00:00"
+   ],
    "sys": [
     "ruby-lang / Ruby"
    ],
@@ -9222,6 +9672,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-26T11:35:25+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-25T23:00:00.787+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-25T23:00:00.787+00:00"
+   ],
    "sys": [
     "Mitel / MiCollab"
    ]
@@ -9242,6 +9702,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-26T11:35:25+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-25T23:00:00.787+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-25T23:00:00.787+00:00"
+   ],
    "sys": [
     "Mitel / MiCollab"
    ]
@@ -9262,6 +9732,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-27T21:17:13.487+00:00",
+   "last": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-11-27T21:17:13.487+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-11-27T21:17:13.487+00:00"
+   ],
    "sys": [
     "Drupal / Drupal"
    ]
@@ -9277,7 +9757,17 @@
     "percentile": 0.77559
    },
    "exploitation": "none",
-   "latest": "2026-12-04T10:51:24+00:00"
+   "latest": "2026-12-04T10:51:24+00:00",
+   "last": [
+    "scores",
+    "JetBrains scored it CVSS 9.1 Critical",
+    "2026-12-02T22:18:30.427+00:00"
+   ],
+   "status": [
+    "scores",
+    "JetBrains scored it CVSS 9.1 Critical",
+    "2026-12-02T22:18:30.427+00:00"
+   ]
   },
   "CVE-2026-139281": {
    "name": "netfilter: nf_conntrack: avoid truncating IPv6 nexthdr offset",
@@ -9289,7 +9779,17 @@
     "score": 0.01715,
     "percentile": 0.78269
    },
-   "latest": "2026-12-03T18:23:43+00:00"
+   "latest": "2026-12-03T18:23:43+00:00",
+   "last": [
+    "scores",
+    "Linux scored it CVSS 9.1 Critical",
+    "2026-12-01T06:17:41.350+00:00"
+   ],
+   "status": [
+    "scores",
+    "Linux scored it CVSS 9.1 Critical",
+    "2026-12-01T06:17:41.350+00:00"
+   ]
   },
   "CVE-2026-139934": {
    "name": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
@@ -9307,6 +9807,16 @@
    },
    "exploitation": "active",
    "latest": "2026-12-07T11:03:36+00:00",
+   "last": [
+    "coverage",
+    "Also covered by SecurityWeek",
+    "2026-12-07T11:03:36+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-12-04T20:19:18.180+00:00"
+   ],
    "trending": true,
    "sys": [
     "Microsoft / Azure API Management"
@@ -9319,6 +9829,16 @@
     "ransomware": false
    },
    "latest": "2026-12-07T12:00:00+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s KEV list",
+    "2026-12-07T12:00:00+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s KEV list",
+    "2026-12-07T12:00:00+00:00"
+   ],
    "sys": [
     "Microsoft / Exchange Server"
    ]
@@ -9339,6 +9859,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-07T00:18:09+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-06T23:00:00.640+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-06T23:00:00.640+00:00"
+   ],
    "sys": [
     "SonicWall / SonicOS"
    ],
@@ -9360,6 +9890,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-19T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 62%",
+    "2026-11-19T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 62%",
+    "2026-11-19T12:00:00+00:00"
+   ],
    "sys": [
     "LiteLLM / LiteLLM",
     "Red Hat / Ansible Automation Platform",
@@ -9384,6 +9924,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-30T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 24%",
+    "2026-11-30T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 24%",
+    "2026-11-30T12:00:00+00:00"
+   ],
    "trending": true,
    "sys": [
     "Linux / Linux Kernel",
@@ -9409,6 +9959,16 @@
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-08-04T18:16:53.837+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-08-04T18:16:53.837+00:00"
+   ],
    "trending": true
   },
   "CVE-2026-58073": {
@@ -9423,6 +9983,16 @@
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-08-04T18:16:53.950+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-08-04T18:16:53.950+00:00"
+   ],
    "trending": true
   },
   "CVE-2026-7273": {
@@ -9441,6 +10011,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-04T12:00:00+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-09-21T22:00:00.317+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-09-21T22:00:00.317+00:00"
+   ],
    "sys": [
     "Zyxel / GS1900-8 Firmware",
     "Zyxel / GS1900-8HP Firmware",
@@ -9470,6 +10050,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-20T20:00:00.660+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-20T20:00:00.660+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-20T20:00:00.660+00:00"
+   ],
    "sys": [
     "Cisco / Expressway"
    ],
@@ -9491,6 +10081,16 @@
    },
    "exploitation": "active",
    "latest": "2026-12-05T05:51:09+00:00",
+   "last": [
+    "scores",
+    "NVD scored it CVSS 9.9 Critical",
+    "2026-12-04T20:21:06.017+00:00"
+   ],
+   "status": [
+    "scores",
+    "NVD scored it CVSS 9.9 Critical",
+    "2026-12-04T20:21:06.017+00:00"
+   ],
    "sys": [
     "Ping Identity / PingIDM"
    ]
@@ -9511,6 +10111,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-08T17:16:03+00:00",
+   "last": [
+    "scores",
+    "NVD scored it CVSS 9.8 Critical",
+    "2026-08-31T18:41:19.103+00:00"
+   ],
+   "status": [
+    "scores",
+    "NVD scored it CVSS 9.8 Critical",
+    "2026-08-31T18:41:19.103+00:00"
+   ],
    "sys": [
     "PaperCut / PaperCut MF",
     "PaperCut / PaperCut NG"
@@ -9529,6 +10139,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-08T17:16:03+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-09-24T13:17:11.850+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-09-24T13:17:11.850+00:00"
+   ],
    "sys": [
     "PaperCut / PaperCut NG/MF"
    ]
@@ -9549,6 +10169,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-08T17:16:03+00:00",
+   "last": [
+    "scores",
+    "NVD scored it CVSS 9.1 Critical",
+    "2026-08-31T18:41:41.897+00:00"
+   ],
+   "status": [
+    "scores",
+    "NVD scored it CVSS 9.1 Critical",
+    "2026-08-31T18:41:41.897+00:00"
+   ],
    "sys": [
     "PaperCut / PaperCut MF",
     "PaperCut / PaperCut NG"
@@ -9565,7 +10195,17 @@
     "percentile": 0.62392
    },
    "exploitation": "none",
-   "latest": "2026-11-24T20:18:56.693+00:00"
+   "latest": "2026-11-24T20:18:56.693+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-24T20:18:56.693+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-24T20:18:56.693+00:00"
+   ]
   },
   "CVE-2026-84869": {
    "name": "ConnectWise ScreenConnect Improper Privilege Management and Missing Authorization Vulnerability",
@@ -9583,12 +10223,22 @@
    },
    "exploitation": "active",
    "latest": "2026-11-17T06:29:27+00:00",
+   "last": [
+    "coverage",
+    "Research published",
+    "2026-09-11T19:17:46.753+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-09-11T19:00:00.677+00:00"
+   ],
    "sys": [
     "ConnectWise / ScreenConnect"
    ]
   },
   "CVE-2026-87887": {
-   "name": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+   "name": "Acronis Backup Incorrect Authorization Vulnerability",
    "cvss": {
     "score": 7.5,
     "severity": "High"
@@ -9603,6 +10253,16 @@
    },
    "exploitation": "active",
    "latest": "2026-12-04T07:37:14+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-12-03T20:00:00.527+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-12-03T20:00:00.527+00:00"
+   ],
    "sys": [
     "Acronis / Acronis Backup"
    ]
@@ -9623,6 +10283,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-19T12:00:00+00:00",
+   "last": [
+    "scores",
+    "NVD scored it CVSS 9.8 Critical",
+    "2026-09-28T12:22:08.197+00:00"
+   ],
+   "status": [
+    "scores",
+    "NVD scored it CVSS 9.8 Critical",
+    "2026-09-28T12:22:08.197+00:00"
+   ],
    "sys": [
     "Citrix / NetScaler Application Delivery Controller",
     "Citrix / NetScaler Gateway"
@@ -9645,6 +10315,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-19T12:00:00+00:00",
+   "last": [
+    "scores",
+    "NVD scored it CVSS 7.5 High",
+    "2026-10-05T13:35:24.663+00:00"
+   ],
+   "status": [
+    "scores",
+    "NVD scored it CVSS 7.5 High",
+    "2026-10-05T13:35:24.663+00:00"
+   ],
    "sys": [
     "Citrix / NetScaler Application Delivery Controller",
     "Citrix / NetScaler Gateway"
@@ -9666,6 +10346,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-18T23:00:00.457+00:00",
+   "last": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-18T23:00:00.457+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "Added to CISA’s exploited list",
+    "2026-11-18T23:00:00.457+00:00"
+   ],
    "sys": [
     "Apache / Axis"
    ],
@@ -9682,7 +10372,17 @@
     "percentile": 0.66767
    },
    "exploitation": "none",
-   "latest": "2026-11-24T20:19:01.903+00:00"
+   "latest": "2026-11-24T20:19:01.903+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-24T20:19:01.903+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-11-24T20:19:01.903+00:00"
+   ]
   },
   "CVE-2026-96951": {
    "name": "Microsoft Windows Command Injection Vulnerability",
@@ -9700,6 +10400,16 @@
    },
    "exploitation": "active",
    "latest": "2026-10-15T23:19:28.417+00:00",
+   "last": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-10-15T23:19:28.417+00:00"
+   ],
+   "status": [
+    "exploitation",
+    "CISA assessed it: exploited in the wild",
+    "2026-10-15T23:19:28.417+00:00"
+   ],
    "sys": [
     "Microsoft / Outlook Web",
     "Microsoft / Windows 10 1607",
@@ -9731,6 +10441,16 @@
    },
    "exploitation": "active",
    "latest": "2026-11-26T12:00:00+00:00",
+   "last": [
+    "scores",
+    "EPSS jumped to 74%",
+    "2026-11-26T12:00:00+00:00"
+   ],
+   "status": [
+    "scores",
+    "EPSS jumped to 74%",
+    "2026-11-26T12:00:00+00:00"
+   ],
    "sys": [
     "GitLab / GitLab",
     "Ruby-Lang / Ruby"
@@ -9748,6 +10468,16 @@
    },
    "exploitation": "none",
    "latest": "2026-11-30T00:00:00+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-10-30T20:17:39.517+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no known exploitation",
+    "2026-10-30T20:17:39.517+00:00"
+   ],
    "poc": "0000-00-00"
   },
   "CVE-2026-98432": {
@@ -9761,6 +10491,16 @@
     "percentile": 0.99741
    },
    "latest": "2026-12-01T17:17:46.270+00:00",
+   "last": [
+    "advisories",
+    "SonicWall advisory",
+    "2026-12-01T17:17:46.270+00:00"
+   ],
+   "status": [
+    "advisories",
+    "SonicWall advisory",
+    "2026-12-01T17:17:46.270+00:00"
+   ],
    "sys": [
     "Linux / Linux Kernel"
    ],
@@ -9777,6 +10517,16 @@
     "percentile": 0.92239
    },
    "latest": "2026-11-27T08:06:58+00:00",
+   "last": [
+    "coverage",
+    "Discussed on Hacker News",
+    "2026-11-25T20:35:50Z"
+   ],
+   "status": [
+    "advisories",
+    "Fix committed (4 branches)",
+    "2026-11-23T08:17:41.020+00:00"
+   ],
    "poc": "0000-00-00"
   }
  }
