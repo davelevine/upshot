@@ -42,7 +42,9 @@ They stay in `.wrangler/state`. A server started with its own `--persist-to` nee
 node --test 'tests/*.test.js'
 ```
 
-[`test_pipeline.py`](../test_pipeline.py) runs whole builds, two in a row, over scripted feeds, a scripted model and a scripted CISA catalog, and checks the files they write against [the pipeline](architecture/pipeline.md)'s rules and the `data.json` fields `app.js` reads. The Build workflow runs it before every hourly build, so it has to stay offline and deterministic: script anything new that `main()` reaches out to.
+[`test_pipeline.py`](../test_pipeline.py) runs whole builds, two in a row, over scripted feeds, a scripted model, a scripted CISA catalog and empty CVE sources, and checks the files they write against [the pipeline](architecture/pipeline.md)'s rules and the `data.json` fields `app.js` reads. The Build workflow runs it before every hourly build, so it has to stay offline and deterministic: script anything new that `main()` reaches out to.
+
+[`test_cves.py`](../test_cves.py) checks [`cves.py`](../cves.py) against scripted NVD, CVE.org, EPSS, PoC-in-GitHub and Hacker News answers: the timeline it builds from NVD's history, its caching and NVD budget, trending, and the brief's figure check.
 
 [`test_audio.py`](../test_audio.py) runs `audio.py` with the voice, the encoder, the bucket and the stored articles scripted, so it needs neither Kokoro nor Cloudflare; [`tests/audio.test.js`](../tests/audio.test.js) checks the blocks `audio.mjs` makes of a story. Voicing for real needs `pip install -r requirements-audio.txt` and the two model files the Audio workflow downloads.
 

@@ -5,14 +5,14 @@ follows a reader between devices.
 Run: python3 upshot_architecture.py [output.drawio]
 Defaults to upshot-architecture.drawio beside this file.
 
-    sidebar | Outside     feeds      Claude     CISA KEV    article pages   Kokoro
+    sidebar | Outside     feeds      Claude     CVE sources article pages   Kokoro
     legend  | GitHub      [fetch  →  score  →  flag  →  pull, publish]  →  [audio]
     steps   | Cloudflare  Durable Object  upshot-sync  Site Worker  Workers KV  Audio bucket
     terms   | Browser     other devices  [stories    reader    read state    listen]
             | Mini-HLD: read state, from one device to the rest
 
 Places are rows, five columns; each line runs straight up or down to whatever it talks to.
-Sources: build.py, extract.mjs, audio.py, audio.mjs, worker.js, wrangler.jsonc, sync/worker.js, site/app.js,
+Sources: build.py, cves.py, extract.mjs, audio.py, audio.mjs, worker.js, wrangler.jsonc, sync/worker.js, site/app.js,
 .github/workflows/{build,audio,deploy-sync}.yml.
 """
 import sys
@@ -66,8 +66,8 @@ G1, G2, G3 = (PB + GT) // 2, (GB + FT) // 2, (FB + BT) // 2   # middles of the g
 
 place("OUT", 0, 4, PT, PB, "Outside")
 card("fds", "Publisher feeds", ["Each lists its new stories", "Listed in feeds.opml"], "lu:rss", C[0], PY, CW, RH)
-card("cla", "Claude Haiku", ["Scores and summarizes", "Through the Claude Code CLI"], "si:claude", C[1], PY, CW, RH)
-card("kev", "CISA KEV", ["Vulnerabilities being exploited", "Published by CISA"], "lu:shield-alert", C[2], PY, CW, RH)
+card("cla", "Claude Haiku", ["Scores, summarizes, writes briefs", "Through the Claude Code CLI"], "si:claude", C[1], PY, CW, RH)
+card("kev", "CVE sources", ["CISA KEV, NVD, CVE.org, EPSS", "Exploit code, Hacker News"], "lu:shield-alert", C[2], PY, CW, RH)
 card("art", "Article pages", ["The publisher's own page", "Where the article text is"], "lu:newspaper", C[3], PY, CW, RH)
 card("kok", "Kokoro model", ["A text-to-speech voice", "From its GitHub releases"], "lu:package", C[4], PY, CW, RH)
 
@@ -75,8 +75,8 @@ place("PG", 0, 4, GT, GB, "GitHub")
 box("HOST", 0, 3, WT, WB, "build workflow")
 card("b1", "Fetch the feeds", ["Every hour", "Only stories it hasn't seen"], "lu:rss", C[0] + 20, WY, IW, RH)
 card("b2", "Score each story", ["Rated and summarized", "Kept if it clears the bar"], "lu:list-filter", C[1] + 20, WY, IW, RH)
-card("b3", "Flag the exploited", ["Its CVEs are on CISA's list", "Flagged on the story"], "lu:shield-alert", C[2] + 20, WY, IW, RH)
-card("b4", "Pull, then publish", ["Pulls each kept article", "Commits data.json"], "lu:git-commit-horizontal", C[3] + 20, WY, IW, RH)
+card("b3", "Flag, look up CVEs", ["Flags exploited flaws", "Updates each CVE's page"], "lu:shield-alert", C[2] + 20, WY, IW, RH)
+card("b4", "Pull, then publish", ["Pulls each kept article", "Commits data and CVE pages"], "lu:git-commit-horizontal", C[3] + 20, WY, IW, RH)
 box("CLN", 4, 4, WT, WB, "audio workflow")
 card("aud", "Voice new stories", ["After each build", "With word timings"], "lu:audio-lines", C[4] + 20, WY, IW, RH)
 
@@ -91,8 +91,8 @@ place("PB", 0, 4, BT, BB, "Browser")
 card("dev", "Your other devices", ["Mark a story read on one", "And it's read on the rest"], "lu:smartphone", C[0], SY, CW, RH)
 box("VIS", 1, 4, ST, SB, "the page")
 card("s1", "Stories", ["Each day's, newest first", "With the upshot of each"], "lu:list", C[1] + 20, SY, IW, RH)
-card("s2", "Reader", ["Opens the article in the page", "In a sandboxed frame"], "lu:book-open", C[2] + 20, SY, IW, RH)
-card("s3", "Read state", ["Kept in this browser", "Synced if you turn it on"], "lu:check-check", C[3] + 20, SY, IW, RH)
+card("s2", "Reader", ["Articles, in a sandboxed frame", "And each CVE's page"], "lu:book-open", C[2] + 20, SY, IW, RH)
+card("s3", "Read state", ["Read, saved and tracked", "Synced if you turn it on"], "lu:check-check", C[3] + 20, SY, IW, RH)
 card("s4", "Listen", ["Plays a story's audio", "Straight from the bucket"], "lu:headphones", C[4] + 20, SY, IW, RH)
 
 # ===== Mini-HLD: read state, from one device to the rest =====
@@ -158,7 +158,7 @@ for i, (st, dashed, t) in enumerate(boxes):
 steps = [("①", "the Worker's cron starts the build"),
          ("②", "it fetches the feeds"),
          ("③", "Claude Haiku scores each new story"),
-         ("④", "CISA's list flags the exploited ones"),
+         ("④", "it flags exploited flaws, updates CVE pages"),
          ("⑤", "it pulls each kept story's article"),
          ("⑥", "and stores the text in KV"),
          ("⑦", "its commit redeploys the site"),
@@ -180,6 +180,8 @@ rect("STEPS", 50, SY2, 330, SH, "#d4d4d4", op=0, r=2, extra="spacingLeft=14;spac
 
 terms = [("CISA KEV", "the US list of exploited flaws"),
          ("CVE", "a public ID for one security flaw"),
+         ("EPSS", "the odds a flaw is exploited soon"),
+         ("NVD", "the US database of CVE records"),
          ("Durable Object", "a tiny server with its own storage"),
          ("KV", "Cloudflare's key-value store"),
          ("Kokoro", "an open text-to-speech model"),

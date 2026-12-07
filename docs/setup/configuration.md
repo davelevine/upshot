@@ -88,6 +88,20 @@ Browsers keep each font for a year without checking it again, so never upload a 
 for f in Sohne-*.woff2 Domaine-*.woff2 Literata-*.woff2 AtkinsonNext-*.woff2; do npx wrangler r2 object put "upshot-fonts/$f" --file "$f" --content-type font/woff2 --remote; done
 ```
 
+## CVE pages
+
+Constants at the top of [`cves.py`](../../cves.py), which builds a page for each CVE a story names ([The pipeline](../architecture/pipeline.md#cve-pages)). Every source it reads is free and needs no key.
+
+| Setting | Default | What it does |
+| ------- | ------- | ------------ |
+| `NVD_CALLS` | 20 | NVD calls a build makes at most; a CVE never looked up takes two |
+| `NVD_PAUSE` | 6 | Seconds between NVD calls, within keyless NVD's 5 requests per 30 seconds |
+| `NEW_DAYS` | 14 | A CVE with a story this young is checked daily, others weekly |
+| `TREND_DAYS` | 7 | The window trending counts coverage, EPSS jumps and Hacker News stories in |
+| `EPSS_JUMP` | 0.1 | A rise in a day that makes an EPSS event (crossing 50% does too) |
+| `HN_MIN` / `HN_LOUD` | 20 / 100 | Points for a Hacker News story to be listed / to make the CVE trending |
+| `BRIEF_LIMIT` | 20 | Briefs Claude writes per build |
+
 ## Audio
 
 Listen plays audio the Audio workflow makes ([The pipeline](../architecture/pipeline.md#audio)). A fork without it has no Listen button. To turn it on:
