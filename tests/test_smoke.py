@@ -283,14 +283,21 @@ def test_phones_open_on_the_topics(browser):
     shown_ = "s => +getComputedStyle(document.querySelector(s)).opacity"
     assert pg.evaluate(aside) and pg.evaluate(shown_, ".logo-h") == 1 and pg.evaluate(shown_, "#list-back") == 0
     assert pg.evaluate("document.getElementById('list-back').inert")  # faded out, and out of reach
-    assert pg.evaluate(shown_, "#search-btn") == 0 and pg.evaluate("document.getElementById('search-btn').inert")  # search is for lists
+    assert pg.evaluate(shown_, "#search-btn") == 1 and not pg.evaluate("document.getElementById('search-btn').inert")  # search from the topics too
+    pg.tap("#search-btn")
+    assert until(pg, "document.body.classList.contains('searching') && filter === 'all'"), "it opens All with search started"
+    pg.go_back()
+    until(pg, "!document.body.classList.contains('searching')")
+    pg.go_back()
+    until(pg, "document.body.classList.contains('home')")
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert pg.locator(".resizer").evaluate_all("els => els.every(e => getComputedStyle(e).display === 'none')")  # desktop's column edges
     for row in pg.locator("#filters .filter-btn").all():
         box = row.bounding_box()
         assert box["height"] >= 44 and box["x"] + box["width"] <= 320
         for x in range(10, 320, 20):  # nothing sits over a row, not even the list's faded toolbar: every point of it taps the row
-            assert pg.evaluate("([x, y, f]) => document.elementFromPoint(x, y)?.closest('.filter-btn')?.dataset.f === f",
+            assert pg.evaluate("""([x, y, f]) => { const t = document.elementFromPoint(x, y);  // Security's fold sits in its row
+              return (t?.closest('.filter-btn') || t?.closest('.f-parent')?.querySelector('.filter-btn'))?.dataset.f === f; }""",
                                [x, box["y"] + box["height"] / 2, row.get_attribute("data-f")]), x
     pg.tap("#filters .filter-btn[data-f='security']")
     # It slides in over the topics, the way a story slides over the list, rather than jumping.
@@ -461,7 +468,7 @@ def test_end_of_feed_message(browser):
             break
         pg.mouse.wheel(0, 3000)
         pg.wait_for_timeout(100)
-    assert re.fullmatch(r"That\u2019s all \d+ stories from the last \d+ days\.", pg.inner_text("#end-msg"))
+    assert re.fullmatch(r"That\u2019s all \d+ stories since [A-Z][a-z]+ \d{1,2}\.", pg.inner_text("#end-msg"))
     assert end.locator("a:visible, button:visible").count() == 0  # just the line: RSS and GitHub live in the menu (Show them, only while read stories are hidden)
     # It respects what's on screen.
     pg.evaluate("scroller().scrollTo({top:0,behavior:'instant'})")
@@ -536,7 +543,7 @@ def test_reader_shows_the_story_before_the_fetch_finishes(browser):
     frame.locator("h1").wait_for()
     assert frame.locator("h1").inner_text() == title
     assert frame.locator(".todo b").last.inner_text().lower() == "what to do"  # last, after any upshot label
-    assert frame.locator(".status").inner_text() == "Loading the full article\u2026"
+    assert frame.locator(".status").inner_text() == "Loading the full story\u2026"
     assert frame.locator("main p").first.inner_text() != ""  # the summary
     # Its body holds back past the panel's slide, so a fast article replaces the card before it's ever seen.
     assert float(frame.locator(".late").evaluate("e => getComputedStyle(e).animationDelay").removesuffix("s")) > 0
@@ -796,6 +803,8 @@ def test_each_typeface_sets_the_article_and_fetches_only_its_own_fonts(browser, 
         # A prefetch the English route already served can land after a plain clear and fill the reader: wait for it first.
         pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
         pg.evaluate("openReader(items[1])")
+        # The reader swaps frames for the new article: ask the new one, not the old one on its way out (detached mid-ask).
+        frame.locator("main p", has_text="Łódź").wait_for()
         asked = lambda: any(s.startswith("normal:") and not s.endswith(":unloaded") for s in frame_ext(pg)())  # loading, loaded or error: requested
         assert any(asked() or pg.wait_for_timeout(100) for _ in range(50)), frame_ext(pg)()
         assert all(s.endswith(":unloaded") for s in frame_ext(pg)() if s.startswith("italic:")), "only the faces with letters to draw"
@@ -2494,13 +2503,12 @@ def test_exploited_stories_are_tagged_in_place_and_listed_for_a_week(browser, sc
     assert word(sec) == word(infra)  # one red per row: the "No patch yet" pill carries it, "Exploited" stays in the row's ink
     assert pg.evaluate("u => items.find(i => i.url === u).exploited && !listed(items.find(i => i.url === u))", old)  # tagged, but too old to list
     entry = pg.locator("#filters [data-f='exploited']")
-    assert entry.locator(".f-name").inner_text() == "Exploited" and entry.locator(".f-open").inner_text() == "1 unpatched"
-    assert entry.locator(".f-count").count() == 0  # in place of the unread count, while a flaw has no fix
+    assert entry.locator(".f-name").inner_text() == "Exploited" and entry.locator(".f-count").inner_text().startswith("2")  # unread, as every list counts
     entry.click()
     assert sorted(pg.evaluate("shown.map(i => i.url)")) == sorted([sec, infra]) and by_age()  # the last week's, newest first
     for u in (sec, infra):  # the same label as in every other list
         assert card(u).locator(".x-word").count() == 1 and card(u).locator(".fix-pill").count() == 1
-    assert pg.inner_text("#end-msg") == "That\u2019s all 2 exploited flaws from the last 7 days."
+    assert pg.inner_text("#end-msg") == "That\u2019s all 2 stories on exploited flaws from the last 7 days."
     pg.click("#filters [data-f='all']")
     title = pg.evaluate("u => items.find(i => i.url === u).title", infra)
     pg.keyboard.press("/")
@@ -2528,7 +2536,7 @@ CVE_PAGE = {"id": CVE_ID, "published": "2026-01-02T15:00:00+00:00", "modified": 
             "pocs": {"count": 5, "tools": 2, "top": [["a/widget-exploit", "https://github.test/a", 40], ["b/poc", "https://github.test/b", 3]]},
             "brief": {"summary": "A use-after-free in Widget before 2.0.1.", "impact": "Remote code execution.", "exploitation": "", "patch": "Fixed in 2.0.1.", "mitigation": "Update."},
             "timeline": [{"at": "2026-01-02T15:00:00+00:00", "g": "record", "t": "Published by Widget Co", "d": "The first details"},
-                         {"at": "2026-01-03T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s exploited list", "d": "US agencies must fix it by Jan 24, 2026", "notime": True},
+                         {"at": "2026-01-03T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s KEV list", "d": "US agencies must fix it by Jan 24, 2026", "notime": True},
                          {"at": "2026-01-05T15:30:00+00:00", "g": "exploitation", "t": "Metasploit module", "d": "Exploit code anyone can run", "link": "https://msf.test/1"},
                          {"at": "2026-01-06T15:30:00+00:00", "g": "coverage", "t": "Discussed on Hacker News", "d": "Widget RCE \u00b7 300 points \u00b7 90 comments", "link": "https://news.ycombinator.com/item?id=1"}]}
 
@@ -2604,7 +2612,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     page.locator(".cve-timeline li").first.wait_for()
     assert [t.strip().upper() for t in page.locator(".lab").all_inner_texts()] == ["EXPLOITED", "RANSOMWARE", "2 STORIES ON UPSHOT"]
     assert page.locator(".cve-name").inner_text() == "Widget Use-After-Free" and page.locator(".labels .sep").count() == 2
-    assert " ".join(page.locator(".cvss").inner_text().split()) == "9.8 Critical" and " ".join(page.locator(".sub").inner_text().split()) == "CVSS 3.1 \u2022 EPSS 43%"
+    assert " ".join(page.locator(".cvss").inner_text().split()) == "9.8 Critical" and " ".join(page.locator(".sub").inner_text().split()) == "CVSS 3.1 \u00b7 EPSS 43%"
     assert "higher than 99.0% of CVEs" in page.locator(".sub span[title]").get_attribute("title")  # the percentile, on hover
     facts = dict(zip((t.upper() for t in page.locator(".cve-facts dt").all_inner_texts()), (t.split("\n")[0] for t in page.locator(".cve-facts dd").all_inner_texts())))
     assert list(facts) == ["CISA KEV", "EXPLOITATION", "AUTOMATABLE", "FIX", "WEAKNESS"]
@@ -2616,7 +2624,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert "//" not in page.inner_text()  # no source comment leaks into the page's text
     # Affected systems and Proof of exploitation: one row each, opening to a card.
     sys, proof = page.locator(".cve-sec").nth(0), page.locator(".cve-sec").nth(1)
-    assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget Add fixed in 2.0.1, 3.1.4" and sys.locator(".more-btn").inner_text() == "+1 more"
+    assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget fixed in 2.0.1, 3.1.4 Add" and sys.locator(".more-btn").inner_text() == "+1 more"
     sys.locator(".more-btn").click()
     assert sys.locator(".more-btn").get_attribute("aria-expanded") == "true"
     assert [h.upper() for h in sys.locator(".cve-card h3").all_inner_texts()] == ["APPLICATIONS", "OPERATING SYSTEMS AND FIRMWARE"]
@@ -2627,7 +2635,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert proof.locator(".cve-card .tail").inner_text().startswith("+3 more on GitHub")
     assert page.locator(".cve-sec").count() == 2  # affected systems and proof: no attack patterns
     titles = [t.split("\n")[0] for t in page.locator(".ev-t").all_inner_texts()]  # less the screen-reader note on links that leave
-    assert titles[:4] == ["Published by Widget Co", "Added to CISA\u2019s exploited list", "Metasploit module", "Discussed on Hacker News"]
+    assert titles[:4] == ["Published by Widget Co", "Added to CISA\u2019s KEV list", "Metasploit module", "Discussed on Hacker News"]
     assert [a.get_attribute("href") for a in page.locator(".ev-t a[data-story]").all()] == [older, newer]  # the site's stories, oldest first, after the records
     story = page.locator(".ev", has=pg.locator("a[data-story]")).first
     assert story.locator(".ev-kind").inner_text().upper() == "READ IN UPSHOT" and story.locator(".ext").count() == 0  # opens here
@@ -2664,34 +2672,32 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
 
 
 def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
-    """Tracked is CVEs throughout, each with its last event: those tracked, then Exploited now, the ones in Exposure first,
-    then by the day of their last event, Earlier on request. Read later links elsewhere, and back returns."""
+    """Tracked is only the CVEs followed, by the day of their last event; empty, it points to Exploited. Read later links
+    elsewhere too, and back returns."""
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     pg.evaluate("""() => {
       const at = d => new Date(Date.now() - d * 864e5).toISOString();
-      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s exploited list', at(0)], latest: at(0) };
-      cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) };
-      cveInfo['CVE-2098-0003'] = { name: 'Mine', kev: { added: '2098-01-01' }, last: ['advisories', 'Patched', at(3)], latest: at(3), sys: ['Acme / Router'] };
-      setStack({ terms: ['Acme'] }); }""")
+      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', at(0)], latest: at(0) };
+      cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) }; }""")
+    assert pg.locator("#filters [data-f='tracked']").count() == 0, "listed once a CVE is tracked, like Essentials"
+    pg.evaluate("toggleTrack('CVE-2098-0001')")
     pg.locator("#filters [data-f='tracked']").click()
-    until(pg, "document.querySelector('#items .cve-last') !== null")
-    heads = lambda: pg.locator("#items .sec-head, #items .day-head").all_inner_texts()
-    picks = lambda: [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()]
+    pg.evaluate("toggleTrack('CVE-2098-0001')")  # the last one untracked: the list stays, empty
+    assert pg.locator("#filters [data-f='tracked']").count() == 1
     assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
-    hs = heads()
-    assert hs[0] == "Exploited now" and hs[1].upper() == "IN YOUR EXPOSURE" and hs[2].upper() == "TODAY" and hs[-1].upper() != "EARLIER", hs
-    assert picks()[0] == "CVE-2098-0003" and "CVE-2098-0001" in picks() and "CVE-2098-0002" not in picks(), "Exposure first; Earlier waits"
-    row = pg.locator('#items .pick:has([data-track="CVE-2098-0001"])')
-    assert row.locator(".cve-last .cve-what").inner_text() == "Added to CISA\u2019s exploited list" and row.locator(".cve-last").get_attribute("data-g") == "exploitation"
-    assert row.locator(".exploited").count() == 0, "every row here is exploited: no label to collide with Track"
-    above = lambda: pg.locator('#items .pick:has([data-track="CVE-2098-0001"])').bounding_box()["y"]  # a row above the button
-    was = above()
-    pg.locator("#items .older-toggle").click()
-    assert "CVE-2098-0002" in picks() and "EARLIER" in [h.upper() for h in heads()]
-    assert above() == was, "opening adds below: nothing above moves, nor scrolls to the end"
-    assert pg.evaluate("document.activeElement.dataset.cve") == "CVE-2098-0002", "focus on the first CVE revealed"
-    pg.locator('#items .track-pick[data-track="CVE-2098-0001"]').click()  # tracked: it moves up, under Tracking
-    assert heads()[0] == "Tracking" and pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]').count() == 1 and "CVE-2098-0001" not in picks()
+    assert pg.locator("#items a.cve-row").count() == 0, "nothing offered: exploited CVEs are Exploited's"
+    rows = pg.locator("#items .go-row")
+    assert [r.get_attribute("data-go") for r in rows.all()] == ["exploited"]
+    rows.first.click()
+    assert pg.evaluate("filter") == "exploited"
+    pg.go_back()
+    assert until(pg, "filter === 'tracked'")
+    pg.evaluate("toggleTrack('CVE-2098-0002'); toggleTrack('CVE-2098-0001')")
+    heads = pg.locator("#items .day-head").all_inner_texts()
+    assert [h.upper() for h in heads] == ["TODAY", "EARLIER"], heads
+    assert pg.locator("#items .go-row").count() == 0 and pg.locator("#items .lead").count() == 0
+    row = pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]')
+    assert row.locator(".cve-last .cve-what").inner_text() == "Added to CISA\u2019s KEV list" and row.locator(".cve-last").get_attribute("data-g") == "exploitation"
     pg.locator("#filters [data-f='later']").click()
     rows = pg.locator("#items .go-row")
     assert [r.get_attribute("data-go") for r in rows.all()] == ["essentials", "exploited"]
@@ -2709,11 +2715,7 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
 
 def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
-    entry = pg.locator("#filters [data-f='tracked']")
-    assert entry.count() == 1 and entry.locator(".f-count").count() == 0  # always listed, like Read later
-    entry.click()
-    assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
-    assert [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()] == [CVE_ID]  # the exploited CVE, offered
+    assert pg.locator("#filters [data-f='tracked']").count() == 0  # listed once a CVE is tracked
     pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")  # a link straight to it
     pg.locator(".cve-track").wait_for()
     pg.locator(".cve-track").click()
@@ -2982,7 +2984,7 @@ def test_exposure_takes_long_names_odd_keys_and_its_limits(browser):
     field.click()
     field.fill("Edge")
     pg.locator("#stack-suggest li.exclude").dispatch_event("click")
-    assert pg.evaluate("stackNot.length") == 50 and pg.inner_text("#status") == "Exposure holds 50 exclusions"
+    assert pg.evaluate("stackNot.length") == 50 and pg.inner_text("#status") == "You can exclude up to 50 names"
     assert pg.problems == []
 
 
@@ -3023,6 +3025,55 @@ def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
     assert pg.evaluate("stack") == ["widget", "widget co"]
     pg.locator("#card-more-btn").click()
     assert item.inner_text() == "Add acme to Exposure"  # the next, until none is left
+    assert pg.problems == []
+
+
+def test_security_holds_its_own_lists_and_folds_them_away(browser):
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    names = lambda sel: [b.get_attribute("data-f") for b in pg.locator(sel).all()]
+    top = names("#filters > .filter-btn")
+    assert top[0] == "all" and "later" in top and not {"exploited", "tracked", "stack"} & set(top), top
+    assert names("#f-sec .filter-btn")[-1] == "stack" and "tracked" not in names("#f-sec .filter-btn")  # Tracked once a CVE is
+    fold = pg.locator(".f-fold")
+    sec = pg.locator("#filters [data-f='security']")
+    assert fold.bounding_box()["x"] < sec.locator(".f-name").bounding_box()["x"] + 120, "beside the name, not past the count"
+    fold.click()
+    assert pg.locator("#f-sec").is_hidden() and pg.evaluate("filter") == "all", "folding picks no list"
+    pg.reload(); pg.wait_for_selector("#filters .f-parent")
+    assert pg.locator("#f-sec").is_hidden(), "kept folded"
+    box = pg.locator(".f-parent .f-count").bounding_box()
+    pg.mouse.click(box["x"] + 4, box["y"] + 4)  # anywhere on the row but the fold picks Security, the count too
+    assert pg.evaluate("filter") == "security"
+    pg.keyboard.press("g"); pg.keyboard.press("x")  # a list inside opens the group
+    assert until(pg, "filter === 'stack'") and pg.locator("#f-sec").is_visible()
+    pg.locator(".f-fold").click()
+    assert pg.locator("#f-sec").is_visible(), "the list showing stays in view"
+    assert pg.problems == []
+
+
+def test_a_storys_cve_is_tracked_from_its_menu_or_with_t(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.locator("#filters [data-f='exploited']").click()
+    pg.locator(f'a.card[href="{newer}"]').click()
+    pg.keyboard.press("Escape")
+    pg.locator("#card-more-btn").click()
+    item = pg.locator("#more-track")
+    assert item.is_visible() and item.inner_text() == f"Track {CVE_ID}"
+    item.click()
+    assert pg.evaluate("trackedIds()") == [CVE_ID] and pg.inner_text("#status") == f"Tracking {CVE_ID}"
+    assert pg.evaluate("document.activeElement.id") == "card-more-btn"
+    pg.locator("#card-more-btn").click()
+    assert item.inner_text() == f"Stop tracking {CVE_ID}"
+    pg.keyboard.press("Escape")
+    pg.locator(f'a.card[href="{newer}"]').focus()
+    pg.keyboard.press("t")  # T on the focused row
+    assert pg.evaluate("trackedIds()") == []
+    pg.locator(f'a.card[href="{newer}"]').click()
+    pg.keyboard.press("t")  # and on the open story
+    assert pg.evaluate("trackedIds()") == [CVE_ID]
+    pg.evaluate("setStack({ terms: ['widget'] })")
+    card = pg.locator(f'a.card[href="{newer}"]')
+    assert card.locator(".card-tracked").is_visible() and not card.locator(".card-stack").is_visible(), "one mark for yours: the shield"
     assert pg.problems == []
 
 
@@ -3082,7 +3133,6 @@ def test_a_supply_chain_attack_says_compromised_and_a_workaround_says_mitigation
     ink = lambda u: part(u, ".x-word").evaluate("e => getComputedStyle(e).color")
     assert ink(worm) != ink(flaw)  # a warning's yellow, not the ink an exploited flaw with a remedy leads in
     assert part(flaw, ".x-word").text_content() == "Exploited" and part(flaw, ".mitigation").text_content() == "Mitigation only"
-    assert pg.locator("#filters [data-f='exploited'] .f-open").count() == 0  # nothing unpatched: neither has "no patch yet"
     assert pg.problems == []
 
 
@@ -3107,7 +3157,9 @@ def test_picking_a_topic_closes_the_open_story(browser):
 
 def test_sidebar_counts_unread_stories(browser):
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
-    count = lambda f: pg.locator(f"#filters .filter-btn[data-f='{f}'] .f-count").text_content()
+    # Security's count sits in its row beside the fold, with "unread" for screen readers in the button
+    count = lambda f: pg.locator(f"#filters [data-f='{f}']").evaluate(
+        "b => b.closest('.f-parent') ? b.closest('.f-parent').querySelector(':scope > .f-count').textContent + ' unread' : b.querySelector('.f-count').textContent")
     total = pg.evaluate("items.length")
     first = pg.evaluate("shown[0]")
     topic = pg.evaluate("c => cat(c)", first["category"])
@@ -4601,3 +4653,43 @@ def test_listen_works_again_after_a_failed_load(browser):
     btn.click()
     assert until(pg, "!player.paused"), "plays once the file is there"
     assert [p for p in pg.problems if "Failed to load resource" not in p] == []
+
+
+def test_lists_keep_their_place_and_the_basics_hold(browser):
+    """A list switched to opens at its top and Back returns to where the last one was left; search matches word starts;
+    the tab names the story open; a phone shows the toast on screen."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    col = lambda: pg.evaluate("document.getElementById('col').scrollTop")
+    pg.evaluate("document.getElementById('col').scrollTop = 1200")
+    until(pg, "history.state?.y === 1200 || true")
+    pg.wait_for_timeout(300)  # the place is noted a moment after scrolling stops
+    pg.locator("#filters [data-f='security']").click()
+    assert col() == 0, "another list opens at its top"
+    pg.go_back()
+    assert until(pg, "filter === 'all'") and abs(col() - 1200) < 2, "back returns to where All was left"
+    assert pg.evaluate("searchHit({ title: 'New flaws found', summary: '', publisher: 'X', url: 'https://x.test/' }, 'aws')") is False
+    assert pg.evaluate("searchHit({ title: 'AWS outage', summary: '', publisher: 'X', url: 'https://x.test/' }, 'aws')") is True
+    pg.evaluate("openReader(items[0])")
+    assert until(pg, "document.title.includes(items[0].title)"), "the tab names the story"
+    assert pg.problems == []
+    ph = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ph.evaluate("say('Added Acme to Exposure')")
+    ph.wait_for_timeout(300)
+    box = ph.locator("#toast").bounding_box()
+    assert box and 0 <= box["x"] and box["x"] + box["width"] <= 390 and 0 <= box["y"] <= 844, f"on screen: {box}"
+    assert ph.problems == []
+
+
+def test_tablet_widths_name_the_list_and_reach_the_topics_and_search(browser):
+    """Between a phone and a desktop, the list's page shows its name with a chevron back to the topics, and search."""
+    pg = open_site(browser, viewport={"width": 820, "height": 1180})
+    assert until(pg, "document.body.classList.contains('pane-list')")
+    assert pg.locator("#list-back").is_visible() and pg.locator("#search-btn").is_visible() and pg.inner_text("#list-name") == "All"
+    pg.locator("#list-back").click()
+    assert until(pg, "!document.body.classList.contains('pane-list')"), "the chevron brings the topics back"
+    assert pg.locator("#filters [data-f='security']").is_visible()
+    pg.locator("#filters [data-f='security']").click()
+    assert until(pg, "document.body.classList.contains('pane-list')") and pg.inner_text("#list-name") == "Security"
+    pg.locator("#search-btn").click()
+    assert pg.evaluate("document.getElementById('palette').open")
+    assert pg.problems == []

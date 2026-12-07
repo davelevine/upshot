@@ -451,3 +451,29 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 **Rules:**
 - When a request names the content or behavior, build that. If a different version seems better, say so and ask before building it, or build the asked version and mention the alternative in one line.
 - "I can be sold either way" is about the decision to do it at all, not license to redesign it.
+
+## 2026-12-07 — Measure what doesn't move, not just what does
+
+**Mistake:** Opening Tracked's "Earlier" first scrolled to the bottom (focus moved to the toggle), and my fix then shifted every row above by 18 px. In both cases I had checked where the toggle landed, not whether the rest of the list stayed still. The user found both by feel.
+
+**Rules:**
+- For any expand, collapse, toggle, list switch or re-render, measure a stable element above the change (its top before and after), the scroller's scrollTop, and document.activeElement. Above the change, nothing should move by even a pixel unless the change is meant to move it.
+- Focus moved by code uses { preventScroll: true }, unless the point is to bring something into view.
+- Content added only below the point of interaction needs no scroll correction; content removed above it does.
+
+## 2026-12-07 — A shared asset replaced by its content changes every place it's used
+
+**Mistake:** To change the Track CVE button's star to a shield, I replaced the star's SVG path everywhere in app.js. The Essentials icon in the sidebar used the same path and silently became a shield; I only noticed in an unrelated screenshot.
+
+**Rules:**
+- Replace an icon, color or string at the one call site meant (anchor on the surrounding markup, e.g. the button's class), never by its content across a file.
+- Before a content-wide replace, list every match and check each one belongs to the change.
+
+## 2026-12-07 — CI failed on every push of a PR while local suites passed
+
+**Mistake:** PR #300's smoke job failed on all five pushes with an axe `label-content-name-mismatch` violation ("Mark read" named "Mark all as read"). Locally the test passed because the venv had axe-playwright-python 0.1.8 while CI pins 0.1.10. I reported green suites without looking at CI, and the user found the failure.
+
+**Rules:**
+- After pushing, check `gh pr checks` before reporting the PR as passing.
+- Keep local test dependencies at CI's pins (`.github/workflows/build.yml`'s pip line); when a local and a CI result disagree, compare versions first.
+- A button's accessible name must contain its visible text; put a longer hint in `title`, not `aria-label`.

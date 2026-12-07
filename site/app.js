@@ -9,7 +9,6 @@ const domain = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 const source = i => (/^Hacker News\b/.test(i.publisher) && domain(i.url)) || i.publisher;
 const PAGE = 40;
 const STALE_MINUTES = 105;  // builds land every hour (the Worker's cron starts them on time): this is one running 45+ minutes late
-const KEEP_DAYS = 90;  // build.py prunes older stories
 // Past phone widths the reader is docked beside the list, as Feedbin does, and the list scrolls on its own; on phones the window scrolls it.
 const docked = matchMedia('(min-width: 641px)');
 // Below three columns, the topics and the list are two pages of one left pane, scrolled sideways (index.html).
@@ -34,11 +33,11 @@ const label = f => NAMES[f];
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
 const listed = i => !!i.exploited && ageMins(i) < EXPLOITED_DAYS * 1440;
-const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : true);  // the two lists come and go
+const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : f === 'tracked' ? trackedIds().length > 0 : true);  // the three lists come and go
 const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : f === 'tracked' ? tracksStory(i) : f === 'stack' ? inStack(i) : cat(i.category) === f);
 const plural = (n, one, many) => (n === 1 ? one : many);
 // What the list showing holds, counted: a topic is where the stories are ("3 stories in Other"), not a word about them ("3 Other stories").
-const listNoun = n => query ? plural(n, 'matching story', 'matching stories') : (filter === 'essentials' ? plural(n, 'essential', 'essentials') : filter === 'exploited' ? plural(n, 'exploited flaw', 'exploited flaws')
+const listNoun = n => query ? plural(n, 'matching story', 'matching stories') : (filter === 'essentials' ? plural(n, 'essential', 'essentials') : filter === 'exploited' ? plural(n, 'story on an exploited flaw', 'stories on exploited flaws')
   : filter === 'later' ? plural(n, 'saved story', 'saved stories') : filter === 'tracked' ? plural(n, 'story on a tracked CVE', 'stories on tracked CVEs') : filter === 'stack' ? plural(n, 'story in Exposure', 'stories in Exposure') : plural(n, 'story', 'stories') + (filter === 'all' ? '' : ` in ${label(filter)}`));
 // An exploited flaw and its remedy, in CISA's terms: "Patch available" (the accent), "Mitigation only" (quiet), or "No patch
 // yet", the one alarm on a row, a red pill (nothing to apply: watch it); nothing when the story doesn't say. A
@@ -54,7 +53,6 @@ const exploitedLabel = x => (x.kind === 'compromise' ? '<span class="exploited">
 const label1 = (i, ess) => (i.exploited ? exploitedLabel(i.exploited) : ess && filter !== 'essentials' ? '<span class="ess">Essential</span>' : '');
 // Search results carry a story's label too, as every list does: whatever list is open behind the search. On a line of its own.
 const searchLabel = i => { const l = i.exploited ? exploitedLabel(i.exploited) : picks.has(i.url) ? '<span class="ess">Essential</span>' : ''; return l && `<div class="p-label">${l}</div>`; };
-const unpatched = () => items.filter(i => listed(i) && i.exploited.kind !== 'compromise' && i.exploited.fix === 'none').length;
 
 // Today in the site's time zone (data.json's tz), not the device's: some browsers report UTC for privacy, which
 // turned the evening's stories into a day old.
@@ -105,7 +103,7 @@ const stackSet = () => stack.length + stackNot.length + stackSignals.length > 0;
 let aliasIx = null;
 const aliases = () => (aliasIx ??= Stack.aliasIndex(stackNames?.aliases));
 // With a name or an exclusion in the stack, the names list comes in for its aliases, and the lists are drawn again with them.
-const needAliases = () => { if (stack.length + stackNot.length && !stackNames) loadStackNames().then(n => { if (Object.keys(n.aliases || {}).length) { stackMemo.clear(); viaMemo.clear(); renderFilters(); renderItems(true); } }); };
+const needAliases = () => { if (stack.length + stackNot.length && !stackNames) loadStackNames().then(n => { if (Object.keys(n.aliases || {}).length) { const typing = document.activeElement?.matches('.stack-add input'); stackMemo.clear(); viaMemo.clear(); renderFilters(); renderItems(true); if (typing) focusField(); } }); };
 const cvesOf = i => (i.cves || []).map(c => cveInfo[c]).filter(Boolean);
 const hayMemo = new WeakMap();  // story -> what its terms are matched against; a new data.json brings new stories
 const hayOf = i => { let h = hayMemo.get(i); if (!h) hayMemo.set(i, h = Stack.hay(i, cvesOf(i))); return h; };
@@ -145,12 +143,12 @@ function stackEditor() {
   const S = Stack.SIGNALS;
   const names = stack.map((t, k) => { const c = chip(t, `data-unstack="${esc(t)}"`, `Remove ${t}`); return k ? together('or', c) : c; }).join('');
   const not = stackNot.map((t, k) => together(k ? 'or' : 'but not', chip(t, `data-unnot="${esc(t)}"`, `Stop excluding ${t}`).replace('stack-chip', 'stack-chip not'))).join('');
-  const sigs = stackSignals.map(k => together('·', chip(S[k].name, `data-unsignal="${k}"`, `Remove the ${S[k].name} signal`).replace('stack-chip', 'stack-chip sig'))).join('');
+  const sigs = stackSignals.map(k => together('·', chip(S[k].name, `data-unsignal="${k}"`, `Remove the ${S[k].name} filter`).replace('stack-chip', 'stack-chip sig'))).join('');
   const lead = stack.length ? names : stackSet() ? word('All security stories') : '';
   const sentence = lead + not + sigs;
   const feed = stackSet() ? `<p class="stack-foot"><button type="button" class="sync-link-btn stack-feed" title="An RSS feed of these stories, for a feed reader">Copy feed link</button></p>` : '';
   return `<div class="stack-edit" role="group" aria-label="Exposure filter">${sentence ? `<p class="stack-chips">${sentence}</p>` : ''}
-<form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or signal" aria-label="Add a vendor, product or signal to Exposure"
+<form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or filter" aria-label="Add a vendor, product or filter to Exposure"
 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div></form>${stackSet() ? '' : stackStarters()}${feed}</div>`;
 }
 // With nothing set, three vendors to add in one tap: drawn at random from the vendors with the most security stories that
@@ -216,7 +214,7 @@ function stackSuggestions(q) {
     const found = [...stackPool.filter(x => rank(x.name)).map(asName), ...free.filter(k => rank(S[k].name)).map(sig)];
     const order = x => (x.kind === 'signal' ? 1 : 0), r = x => rank(x.kind === 'signal' ? S[x.key].name : x.name);
     return [...found.sort((a, b) => r(b) - r(a) || order(a) - order(b) || byCount(a, b)).slice(0, 60),
-      ...(same || used ? [] : [{ kind: 'keyword', name: typed, n: countWith({ terms: [...stack, typed] }), rule: true }]),
+      ...(same || used ? [] : [{ kind: 'keyword', name: typed, n: countWith({ terms: [typed] }), rule: true }]),
       ...(used ? [] : [{ kind: 'exclude', name: word, n: countWith({ not: [...stackNot, word] }), rule: !!same }])];
   }
   const lv = stackMenu.level, back = { kind: 'back', name: 'Back' };
@@ -229,8 +227,8 @@ function stackSuggestions(q) {
   const presets = Stack.PRESETS.filter(p => p.signals.some(k => !stackSignals.includes(k))).map(p => ({ kind: 'preset', key: p.key, name: p.name, sub: p.says, n: countWith({ signals: p.signals.reduce((all, k) => withSignalIn(all, k), stackSignals) }) }));
   return [...presets, ...free.filter(k => !S[k].group).map(sig).map((x, k) => (k === 0 && presets.length ? { ...x, rule: true } : x)),
     { kind: 'open', level: 'cvss', name: 'CVSS', meta: 'Severity' }, { kind: 'open', level: 'epss', name: 'EPSS', meta: 'Likelihood' },
-    { kind: 'open', level: 'Vendor', name: 'Vendors', meta: `${stackPool.filter(x => x.kind === 'Vendor').length}`, rule: true },
-    { kind: 'open', level: 'Product', name: 'Products', meta: `${stackPool.filter(x => x.kind === 'Product').length}` }];
+    { kind: 'open', level: 'Vendor', name: 'Vendors', meta: `${stackPool.filter(x => x.kind === 'Vendor').length} vendors`, rule: true },
+    { kind: 'open', level: 'Product', name: 'Products', meta: `${stackPool.filter(x => x.kind === 'Product').length} products` }];
 }
 const stackSuggest = { list: [], at: -1 };
 function showSuggestions(input) {
@@ -244,10 +242,10 @@ function showSuggestions(input) {
     return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<b>${esc(name.slice(i, i + ql.length))}</b>${esc(name.slice(i + ql.length))}`; };
   // One line each: the name (a product's vendor after it, a typed match's kind), then the stories picking it shows, or where it leads.
   const sub = x => x.kind === 'keyword' ? 'Matches headlines and products' : x.kind === 'exclude' ? 'Hide stories that mention it' : x.kind === 'preset' ? x.sub
-    : x.kind === 'signal' ? (ql ? 'Signal' : Stack.SIGNALS[x.key].hint || '') : x.kind === 'name' ? (x.type === 'Product' ? x.vendor : ql ? 'Vendor' : '') : '';
+    : x.kind === 'signal' ? (ql ? 'Filter' : Stack.SIGNALS[x.key].hint || '') : x.kind === 'name' ? (x.type === 'Product' ? x.vendor : ql ? 'Vendor' : '') : '';
   const label = x => x.kind === 'back' ? `‹ ${esc(x.name)}` : x.kind === 'keyword' ? `Add “${esc(x.name)}”` : x.kind === 'exclude' ? `Exclude “${esc(x.name)}”` : mark(x.name);
   const right = x => x.on ? 'Selected ✓' : x.kind === 'open' ? `${esc(x.meta)}<span class="chev">›</span>` : x.kind === 'back' || x.kind === 'exclude' ? ''
-    : x.n ? esc(storiesN(x.n)) : x.kind === 'keyword' ? 'No matches yet' : x.kind === 'signal' || x.kind === 'preset' ? 'None now' : '';
+    : x.n ? esc(storiesN(x.n)) : x.kind === 'keyword' || x.kind === 'signal' || x.kind === 'preset' ? 'None now' : '';
   let head = '';  // the heading a row sits under, read with the row ("With stories now")
   ul.innerHTML = stackSuggest.list.map((x, n) => x.kind === 'head' ? `<li class="head" role="presentation" id="${head = `stack-head-${n}`}">${esc(x.name)}</li>`
     : `<li role="option" id="stack-opt-${n}" data-n="${n}"${head ? ` aria-describedby="${head}"` : ''} aria-selected="false" class="${x.kind}${x.rule ? ' rule' : ''}${x.n === 0 ? ' none' : ''}"><span class="nm">${label(x)}${sub(x) ? ` <span class="sub">${esc(sub(x))}</span>` : ''}</span><span class="meta">${right(x)}</span></li>`).join('');
@@ -259,11 +257,12 @@ function showSuggestions(input) {
 // A picked item goes in (a name, the words typed, a signal, a preset's signals, an exclusion); Vendors, Products, CVSS and
 // EPSS open; All goes back.
 function pickSuggestion(input, x) {
-  if (x.kind === 'open' || x.kind === 'back') { stackMenu.level = x.kind === 'open' ? x.level : 'root'; showSuggestions(input); sayQuietly(x.kind === 'open' ? `${x.name}, ${stackSuggest.list.filter(o => o.kind !== 'head' && o.kind !== 'back').length} options` : 'Back'); return; }
+  if (x.kind === 'open' || x.kind === 'back') { stackMenu.level = x.kind === 'open' ? x.level : 'root'; showSuggestions(input);
+    if (x.kind === 'open') chooseSuggestion(input, stackSuggest.list.findIndex(o => o.kind !== 'back' && o.kind !== 'head')); sayQuietly(x.kind === 'open' ? `${x.name}, ${stackSuggest.list.filter(o => o.kind !== 'head' && o.kind !== 'back').length} options` : 'Back'); return; }
   const S = Stack.SIGNALS;
-  if (x.kind === 'signal') { const on = stackSignals.includes(x.key); setStack({ signals: on ? stackSignals.filter(k => k !== x.key) : withSignal(x.key) }); say(on ? `Removed the ${S[x.key].name} signal` : `Added the ${S[x.key].name} signal`); }
+  if (x.kind === 'signal') { const on = stackSignals.includes(x.key); setStack({ signals: on ? stackSignals.filter(k => k !== x.key) : withSignal(x.key) }); say(on ? `Removed the ${S[x.key].name} filter` : `Added the ${S[x.key].name} filter`); }
   else if (x.kind === 'preset') { const p = Stack.PRESETS.find(o => o.key === x.key); setStack({ signals: p.signals.reduce((all, k) => withSignalIn(all, k), stackSignals) }); say(`Added ${p.name}: ${p.says}`); }
-  else if (x.kind === 'exclude') { if (stackNot.length >= Stack.MAX) say(`Exposure holds ${Stack.MAX} exclusions`); else { setStack({ not: [...stackNot, x.name.slice(0, Stack.MAX_TERM)] }); say(`Hiding stories about ${x.name}`); } }
+  else if (x.kind === 'exclude') { if (stackNot.length >= Stack.MAX) say(`You can exclude up to ${Stack.MAX} names`); else { setStack({ not: [...stackNot, x.name.slice(0, Stack.MAX_TERM)] }); say(`Hiding stories about ${x.name}`); } }
   else addTerms([x.name]);
   focusField();
 }
@@ -276,6 +275,9 @@ new MutationObserver(() => {
   if (quietStatus) { quietStatus = false; return; }
   const t = $('toast'), text = $('status').textContent;
   if (!text) return;
+  // Centered under the list column on a desktop, not across the list and the reader; a phone's list is the screen.
+  const col = $('col').getBoundingClientRect();
+  t.style.left = phone.matches ? '' : `${Math.round(col.left + col.width / 2)}px`;
   t.textContent = text; t.hidden = false; requestAnimationFrame(() => t.classList.add('on'));
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('on'); toastTimer = setTimeout(() => { t.hidden = true; }, 200); }, 2500);
 }).observe($('status'), { childList: true, characterData: true, subtree: true });
@@ -286,8 +288,16 @@ function addTerms(names) {
   const room = add.slice(0, Math.max(0, Stack.MAX - stack.length)), left = add.length - room.length;
   if (room.length) setStack({ terms: [...stack, ...room] });
   say([room.length && (room.length === 1 ? `Added ${room[0]} to Exposure` : `Added ${room.length} names to Exposure`),
-    left && `${left} more didn\u2019t fit: Exposure holds ${Stack.MAX} names`].filter(Boolean).join('. '));
+    left && `${left} more didn\u2019t fit: Exposure can hold up to ${Stack.MAX} names`].filter(Boolean).join('. '));
   return room;
+}
+// One row chosen, as the arrow keys choose it: the first option of a submenu just opened.
+function chooseSuggestion(input, k) {
+  const ul = $('stack-suggest');
+  if (!ul || k < 0) return;
+  stackSuggest.at = k;
+  ul.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === k)));
+  input.setAttribute('aria-activedescendant', `stack-opt-${k}`);
 }
 function moveSuggestion(input, by) {
   const ul = $('stack-suggest'), n = stackSuggest.list.length;
@@ -336,11 +346,15 @@ $('items').addEventListener('paste', e => {
 });
 $('items').addEventListener('keydown', e => {
   if (!e.target.matches('.stack-add input')) return;
+  const open = !$('stack-suggest').hidden, at = stackSuggest.list[stackSuggest.at];
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    if ($('stack-suggest').hidden) showSuggestions(e.target);
+    if (!open) showSuggestions(e.target);
     moveSuggestion(e.target, e.key === 'ArrowDown' ? 1 : -1);
-  } else if (e.key === 'Escape' && (e.target.value || !$('stack-suggest').hidden)) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; hideSuggestions(e.target); }  // Esc clears what's typed with the menu
+  } else if (e.key === 'ArrowRight' && open && at?.kind === 'open') { e.preventDefault(); pickSuggestion(e.target, at); }  // into the list the row's › points to
+  else if ((e.key === 'ArrowLeft' || (e.key === 'Backspace' && !e.target.value)) && open && stackMenu.level !== 'root') { e.preventDefault(); pickSuggestion(e.target, { kind: 'back' }); }
+  else if (e.key === 'Escape' && open && stackMenu.level !== 'root' && !e.target.value) { e.preventDefault(); e.stopPropagation(); pickSuggestion(e.target, { kind: 'back' }); }  // up a level first
+  else if (e.key === 'Escape' && (e.target.value || open)) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; hideSuggestions(e.target); }  // Esc clears what's typed with the menu
   else if (e.key === 'Enter' && stackSuggest.at >= 0 && !$('stack-suggest').hidden) { e.preventDefault(); pickSuggestion(e.target, stackSuggest.list[stackSuggest.at]); }
 }, true);
 // A row is picked on click, so a finger that starts scrolling the menu doesn't pick the row it lands on; pressing a row
@@ -382,7 +396,7 @@ $('items').addEventListener('click', e => {
   }
   if (b.dataset.unstack) { setStack({ terms: stack.filter(t => t !== b.dataset.unstack) }); say(`Removed ${b.dataset.unstack} from Exposure`); }
   else if (b.dataset.unnot) { setStack({ not: stackNot.filter(t => t !== b.dataset.unnot) }); say(`Showing stories about ${b.dataset.unnot} again`); }
-  else { setStack({ signals: stackSignals.filter(k => k !== b.dataset.unsignal) }); say(`Removed the ${Stack.SIGNALS[b.dataset.unsignal].name} signal`); }
+  else { setStack({ signals: stackSignals.filter(k => k !== b.dataset.unsignal) }); say(`Removed the ${Stack.SIGNALS[b.dataset.unsignal].name} filter`); }
   focusField();
 });
 const STACK_MARK = `<span class="card-stack">${STACK_ICON}<span class="sr-only">In Exposure</span></span>`;
@@ -408,6 +422,8 @@ function highlight(text, q) {
   return text.split(re).map((part, n) => n % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join('');
 }
 
+const SEC_LISTS = ['exploited', 'tracked', 'stack'];
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 function renderFilters() {
   // Unread stories, as in a feed reader: the counts go down as you read. Topics with stories stay listed at 0.
   const counts = {}, unread = {}, unreadAll = items.filter(isUnread).length;
@@ -418,26 +434,30 @@ function renderFilters() {
   const unreadPicks = items.filter(i => picks.has(i.url) && isUnread(i)).length;
   const btn = (f, n, mark, note = '') => `<button class="filter-btn${filter === f ? ' active' : ''}" data-f="${f}" aria-pressed="${filter === f}">` +
     `<span class="f-mark" aria-hidden="true">${mark}</span><span class="f-name">${label(f)}</span>${note || (n ? `<span class="f-count">${n}<span class="sr-only"> unread</span></span>` : '')}</button>`;
-  const open = unpatched();  // exploited flaws with no fix yet: in place of the unread count while there are any
   const saved = items.filter(i => isSaved(i.url)).length;
   const focused = $('filters').contains(document.activeElement) && document.activeElement.dataset.f;  // the buttons are redrawn: focus goes to the new one
+  // Security's own lists sit under it, folded away or not as the reader left them, and open while one of them shows.
+  const secLists = (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>') : '') +
+    // Tracked comes and goes, like Essentials: listed once a CVE is tracked, and while it shows, so untracking the last
+    // one leaves the list where it is.
+    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') : '') +
+    btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, STACK_ICON);
+  const secOpen = localStorage.getItem('secFold') !== '1' || SEC_LISTS.includes(filter);
+  const security = n => `<div class="f-parent">${btn('security', 0, '<span class="dot" style="--c:var(--cat-security)"></span>', n ? `<span class="sr-only">, ${n} unread</span>` : '')}`
+    + `<button type="button" class="f-fold" aria-expanded="${secOpen}" aria-controls="f-sec" aria-label="Security’s lists">${CHEVRON}</button>${n ? `<span class="f-count" aria-hidden="true">${n}</span>` : ''}</div>`
+    + `<div class="f-sub" id="f-sec" role="group" aria-label="Security’s lists"${secOpen ? '' : ' hidden'}>${secLists}</div>`;
   $('filters').innerHTML = btn('all', unreadAll, '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>') +
     (picks.size ? btn('essentials', unreadPicks, '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>') : '') +
-    (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>',
-      open ? `<span class="f-open">${open} unpatched</span>` : '') : '') +
     // Read later counts what's saved, read or not: it empties as stories are unsaved, not as they're read. Always listed:
     // it's the reader's own list, not one the news fills, and the bookmark in the reader is otherwise all that tells of it.
     btn('later', 0, '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
       saved ? `<span class="f-count">${saved}<span class="sr-only"> saved</span></span>` : '') +
-    // Tracked, likewise always listed: the reader's own list, and otherwise only a CVE page's button tells of it.
-    btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') +
-    btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, STACK_ICON) +
-    '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c).map(c => btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
+    '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c || c === 'security').map(c => c === 'security' ? security(unread[c] || 0) : btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
   if (focused) $('filters').querySelector(`[data-f="${focused}"]`)?.focus();
   $('list-name').textContent = label(filter);  // phones: the list's name above it, so a filter never makes stories look missing
   syncReadAll();
   // The unread count in the tab, as mail and feed readers have it: it rises when a build lands while the tab is open.
-  document.title = (unreadAll ? `(${unreadAll}) ` : '') + (filter === 'all' ? 'Upshot \u00b7 The week\u2019s tech news, minus the noise' : `${label(filter)} \u00b7 Upshot`);
+  setTitle(unreadAll);
   // The same count on an installed app's icon, where the system draws one (Chrome and Edge on a computer); 0 clears it.
   // Elsewhere it does nothing or refuses (iOS without notification permission, which Upshot doesn't ask for).
   navigator.setAppBadge?.(unreadAll).catch(() => {});
@@ -459,7 +479,9 @@ const hidesRead = () => hideRead && filter !== 'later';
 // Phones search in the list itself, as Feedbin does (openSearch): `query` narrows it, within the list showing while
 // `scoped` (the chip), or across every story. Read stories stay in: a search is for finding one.
 let query = '', scoped = false;
-const searchHit = (i, ql) => `${i.title} ${i.summary} ${i.publisher} ${domain(i.url)} ${(i.cves || []).join(' ')}`.toLowerCase().includes(ql);  // a CVE finds the stories that name it
+// A search finds words that start with what's typed ("aws" finds AWS, not "flaws"); a CVE finds the stories that name it.
+const startsWord = (text, q) => { for (let k = text.indexOf(q); k >= 0; k = text.indexOf(q, k + 1)) if (k === 0 || !/[\p{L}\p{N}]/u.test(text[k - 1])) return true; return false; };
+const searchHit = (i, ql) => startsWord(`${i.title} ${i.summary} ${i.publisher} ${domain(i.url)} ${(i.cves || []).join(' ')}`.toLowerCase(), ql);
 // More of the list: the next rows are added under the ones showing.
 function showMore(to) { const from = limit; limit = to; renderPage(from); }
 function renderItems(keepLimit) {
@@ -475,7 +497,13 @@ function setHideRead(on, fromSync = false) {
   hideRead = on;
   localStorage.setItem('hideRead', on ? '1' : '0');
   $('hide-read').setAttribute('aria-checked', String(on));
+  // The first row in view that stays keeps its place on screen, so hiding read stories doesn't lose it.
+  const sc = scroller(), top = $('col').getBoundingClientRect().top;
+  const kept = [...$('items').querySelectorAll('a.card')].find(a => a.getBoundingClientRect().bottom > Math.max(top, 0) && (!on || !a.classList.contains('read')));
+  const href = kept?.getAttribute('href'), was = kept?.getBoundingClientRect().top;
   renderItems();
+  const again = href && cardFor(href);
+  if (again) sc.scrollTop += again.getBoundingClientRect().top - was;
   if (fromSync) return;
   $('status').textContent = on ? 'Read stories hidden' : 'Read stories shown';
   notePref('hideRead');
@@ -486,6 +514,19 @@ document.addEventListener('click', e => { if (e.target.closest('.show-read')) se
 
 // Renders the first `limit` matches; the sentinel below the list raises it as you scroll. `from`: the rows before it are
 // already there and stay (showMore), so the row that has focus keeps it and nothing above moves.
+// The CVE page's Highlight events menu closes when the page scrolls, rather than ride under the reader's bar.
+document.addEventListener('scroll', e => { if (e.target.classList?.contains('cve-page')) e.target.querySelector('details.hl[open]')?.removeAttribute('open'); }, { capture: true, passive: true });
+// Under a story that names a CVE, the latest change in the flaw's standing (cves.py `status`: exploitation, a fix or advisory,
+// a score) when it came after the story ("Added to CISA's KEV list"), in the timeline's color, so a flaw that moved on
+// since shows without opening it. More coverage isn't a change, and one before the story is in it, so then there's no line.
+function cveSince(i) {
+  const at = arrived(i);
+  const news = (i.cves || []).map(id => cveInfo[id]?.status && { g: cveInfo[id].status[0], t: cveInfo[id].status[1], when: cveInfo[id].status[2] })
+    .filter(e => e && Date.parse(e.when.length > 10 ? e.when : `${e.when}T12:00:00Z`) > at).sort((a, b) => b.when.localeCompare(a.when))[0];
+  return news ? `<div class="cve-last" data-g="${esc(news.g)}"><span class="cve-dot" aria-hidden="true"></span><span class="cve-what">${esc(news.t)}</span><time>${sinceText(news.when.length > 10 ? news.when : `${news.when}T12:00:00Z`)}</time></div>` : '';
+}
+// A CVE ID kept on one line ("CVE-2026-" / "145693" reads as two things); for text already escaped.
+const wholeCves = html => html.replace(/CVE-\d{4}-\d{4,}/g, '<span class="nw">$&</span>');
 // A story's row, as every list draws it.
 function cardHtml(i) {
   const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary;
@@ -493,9 +534,10 @@ function cardHtml(i) {
     <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${marked(i) ? ' in-stack' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
       ${iconHtml(i.publisher)}
       <div class="card-body">
-        <div class="card-title">${highlight(i.title, query)}</div>
+        <div class="card-title">${wholeCves(highlight(i.title, query))}</div>
         <div class="card-meta"><span class="card-src">${esc(source(i))}</span>${label1(i, ess)}</div>
-        ${preview ? `<div class="card-sum${why ? ' full' : ''}">${why ? '<b>What to do: </b>' : ''}${esc(preview)}</div>` : ''}
+        ${preview ? `<div class="card-sum${why ? ' full' : ''}">${why ? '<b>What to do: </b>' : ''}${wholeCves(esc(preview))}</div>` : ''}
+        ${cveSince(i)}
         <div class="card-foot">${ageHtml(i)}${STACK_MARK}${filter === 'stack' && inStack(i) ? stackFoot(i) : ''}${TRACKED_MARK}${SAVED_MARK}</div>
       </div>
     </a>`;
@@ -505,13 +547,19 @@ function renderPage(from = 0) {
     ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
   // A heading wherever the publish day changes (and again after Exposure's divider); none in search results.
   const dayHead = (i, at, restart) => { if (query) return ''; const d = dayLabel(storyDay(i)); return restart || at === 0 || dayLabel(storyDay(shown[at - 1])) !== d ? `<h4 class="day-head">${d}</h4>` : ''; };
-  const rows = shown.slice(from, limit).map((i, k) => { const via = viaHead(i, from + k); return via + dayHead(i, from + k, !!via) + cardHtml(i); }).join('');
+  // The line under the last story that arrived since the visit before this one, when older ones follow.
+  const regrouped = filter === 'stack';  // not in date order: no single place to mark
+  const newUpTo = !query && !regrouped && lastVisit ? shown.reduce((n, i, k) => (arrived(i) > lastVisit ? k + 1 : n), 0) : 0;
+  const visitLine = at => (newUpTo && at === newUpTo && at < shown.length
+    ? `<p class="visit-line"><span>Your last visit</span><time>${esc(new Date(lastVisit).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</time></p>` : '');
+  const rows = shown.slice(from, limit).map((i, k) => { const at = from + k, via = viaHead(i, at);
+    return visitLine(at) + via + dayHead(i, at, !!via) + cardHtml(i); }).join('');
   // Day headings, no counts: each story still says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
   else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
     : `<p class="empty">${query ? `No stories match “${esc(query)}”${scoped ? ` in ${esc(label(filter))}. <button type="button" class="sync-link-btn search-all">Search all stories</button>` : '.'}`
-      : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A signal such as Exploited narrows them.'
+      : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A filter such as Exploited narrows them.'
       : filter === 'stack' && !items.some(inStack) ? 'No stories match right now.'
       : hidesRead() && items.some(i => inList(i, filter)) ? 'No unread stories here. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button>' : 'Nothing in this list right now.'}</p>`);
   // Without sync, saves stay in this browser: said once, under the list, rather than on every save. showSync hides it once syncing.
@@ -526,9 +574,10 @@ function renderPage(from = 0) {
   $('hidden-note').hidden = !(!query && hidesRead() && items.filter(i => inList(i, filter)).length > shown.length);  // say so where the list ends
   if (ended) {
     const n = shown.length, what = listNoun(n);
-    const days = Math.min(KEEP_DAYS, Math.ceil((Date.now() - Date.parse(items.reduce((o, i) => (i.date < o ? i.date : o), items[0].date))) / 864e5));
-    const scope = filter === 'all' ? ` from the last ${days} days`
-      : filter === 'essentials' && weekly?.window_start ? ` from ${weekRange(weekly)}` : filter === 'exploited' ? ` from the last ${EXPLOITED_DAYS} days` : '';  // the real span: a young site hasn't reached KEEP_DAYS
+    const oldest = items.reduce((o, i) => (i.date < o ? i.date : o), items[0].date);  // the real span, from the oldest story kept
+    const since = new Date(`${oldest}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+    const scope = filter === 'all' ? ` since ${since}`
+      : filter === 'essentials' && weekly?.window_start ? ` from ${weekRange(weekly)}` : filter === 'exploited' ? ` from the last ${EXPLOITED_DAYS} days` : '';
     $('end-msg').textContent = `That\u2019s ${n === 1 ? 'the only' : `all ${n}`} ${hidesRead() ? 'unread ' : ''}${what}${scope}.`;
   }
 }
@@ -586,6 +635,14 @@ markTheme();
 $('menu-themes').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { pickTheme(b.dataset.pick); notePref('theme'); } };  // the menu stays open, to see the change
 systemDark.addEventListener('change', () => { if (!localStorage.getItem('theme')) swapTheme(systemDark.matches ? 'dark' : 'light'); });
 $('filters').onclick = e => {
+  const fold = e.target.closest('.f-fold');
+  if (fold) {
+    const open = fold.getAttribute('aria-expanded') !== 'true';
+    if (!open && SEC_LISTS.includes(filter)) return;  // the list showing stays in view
+    fold.setAttribute('aria-expanded', String(open));
+    $('f-sec').hidden = !open;
+    return localStorage.setItem('secFold', open ? '0' : '1');
+  }
   const b = e.target.closest('.filter-btn');
   if (!b) return;
   const same = b.dataset.f === filter && lastList !== null;  // back into the list just left, on a phone
@@ -595,6 +652,7 @@ $('filters').onclick = e => {
   if (document.body.classList.contains('reading')) { if (history.state?.pushed) picked = filter; dismiss(); }  // as in Feedbin: picking a topic, even the current one, closes the story
   renderFilters();
   if (!(same && phone.matches)) renderItems();
+  if (filter !== left && !phone.matches) toTop();  // another list opens at its top
   showList(true);  // picking a topic slides to its list, as in Feedbin
   if (phone.matches && document.body.classList.contains('home')) enterList(same);  // into the list, as a page: back returns to the topics
   else if (!phone.matches && !reading && filter !== left) {  // another list: a step forward, so back returns to the one left
@@ -617,18 +675,36 @@ function syncHome() {
   $('filters').inert = phone.matches && !home;
   // Faded out: out of reach too. The whole toolbar, not just its buttons: its status strip would otherwise sit, unseen, over
   // the last topics and take their taps.
-  $('list-back').inert = $('search-btn').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;
+  $('list-back').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
   document.querySelector('.logo-h').inert = phone.matches && !home;
   syncTicker();
-  if (st?.f && st.f !== filter && exists(st.f)) { filter = st.f; renderFilters(); renderItems(); }
+  // An emptied Tracked still comes back: its last CVE untracked while it showed, it was left for another list.
+  if (st?.f && st.f !== filter && (exists(st.f) || st.f === 'tracked')) { filter = st.f; renderFilters(); renderItems(); }
   syncTopicUrl();
 }
 let lastList = null;  // the list a swipe left on the topics goes back into (the filter is still set to it)
 const setPd = v => (v == null ? document.documentElement.style.removeProperty('--pd') : document.documentElement.style.setProperty('--pd', v));
+// The list's scroll is kept per history entry (state.y) and per list (listY), so Back and Forward return to the place each
+// list was left, and a list opened afresh starts at its top. A desktop's list column scrolls itself; a phone's page does.
+history.scrollRestoration = 'manual';
+const listY = {};
+let yTimer;
+function noteY() {
+  if (phone.matches && document.body.classList.contains('reading')) return;  // a phone's reader covers the list, which holds still
+  clearTimeout(yTimer);
+  yTimer = setTimeout(() => {
+    const y = scroller().scrollTop, home = phone.matches && document.body.classList.contains('home');
+    if (!home) listY[filter] = y;
+    history.replaceState({ ...history.state, y }, '');
+  }, 120);
+}
+$('col').addEventListener('scroll', noteY, { passive: true });
+addEventListener('scroll', noteY, { passive: true });
+const toTop = () => { scroller().scrollTop = 0; };
 function enterList(same) {
   history.pushState({ list: true, pushed: true, f: filter }, '', location.pathname + location.search);
   syncHome();  // the list slides in over the topics (CSS)
-  if (!same) scrollTo(0, 0);  // the same list again keeps its place
+  scroller().scrollTop = same ? listY[filter] || 0 : 0;  // the same list again keeps its place
 }
 function leaveList() {
   if (history.state?.search) { afterSearch = leaveList; return history.back(); }  // out of the search's entry first, then the list's
@@ -638,7 +714,14 @@ function leaveList() {
   if (history.state?.pushed) history.back();  // popstate slides it out
   else { history.replaceState(null, ''); syncHome(); }
 }
-$('list-back').onclick = leaveList;
+// Between a phone and a desktop the topics and the list are two pages of one pane, scrolled sideways: on the list's page the
+// header names the list, its chevron brings back the topics, and search is beside the menu, as on a phone (pane-list).
+const pane = document.querySelector('.shell');
+const syncPane = () => document.body.classList.toggle('pane-list', paged.matches && pane.scrollLeft > pane.clientWidth / 2);
+pane.addEventListener('scroll', syncPane, { passive: true });
+paged.addEventListener('change', syncPane);
+syncPane();
+$('list-back').onclick = () => (paged.matches ? pane.scrollTo({ left: 0, behavior: 'smooth' }) : leaveList());
 // The search bar opens the palette, the same search as ⌘K, rather than filtering the feed in place.
 $('search').onclick = () => openPalette();  // on a click or Enter, not focus, so Tab passes through and Esc hands focus back
 // Phones: the header's search icon opens a drawer under it, as in Feedbin, and typing narrows the list in place. It starts
@@ -669,6 +752,7 @@ function closeSearch() {  // once its history entry is gone
   $('search-btn').setAttribute('aria-expanded', 'false');
   $('search-q').value = '';
   if (query) { query = ''; renderItems(); }
+  if (phone.matches) $('search-btn').focus({ preventScroll: true });  // back where it was opened
 }
 const endSearch = () => (history.state?.search ? history.back() : closeSearch());
 function widenSearch() {
@@ -677,7 +761,12 @@ function widenSearch() {
   renderItems();
   $('search-q').focus();
 }
-$('search-btn').onclick = () => (!phone.matches ? openPalette() : searching() ? endSearch() : openSearch());
+$('search-btn').onclick = () => {
+  if (!phone.matches) return openPalette();
+  if (searching()) return endSearch();
+  if (document.body.classList.contains('home')) $('filters').querySelector('[data-f="all"]').click();  // from the topics: every story
+  openSearch();
+};
 $('search-chip').onclick = widenSearch;
 $('search-drawer').onsubmit = e => { e.preventDefault(); $('search-q').blur(); };  // the keyboard's Search key: put it away, to see the results
 $('search-q').addEventListener('input', () => { query = $('search-q').value.trim(); renderItems(); scroller().scrollTo(0, 0); });
@@ -702,6 +791,14 @@ const readSet = new Set(storedList('read'));
 // read. After that, anything added since counts. The week's essentials always count. `kept`: older stories marked unread by hand, which the cutoff would hide.
 const FRESH_MS = 864e5, FRESH_MIN = 5;  // the last day, or the newest five after a quiet stretch
 const arrived = i => Date.parse(i.added || i.published || i.date);
+// The last visit on this device: when the page was last left (hidden). A visit starts on opening the page, or on coming back
+// after half an hour away; what arrived since the one before is above the list's "since your last visit" line.
+const AWAY_MS = 30 * 6e4;
+let lastVisit = +localStorage.getItem('leftAt') || 0, leftAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { leftAt = Date.now(); localStorage.setItem('leftAt', leftAt); return; }
+  if (leftAt && Date.now() - leftAt > AWAY_MS) { lastVisit = leftAt; if (items.length && filter !== 'tracked') renderItems(true); }
+});
 let since = localStorage.getItem('since');
 const kept = new Set(storedList('kept'));
 // Stores a value as JSON, a Set as its list.
@@ -778,7 +875,7 @@ addEventListener('storage', e => {
   readSet.clear(); for (const u of storedList('read')) readSet.add(u);
   kept.clear(); for (const u of storedList('kept')) kept.add(u);
   showSync();
-  if (items.length) { renderFilters(); if (filter === 'stack' && e.key.startsWith('stack')) renderItems(true); else refreshRead(); }  // another tab's edit to the stack, drawn here too
+  if (items.length) { renderFilters(); if ((filter === 'stack' && e.key.startsWith('stack')) || (['later', 'tracked'].includes(filter) && e.key === 'later')) renderItems(true); else refreshRead(); }  // another tab's edit to the stack, drawn here too
   if (readerFor) syncLater();
 });
 const queuePush = () => { clearTimeout(pushTimer); pushTimer = setTimeout(syncNow, SYNC_DELAY); };  // a burst of changes goes as one request
@@ -1182,6 +1279,16 @@ function markAllRead(list) {
   renderItems(true);
   $('status').textContent = `Marked ${urls.length} ${plural(urls.length, 'story', 'stories')} as read`;
 }
+// The tab names what's open (a story's headline, a CVE), else the list, after the unread count.
+let titleUnread = 0;
+function setTitle(unreadAll = titleUnread) {
+  titleUnread = unreadAll;
+  const open = readerCve || (readerFor && items.find(x => x.url === readerFor)?.title);
+  document.title = (unreadAll ? `(${unreadAll}) ` : '') + (open ? `${open} \u00b7 Upshot` : filter === 'all' ? 'Upshot \u00b7 The week\u2019s tech news, minus the noise' : `${label(filter)} \u00b7 Upshot`);
+}
+// With a story open beside the list, the list's first stop (shown on focus) jumps to the story, so the keyboard needn't
+// walk every row to get there.
+$('to-reader').addEventListener('click', e => { e.preventDefault(); $('reader').focus({ preventScroll: true }); });
 const syncReadAll = () => { $('read-all').disabled = !shown.some(isUnread); };
 function confirmReadAll() {
   const n = shown.filter(isUnread).length;
@@ -1211,14 +1318,23 @@ moreBtn.onclick = e => {
   const open = morePop.hidden;
   closeMenus();
   morePop.hidden = !open;
+  // Opened near the bottom, it would run under the screen's edge (or a phone's toolbar): it opens upward instead.
+  morePop.classList.remove('up');
+  if (open) { const bar = $('list-bar').getBoundingClientRect(), floor = phone.matches && bar.height ? bar.top : innerHeight;
+    if (morePop.getBoundingClientRect().bottom > floor - 8) morePop.classList.add('up'); }
   moreBtn.setAttribute('aria-expanded', String(open));
   if (open) {
     const i = items.find(o => o.url === selectedUrl()), name = i && vendorToWatch(i);
     $('more-watch').hidden = !name;
     if (name) { $('more-watch').dataset.name = name; $('more-watch').lastElementChild.textContent = `Add ${name} to Exposure`; }
+    const cve = i && storyCve(i);
+    $('more-track').hidden = !cve;
+    if (cve) { $('more-track').dataset.cve = cve; $('more-track').lastElementChild.textContent = `${isTracked(cve) ? 'Stop tracking' : 'Track'} ${cve}`; }
     $('read-above').focus({ preventScroll: true });
   }
 };
+// The CVE a story is about, to track from its menu or with T: the one its headline names, else its first.
+const storyCve = i => (i.cves || []).find(c => i.title.includes(c)) || i.cves?.[0] || '';
 // The vendor a story is about, to add from its menu: of its CVEs' vendors, the one its headline or a CVE's name says, else the
 // first; none already in the stack. A vendor shipping another's component (Siemens with PHP inside) isn't the story's.
 function vendorToWatch(i) {
@@ -1231,6 +1347,7 @@ morePop.onclick = e => {
   const id = e.target.closest('button')?.id, at = shown.findIndex(i => i.url === selectedUrl());
   if (!id || at < 0) return;
   closeMore();
+  if (id === 'more-track') { toggleTrack($('more-track').dataset.cve); moreBtn.focus({ preventScroll: true }); return; }
   if (id === 'more-watch') { addTerms([$('more-watch').dataset.name]); moreBtn.focus({ preventScroll: true }); return; }
   markAllRead(id === 'read-above' ? shown.slice(0, at) : shown.slice(at + 1));
   moreBtn.focus({ preventScroll: true });
@@ -1563,20 +1680,33 @@ addEventListener('message', e => {
     parent.postMessage({ tw: 'themed' }, '*');
   }
   if (e.data.tw === 'font') {  // a typeface picked: its stylesheet in place of the last, in this frame
-    // The text reflows, so the block at the top of the view is held there, as scroll anchoring does where the browser has it.
-    const held = [...document.querySelector('main').children].find(n => n.getBoundingClientRect().bottom > 0), was = held && held.getBoundingClientRect().top;
+    const hold = holdPlace();
     document.getElementById('faces').textContent = e.data.css;
     document.documentElement.dataset.font = e.data.font;
-    if (held) document.fonts.ready.then(() => scrollBy(0, held.getBoundingClientRect().top - was));
+    document.fonts.ready.then(() => hold(450));
   }
   if (e.data.tw === 'size' || e.data.tw === 'fluid') {
     const root = document.documentElement, k = e.data.tw;
     if (root.dataset[k] === e.data[k]) return;
+    const hold = holdPlace();
     root.classList.add('glide'); clearTimeout(glideTimer); glideTimer = setTimeout(() => root.classList.remove('glide'), 400);  // see main's glide
     root.dataset[k] = e.data[k];
+    hold(450);  // through the glide
   }
 });
 let glideTimer;
+// The text reflows on a typeface, size or width change (fluid width, full screen, a resized window), so the block at the top
+// of the view is held there, frame by frame for the given time, as scroll anchoring does where the browser has it.
+const topBlock = () => { const held = [...(document.querySelector('main')?.children || [])].find(n => n.getBoundingClientRect().bottom > 0); return held && { held, was: held.getBoundingClientRect().top }; };
+const holdFor = (place, ms) => { if (!place) return; const end = performance.now() + ms;
+  const keep = () => { scrollBy(0, place.held.getBoundingClientRect().top - place.was); if (performance.now() < end) requestAnimationFrame(keep); };
+  keep(); };
+const holdPlace = () => { const place = topBlock(); return ms => holdFor(place, ms); };
+// A resize reflows before its event fires, so the place is the one noted at the last scroll.
+let place = null;
+addEventListener('scroll', () => requestAnimationFrame(() => { place = topBlock(); }), { passive: true });
+addEventListener('load', () => { place = topBlock(); });
+addEventListener('resize', () => holdFor(place, 300));
 // Space pages through the article; at its end, the page opens the next unread story.
 const page = up => {
   if (!up && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) return parent.postMessage({ tw: 'next' }, '*');
@@ -1624,7 +1754,7 @@ addEventListener('keydown', e => {  // keys pressed while the article has focus 
   if (e.altKey) return;
   if (k === ' ' && !mod) { e.preventDefault(); return page(e.shiftKey); }
   // Letters only without ⌘/Ctrl, so the browser keeps ⌘L, ⌘A and the rest.
-  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); parent.postMessage({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }, '*'); }
+  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); parent.postMessage({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }, '*'); }
 });`;
 
 // The article frame's fonts. The article is set in the reader's typeface (Display options; it syncs, PREFS.font), Domaine
@@ -1721,14 +1851,14 @@ function storyMeta(i, byline, minutes) {
   const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>';
   const rank = id => (cveInfo[id]?.kev ? 100 : 0) + (cveInfo[id]?.cvss?.score || 0);
   const ids = (i.cves || []).filter(id => cveInfo[id]).sort((a, b) => rank(b) - rank(a));
-  const score = id => (cveInfo[id]?.cvss ? `<span class="sc">${cveInfo[id].cvss.score}</span>` : '');
+  const score = id => (cveInfo[id]?.cvss ? `<span class="sc">${Number(cveInfo[id].cvss.score).toFixed(1)}</span>` : '');
   const cve = !ids.length ? '' : ids.length === 1
     ? `<a class="cve-in" href="${nvdUrl(ids[0])}" title="Open the CVE page">${SHIELD}${ids[0]}</a>`
     : `<details class="cve-in cve-menu"><summary>${SHIELD}${ids.length} CVEs</summary><ul>${ids.map(id =>
       `<li><a href="${nvdUrl(id)}"><b>${id}</b><span class="nm">${esc(cveInfo[id].name || 'Details coming')}</span>${score(id)}</a></li>`).join('')}</ul></details>`;  // not looked up yet: no name or score
   const who = by ? (when ? `${when} by ${by}` : `By ${by}`) : when;
   const line = [who, minutes && `${minutes} min read`].filter(Boolean).map(esc);
-  return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${[...line, cve].filter(Boolean).join(' · ')}</div>`;
+  return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${[...line, cve].filter(Boolean).map((x, k) => (k ? `<span class="nw">\u00b7 ${x}</span>` : x)).join(' ')}</div>`;
 }
 // CVE pages (cves.py): /cve/<ID> in the reader pane. A story's CVEs are links on its flag line and in its upshot; a CVE
 // on the site has a summary in data.json (cveInfo) and a page of its own (/cves/<ID>.json), fetched when it opens.
@@ -1775,6 +1905,7 @@ h1 a { color: inherit; text-decoration: none; } h1 a:hover { text-decoration: un
 h1 { font-family: var(--face-head); }
 [data-size="0"] body { font-size: 1.0625rem; } [data-size="2"] body { font-size: 1.25rem; } [data-size="3"] body { font-size: 1.375rem; }  /* sized for an x-height of about half the em: Domaine Text's is 0.486, which size-adjust: 104% above brings to 0.505 */
 .meta { margin-bottom: 1.8em; color: var(--text-muted); font: 370 .88em/1.45 Sohne, system-ui, sans-serif; }  /* em: follows the text size */
+.nw { white-space: nowrap; }  /* a CVE ID, or a separator with what follows it */
 .todo { margin: 0 0 1.8em; padding: 12px 16px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--bg-card); }
 .tldr ul { margin: .35em 0 0; padding-left: 1.15em; font: 370 .94em/1.5 Sohne, system-ui, sans-serif; } .tldr li + li { margin-top: .45em; }  /* sans: scanned, not read */
 .tldr .do { margin: .8em 0 0; padding-top: .7em; border-top: 1px solid var(--border); font: 500 .94em/1.5 Sohne, system-ui, sans-serif; } .tldr .do b { font-size: .875em; }
@@ -1811,7 +1942,7 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 /* Listen: the block being read, in a soft wash a little wider than its text; a click on any block reads from there */
 .sayable:not(.todo) { border-radius: .25em; } .sayable { transition: background-color .2s, box-shadow .2s; } .listening .sayable { cursor: pointer; }
 .said { background: var(--accent-soft); box-shadow: 0 0 0 .35em var(--accent-soft); } .todo.said { box-shadow: none; }
-</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main><h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${esc(i.title)}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}${html}</main></body></html>`;
+</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main><h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${wholeCves(esc(i.title))}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}${html}</main></body></html>`;
 }
 // What we already know about a story, from data.json: shown at once, and all that's left if the article can't be fetched.
 // While loading, the body holds back a moment: most articles arrive before the panel has landed, and then just appear.
@@ -1893,6 +2024,8 @@ function openReader(i, { fromHash = false } = {}) {
   leaveCve();
   prefetchCves(i);
   readerFor = i.url;
+  if (!$('format-pop').hidden) closeFormat();  // the menu was for the story before
+  setTitle();
   findAudio(i.url);
   markRead(i.url);
   syncUnread();
@@ -1911,7 +2044,7 @@ function openReader(i, { fromHash = false } = {}) {
   // Back into the story just closed: its frame is still there, scrolled where it was. Otherwise a stored article shows at
   // once, and a new one shows its card until the fetch upgrades it.
   const again = frameFor === i.url && articles.has(i.url) && $('reader-body').querySelector('iframe:not(.loading)');
-  if (!again) showInReader(i, articles.has(i.url) ? articles.get(i.url).content : storyCard(i, 'Loading the full article…', true), why,
+  if (!again) showInReader(i, articles.has(i.url) ? articles.get(i.url).content : storyCard(i, 'Loading the full story…', true), why,
     articles.get(i.url)?.minutes, articles.get(i.url)?.byline);
   frameFor = i.url;
   document.body.classList.add('reading');
@@ -2098,7 +2231,7 @@ function cveGauge(score) {
 <polygon points="${pts}" fill="var(--text)" stroke="var(--text)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="100" cy="100" r="9.5" fill="var(--text)"/><circle cx="100" cy="100" r="3.5" fill="var(--bg)"/>
 <text x="18" y="123" text-anchor="middle" class="tick">0</text><text x="182" y="123" text-anchor="middle" class="tick">10</text></svg>`;
 }
-const SEP = ' <span class="sep" aria-hidden="true">•</span> ';  // spaced, so copied text and screen readers keep words apart
+const SEP = ' <span class="sep" aria-hidden="true">\u00b7</span> ';  // spaced, so copied text and screen readers keep words apart
 // Icons for an affected system's kind: an application, an operating system or firmware, a device.
 const SYS_ICONS = { a: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
   o: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>',
@@ -2122,9 +2255,9 @@ function affectedHtml(id, p) {
   const mine = s => { if (sysInStack(label(s))) return '<span class="mine">In Exposure</span>';
     const product = label(s).split(' / ').slice(1).join(' / ') || label(s);
     return `<button type="button" class="watch" data-watch="${esc(product)}" aria-label="Add ${esc(product)} to Exposure" title="Add ${esc(product)} to Exposure">${STACK_ICON}Add</button>`; };
-  const row = s => `<li><span class="ico">${SYS_ICONS[s.part] || SYS_ICONS.a}</span><span class="nm">${name(s)}</span>${mine(s)}${note(s) ? `<span class="vr">${esc(note(s))}</span>` : ''}</li>`;
+  const row = s => `<li><span class="ico">${SYS_ICONS[s.part] || SYS_ICONS.a}</span><span class="nm">${name(s)}</span>${note(s) ? `<span class="vr">${esc(note(s))}</span>` : ''}${mine(s)}</li>`;  // Add (or In Exposure) last, so they line up
   const f = order[0];
-  const head = `<span class="cve-row sys-row"><span class="ico">${SYS_ICONS[f.part] || SYS_ICONS.a}</span><span class="url">${name(f)}</span>${mine(f)}${note(f) ? `<span class="vr">${esc(note(f))}</span>` : ''}</span>`;
+  const head = `<span class="cve-row sys-row"><span class="ico">${SYS_ICONS[f.part] || SYS_ICONS.a}</span><span class="url">${name(f)}</span>${note(f) ? `<span class="vr">${esc(note(f))}</span>` : ''}${mine(f)}</span>`;
   const card = SYS_KINDS.filter(([k]) => order.some(s => s.part === k)).map(([k, n]) => `<div class="grp"><h3>${n}</h3><ul>${order.filter(s => s.part === k).map(row).join('')}</ul></div>`).join('');
   return openable('Affected systems', head, order.length > 1 ? `+${order.length - 1} more` : '', card);
 }
@@ -2193,20 +2326,20 @@ function cveHtml(id, p) {
   return `<article class="cve-page" aria-labelledby="cve-h">
 <div class="cve-head"><div class="cve-id">
 <p class="labels">${labels.join(SEP)}</p>
-<h1 id="cve-h">${id}</h1>
+<h1 id="cve-h" class="nw">${id}</h1>
 ${name ? `<p class="cve-name">${esc(name)}</p>` : ''}
 ${p?.published ? `<p class="cve-dates">Published ${day(p.published)}${p.modified ? `${SEP}Updated ${day(p.modified)}` : ''}</p>` : ''}
-<div class="cve-actions"><button type="button" class="cve-track" data-cve="${id}" aria-pressed="${tracked}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>${tracked ? 'Tracking' : 'Track CVE'}</span></button>
+<div class="cve-actions"><button type="button" class="cve-track" data-cve="${id}" aria-pressed="${tracked}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span>${tracked ? 'Tracking' : 'Track CVE'}</span></button>
 <a class="cve-btn" href="${nvdUrl(id)}" target="_blank" rel="noopener">NVD<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
 <button type="button" class="cve-btn icon cve-copy" data-cve="${id}" title="Copy CVE ID" aria-label="Copy CVE ID"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
 </div>
-${cvss ? `<div class="cve-score">${cveGauge(cvss.score)}<p class="cvss"><b>${cvss.score}</b> <span class="sev ${sevClass}">${esc(sev)}</span></p>
+${cvss ? `<div class="cve-score">${cveGauge(cvss.score)}<p class="cvss"><b>${Number(cvss.score).toFixed(1)}</b> <span class="sev ${sevClass}">${esc(sev)}</span></p>
 <p class="sub">${cvss.version ? `CVSS ${esc(cvss.version)}` : 'CVSS'}${epss ? `${SEP}<span title="EPSS: the chance of exploitation in the next 30 days, higher than ${(epss.percentile * 100).toFixed(1)}% of CVEs">EPSS ${pct(epss.score)}</span>` : ''}</p></div>` : ''}
 </div>
 <dl class="cve-facts${facts.length === 4 ? ' four' : ''}">${facts.map(([k, v, cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="${cl}"` : ''}>${v}</dd></div>`).join('')}</dl>
 ${brief.length ? `<section class="cve-brief">${brief.map(([h, t]) => `<h3>${h}</h3><p>${esc(t)}</p>`).join('')}</section>` : ''}
 ${desc.length ? `<section class="cve-nvd"><h3>NVD description</h3><div class="cve-desc clamp">${desc.map(d => `<p>${esc(d)}</p>`).join('')}</div><button type="button" class="show-more" hidden>Show more</button>${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</section>`
-  : `<p class="cve-wait">${/* checked: looked up, and NVD had nothing */ p?.checked ? (p.published ? 'NVD hasn’t published its details yet.' : 'The CVE record isn’t published yet; the details arrive with it.') : 'Its details arrive with the next builds.'}</p>`}
+  : `<p class="cve-wait">${/* checked: looked up, and NVD had nothing */ p?.checked ? (p.published ? 'NVD hasn’t published its details yet.' : 'The CVE record isn’t published yet; the details arrive with it.') : cveInfo[id] ? 'Its details arrive with the next builds.' : 'No story on Upshot names this CVE, so it has no details here; NVD has what\u2019s known.'}</p>`}
 ${affectedHtml(id, p)}${proofHtml(id, p, stories)}
 <section class="cve-timeline" aria-labelledby="cve-tl"><div class="tl-head"><h2 id="cve-tl">Timeline</h2><span class="rule"></span>
 <details class="hl"><summary>Highlight events</summary><div class="hl-menu">${Object.entries(CVE_GROUPS).map(([g, gn]) => `<label><input type="checkbox" data-g="${g}"${cveLit.has(g) ? ' checked' : ''}><span class="dot" data-g="${g}"></span>${gn}</label>`).join('')}</div></details></div>
@@ -2222,6 +2355,7 @@ function leaveCve() {
   const page = $('reader-body').querySelector('.cve-page'), slide = cveFrom && !docked.matches && page && page.style.transform !== 'translateX(100%)';
   readerCve = null; cveFrom = null;
   document.body.classList.remove('cve-open');
+  setTitle();
   if (!slide) return void page?.remove();  // docked, or a swipe already took it off
   page.classList.add('sliding');
   page.animate([{ transform: getComputedStyle(page).transform }, { transform: 'translateX(100%)' }], { duration: slideMs(), easing: SLIDE_EASE, fill: 'forwards' })
@@ -2234,6 +2368,7 @@ async function openCve(id, { fromHash = false } = {}) {
   cveFrom = fromStory ? readerFor : readerCve && cveFrom;
   if (!cveFrom) frameFor = null;
   readerFor = null; readerCve = id;
+  setTitle();
   document.body.classList.add('reading', 'cve-open');
   $('reader-icon').hidden = true; $('reader-mono').hidden = true;
   $('reader-source').textContent = 'Vulnerability';
@@ -2287,7 +2422,12 @@ function toggleTrack(id) {
 $('reader-body').addEventListener('click', e => {
   const track = e.target.closest('.cve-track'), copy = e.target.closest('.cve-copy'), story = e.target.closest('.cve-page a[data-story]');
   const more = e.target.closest('.cve-nvd .show-more'), find = e.target.closest('[data-cve-search]'), open = e.target.closest('.cve-sec .more-btn');
-  if (open) { const card = $(open.getAttribute('aria-controls')), on = card.hidden; card.hidden = !on; open.setAttribute('aria-expanded', String(on)); }
+  if (open) {  // opened, the card lists the preview row's item too, so the row steps aside and the button closes it again
+    const card = $(open.getAttribute('aria-controls')), on = card.hidden, row = open.closest('.cve-line').querySelector('.cve-row');
+    open.dataset.more ??= open.textContent;
+    card.hidden = !on; open.setAttribute('aria-expanded', String(on)); open.textContent = on ? 'Show less' : open.dataset.more;
+    if (row) row.hidden = on;
+  }
   if (more) { const open = more.previousElementSibling.classList.toggle('open'); more.textContent = open ? 'Show less' : 'Show more'; }
   if (find) { e.preventDefault(); openPalette(); $('palette-q').value = find.dataset.cveSearch; renderPalette(); }  // the site's stories on it
   if (track) toggleTrack(track.dataset.cve);
@@ -2318,16 +2458,16 @@ function lastEvent(id) {
   return evs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || null;
 }
 const sinceText = at => age({ date: at.slice(0, 10), published: at });
-function trackedRow(id, offered = false) {  // offered: not tracked yet, with Track, and never dimmed as read
-  const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s list'].filter(Boolean);
+function trackedRow(id) {
+  const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${Number(c.cvss.score).toFixed(1)} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s KEV list'].filter(Boolean);
   const last = lastEvent(id), mine = (c.sys || []).some(sysInStack);
-  const row = `<a class="card cve-row${offered || cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
+  const row = `<a class="card cve-row${cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
       <span class="src-icon cve-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg></span>
-      <div class="card-body"><div class="card-title">${id}${mine && !offered ? '<span class="cve-mine">In Exposure</span>' : ''}</div>
-        <div class="card-meta"><span class="card-src${c.name ? '' : ' unnamed'}">${esc(c.name || (cveInfo[id] ? 'Details not published yet' : 'No longer on Upshot'))}</span>${!offered && (c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
-        ${facts.length ? `<div class="card-sum">${esc(facts.join(' · '))}</div>` : ''}
+      <div class="card-body"><div class="card-title">${id}${mine ? '<span class="cve-mine">In Exposure</span>' : ''}</div>
+        <div class="card-meta"><span class="card-src${c.name ? '' : ' unnamed'}">${esc(c.name || (cveInfo[id] ? 'Details not published yet' : 'No longer on Upshot'))}</span>${(c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
+        ${facts.length ? `<div class="card-sum">${facts.map((f, k) => (k ? `<span class="nw">\u00b7 ${esc(f)}</span>` : esc(f))).join(' ')}</div>` : ''}
         ${last ? `<div class="cve-last" data-g="${esc(last.g)}"><span class="cve-dot" aria-hidden="true"></span><span class="cve-what">${esc(last.t)}</span><time>${sinceText(last.at)}</time></div>` : ''}</div></a>`;
-  return offered ? `<div class="pick">${row}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>` : row;
+  return row;
 }
 // A list opened from inside another is a step forward: the one left keeps its history entry, so back returns to it (on a
 // phone too, where the topics' entry stays below both).
@@ -2336,7 +2476,7 @@ function goList(f) {
   history.replaceState({ ...history.state, f: filter }, '');
   filter = f; lastClosed = null;
   history.pushState({ list: true, pushed: true, f }, '', location.pathname + location.search);
-  renderFilters(); renderItems(); scrollTo(0, 0);
+  renderFilters(); renderItems(); toTop();
   syncHome();
 }
 const EXPLOITED_NOTE = 'Flaws under attack';  // no count: the sidebar's is unread, so two numbers would disagree
@@ -2346,11 +2486,10 @@ function laterEmpty() {
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
 $('items').addEventListener('click', e => {
-  if (e.target.closest('.older-toggle')) { toggleEarlier(e.target.closest('.older-toggle')); return; }
-  const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
+  const go = e.target.closest('[data-go]');
   if (go) goList(go.dataset.go);
-  else if (track) { toggleTrack(track.dataset.track); say(`Tracking ${track.dataset.track}`); }
 });
+
 const lastAt = id => lastEvent(id)?.at || cveInfo[id]?.latest || '';
 const newest = (a, b) => lastAt(b).localeCompare(lastAt(a));
 // The day a CVE's last event fell on, in the site's time zone, as the list heads it: Today, Yesterday, This week, Earlier.
@@ -2359,45 +2498,23 @@ function dayGroup(at) {
   const iso = isoDay(new Date(at));
   return dayNumber(isoDay()) - dayNumber(iso) < 7 ? dayLabel(iso) : 'Earlier';
 }
-let earlierOpen = false;
-// Rows under day headings, newest first; Earlier opens on request.
-function byDay(ids, offered) {
+// Rows under day headings, newest first.
+function byDay(ids) {
   const labels = [...new Set(ids.map(id => dayGroup(lastAt(id))))];  // newest first, as the ids are sorted
-  const groups = labels.map(g => [g, ids.filter(id => dayGroup(lastAt(id)) === g)]);
-  return groups.map(([g, list]) => g === 'Earlier' && offered && !earlierOpen
-    ? `<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="false">Show ${list.length} earlier</button></p>`
-    : `<h4 class="day-head">${g}</h4>${list.map(id => trackedRow(id, offered)).join('')}${g === 'Earlier' && offered ? '<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="true">Hide earlier</button></p>' : ''}`).join('');
-}
-// Earlier opened or closed in place. Opening only adds below the button, so nothing moves: focus goes to the first CVE
-// revealed without scrolling to it. Closing takes rows out above "Hide earlier", so "Show N earlier" is kept where it was.
-function toggleEarlier(btn) {
-  const was = btn.getBoundingClientRect().top;
-  earlierOpen = !earlierOpen;
-  renderTracked();
-  if (earlierOpen) {
-    const earlier = [...$('items').querySelectorAll('.day-head')].find(h => h.textContent === 'Earlier');
-    return (earlier?.nextElementSibling?.querySelector('a.card') || earlier?.nextElementSibling)?.focus({ preventScroll: true });
-  }
-  const again = $('items').querySelector('.older-toggle');
-  if (!again) return;
-  const scroller = getComputedStyle($('col')).overflowY === 'auto' ? $('col') : document.scrollingElement;
-  scroller.scrollTop += again.getBoundingClientRect().top - was;
-  again.focus({ preventScroll: true });
+  return labels.map(g => `<h4 class="day-head">${g}</h4>${ids.filter(id => dayGroup(lastAt(id)) === g).map(trackedRow).join('')}`).join('');
 }
 function renderTracked() {
   shown = [];
+  syncReadAll();  // nothing here to mark read
   const mine = trackedIds().sort((a, b) => cveUnread(b) - cveUnread(a) || newest(a, b));
-  const inExposure = id => (cveInfo[id]?.sys || []).some(sysInStack);
-  const offers = Object.keys(cveInfo).filter(id => { const c = cveInfo[id]; return (c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) && !isTracked(id); }).sort(newest);
-  const yours = offers.filter(inExposure), rest = offers.filter(id => !inExposure(id));
-  $('items').innerHTML = (mine.length ? `<h3 class="sec-head">Tracking</h3>${byDay(mine, false)}`
-    : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track one and it collects here, back as unread when an advisory, exploit code, a CISA listing or a new story lands on its timeline.</p></div>`)
-    + (offers.length ? `<h3 class="sec-head">Exploited now</h3>${yours.length ? `<h4 class="day-head mine">In your Exposure</h4>${yours.map(id => trackedRow(id, true)).join('')}` : ''}${byDay(rest, true)}` : '');
+  // Exploited is where CVEs are found; this is only the ones followed, and empty, it points there.
+  $('items').innerHTML = mine.length ? byDay(mine)
+    : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track a CVE from its page, or from a story’s <b>…</b> menu<span class="kbd-hint"> or <kbd>T</kbd></span>. It turns unread here when an advisory, exploit code, a CISA listing or a new story appears.</p></div>${items.some(listed) ? goRow('exploited', EXPLOITED_NOTE) : ''}`;
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;
   // A summary from before the build kept the last event: read off its page, fetched once, and the list drawn again.
-  const missing = [...mine, ...offers].filter(id => !cveInfo[id]?.last && !cveRead.has(id));
+  const missing = mine.filter(id => !cveInfo[id]?.last && !cveRead.has(id));
   if (missing.length) Promise.all(missing.map(cvePage)).then(() => { if (filter === 'tracked' && !query) renderTracked(); });
 }
 let lastClosed = null;  // what a swipe left on a phone's list brings back
@@ -2406,6 +2523,7 @@ function closeReader() {
   leaveCve();
   lastClosed = url;
   readerFor = null;
+  setTitle();
   stopListening();
   document.body.classList.remove('reading');
   setFull(false);  // full screen is the open story's
@@ -2443,9 +2561,10 @@ function syncFromUrl() {
   const i = url && items.find(x => x.url === url);
   if (i && readerFor !== url) openReader(i, { fromHash: true });
   else if (!i && document.body.classList.contains('reading')) closeReader();
-  else if (!i && path) history.replaceState(null, '', '/' + location.search);  // a story that's since left the site
+  else if (!i && path) { history.replaceState(null, '', '/' + location.search); say('That story is no longer on Upshot'); }  // one that's since left the site
 }
 addEventListener('popstate', e => {
+  if ($('palette').open) $('palette').close();  // Back closes the search over the list first
   if (searching() && !history.state?.search) closeSearch();
   // Forward, onto the entry of a search since closed: it's the list's entry now, so the next search pushes its own above it.
   if (!searching() && history.state?.search) history.replaceState({ ...history.state, search: undefined }, '');
@@ -2457,7 +2576,10 @@ addEventListener('popstate', e => {
   if (home && !document.body.classList.contains('home')) lastList = filter;
   // Safari's own swipe-back already animates the page: don't slide it a second time.
   if (e.hasUAVisualTransition) { document.body.classList.add('paging'); nextPaint('paging'); }
+  const before = filter;
   syncHome();
+  // Back or Forward to another list: its place as it was left (the entry's y), or its top.
+  if (filter !== before) scroller().scrollTop = history.state?.y ?? listY[filter] ?? 0;  // closing a story leaves the list where it is
 });
 // Swipe right to close: the reader follows the finger, then closes past a third of its width or on a flick
 // (judged on the finger's speed at release, px/ms).
@@ -2589,7 +2711,7 @@ function step(dir) {
 function nextUnread() {
   const from = shown.findIndex(i => i.url === (readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href')));
   const at = shown.findIndex((i, n) => n > from && isUnread(i));
-  if (at < 0) { $('status').textContent = 'No more unread stories in this list'; return; }
+  if (at < 0) { $('status').textContent = filter === 'tracked' ? 'No more unread CVEs here' : 'No more unread stories in this list'; return; }
   if (at >= limit) showMore(at + PAGE);
   openReader(shown[at]);
 }
@@ -2598,6 +2720,7 @@ function setFull(on) {
   document.body.classList.toggle('full', on);
   $('format-full').setAttribute('aria-checked', String(on));
   setInert();
+  if (!on && document.body.classList.contains('reading') && !$('reader').contains(document.activeElement)) $('reader').focus({ preventScroll: true });  // the list was inert: focus stays with the story
 }
 let goAt = 0;
 function onKey(key, mod, e) {
@@ -2618,11 +2741,18 @@ function onKey(key, mod, e) {
   if (key === 'k' && mod) { e?.preventDefault(); return openPalette(); }
   if (mod || e?.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   if (key === ' ' && document.activeElement?.closest('button, summary, [role="menuitem"]')) return;  // Space presses a focused button
-  // Feedbin's "go to" pairs: g, then a, e or l within a moment.
-  const go = Date.now() - goAt < 1500 && { a: 'all', e: 'essentials', l: 'later' }[key];
+  // Feedbin's "go to" pairs: g, then a, e, l, t (Tracked) or x (Exposure) within a moment.
+  const go = Date.now() - goAt < 1500 && { a: 'all', e: 'essentials', l: 'later', t: 'tracked', x: 'stack' }[key];
   goAt = key === 'g' ? Date.now() : 0;
   if (go) { e?.preventDefault(); return $('filters').querySelector(`[data-f="${go}"]`)?.click(); }  // as a click: closes the story, slides to the list
-  const url = readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href');  // the story open, or the row focused
+  // The story open, or the row focused; on a CVE (its page open, or its row in Tracked focused), the CVE: V opens it on NVD,
+  // Shift+C copies its page's full address, and S tracks it.
+  const cve = readerCve || document.activeElement?.closest('a.cve-row')?.dataset.cve;
+  const url = cve ? new URL(`/cve/${cve}`, location.href).href : readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href');
+  if (key === 's' && cve && !e?.shiftKey) { e?.preventDefault(); return toggleTrack(cve); }
+  const story = !cve && items.find(o => o.url === (readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href')));
+  if (key === 't' && (cve || story && storyCve(story))) { e?.preventDefault(); return toggleTrack(cve || storyCve(story)); }
+  if (key === 'v' && cve) { e?.preventDefault(); return void window.open(nvdUrl(cve), '_blank', 'noopener'); }
   if (key === '?') { e?.preventDefault(); $('keys').showModal(); }
   else if (key === '/') { e?.preventDefault(); openPalette(); }
   else if (key === 'm' && reading) { e?.preventDefault(); toggleRead(); }
@@ -2727,7 +2857,7 @@ function renderPalette() {
     <li role="option" id="p-${n}" data-n="${n}" aria-selected="${n === 0}">
       ${iconHtml(i.publisher)}
       <div><div class="p-title">${highlight(i.title, q)}</div><div class="p-meta">${esc(source(i))} · ${CATS[c]} · ${age(i)}</div>${searchLabel(i)}</div>
-    </li>`; }).join('') : `<li class="palette-empty">No articles match “${esc(q)}”.</li>`);
+    </li>`; }).join('') : `<li class="palette-empty">No stories match “${esc(q)}”.</li>`);
   $('palette-q').setAttribute('aria-activedescendant', pal.results.length ? 'p-0' : '');
 }
 function selectPalette(n, scroll = true) {

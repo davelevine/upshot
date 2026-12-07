@@ -524,7 +524,7 @@ test('the Worker finds a reader link\'s story by the same slugs as app.js', () =
 
 test('a CVE page link unfurls as the CVE, its name and its scores', () => {
   assert.deepEqual(cveText('CVE-2026-1234', { name: 'Widget Use-After-Free', cvss: { score: 9.8, severity: 'Critical' }, kev: { added: '2026-01-03' }, epss: { score: 0.4321 } }),
-    { title: 'CVE-2026-1234: Widget Use-After-Free', description: 'CVSS 9.8 Critical · On CISA’s exploited list · EPSS 43%' });
+    { title: 'CVE-2026-1234: Widget Use-After-Free', description: 'CVSS 9.8 Critical · On CISA’s KEV list · EPSS 43%' });
   assert.deepEqual(cveText('CVE-2026-1', { epss: { score: 0.004 } }), { title: 'CVE-2026-1', description: 'EPSS 0.4%' });
   assert.equal(cveText('CVE-2026-1', {}).description, 'A vulnerability in the week’s tech news');
 });

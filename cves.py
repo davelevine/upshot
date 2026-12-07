@@ -337,7 +337,7 @@ def record_events(rec, org, history):
                 m = re.search(r"exploitation['\"]?\s*:\s*['\"](\w+)", str(new), re.I)
                 v = m and m.group(1).lower()
                 if v in ("none", "poc", "active") and v != exploitation:
-                    words = {"none": "no known exploitation", "poc": "proof of concept public", "active": "exploited in the wild"}[v]
+                    words = {"none": "no exploitation confirmed yet", "poc": "proof of concept public", "active": "exploited in the wild"}[v]  # "none" is CISA's view so far, not a finding of none
                     ev.append({"at": at, "g": "exploitation" if v != "none" else "scores", "t": f"CISA assessed it: {words}",
                                "d": "CISA's SSVC rating"} | ({"hot": True} if v != "none" else {}))
                     exploitation = v
@@ -346,7 +346,7 @@ def record_events(rec, org, history):
                 if k:
                     refs.setdefault(k, []).append(new)
         if c.get("eventName") == "CVE CISA KEV Update":
-            ev.append({"at": at, "g": "exploitation", "t": "Added to CISA\u2019s exploited list", "d": "", "hot": True, "kev": True})
+            ev.append({"at": at, "g": "exploitation", "t": "Added to CISA\u2019s KEV list", "d": "", "hot": True, "kev": True})
         for k, urls in refs.items():
             n = len(urls)
             if k == "exploit":
@@ -384,7 +384,7 @@ def timeline(page):
     if kev:
         listed = next((e for e in ev if e.get("kev")), None)
         if not listed and kev.get("added"):
-            listed = {"at": kev["added"] + "T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s exploited list",
+            listed = {"at": kev["added"] + "T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s KEV list",
                       "kev": True, "notime": True}
             ev.append(listed)
         if listed:
@@ -545,10 +545,19 @@ def refresh_more(cve, page):
             print(f"::warning::{key} lookup failed for {cve}: {e}")
 
 
-def last_event(page):
-    """The page's newest timeline event as Tracked lists it, [group, what, when] ("exploitation", "Added to CISA's exploited
-    list", ISO time); the page adds the site's own stories, which may be newer. None without a timeline."""
-    evs = [e for e in page.get("timeline") or [] if e.get("at") and e.get("t")]
+STATUS_GROUPS = ("exploitation", "advisories", "scores")  # what changes a flaw's standing, not more coverage or the record's own
+
+
+def undouble(name):
+    """A name with its first word said once: CISA's catalog writes "Acronis Acronis Backup …" where the vendor starts the product."""
+    return re.sub(r"^(\S+) \1\b", r"\1", name)
+
+
+def last_event(page, groups=None):
+    """The page's newest timeline event, [group, what, when] ("exploitation", "Added to CISA's KEV list", ISO time),
+    of `groups` if given: any, for Tracked (which adds the site's own stories, which may be newer), or a change in the
+    flaw's standing (STATUS_GROUPS), for a story's row. None without one."""
+    evs = [e for e in page.get("timeline") or [] if e.get("at") and e.get("t") and (not groups or e.get("g") in groups)]
     when = lambda e: datetime.fromisoformat(utc(e["at"]) if len(e["at"]) > 10 else e["at"] + "T12:00:00+00:00")
     e = max(evs, key=when, default=None)
     return e and [e.get("g", ""), e["t"], e["at"]]
@@ -576,12 +585,12 @@ def summary(page, stories, today):
     """What data.json keeps of a CVE, for the list and the tracked list: enough to draw a row."""
     kev, cvss, epss = page.get("kev"), page.get("cvss"), page.get("epss")
     return {k: v for k, v in {
-        "name": (kev or {}).get("name") or page.get("title") or page.get("cwe_name") or "",
+        "name": undouble((kev or {}).get("name") or page.get("title") or page.get("cwe_name") or ""),
         "cvss": cvss and {"score": cvss["score"], "severity": cvss["severity"]},
         "epss": epss and {"score": epss["score"], "percentile": epss["percentile"]},
         "kev": kev and {"added": kev["added"], "ransomware": kev["ransomware"]},
         "exploitation": (page.get("ssvc") or {}).get("exploitation") or None,
-        "latest": latest(page, stories), "last": last_event(page), "trending": trending(page, stories, today) or None,
+        "latest": latest(page, stories), "last": last_event(page), "status": last_event(page, STATUS_GROUPS), "trending": trending(page, stories, today) or None,
         "sys": systems_named(page), "poc": poc_day(page)}.items() if v}
 
 

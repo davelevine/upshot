@@ -102,6 +102,11 @@ def clean_text(s, limit=600, tags=True):
     return re.sub(r"\s+", " ", s).strip()[:limit]
 
 
+def typeset(s):
+    """Written text in the site's typography: an apostrophe between letters curly ("don't" is "don’t")."""
+    return re.sub(r"(?<=\w)'(?=\w)", "\u2019", s or "")
+
+
 class PermanentRedirects(urllib.request.HTTPRedirectHandler):
     """Notes where a URL now lives, but only if every hop was permanent: a 302 says nothing about the feed moving."""
     def __init__(self):
@@ -257,7 +262,8 @@ For each item return:
   4-5 = minor, incremental or niche;
   1-3 = marketing, hiring, events, webinars, customer stories, off-topic.
   Most items are 4-7; reserve 8+ for roughly the top tenth of a day's news.
-- summary: one plain factual sentence (max 30 words) saying what happened. No hype, no "this article".
+- summary: one plain factual sentence (max 30 words) saying what happened. No hype, no "this article". Dates
+  month first ("December 5"), even where the item writes "5 December".
   Describe the story, never the input: no mention of the excerpt, what it leaves out, or Hacker News points
   and comments. With little to go on, say less: "Customers reported outages at Chase and Zelle." is complete.
 - exploited: true only if the item says a security flaw is being exploited in the wild, is a zero-day, or gets an
@@ -838,8 +844,9 @@ TLDR_PROMPT = """You write the TL;DR at the top of a tech news article, for a se
 straight away. Return 2 to 4 bullets, each under 25 words. Lead with what happened, then who or what is affected,
 then the fix or action if the article gives one (if it gives none, leave action out: never write that it gives none). If the
 article identifies the flaw it reports by CVE ID, name it (at most two), not CVEs it cites for background. Use only facts stated in the article: never add a version, CVE,
-number, date or name that isn't in the text, and copy any you use exactly. No hype, no speculation, no
-"this article" framing. Plain sentences, no markdown."""
+number, date or name that isn't in the text, and copy any you use exactly, but write dates month first ("December 5")
+even where the article writes "5 December". No hype, no speculation, no "this article" framing. Plain sentences, no
+markdown."""
 BULLETS = {"type": "array", "items": STR, "minItems": 2, "maxItems": 4}
 TLDR_SCHEMA = obj(bullets=BULLETS)
 # For an exploited flaw, the same call says whether its fix is out: the whole article knows what a feed's excerpt may not.
@@ -929,7 +936,7 @@ def add_tldrs(items, texts, limit=TLDR_LIMIT):
     with ThreadPoolExecutor(SCORE_WORKERS) as ex:
         for item, tldr, fix in ex.map(one, todo):
             if tldr is not None:
-                item["tldr"] = tldr
+                item["tldr"] = [typeset(b) for b in tldr]
             apply_fix(items, item, fix)
     return len(todo)
 
@@ -1048,7 +1055,7 @@ def add_chunk(data, chunk, dups, recent, kept, repeated):
         kept.append((item, r))
         recent.append(item["title"])
         data["items"].append({k: item[k] for k in ("date", "published", "title", "url", "publisher", "cves")}
-                             | {"category": r["category"], "summary": r["summary"], "relevance": r["relevance"],
+                             | {"category": r["category"], "summary": typeset(r["summary"]), "relevance": r["relevance"],
                                 "added": now().isoformat(timespec="seconds")}  # drives "new since last visit"
                              | ({"exploited": item["exploited"]} if item["exploited"] else {}))
 
@@ -1107,7 +1114,7 @@ def main():
             mark_fixed(data["items"], item["cves"], out)
         flag = exploited(item, r, kev)
         if passes(r, flag):
-            passing.append((item | {"summary": r["summary"], "exploited": flag}, r))
+            passing.append((item | {"summary": typeset(r["summary"]), "exploited": flag}, r))
 
     kept, repeated = [], []
     for n0 in range(0, len(passing), BATCH):
