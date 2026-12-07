@@ -2587,6 +2587,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert page.locator(".cve-facts > div").last.evaluate("e => getComputedStyle(e).gridColumnStart") == "span 2"  # the odd one out
     assert [h.upper() for h in page.locator(".cve-brief h3").all_inner_texts()] == ["SUMMARY", "IMPACT", "PATCH", "MITIGATION"]  # an empty section isn't shown
     assert page.locator(".cve-nvd .cve-desc").inner_text() == "A flaw in Widget."
+    assert "//" not in page.inner_text()  # no source comment leaks into the page's text
     # Affected systems and Proof of exploitation: one row each, opening to a card.
     sys, proof = page.locator(".cve-sec").nth(0), page.locator(".cve-sec").nth(1)
     assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget fixed in 2.0.1, 3.1.4" and sys.locator(".more-btn").inner_text() == "+1 more"
@@ -2743,7 +2744,7 @@ def test_a_story_naming_several_cves_lists_them_from_the_date_line(browser):
         cve_stories(data)
         newer = next(i for i in data["items"] if i["url"] == data["flagged"][0])
         newer["cves"] = ["CVE-2026-5678", CVE_ID]
-        data["cves"]["CVE-2026-5678"] = {"name": "Widget Info Leak", "cvss": {"score": 5.3, "severity": "Medium"}}
+        data["cves"]["CVE-2026-5678"] = {"latest": "2026-12-01T00:00:00+00:00"}  # on the site, not looked up yet: no name or score
     pg = open_site(browser, patch=several, viewport={"width": 1440, "height": 900})
     pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
     pg.context.route("**/cves/CVE-2026-5678.json", lambda r: r.fulfill(json={"id": "CVE-2026-5678"}))  # every CVE in the summary has a page
@@ -2756,7 +2757,7 @@ def test_a_story_naming_several_cves_lists_them_from_the_date_line(browser):
     rows = [" ".join(t.split()) for t in menu.locator("li").all_inner_texts()]
     box, col = menu.locator("ul").bounding_box(), doc.locator("main .meta").bounding_box()
     assert box["x"] >= col["x"] - 1 and box["x"] + box["width"] <= col["x"] + col["width"] + 1  # within the column
-    assert rows == [f"{CVE_ID} Widget Use-After-Free 9.8", "CVE-2026-5678 Widget Info Leak 5.3"]  # on CISA's list first
+    assert rows == [f"{CVE_ID} Widget Use-After-Free 9.8", "CVE-2026-5678 Details coming"]  # on CISA's list first
     menu.locator("li a").first.click()
     pg.wait_for_function("() => readerCve !== null")
     assert pg.evaluate("readerCve") == CVE_ID

@@ -548,7 +548,12 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
     def due_by(c):
         fresh = any(i["date"] >= new_after for i in by_cve[c])
         return (now() - timedelta(days=1 if fresh else 7)).isoformat()
-    due = sorted((c for c in pages if pages[c].get("checked", "") < due_by(c)), key=lambda c: pages[c].get("checked", ""))
+    # Never-checked CVEs first, newest story first, so the CVEs a reader is likeliest to open get their details soonest;
+    # then the longest unchecked.
+    due = [c for c in pages if pages[c].get("checked", "") < due_by(c)]
+    newest = lambda c: max(i.get("published") or i["date"] for i in by_cve[c])
+    due = (sorted((c for c in due if not pages[c].get("checked")), key=newest, reverse=True)
+           + sorted((c for c in due if pages[c].get("checked")), key=lambda c: pages[c]["checked"]))
     calls, failed = [0], 0
     for c in due:
         if calls[0] + (1 if "modified" in pages[c] else 2) > limit or failed >= 3:

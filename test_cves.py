@@ -316,3 +316,13 @@ def test_products_are_named_as_cve_org_writes_them_where_it_can():
     page = {"systems": [{"part": "o", "vendor": "paloaltonetworks", "product": "pan-os", "fixed": [], "versions": 0}],
             "affected": affected, "timeline": []}
     assert cves.summary(page, [], date(2026, 12, 6))["sys"] == ["Palo Alto Networks / PAN-OS"]
+
+
+def test_never_checked_cves_are_looked_up_newest_story_first(monkeypatch, tmp_path):
+    src = Sources(monkeypatch, tmp_path)
+    data = {"items": [story("2026-11-01", url="https://a.test/old", cves=["CVE-2026-1111"]),
+                      story("2026-12-05", url="https://a.test/new", cves=["CVE-2026-9999"])]}
+    cves.update_cves(data, {}, limit=2, pause=0)  # room for one never-checked CVE (its record and history)
+    assert [c for c in src.calls if c.startswith("services.nvd")] == ["services.nvd.nist.gov"]  # NVD doesn't know it: one call, then the next doesn't fit
+    assert "checked" in json.loads((tmp_path / "CVE-2026-9999.json").read_text())  # the new story's, though its ID sorts last
+    assert "checked" not in json.loads((tmp_path / "CVE-2026-1111.json").read_text())
