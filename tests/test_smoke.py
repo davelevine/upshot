@@ -2714,6 +2714,18 @@ def test_a_cve_pages_story_count_searches_for_its_stories(browser):
     assert pg.problems == []
 
 
+def test_back_from_a_story_opened_on_a_cve_page_returns_to_the_cve(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")
+    pg.locator(".cve-timeline li").first.wait_for()
+    pg.locator(f'.cve-page .ev-t a[href="{older}"]').click()
+    pg.wait_for_function("() => readerFor !== null")
+    pg.go_back()
+    pg.wait_for_function("() => readerCve !== null")
+    assert pg.evaluate("location.pathname") == f"/cve/{CVE_ID}" and pg.locator(".cve-page h1").inner_text() == CVE_ID
+    assert pg.problems == []
+
+
 def test_tracked_cves_survive_pruning_while_on_the_site(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     key = f"https://nvd.nist.gov/vuln/detail/{CVE_ID}"

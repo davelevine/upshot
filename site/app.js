@@ -1512,7 +1512,7 @@ async function prefetchArticles() {
 }
 let frameFor = null;  // whose article the reader's frame holds
 function openReader(i, { fromHash = false } = {}) {
-  const fresh = !document.body.classList.contains('reading');
+  const fresh = !document.body.classList.contains('reading'), fromCve = !!readerCve;  // from a CVE page: its own entry, so Back returns to it
   leaveCve();
   prefetchCves(i);
   readerFor = i.url;
@@ -1544,7 +1544,7 @@ function openReader(i, { fromHash = false } = {}) {
   if (docked.matches) cardFor(i.url)?.scrollIntoView({ block: 'nearest' });
   // pushed: this entry sits on top of the feed, so closing goes back. Opened from a link, it doesn't, or it would leave
   // the site. Kept in the entry, so it survives back and forward.
-  if (fresh && !fromHash) history.pushState({ reader: true, pushed: true }, '', readPath(i.url) + location.search);
+  if ((fresh || fromCve) && !fromHash) history.pushState({ reader: true, pushed: true }, '', readPath(i.url) + location.search);
   else history.replaceState({ ...history.state, reader: true }, '', readPath(i.url) + location.search);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });  // no ring after a tap; docked, focus stays in the list
   if (articles.has(i.url)) return;  // read once already this visit: articles don't change once stored
