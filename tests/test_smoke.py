@@ -2281,7 +2281,7 @@ def test_read_later_saves_from_the_reader(browser):
     assert pg.locator(later).count() == 1 and pg.locator(f"{later} .f-count").count() == 0, "listed, with no count, before anything is saved"
     pg.click(later)
     wait_until_closed(pg)
-    assert pg.inner_text("#items .empty") == "Nothing saved yet. Open a story and use its bookmark to save it here."
+    assert pg.inner_text("#items .lead h2") == "Save stories for later" and "press S" in pg.inner_text("#items .lead p")  # what it's for, and how
     note = pg.locator("#items .later-note")
     assert note.inner_text() == "Saved on this device only. Turn on sync to see them on your other devices.", "without sync, saves stay here"
     note.locator("button").click()
@@ -2322,7 +2322,7 @@ def test_read_later_saves_from_the_reader(browser):
     pg.keyboard.press("Escape")
     wait_until_closed(pg)
     assert pg.evaluate("filter") == "later" and pg.locator("#items a.card").count() == 0, "closing it, the story leaves the list"
-    assert pg.locator("#items .empty").is_visible(), "which stays, empty, with its own message"
+    assert pg.locator("#items .lead").is_visible(), "which stays, empty, with its own message"
 
     # Two saved, one taken out: closing drops just that one, and the list stays.
     pg.evaluate("for (const n of [1, 4]) { openReader(items[n]); toggleLater(); }")
@@ -2638,12 +2638,36 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert pg.problems == []
 
 
+def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.locator("#filters [data-f='tracked']").click()
+    pg.locator(f'#items .track-pick[data-track="{CVE_ID}"]').click()  # tracked in place
+    assert pg.evaluate("trackedIds()") == [CVE_ID] and pg.locator("#items .track-pick").count() == 0
+    assert pg.locator(f'#items a.cve-row[data-cve="{CVE_ID}"]').count() == 1
+    if pg.evaluate("exists('exploited')"):
+        assert pg.inner_text("#items .list-foot") == "Find more to track in Exploited \u203a"
+        pg.locator("#items .list-foot [data-go]").click()
+        assert pg.evaluate("filter") == "exploited"
+        pg.go_back()
+        assert until(pg, "filter === 'tracked'"), "back returns to the list the link was in"
+    pg.locator("#filters [data-f='later']").click()
+    rows = pg.locator("#items .go-row")
+    assert rows.count() >= 1
+    go = rows.first.get_attribute("data-go")
+    rows.first.click()
+    assert pg.evaluate("filter") == go
+    pg.go_back()
+    assert until(pg, "filter === 'later'")
+    assert pg.problems == []
+
+
 def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     entry = pg.locator("#filters [data-f='tracked']")
     assert entry.count() == 1 and entry.locator(".f-count").count() == 0  # always listed, like Read later
     entry.click()
-    assert pg.locator("#items .empty").inner_text().startswith("Nothing tracked yet.")
+    assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
+    assert [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()] == [CVE_ID]  # the exploited CVE, offered
     pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")  # a link straight to it
     pg.locator(".cve-track").wait_for()
     pg.locator(".cve-track").click()

@@ -82,6 +82,10 @@ On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unrea
 
 **Track CVE** follows a CVE. A **Tracked** entry under Read later, always listed like it, lists tracked CVEs, newest event first, and says how to track one while it's empty; one is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
 
+## Empty lists
+
+Tracked and Read later, empty, say what they're for and offer somewhere to start. Tracked lists the three exploited CVEs with the latest news, each with **Track** to follow it in place, and a link to Exploited; with CVEs tracked, a line under them links to Exploited for more. Read later says how to save (the bookmark, or S on a keyboard) and links to Essentials and Exploited. A list opened from one of these links is a step forward in history, so back returns to the list it came from.
+
 ## Exposure
 
 **Exposure**, under Tracked and always listed, collects the security stories about the vendors and products a reader runs. It watches names, any of which a story may match; exclusions, none of which it may; and signals, all of which must hold. Its list opens with the stack as a sentence of chips, each removing itself: "Cisco or Juniper but not Edge · exploited · with proof of concept". With signals and no names, it reads "All security stories" and narrows those.

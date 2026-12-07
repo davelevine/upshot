@@ -428,9 +428,8 @@ function renderPage(from = 0) {
   // No headings or counts: the list starts at the top, each story says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
-  else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows
+  else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
     : `<p class="empty">${query ? `No stories match “${esc(query)}”${scoped ? ` in ${esc(label(filter))}. <button type="button" class="sync-link-btn search-all">Search all stories</button>` : '.'}`
-      : filter === 'later' ? 'Nothing saved yet. Open a story and use its bookmark to save it here.'
       : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A signal such as Exploited narrows them.'
       : filter === 'stack' && !items.some(inStack) ? 'No stories fit right now.'
       : hidesRead() && items.some(i => inList(i, filter)) ? 'No unread stories here. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button>' : 'Nothing in this list right now.'}</p>`);
@@ -2217,19 +2216,51 @@ $('reader-body').addEventListener('change', e => {
   $('reader-body').querySelectorAll(`.ev[data-g="${box.dataset.g}"]`).forEach(li => li.classList.toggle('lit', box.checked));
 });
 // The Tracked list: a row per tracked CVE, newest event first, bold while it has one unseen.
-function renderTracked() {
-  shown = [];
-  const ids = trackedIds();
-  $('items').innerHTML = ids.length ? ids.map(id => {
+// A list with nothing in it yet says what it's for and offers somewhere to start: for Tracked, the exploited CVEs with the
+// latest news, to track in place; a link to a list (data-go) works as the sidebar's button does.
+const goRow = (f, note) => `<button type="button" class="go-row" data-go="${f}">${esc(label(f))}<span>${esc(note)} ›</span></button>`;
+function trackedRow(id, offered = false) {  // offered: suggested, not yet tracked, so never dimmed as read
     const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${c.cvss.score} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s list'].filter(Boolean);
     const when = c.latest ? age({ date: c.latest.slice(0, 10), published: c.latest }) : '';
-    return `<a class="card cve-row${cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
+    return `<a class="card cve-row${offered || cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
       <span class="src-icon cve-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg></span>
       <div class="card-body"><div class="card-title">${id}</div>
         <div class="card-meta"><span class="card-src">${esc(c.name || (cveInfo[id] ? '' : 'No longer on Upshot'))}</span>${c.kev || c.exploitation === 'active' ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
         ${facts.length ? `<div class="card-sum">${esc(facts.join(' · '))}</div>` : ''}
         <div class="card-foot">${when ? `<time class="card-age">${when}</time>` : ''}</div></div></a>`;
-  }).join('') : '<p class="empty">Nothing tracked yet. Open a CVE from a story and use Track CVE to follow it here.</p>';
+}
+// A list opened from inside another is a step forward: the one left keeps its history entry, so back returns to it (on a
+// phone too, where the topics' entry stays below both).
+function goList(f) {
+  if (!exists(f)) return;
+  history.replaceState({ ...history.state, f: filter }, '');
+  filter = f; lastClosed = null;
+  history.pushState({ list: true, pushed: true, f }, '', location.pathname + location.search);
+  renderFilters(); renderItems(); scrollTo(0, 0);
+  syncHome();
+}
+function trackedEmpty() {
+  const ids = Object.entries(cveInfo).filter(([id, c]) => (c.kev || c.exploitation === 'active') && !isTracked(id))
+    .sort((a, b) => (b[1].latest || '').localeCompare(a[1].latest || '')).slice(0, 3).map(([id]) => id);
+  const n = items.filter(listed).length;
+  return `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Tracked CVEs collect here, and come back as unread when an advisory, exploit code, a CISA listing or a new story lands on their timeline.</p></div>
+${ids.length ? `<p class="lead-h">Worth a look now</p>${ids.map(id => `<div class="pick">${trackedRow(id, true)}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>`).join('')}` : ''}
+${n ? `<div class="go-rows">${goRow('exploited', `${n} now`)}</div>` : ''}`;
+}
+function laterEmpty() {
+  const nEss = picks.size, nExp = items.filter(listed).length;
+  const rows = [nEss && goRow('essentials', `${nEss} ${plural(nEss, 'pick', 'picks')}`), nExp && goRow('exploited', `${nExp} now`)].filter(Boolean).join('');
+  return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
+}
+$('items').addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
+  if (go) goList(go.dataset.go);
+  else if (track) { toggleTrack(track.dataset.track); say(`Tracking ${track.dataset.track}`); }
+});
+function renderTracked() {
+  shown = [];
+  const ids = trackedIds();
+  $('items').innerHTML = ids.length ? ids.map(id => trackedRow(id)).join('') + (exists('exploited') ? `<p class="list-foot">Find more to track in <button type="button" class="sync-link-btn" data-go="exploited">Exploited ›</button></p>` : '') : trackedEmpty();
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;
