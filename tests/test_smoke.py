@@ -2520,7 +2520,6 @@ CVE_PAGE = {"id": CVE_ID, "published": "2026-01-02T15:00:00+00:00", "modified": 
             "systems": [{"part": "a", "vendor": "widget_co", "product": "widget", "fixed": ["2.0.1", "3.1.4"], "versions": 0},
                         {"part": "o", "vendor": "acme", "product": "router_firmware", "fixed": [], "versions": 2}],
             "pocs": {"count": 5, "tools": 2, "top": [["a/widget-exploit", "https://github.test/a", 40], ["b/poc", "https://github.test/b", 3]]},
-            "patterns": [["88", "OS Command Injection"]],
             "brief": {"summary": "A use-after-free in Widget before 2.0.1.", "impact": "Remote code execution.", "exploitation": "", "patch": "Fixed in 2.0.1.", "mitigation": "Update."},
             "timeline": [{"at": "2026-01-02T15:00:00+00:00", "g": "record", "t": "Published by Widget Co", "d": "The first details"},
                          {"at": "2026-01-03T12:00:00+00:00", "g": "exploitation", "t": "Added to CISA\u2019s exploited list", "d": "US agencies must fix it by Jan 24, 2026", "notime": True},
@@ -2599,7 +2598,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert [h.upper() for h in proof.locator(".cve-card h3").all_inner_texts()] == ["EXPLOITED IN THE WILD", "EXPLOIT CODE"]
     assert proof.locator(f'.cve-card a[href="{newer}"][data-story]').count() == 1  # the flagged story, read here
     assert proof.locator(".cve-card .tail").inner_text().startswith("+3 more on GitHub")
-    assert page.locator(".chip").first.inner_text().startswith("CAPEC-88 OS Command Injection")
+    assert page.locator(".cve-sec").count() == 2  # affected systems and proof: no attack patterns
     titles = [t.split("\n")[0] for t in page.locator(".ev-t").all_inner_texts()]  # less the screen-reader note on links that leave
     assert titles[:4] == ["Published by Widget Co", "Added to CISA\u2019s exploited list", "Metasploit module", "Discussed on Hacker News"]
     assert [a.get_attribute("href") for a in page.locator(".ev-t a[data-story]").all()] == [older, newer]  # the site's stories, oldest first, after the records

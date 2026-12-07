@@ -268,12 +268,6 @@ def test_hacker_news_keeps_the_most_voted_stories(monkeypatch):
                                   ["Mid", 120, 0, "2026-10-22T15:20:00Z", "https://news.ycombinator.com/item?id=3"]]
 
 
-def test_attack_patterns_come_with_capec_names(monkeypatch):
-    monkeypatch.setattr(cves, "get_json", lambda url: {"Weaknesses": [{"RelatedAttackPatterns": ["88", "6"]}]})
-    monkeypatch.setattr(cves, "capec_names", lambda: {"88": "OS Command Injection", "6": "Argument Injection"})
-    assert cves.attack_patterns("CWE-78") == [["88", "OS Command Injection"], ["6", "Argument Injection"]]
-
-
 def test_a_brief_keeps_only_sentences_whose_figures_are_whole_words_in_its_sources():
     src = "Fixed in 10.3.4.44 and 10.3.4.45. Attacks since October 17, 2026."
     assert cves.grounded("Upgrade to 10.3.4.45. Huntress says 10.3.4 is enough. Attacks began Oct. 17, 2026.", src) == \

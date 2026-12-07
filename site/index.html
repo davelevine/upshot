@@ -765,9 +765,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .ico { display: inline-flex; flex: none; } .ico svg { width: 16px; height: 16px; fill: none; stroke: var(--text-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .globe { position: relative; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 1.6px solid var(--text-muted); border-radius: 50%; }
   .globe::before { content: ""; position: absolute; inset: 0 4px; border: 1.4px solid var(--text-muted); border-top: 0; border-bottom: 0; border-radius: 50%; }
-  .cve-page .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .cve-page .chip { padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-card); color: var(--text); font-size: 13px; text-decoration: none; }
-  .cve-page .chip b { font-weight: 650; } .cve-page .chips .more { color: var(--text-muted); font-size: 13px; }
   @container (max-width: 560px) {
     .cve-head { grid-template-columns: 1fr; } .cve-page h1 { font-size: 28px; }
     .cve-score { display: grid; grid-template-columns: 150px 1fr; align-items: center; column-gap: 16px; margin-top: 14px; text-align: left; } .cve-score .gauge { grid-row: 1 / 4; }
@@ -1009,6 +1006,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/app.js?v=b0a2f1e0da"></script>
+<script src="/app.js?v=25d52821e2"></script>
 </body>
 </html>

@@ -7,16 +7,13 @@ week, and NVD's change history and CVE.org's record are read again only when NVD
 Sources, all free and keyless: NVD (record and change history), CVE.org (CISA's SSVC rating, affected products, the
 weakness's name), MITRE's CWE list, FIRST's EPSS, and CISA's Known Exploited Vulnerabilities catalog (read by build.py).
 """
-import csv
 import hashlib
-import io
 import json
 import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -30,7 +27,6 @@ CWE_URL = "https://cwe-api.mitre.org/api/v1/cwe/weakness/"
 EPSS_URL = "https://api.first.org/data/v1/epss?scope=time-series&cve="
 POC_URL = "https://raw.githubusercontent.com/nomi-sec/PoC-in-GitHub/master/{year}/{cve}.json"  # public exploit repos, by CVE
 HN_URL = "https://hn.algolia.com/api/v1/search?tags=story&query="
-CAPEC_URL = "https://capec.mitre.org/data/csv/1000.csv.zip"  # attack patterns' names; the CWE API gives only their IDs
 HN_MIN, HN_LOUD = 20, 100       # a Hacker News story with this many points is listed; this many, this week, is trending
 BRIEF_LIMIT = 20                # briefs written per build: the first after this shipped has a backlog
 # Keyless NVD allows 5 requests in 30 seconds: a build makes at most this many, this far apart. A new CVE takes two.
@@ -224,29 +220,6 @@ def fetch_hn(cve):
     hits = sorted((h for h in hits if (h.get("points") or 0) >= HN_MIN), key=lambda h: -h["points"])
     return [[h["title"], h["points"], h.get("num_comments") or 0, h["created_at"], f"https://news.ycombinator.com/item?id={h['objectID']}"]
             for h in hits[:3]]
-
-
-_capec = {}
-
-
-def capec_names():
-    """CAPEC's attack patterns by ID, read once a build and only if a page needs them."""
-    if not _capec:
-        req = urllib.request.Request(CAPEC_URL, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=60) as r, zipfile.ZipFile(io.BytesIO(r.read())) as z:
-            for row in csv.DictReader(io.TextIOWrapper(z.open(z.namelist()[0]), encoding="utf-8")):
-                key = next((k for k in row if k.strip("'\ufeff") == "ID"), None)
-                if key:
-                    _capec[row[key].strip("'")] = row.get("Name", "")
-    return _capec
-
-
-def attack_patterns(cwe):
-    """The attack patterns MITRE relates to a weakness: [[CAPEC ID, name], ...], [] for one it relates none to."""
-    w = get_json(CWE_URL + cwe.removeprefix("CWE-"))["Weaknesses"][0]
-    ids = w.get("RelatedAttackPatterns") or []
-    names = capec_names() if ids else {}
-    return [[i, names.get(i, "")] for i in ids]
 
 
 # --- The brief ---------------------------------------------------------------------------------------------------------
@@ -474,19 +447,13 @@ def refresh(cve, page, calls, pause):
 
 
 def refresh_more(cve, page):
-    """The sources that change without NVD's record changing, checked on the same schedule: exploit code, Hacker News, and
-    the weakness's attack patterns (only when the weakness changes). Each failure leaves its last answer."""
+    """The sources that change without NVD's record changing, checked on the same schedule: exploit code and Hacker News.
+    Each failure leaves its last answer."""
     for key, read in (("pocs", lambda: fetch_pocs(cve, page.get("reserved", ""))), ("hn", lambda: fetch_hn(cve))):
         try:
             page[key] = read()
         except Exception as e:
             print(f"::warning::{key} lookup failed for {cve}: {e}")
-    cwe = page.get("cwe", "")
-    if cwe.startswith("CWE-") and page.get("patterns_of") != cwe:
-        try:
-            page["patterns"], page["patterns_of"] = attack_patterns(cwe), cwe
-        except Exception as e:
-            print(f"::warning::attack patterns lookup failed for {cwe}: {e}")
 
 
 def latest(page, stories):

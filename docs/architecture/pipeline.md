@@ -62,7 +62,6 @@ Every CVE a story on the site names gets a page in the reader, built by [`cves.p
 - **CISA's catalog**, the one the flags use: when it was listed, the deadline it gave US federal agencies, its required action, and ransomware use.
 - **[PoC-in-GitHub](https://github.com/nomi-sec/PoC-in-GitHub):** public exploit repositories by CVE. A repository made before the CVE was reserved is an index mismatch and is dropped, and detection, scanning and patch tools are counted apart from exploit code.
 - **Hacker News**, through Algolia's search: stories naming the CVE with 20 points or more.
-- **MITRE:** the attack patterns (CAPEC) related to the CVE's weakness, named from CAPEC's list, read only when the weakness changes.
 
 **The timeline** is built from the change history: the ID reserved and published; scores as NVD or CISA set them; CISA's exploitation rating as it changes; references as they're added, sorted by address and NVD's tags into exploit code (a Metasploit module or exploit database entry), vendor advisories, fixes and research write-ups (mailing lists and catalog links aren't events); and CISA's listing. EPSS adds a day it rose by 10 points or more, or crossed 50%. A day a quarter or more of the site's CVEs (at least 5) jump at once is FIRST's model changing, not news: it's left out, and kept in `data.json` under `epss_shifts` so a CVE added later skips it too. Outlets the repeat check folded into a story are recorded on each CVE they name ("Also covered by"), since repeats otherwise leave no trace. The page adds the site's own stories.
 

@@ -1822,7 +1822,6 @@ function cveHtml(id, p) {
   const desc = (p?.description || '').split(/\n\n+/).filter(Boolean).slice(0, 3);
   const name = kev?.name || p?.title || p?.cwe_name || c.name || '';
   const brief = Object.entries({ Summary: p?.brief?.summary, Impact: p?.brief?.impact, Exploitation: p?.brief?.exploitation, Patch: p?.brief?.patch, Mitigation: p?.brief?.mitigation }).filter(([, t]) => t);
-  const pats = p?.patterns || [];
   const tracked = isTracked(id);
   return `<article class="cve-page" aria-labelledby="cve-h">
 <div class="cve-head"><div class="cve-id">
@@ -1842,7 +1841,6 @@ ${brief.length ? `<section class="cve-brief">${brief.map(([h, t]) => `<h3>${h}</
 ${desc.length ? `<section class="cve-nvd"><h3>NVD description</h3><div class="cve-desc clamp">${desc.map(d => `<p>${esc(d)}</p>`).join('')}</div><button type="button" class="show-more" hidden>Show more</button>${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</section>`
   : `<p class="cve-wait">${p ? 'NVD hasn’t published its details yet.' : 'Its details arrive with the next build.'}</p>`}
 ${affectedHtml(id, p)}${proofHtml(id, p, stories)}
-${pats.length ? `<section class="cve-sec"><h2 class="sec">${esc(p.cwe)} attack patterns</h2><div class="chips">${pats.slice(0, 4).map(([i, n]) => `<a class="chip" href="https://capec.mitre.org/data/definitions/${esc(i)}.html" target="_blank" rel="noopener"><b>CAPEC-${esc(i)}</b> ${esc(n)}${EXT_MARK}</a>`).join('')}${pats.length > 4 ? `<span class="more">+${pats.length - 4} more</span>` : ''}</div></section>` : ''}
 <section class="cve-timeline" aria-labelledby="cve-tl"><div class="tl-head"><h2 id="cve-tl">Timeline</h2><span class="rule"></span>
 <details class="hl"><summary>Highlight events</summary><div class="hl-menu">${Object.entries(CVE_GROUPS).map(([g, gn]) => `<label><input type="checkbox" data-g="${g}"${cveLit.has(g) ? ' checked' : ''}><span class="dot" data-g="${g}"></span>${gn}</label>`).join('')}</div></details></div>
 <ol>${events.map(ev).join('')}</ol></section>
