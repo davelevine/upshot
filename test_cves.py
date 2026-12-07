@@ -298,3 +298,13 @@ def test_a_loud_hacker_news_story_this_week_is_trending_and_in_the_timeline():
     page["hn"][0][1] = 40
     assert not cves.trending(page, [story("2026-11-01")], date(2026, 12, 6))
     assert [(e["t"], e["d"]) for e in cves.timeline(page)] == [("Discussed on Hacker News", "Big thread · 40 points · 90 comments")]
+
+
+def test_never_checked_cves_are_looked_up_newest_story_first(monkeypatch, tmp_path):
+    src = Sources(monkeypatch, tmp_path)
+    data = {"items": [story("2026-11-01", url="https://a.test/old", cves=["CVE-2026-1111"]),
+                      story("2026-12-05", url="https://a.test/new", cves=["CVE-2026-9999"])]}
+    cves.update_cves(data, {}, limit=2, pause=0)  # room for one never-checked CVE (its record and history)
+    assert [c for c in src.calls if c.startswith("services.nvd")] == ["services.nvd.nist.gov"]  # NVD doesn't know it: one call, then the next doesn't fit
+    assert "checked" in json.loads((tmp_path / "CVE-2026-9999.json").read_text())  # the new story's, though its ID sorts last
+    assert "checked" not in json.loads((tmp_path / "CVE-2026-1111.json").read_text())
