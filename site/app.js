@@ -1318,9 +1318,14 @@ moreBtn.onclick = e => {
     const i = items.find(o => o.url === selectedUrl()), name = i && vendorToWatch(i);
     $('more-watch').hidden = !name;
     if (name) { $('more-watch').dataset.name = name; $('more-watch').lastElementChild.textContent = `Add ${name} to Exposure`; }
+    const cve = i && storyCve(i);
+    $('more-track').hidden = !cve;
+    if (cve) { $('more-track').dataset.cve = cve; $('more-track').lastElementChild.textContent = `${isTracked(cve) ? 'Stop tracking' : 'Track'} ${cve}`; }
     $('read-above').focus({ preventScroll: true });
   }
 };
+// The CVE a story is about, to track from its menu or with T: the one its headline names, else its first.
+const storyCve = i => (i.cves || []).find(c => i.title.includes(c)) || i.cves?.[0] || '';
 // The vendor a story is about, to add from its menu: of its CVEs' vendors, the one its headline or a CVE's name says, else the
 // first; none already in the stack. A vendor shipping another's component (Siemens with PHP inside) isn't the story's.
 function vendorToWatch(i) {
@@ -1333,6 +1338,7 @@ morePop.onclick = e => {
   const id = e.target.closest('button')?.id, at = shown.findIndex(i => i.url === selectedUrl());
   if (!id || at < 0) return;
   closeMore();
+  if (id === 'more-track') { toggleTrack($('more-track').dataset.cve); moreBtn.focus({ preventScroll: true }); return; }
   if (id === 'more-watch') { addTerms([$('more-watch').dataset.name]); moreBtn.focus({ preventScroll: true }); return; }
   markAllRead(id === 'read-above' ? shown.slice(0, at) : shown.slice(at + 1));
   moreBtn.focus({ preventScroll: true });
@@ -2443,16 +2449,16 @@ function lastEvent(id) {
   return evs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || null;
 }
 const sinceText = at => age({ date: at.slice(0, 10), published: at });
-function trackedRow(id, offered = false) {  // offered: not tracked yet, with Track, and never dimmed as read
+function trackedRow(id) {
   const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${Number(c.cvss.score).toFixed(1)} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s KEV list'].filter(Boolean);
   const last = lastEvent(id), mine = (c.sys || []).some(sysInStack);
-  const row = `<a class="card cve-row${offered || cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
+  const row = `<a class="card cve-row${cveUnread(id) ? '' : ' read'}" href="/cve/${id}" data-cve="${id}"${id === readerCve ? ' aria-current="true"' : ''}>
       <span class="src-icon cve-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg></span>
-      <div class="card-body"><div class="card-title">${id}${mine && !offered ? '<span class="cve-mine">In Exposure</span>' : ''}</div>
-        <div class="card-meta"><span class="card-src${c.name ? '' : ' unnamed'}">${esc(c.name || (cveInfo[id] ? 'Details not published yet' : 'No longer on Upshot'))}</span>${!offered && (c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
+      <div class="card-body"><div class="card-title">${id}${mine ? '<span class="cve-mine">In Exposure</span>' : ''}</div>
+        <div class="card-meta"><span class="card-src${c.name ? '' : ' unnamed'}">${esc(c.name || (cveInfo[id] ? 'Details not published yet' : 'No longer on Upshot'))}</span>${(c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) ? '<span class="exploited"><span class="x-word">Exploited</span></span>' : ''}</div>
         ${facts.length ? `<div class="card-sum">${facts.map((f, k) => (k ? `<span class="nw">\u00b7 ${esc(f)}</span>` : esc(f))).join(' ')}</div>` : ''}
         ${last ? `<div class="cve-last" data-g="${esc(last.g)}"><span class="cve-dot" aria-hidden="true"></span><span class="cve-what">${esc(last.t)}</span><time>${sinceText(last.at)}</time></div>` : ''}</div></a>`;
-  return offered ? `<div class="pick">${row}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>` : row;
+  return row;
 }
 // A list opened from inside another is a step forward: the one left keeps its history entry, so back returns to it (on a
 // phone too, where the topics' entry stays below both).
@@ -2471,20 +2477,10 @@ function laterEmpty() {
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
 $('items').addEventListener('click', e => {
-  if (e.target.closest('.older-toggle')) { toggleEarlier(e.target.closest('.older-toggle')); return; }
-  const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
+  const go = e.target.closest('[data-go]');
   if (go) goList(go.dataset.go);
-  else if (track) {
-    // Tracked, the row moves up under Tracking. The CVE that was below it stays where it was on screen, and takes focus,
-    // so the list doesn't jump and the keyboard carries on down it.
-    const pick = track.closest('.pick'), next = [pick?.nextElementSibling, pick?.nextElementSibling?.nextElementSibling].find(n => n?.matches?.('.pick'));
-    const nextId = next?.querySelector('[data-track]')?.dataset.track, was = next?.getBoundingClientRect().top;
-    toggleTrack(track.dataset.track);
-    say(`Tracking ${track.dataset.track}`);
-    const again = nextId && $('items').querySelector(`.track-pick[data-track="${nextId}"]`);
-    if (again) { scroller().scrollTop += again.closest('.pick').getBoundingClientRect().top - was; again.focus({ preventScroll: true }); }
-  }
 });
+
 const lastAt = id => lastEvent(id)?.at || cveInfo[id]?.latest || '';
 const newest = (a, b) => lastAt(b).localeCompare(lastAt(a));
 // The day a CVE's last event fell on, in the site's time zone, as the list heads it: Today, Yesterday, This week, Earlier.
@@ -2493,45 +2489,23 @@ function dayGroup(at) {
   const iso = isoDay(new Date(at));
   return dayNumber(isoDay()) - dayNumber(iso) < 7 ? dayLabel(iso) : 'Earlier';
 }
-let earlierOpen = false;
-// Rows under day headings, newest first; Earlier opens on request.
-function byDay(ids, offered) {
+// Rows under day headings, newest first.
+function byDay(ids) {
   const labels = [...new Set(ids.map(id => dayGroup(lastAt(id))))];  // newest first, as the ids are sorted
-  const groups = labels.map(g => [g, ids.filter(id => dayGroup(lastAt(id)) === g)]);
-  return groups.map(([g, list]) => g === 'Earlier' && offered && !earlierOpen
-    ? `<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="false">Show ${list.length} earlier</button></p>`
-    : `<h4 class="day-head">${g}</h4>${list.map(id => trackedRow(id, offered)).join('')}${g === 'Earlier' && offered ? '<p class="list-foot"><button type="button" class="older-toggle" aria-expanded="true">Hide earlier</button></p>' : ''}`).join('');
-}
-// Earlier opened or closed in place. Opening only adds below the button, so nothing moves: focus goes to the first CVE
-// revealed without scrolling to it. Closing takes rows out above "Hide earlier", so "Show N earlier" is kept where it was.
-function toggleEarlier(btn) {
-  const was = btn.getBoundingClientRect().top;
-  earlierOpen = !earlierOpen;
-  renderTracked();
-  if (earlierOpen) {
-    const earlier = [...$('items').querySelectorAll('.day-head')].find(h => h.textContent === 'Earlier');
-    return (earlier?.nextElementSibling?.querySelector('a.card') || earlier?.nextElementSibling)?.focus({ preventScroll: true });
-  }
-  const again = $('items').querySelector('.older-toggle');
-  if (!again) return;
-  scroller().scrollTop += again.getBoundingClientRect().top - was;
-  again.focus({ preventScroll: true });
+  return labels.map(g => `<h4 class="day-head">${g}</h4>${ids.filter(id => dayGroup(lastAt(id)) === g).map(trackedRow).join('')}`).join('');
 }
 function renderTracked() {
   shown = [];
   syncReadAll();  // nothing here to mark read
   const mine = trackedIds().sort((a, b) => cveUnread(b) - cveUnread(a) || newest(a, b));
-  const inExposure = id => (cveInfo[id]?.sys || []).some(sysInStack);
-  const offers = Object.keys(cveInfo).filter(id => { const c = cveInfo[id]; return (c.kev || c.exploitation === 'active' || storiesOn(id).some(o => o.exploited?.kind === 'flaw')) && !isTracked(id); }).sort(newest);
-  const yours = offers.filter(inExposure), rest = offers.filter(id => !inExposure(id));
-  $('items').innerHTML = (mine.length ? `<h3 class="sec-head">Tracking</h3>${byDay(mine, false)}`
-    : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track a CVE to follow it here. It turns unread when an advisory, exploit code, a CISA listing or a new story appears.</p></div>`)
-    + (offers.length ? `<h3 class="sec-head">Exploited now</h3>${yours.length ? `<h4 class="day-head mine">In your Exposure</h4>${yours.map(id => trackedRow(id, true)).join('')}` : ''}${byDay(rest, true)}` : '');
+  // Exploited is where CVEs are found; this is only the ones followed, and empty, it points there.
+  $('items').innerHTML = mine.length ? byDay(mine)
+    : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track a CVE from its page, or from a story’s <b>…</b> menu<span class="kbd-hint"> or <kbd>T</kbd></span>. It turns unread here when an advisory, exploit code, a CISA listing or a new story appears.</p></div>${items.some(listed) ? goRow('exploited', EXPLOITED_NOTE) : ''}`;
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;
   // A summary from before the build kept the last event: read off its page, fetched once, and the list drawn again.
-  const missing = [...mine, ...offers].filter(id => !cveInfo[id]?.last && !cveRead.has(id));
+  const missing = mine.filter(id => !cveInfo[id]?.last && !cveRead.has(id));
   if (missing.length) Promise.all(missing.map(cvePage)).then(() => { if (filter === 'tracked' && !query) renderTracked(); });
 }
 let lastClosed = null;  // what a swipe left on a phone's list brings back
@@ -2767,6 +2741,8 @@ function onKey(key, mod, e) {
   const cve = readerCve || document.activeElement?.closest('a.cve-row')?.dataset.cve;
   const url = cve ? new URL(`/cve/${cve}`, location.href).href : readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href');
   if (key === 's' && cve && !e?.shiftKey) { e?.preventDefault(); return toggleTrack(cve); }
+  const story = !cve && items.find(o => o.url === (readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href')));
+  if (key === 't' && (cve || story && storyCve(story))) { e?.preventDefault(); return toggleTrack(cve || storyCve(story)); }
   if (key === 'v' && cve) { e?.preventDefault(); return void window.open(nvdUrl(cve), '_blank', 'noopener'); }
   if (key === '?') { e?.preventDefault(); $('keys').showModal(); }
   else if (key === '/') { e?.preventDefault(); openPalette(); }

@@ -2670,34 +2670,28 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
 
 
 def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
-    """Tracked is CVEs throughout, each with its last event: those tracked, then Exploited now, the ones in Exposure first,
-    then by the day of their last event, Earlier on request. Read later links elsewhere, and back returns."""
+    """Tracked is only the CVEs followed, by the day of their last event; empty, it points to Exploited. Read later links
+    elsewhere too, and back returns."""
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     pg.evaluate("""() => {
       const at = d => new Date(Date.now() - d * 864e5).toISOString();
       cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', at(0)], latest: at(0) };
-      cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) };
-      cveInfo['CVE-2098-0003'] = { name: 'Mine', kev: { added: '2098-01-01' }, last: ['advisories', 'Patched', at(3)], latest: at(3), sys: ['Acme / Router'] };
-      setStack({ terms: ['Acme'] }); }""")
+      cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) }; }""")
     pg.locator("#filters [data-f='tracked']").click()
-    until(pg, "document.querySelector('#items .cve-last') !== null")
-    heads = lambda: pg.locator("#items .sec-head, #items .day-head").all_inner_texts()
-    picks = lambda: [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()]
     assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
-    hs = heads()
-    assert hs[0] == "Exploited now" and hs[1].upper() == "IN YOUR EXPOSURE" and hs[2].upper() == "TODAY" and hs[-1].upper() != "EARLIER", hs
-    assert picks()[0] == "CVE-2098-0003" and "CVE-2098-0001" in picks() and "CVE-2098-0002" not in picks(), "Exposure first; Earlier waits"
-    row = pg.locator('#items .pick:has([data-track="CVE-2098-0001"])')
+    assert pg.locator("#items a.cve-row").count() == 0, "nothing offered: exploited CVEs are Exploited's"
+    rows = pg.locator("#items .go-row")
+    assert [r.get_attribute("data-go") for r in rows.all()] == ["exploited"]
+    rows.first.click()
+    assert pg.evaluate("filter") == "exploited"
+    pg.go_back()
+    assert until(pg, "filter === 'tracked'")
+    pg.evaluate("toggleTrack('CVE-2098-0002'); toggleTrack('CVE-2098-0001')")
+    heads = pg.locator("#items .day-head").all_inner_texts()
+    assert [h.upper() for h in heads] == ["TODAY", "EARLIER"], heads
+    assert pg.locator("#items .go-row").count() == 0 and pg.locator("#items .lead").count() == 0
+    row = pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]')
     assert row.locator(".cve-last .cve-what").inner_text() == "Added to CISA\u2019s KEV list" and row.locator(".cve-last").get_attribute("data-g") == "exploitation"
-    assert row.locator(".exploited").count() == 0, "every row here is exploited: no label to collide with Track"
-    above = lambda: pg.locator('#items .pick:has([data-track="CVE-2098-0001"])').bounding_box()["y"]  # a row above the button
-    was = above()
-    pg.locator("#items .older-toggle").click()
-    assert "CVE-2098-0002" in picks() and "EARLIER" in [h.upper() for h in heads()]
-    assert above() == was, "opening adds below: nothing above moves, nor scrolls to the end"
-    assert pg.evaluate("document.activeElement.dataset.cve") == "CVE-2098-0002", "focus on the first CVE revealed"
-    pg.locator('#items .track-pick[data-track="CVE-2098-0001"]').click()  # tracked: it moves up, under Tracking
-    assert heads()[0] == "Tracking" and pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]').count() == 1 and "CVE-2098-0001" not in picks()
     pg.locator("#filters [data-f='later']").click()
     rows = pg.locator("#items .go-row")
     assert [r.get_attribute("data-go") for r in rows.all()] == ["essentials", "exploited"]
@@ -2719,7 +2713,6 @@ def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser)
     assert entry.count() == 1 and entry.locator(".f-count").count() == 0  # always listed, like Read later
     entry.click()
     assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
-    assert [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()] == [CVE_ID]  # the exploited CVE, offered
     pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")  # a link straight to it
     pg.locator(".cve-track").wait_for()
     pg.locator(".cve-track").click()
@@ -3029,6 +3022,29 @@ def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
     assert pg.evaluate("stack") == ["widget", "widget co"]
     pg.locator("#card-more-btn").click()
     assert item.inner_text() == "Add acme to Exposure"  # the next, until none is left
+    assert pg.problems == []
+
+
+def test_a_storys_cve_is_tracked_from_its_menu_or_with_t(browser):
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.locator("#filters [data-f='exploited']").click()
+    pg.locator(f'a.card[href="{newer}"]').click()
+    pg.keyboard.press("Escape")
+    pg.locator("#card-more-btn").click()
+    item = pg.locator("#more-track")
+    assert item.is_visible() and item.inner_text() == f"Track {CVE_ID}"
+    item.click()
+    assert pg.evaluate("trackedIds()") == [CVE_ID] and pg.inner_text("#status") == f"Tracking {CVE_ID}"
+    assert pg.evaluate("document.activeElement.id") == "card-more-btn"
+    pg.locator("#card-more-btn").click()
+    assert item.inner_text() == f"Stop tracking {CVE_ID}"
+    pg.keyboard.press("Escape")
+    pg.locator(f'a.card[href="{newer}"]').focus()
+    pg.keyboard.press("t")  # T on the focused row
+    assert pg.evaluate("trackedIds()") == []
+    pg.locator(f'a.card[href="{newer}"]').click()
+    pg.keyboard.press("t")  # and on the open story
+    assert pg.evaluate("trackedIds()") == [CVE_ID]
     assert pg.problems == []
 
 

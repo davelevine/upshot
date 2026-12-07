@@ -34,7 +34,7 @@ On a phone, the header's search icon opens a field under the header, and typing 
 
 Unread titles are bold, and the sidebar counts unread stories. A first visit starts with the last day's stories unread (or the newest five after a quiet stretch). The week's essentials stay unread until opened.
 
-A toolbar after Feedbin's holds **Read**, which marks the list showing as read after you confirm (`Shift A` too), beside **Shortcuts** on a desktop or **Top** on a phone. The `…` on the selected story marks everything above or below it.
+A toolbar after Feedbin's holds **Read**, which marks the list showing as read after you confirm (`Shift A` too), beside **Shortcuts** on a desktop or **Top** on a phone. The `…` on the selected story marks everything above or below it, tracks the CVE it names (`T` too), and adds its vendor to Exposure.
 
 **Hide read stories**, a switch at the top of the menu, lists only unread stories. The choice is kept on this device and, with sync on, on the others too. A story read while a list shows stays in it until the list is drawn again (another list, or the switch turned off), so rows don't disappear while you read. Where a list ends, a line says read stories are hidden, with a link that shows them. Read later ignores the setting: stories are saved from the reader, so a saved story is always read.
 
@@ -81,10 +81,7 @@ A CVE's page opens in the reader pane at `/cve/<CVE>`, which back and forward an
 
 On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unread, and display options apply as they do to an article: the typeface sets the heading and description, the text size scales the whole page in the article's steps, and fluid width widens it. Opened from a story, the page sits over the story's article, so on a phone a swipe slides the page off and back to the story as it was. [The pipeline](pipeline.md#cve-pages) covers the data.
 
-**Track CVE** follows a CVE. A **Tracked** entry under Read later, always listed like it, is CVEs throughout, each row ending with what happened to it last (its newest timeline event, or a newer story on the site) in the timeline's color, with its age:
-
-- **Tracking:** the reader's CVEs, unread ones first, under day headings. One is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. With none, the list says what tracking does.
-- **Exploited now:** every exploited CVE on the site not tracked, each with **Track**: those in Exposure first, under "In your Exposure", then under the day of their last event, with Earlier on request. A CVE named before its record is out reads "Details not published yet". Stories without a CVE stay in Exploited.
+**Track CVE** follows a CVE, from its page, or from a story's `…` menu or `T`, which track the CVE the story's headline names, else its first. A **Tracked** entry under Read later, always listed like it, holds only the reader's CVEs, unread ones first, under day headings, each row ending with what happened to it last (its newest timeline event, or a newer story on the site) in the timeline's color, with its age. One is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. With none, the list says what tracking does and links to Exploited, where exploited CVEs are found. A CVE named before its record is out reads "Details not published yet".
 
 Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
 
