@@ -422,6 +422,8 @@ function highlight(text, q) {
   return text.split(re).map((part, n) => n % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join('');
 }
 
+const SEC_LISTS = ['exploited', 'tracked', 'stack'];
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 function renderFilters() {
   // Unread stories, as in a feed reader: the counts go down as you read. Topics with stories stay listed at 0.
   const counts = {}, unread = {}, unreadAll = items.filter(isUnread).length;
@@ -434,18 +436,23 @@ function renderFilters() {
     `<span class="f-mark" aria-hidden="true">${mark}</span><span class="f-name">${label(f)}</span>${note || (n ? `<span class="f-count">${n}<span class="sr-only"> unread</span></span>` : '')}</button>`;
   const saved = items.filter(i => isSaved(i.url)).length;
   const focused = $('filters').contains(document.activeElement) && document.activeElement.dataset.f;  // the buttons are redrawn: focus goes to the new one
+  // Security's own lists sit under it, folded away or not as the reader left them, and open while one of them shows.
+  const secLists = (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>') : '') +
+    // Tracked comes and goes, like Essentials: listed once a CVE is tracked, and while it shows, so untracking the last
+    // one leaves the list where it is.
+    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') : '') +
+    btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, STACK_ICON);
+  const secOpen = localStorage.getItem('secFold') !== '1' || SEC_LISTS.includes(filter);
+  const security = n => `<div class="f-parent">${btn('security', 0, '<span class="dot" style="--c:var(--cat-security)"></span>', n ? `<span class="sr-only">, ${n} unread</span>` : '')}`
+    + `<button type="button" class="f-fold" aria-expanded="${secOpen}" aria-controls="f-sec" aria-label="Security’s lists">${CHEVRON}</button>${n ? `<span class="f-count" aria-hidden="true">${n}</span>` : ''}</div>`
+    + `<div class="f-sub" id="f-sec" role="group" aria-label="Security’s lists"${secOpen ? '' : ' hidden'}>${secLists}</div>`;
   $('filters').innerHTML = btn('all', unreadAll, '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>') +
     (picks.size ? btn('essentials', unreadPicks, '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>') : '') +
-    (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>') : '') +
     // Read later counts what's saved, read or not: it empties as stories are unsaved, not as they're read. Always listed:
     // it's the reader's own list, not one the news fills, and the bookmark in the reader is otherwise all that tells of it.
     btn('later', 0, '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
       saved ? `<span class="f-count">${saved}<span class="sr-only"> saved</span></span>` : '') +
-    // Tracked comes and goes, like Essentials: listed once a CVE is tracked, and while it shows, so untracking the last
-    // one leaves the list where it is.
-    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') : '') +
-    btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, STACK_ICON) +
-    '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c).map(c => btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
+    '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c || c === 'security').map(c => c === 'security' ? security(unread[c] || 0) : btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
   if (focused) $('filters').querySelector(`[data-f="${focused}"]`)?.focus();
   $('list-name').textContent = label(filter);  // phones: the list's name above it, so a filter never makes stories look missing
   syncReadAll();
@@ -628,6 +635,14 @@ markTheme();
 $('menu-themes').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { pickTheme(b.dataset.pick); notePref('theme'); } };  // the menu stays open, to see the change
 systemDark.addEventListener('change', () => { if (!localStorage.getItem('theme')) swapTheme(systemDark.matches ? 'dark' : 'light'); });
 $('filters').onclick = e => {
+  const fold = e.target.closest('.f-fold');
+  if (fold) {
+    const open = fold.getAttribute('aria-expanded') !== 'true';
+    if (!open && SEC_LISTS.includes(filter)) return;  // the list showing stays in view
+    fold.setAttribute('aria-expanded', String(open));
+    $('f-sec').hidden = !open;
+    return localStorage.setItem('secFold', open ? '0' : '1');
+  }
   const b = e.target.closest('.filter-btn');
   if (!b) return;
   const same = b.dataset.f === filter && lastList !== null;  // back into the list just left, on a phone

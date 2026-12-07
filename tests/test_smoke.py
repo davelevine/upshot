@@ -296,7 +296,8 @@ def test_phones_open_on_the_topics(browser):
         box = row.bounding_box()
         assert box["height"] >= 44 and box["x"] + box["width"] <= 320
         for x in range(10, 320, 20):  # nothing sits over a row, not even the list's faded toolbar: every point of it taps the row
-            assert pg.evaluate("([x, y, f]) => document.elementFromPoint(x, y)?.closest('.filter-btn')?.dataset.f === f",
+            assert pg.evaluate("""([x, y, f]) => { const t = document.elementFromPoint(x, y);  // Security's fold sits in its row
+              return (t?.closest('.filter-btn') || t?.closest('.f-parent')?.querySelector('.filter-btn'))?.dataset.f === f; }""",
                                [x, box["y"] + box["height"] / 2, row.get_attribute("data-f")]), x
     pg.tap("#filters .filter-btn[data-f='security']")
     # It slides in over the topics, the way a story slides over the list, rather than jumping.
@@ -3025,6 +3026,29 @@ def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
     assert pg.problems == []
 
 
+def test_security_holds_its_own_lists_and_folds_them_away(browser):
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    names = lambda sel: [b.get_attribute("data-f") for b in pg.locator(sel).all()]
+    top = names("#filters > .filter-btn")
+    assert top[0] == "all" and "later" in top and not {"exploited", "tracked", "stack"} & set(top), top
+    assert names("#f-sec .filter-btn")[-1] == "stack" and "tracked" not in names("#f-sec .filter-btn")  # Tracked once a CVE is
+    fold = pg.locator(".f-fold")
+    sec = pg.locator("#filters [data-f='security']")
+    assert fold.bounding_box()["x"] < sec.locator(".f-name").bounding_box()["x"] + 120, "beside the name, not past the count"
+    fold.click()
+    assert pg.locator("#f-sec").is_hidden() and pg.evaluate("filter") == "all", "folding picks no list"
+    pg.reload(); pg.wait_for_selector("#filters .f-parent")
+    assert pg.locator("#f-sec").is_hidden(), "kept folded"
+    box = pg.locator(".f-parent .f-count").bounding_box()
+    pg.mouse.click(box["x"] + 4, box["y"] + 4)  # anywhere on the row but the fold picks Security, the count too
+    assert pg.evaluate("filter") == "security"
+    pg.keyboard.press("g"); pg.keyboard.press("x")  # a list inside opens the group
+    assert until(pg, "filter === 'stack'") and pg.locator("#f-sec").is_visible()
+    pg.locator(".f-fold").click()
+    assert pg.locator("#f-sec").is_visible(), "the list showing stays in view"
+    assert pg.problems == []
+
+
 def test_a_storys_cve_is_tracked_from_its_menu_or_with_t(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     pg.locator("#filters [data-f='exploited']").click()
@@ -3131,7 +3155,9 @@ def test_picking_a_topic_closes_the_open_story(browser):
 
 def test_sidebar_counts_unread_stories(browser):
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
-    count = lambda f: pg.locator(f"#filters .filter-btn[data-f='{f}'] .f-count").text_content()
+    # Security's count sits in its row beside the fold, with "unread" for screen readers in the button
+    count = lambda f: pg.locator(f"#filters [data-f='{f}']").evaluate(
+        "b => b.closest('.f-parent') ? b.closest('.f-parent').querySelector(':scope > .f-count').textContent + ' unread' : b.querySelector('.f-count').textContent")
     total = pg.evaluate("items.length")
     first = pg.evaluate("shown[0]")
     topic = pg.evaluate("c => cat(c)", first["category"])

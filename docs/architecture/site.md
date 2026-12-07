@@ -14,6 +14,8 @@ From 641px up, the list stays live while an article is open, so `j`/`k` and clic
 
 ## Lists and labels
 
+The sidebar starts with All, Essentials and Read later, then the topics. Security's own lists, Exploited, Tracked and Exposure, sit under it, indented. The chevron beside its name folds them away; the choice is kept on this device, and the group opens while one of its lists shows.
+
 The list showing is in the address (`/?topic=security`), so it can be bookmarked or reloaded into; All and a phone's topics page have none. Lists run newest first, under day headings by publish day in the site's time zone (Today, Yesterday, a weekday within the week, then the date); stories of the same age keep the build's order, most relevant first. Search results have no headings. On a desktop, picking a list in the sidebar, or following a link in one, is a step in history, so back returns to the list before, scrolled where it was left; a list picked opens at its top, and a phone's list keeps its place when it's opened again from the topics. A "Your last visit" line marks where the stories that arrived since the visit before end, in lists in date order (not Exposure, nor Exploited while Exposure's stories lead it): a visit ends when the page is left, on this device, and a new one starts on opening it or coming back after half an hour. The tab's title starts with the unread count across all stories, as in `(3) Security · Upshot`, then names the story or CVE open, else the list, and an installed app's icon shows it as a badge where the system draws one (Chrome and Edge on a computer). Upshot doesn't ask for notification permission, which iOS requires for a badge, and Android and Firefox don't show one. The essentials are an entry in the topics, so no story is listed twice.
 
 A row carries at most one label, the same in every list:
@@ -22,7 +24,7 @@ A row carries at most one label, the same in every list:
 - **Compromised** in yellow, for a supply-chain attack.
 - **Essential**, left off rows in the Essentials list itself.
 
-The last seven days' exploited flaws get their own entry under the essentials, in date order like the other lists, with the stories in Exposure marked by their crosshair. A story that names a CVE whose standing changed after it ran (CISA listed it, a fix or advisory came out, a score jumped) carries that change under it, in the timeline's color ("Added to CISA's KEV list · 5h"); more coverage isn't a change. [The pipeline](pipeline.md) covers how flags are set.
+The last seven days' exploited flaws get their own list under Security, in date order like the other lists, with the stories in Exposure marked by their crosshair. A story that names a CVE whose standing changed after it ran (CISA listed it, a fix or advisory came out, a score jumped) carries that change under it, in the timeline's color ("Added to CISA's KEV list · 5h"); more coverage isn't a change. [The pipeline](pipeline.md) covers how flags are set.
 
 ## Search
 
@@ -81,7 +83,7 @@ A CVE's page opens in the reader pane at `/cve/<CVE>`, which back and forward an
 
 On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unread, and display options apply as they do to an article: the typeface sets the heading and description, the text size scales the whole page in the article's steps, and fluid width widens it. Opened from a story, the page sits over the story's article, so on a phone a swipe slides the page off and back to the story as it was. [The pipeline](pipeline.md#cve-pages) covers the data.
 
-**Track CVE** follows a CVE, from its page, or from a story's `…` menu or `T`, which track the CVE the story's headline names, else its first. A **Tracked** entry under Read later, listed once a CVE is tracked (and while it shows), holds only the reader's CVEs, unread ones first, under day headings, each row ending with what happened to it last (its newest timeline event, or a newer story on the site) in the timeline's color, with its age. One is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. With the last one untracked while it shows, the list says what tracking does and links to Exploited, where exploited CVEs are found. A CVE named before its record is out reads "Details not published yet".
+**Track CVE** follows a CVE, from its page, or from a story's `…` menu or `T`, which track the CVE the story's headline names, else its first. A **Tracked** list under Security, listed once a CVE is tracked (and while it shows), holds only the reader's CVEs, unread ones first, under day headings, each row ending with what happened to it last (its newest timeline event, or a newer story on the site) in the timeline's color, with its age. One is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. With the last one untracked while it shows, the list says what tracking does and links to Exploited, where exploited CVEs are found. A CVE named before its record is out reads "Details not published yet".
 
 Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
 
@@ -95,7 +97,7 @@ Read later, empty, says how to save (the bookmark, or S on a keyboard) and links
 
 ## Exposure
 
-**Exposure**, the last entry above the topics and always listed, collects the security stories about the vendors and products a reader runs. It watches names, any of which a story may match; exclusions, none of which it may; and filters, all of which must hold. Its list opens with the stack as a sentence of chips, each removing itself: "Cisco or Juniper but not Edge · exploited · with proof of concept". With filters and no names, it reads "All security stories" and narrows those.
+**Exposure**, the last list under Security and always listed, collects the security stories about the vendors and products a reader runs. It watches names, any of which a story may match; exclusions, none of which it may; and filters, all of which must hold. Its list opens with the stack as a sentence of chips, each removing itself: "Cisco or Juniper but not Edge · exploited · with proof of concept". With filters and no names, it reads "All security stories" and narrows those.
 
 **Matching**, in [`site/stack.js`](../../site/stack.js), which the page and the Worker's feed share:
 

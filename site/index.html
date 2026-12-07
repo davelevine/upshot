@@ -265,6 +265,22 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .filter-btn.active .f-mark, .filter-btn.active .f-count { color: inherit; }
   .f-skel { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; }  /* the topics, while the stories load */
   .f-skel .bone { flex: none; }
+  /* Security, with its own lists under it: the row is the topic's button (stretched over the row), the fold beside its name. */
+  .f-parent { position: relative; display: flex; align-items: center; border-radius: var(--radius-sm); }
+  .f-parent .filter-btn { flex: 0 1 auto; width: auto; min-width: 0; padding-right: 2px; background: none; position: static; }
+  .f-parent .filter-btn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .f-parent .filter-btn:focus-visible { outline: none; }
+  .f-parent:has(.filter-btn:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .f-parent:has(.filter-btn.active) { background: var(--accent-soft); color: var(--tag-text); }
+  .f-parent:has(.filter-btn.active) .f-count { color: inherit; }
+  .f-parent > .f-count { margin-left: auto; padding-right: 10px; pointer-events: none; }
+  .f-fold { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-muted); cursor: pointer; }
+  .f-fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s var(--ease); }
+  .f-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .f-fold:hover { color: var(--text); }
+  .f-sub { display: flex; flex-direction: column; gap: 1px; }
+  .f-sub[hidden] { display: none; }
+  .f-sub .filter-btn { padding-left: 36px; }  /* each list's icon under the topic's name */
   .filters .f-head { margin: 18px 10px 6px; color: var(--text-muted); font-size: .8125rem; font-weight: 600; }
   .dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 999px; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 14%, transparent); }
 
@@ -471,6 +487,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   @media (hover: hover) {
     .icon-btn:hover { border-color: var(--border); background: var(--bg-card-hover); color: var(--accent); }
     .filter-btn:not(.active):hover { background: var(--bg-card-hover); }
+    .f-parent:not(:has(.active)):hover { background: var(--bg-card-hover); }
     .card:hover { background: var(--bg-card-hover); }
   }
   @media (max-width: 640px) {
@@ -536,6 +553,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     body.home .list-name { opacity: calc(1 - var(--pd, 1)); transform: translateX(calc(-50% + 48px * var(--pd, 1))); }
     body.paging :is(.logo-h, .list-back, .list-name, .search-btn) { transition: none; }
     .filter-btn, .f-skel { min-height: 44px; font-size: 1rem; }
+    .f-fold { width: 44px; height: 44px; }
     .filters .f-head { margin-top: 12px; }
     .icon-btn { width: 44px; height: 44px; }
     .icon-btn svg { width: 24px; height: 24px; }
@@ -1114,7 +1132,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
-<script src="/app.js?v=3c6c8107d2"></script>
+<script src="/app.js?v=8d65169ac6"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
