@@ -89,7 +89,7 @@ What an action did ("Added Siemens to Exposure", "Saved to Read later", "Trackin
 
 ## Empty lists
 
-Tracked and Read later, empty, say what they're for and offer somewhere to start. Tracked offers up to three exploited CVEs it doesn't follow, those with the newest timeline events first, each with **Track** to follow it in place, while fewer than three are tracked, so tracking one leaves the others. "Show all N exploited CVEs" (or, with three tracked, "Show N exploited CVEs to track") opens every one in place, rather than leading to Exploited, whose stories aren't all CVEs to track. Read later says how to save (the bookmark, or S on a keyboard) and links to Essentials and Exploited. A list opened from one of these links is a step forward in history, so back returns to the list it came from.
+Tracked and Read later, empty, say what they're for and offer somewhere to start. Tracked offers up to three exploited CVEs it doesn't follow, those with the newest timeline events first, each with **Track** to follow it in place, while fewer than three are tracked, so tracking one leaves the others. Under them, empty or not, the Exploited row ("Flaws under attack") opens the Exploited list in place: its stories, drawn as Exploited draws them. Read later says how to save (the bookmark, or S on a keyboard) and links to Essentials and Exploited. A list opened from one of these links is a step forward in history, so back returns to the list it came from.
 
 ## Exposure
 

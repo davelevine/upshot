@@ -443,3 +443,11 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - A count beside a choice is computed by the same function that applies the choice, and a test checks a count against the result of picking it.
 - Time any new menu or filter in the browser with the full data before showing it (open, type, pick); anything over ~50 ms gets profiled first.
 - For a new label or wording, mock two or three options side by side before building one.
+
+## 2026-12-07 — Build what was asked; argue for the alternative, don't substitute it
+
+**Mistake:** Asked to turn Tracked's "Exploited" link into a toggle that lists the Exploited section's content in place, I built a toggle that listed exploited CVEs instead, reasoning that Exploited's stories aren't all trackable. The user had said they could be sold either way on *whether* to do it, not on *what* it shows, and rejected the substitute: "not really what I asked for."
+
+**Rules:**
+- When a request names the content or behavior, build that. If a different version seems better, say so and ask before building it, or build the asked version and mention the alternative in one line.
+- "I can be sold either way" is about the decision to do it at all, not license to redesign it.

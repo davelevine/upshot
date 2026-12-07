@@ -2663,22 +2663,20 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
 
 def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
-    # Four more exploited CVEs, newest events first after the fixture's (2099-01-01).
-    pg.evaluate("""() => { for (let k = 1; k <= 4; k++) cveInfo[`CVE-2098-000${k}`] = { name: `Flaw ${k}`, kev: { added: '2098-01-01' }, latest: `2098-0${k}-01T00:00:00+00:00` }; }""")
     pg.locator("#filters [data-f='tracked']").click()
     picks = lambda: [b.get_attribute("data-track") for b in pg.locator("#items .track-pick").all()]
-    toggle = pg.locator("#items .picks-toggle")
-    assert picks() == [CVE_ID, "CVE-2098-0004", "CVE-2098-0003"] and toggle.inner_text() == "Show all 5 exploited CVEs"
-    toggle.click()  # opens in place, a click saved over a trip to Exploited
-    assert len(picks()) == 5 and toggle.get_attribute("aria-expanded") == "true" and toggle.inner_text() == "Show fewer"
+    assert picks() == [CVE_ID]
+    toggle = pg.locator("#items .exploited-toggle")
+    assert toggle.get_attribute("aria-expanded") == "false" and pg.locator("#items .exploited-in").count() == 0
+    toggle.click()  # the Exploited list, opened in place
+    listed = pg.evaluate("items.filter(listed).map(i => i.url)")
+    assert toggle.get_attribute("aria-expanded") == "true" and listed
+    assert [a.get_attribute("href") for a in pg.locator("#items .exploited-in a.card").all()] == listed, "Exploited's stories, as Exploited lists them"
+    pg.locator(f'#items .track-pick[data-track="{CVE_ID}"]').click()  # tracked in place
+    assert pg.evaluate("trackedIds()") == [CVE_ID] and pg.locator(f'#items a.cve-row[data-cve="{CVE_ID}"]').count() == 1
+    assert pg.locator("#items .exploited-in a.card").count() == len(listed), "still open, under the tracked CVE"
     toggle.click()
-    assert len(picks()) == 3
-    pg.locator(f'#items .track-pick[data-track="{CVE_ID}"]').click()  # tracked in place, the others stay
-    assert pg.evaluate("trackedIds()") == [CVE_ID] and picks() == ["CVE-2098-0004", "CVE-2098-0003", "CVE-2098-0002"]
-    assert pg.locator(f'#items a.cve-row[data-cve="{CVE_ID}"]').count() == 1
-    for cve in ("CVE-2098-0004", "CVE-2098-0003"):
-        pg.locator(f'#items .track-pick[data-track="{cve}"]').click()
-    assert picks() == [] and toggle.inner_text() == "Show 2 exploited CVEs to track", "three tracked: offered on request"
+    assert pg.locator("#items .exploited-in").count() == 0
     pg.locator("#filters [data-f='later']").click()
     rows = pg.locator("#items .go-row")
     assert [r.get_attribute("data-go") for r in rows.all()] == ["essentials", "exploited"]

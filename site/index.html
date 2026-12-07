@@ -388,10 +388,10 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .pick + .pick { margin-top: 6px; } .pick .card-src { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }  /* a CVE's name in two lines, not cut short */
   .go-rows { display: grid; gap: 6px; margin: 18px 4px 0; }
   .go-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; }
-  .go-row:hover { background: var(--bg-card-hover); } .go-row span { color: var(--text-muted); font-size: .78125rem; }
+  .go-row:hover { background: var(--bg-card-hover); }
+  .exploited-toggle .chev { display: inline-block; transition: transform .15s; } .exploited-toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }  /* opens in place */
+  .exploited-in { margin-top: 8px; } .go-row span { color: var(--text-muted); font-size: .78125rem; }
   .list-foot { padding: 18px 20px; color: var(--text-muted); font-size: .8125rem; text-align: center; }
-  .picks-toggle { padding: 10px 14px; border: 0; background: none; color: var(--accent); font: 600 .8125rem Sohne, system-ui, sans-serif; cursor: pointer; }  /* opens every exploited CVE to track, in place */
-  .picks-toggle:hover { text-decoration: underline; }
   .lead ~ .later-note, .go-rows + .later-note { margin-top: 0; padding-top: 18px; }
   .later-note { padding: 16px 24px 0; color: var(--text-muted); font-size: .8125rem; text-align: center; }  /* Read later without sync: saves stay on this device */
   .empty + .later-note { padding-top: 0; margin-top: -44px; }  /* under the empty message, not 60px below it */
@@ -1087,6 +1087,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=6fa91777e5"></script>
-<script src="/app.js?v=fca71c4f21"></script>
+<script src="/app.js?v=da0da7b256"></script>
 </body>
 </html>

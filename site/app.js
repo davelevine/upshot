@@ -477,10 +477,10 @@ document.addEventListener('click', e => { if (e.target.closest('.show-read')) se
 
 // Renders the first `limit` matches; the sentinel below the list raises it as you scroll. `from`: the rows before it are
 // already there and stay (showMore), so the row that has focus keeps it and nothing above moves.
-function renderPage(from = 0) {
-  const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
-    ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
-  const rows = shown.slice(from, limit).map((i, k) => { const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary; return `${viaHead(i, from + k)}
+// A story's row, as every list draws it.
+function cardHtml(i) {
+  const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary;
+  return `
     <a class="card${isRead(i.url) ? ' read' : ''}${isSaved(i.url) ? ' saved' : ''}${tracksStory(i) ? ' tracked' : ''}${marked(i) ? ' in-stack' : ''}${ess ? ' essential' : ''}" href="${esc(i.url)}" target="_blank" rel="noopener"${i.url === currentUrl() ? ' aria-current="true"' : ''}>
       ${iconHtml(i.publisher)}
       <div class="card-body">
@@ -489,7 +489,12 @@ function renderPage(from = 0) {
         ${preview ? `<div class="card-sum${why ? ' full' : ''}">${why ? '<b>What to do: </b>' : ''}${esc(preview)}</div>` : ''}
         <div class="card-foot">${ageHtml(i)}${STACK_MARK}${filter === 'stack' && inStack(i) ? stackFoot(i) : ''}${TRACKED_MARK}${SAVED_MARK}</div>
       </div>
-    </a>`; }).join('');
+    </a>`;
+}
+function renderPage(from = 0) {
+  const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
+    ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
+  const rows = shown.slice(from, limit).map((i, k) => viaHead(i, from + k) + cardHtml(i)).join('');
   // No headings or counts: the list starts at the top, each story says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
@@ -2308,22 +2313,25 @@ function goList(f) {
 }
 // Up to three exploited CVEs not tracked, the newest timeline events first, each with Track. Offered while fewer than three
 // are tracked, so tracking one leaves the others in place.
-// Exploited CVEs not tracked, the newest timeline events first, each with Track: three while fewer than three are tracked
-// (so tracking one leaves the others in place), and all of them on "Show all", which opens in place, a click saved over
-// a trip to Exploited, whose stories aren't all CVEs to track.
-let allPicks = false;
+// Up to three exploited CVEs not tracked, the newest timeline events first, each with Track. Offered while fewer than three
+// are tracked, so tracking one leaves the others in place.
 function trackPicks() {
+  if (trackedIds().length >= 3) return '';
   const ids = Object.entries(cveInfo).filter(([id, c]) => (c.kev || c.exploitation === 'active') && !isTracked(id))
-    .sort((a, b) => (b[1].latest || '').localeCompare(a[1].latest || '')).map(([id]) => id);
-  const few = trackedIds().length < 3, shown = allPicks ? ids : few ? ids.slice(0, 3) : [];
-  const toggle = ids.length > (few ? 3 : 0)
-    ? `<button type="button" class="picks-toggle" aria-expanded="${allPicks}">${allPicks ? 'Show fewer' : few ? `Show all ${ids.length} exploited CVEs` : `Show ${ids.length} exploited ${plural(ids.length, 'CVE', 'CVEs')} to track`}</button>` : '';
-  return `${shown.length ? `<p class="lead-h">${allPicks ? 'Exploited CVEs' : 'Worth a look now'}</p>${shown.map(id => `<div class="pick">${trackedRow(id, true)}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>`).join('')}` : ''}${toggle ? `<p class="list-foot">${toggle}</p>` : ''}`;
+    .sort((a, b) => (b[1].latest || '').localeCompare(a[1].latest || '')).slice(0, 3).map(([id]) => id);
+  return ids.length ? `<p class="lead-h">Worth a look now</p>${ids.map(id => `<div class="pick">${trackedRow(id, true)}<button type="button" class="track-pick" data-track="${id}" aria-label="Track ${id}">Track</button></div>`).join('')}` : '';
+}
+// Under Tracked, the Exploited list itself, opened in place by its row: its stories, drawn as Exploited draws them.
+let exploitedOpen = false;
+function exploitedToggle() {
+  const list = items.filter(listed);
+  if (!list.length) return '';
+  return `<div class="go-rows"><button type="button" class="go-row exploited-toggle" aria-expanded="${exploitedOpen}">${esc(label('exploited'))}<span>${esc(EXPLOITED_NOTE)} <span class="chev" aria-hidden="true">›</span></span></button></div>${exploitedOpen ? `<div class="exploited-in">${list.map(cardHtml).join('')}</div>` : ''}`;
 }
 const EXPLOITED_NOTE = 'Flaws under attack';  // no count: the sidebar's is unread, so two numbers would disagree
 function trackedEmpty() {
   return `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Tracked CVEs collect here, and come back as unread when an advisory, exploit code, a CISA listing or a new story lands on their timeline.</p></div>
-${trackPicks()}`;
+${trackPicks()}${exploitedToggle()}`;
 }
 function laterEmpty() {
   const nEss = picks.size, nExp = items.filter(listed).length;
@@ -2331,7 +2339,7 @@ function laterEmpty() {
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
 $('items').addEventListener('click', e => {
-  if (e.target.closest('.picks-toggle')) { allPicks = !allPicks; renderTracked(); $('items').querySelector('.picks-toggle')?.focus(); return; }
+  if (e.target.closest('.exploited-toggle')) { exploitedOpen = !exploitedOpen; renderTracked(); $('items').querySelector('.exploited-toggle')?.focus(); return; }
   const go = e.target.closest('[data-go]'), track = e.target.closest('[data-track]');
   if (go) goList(go.dataset.go);
   else if (track) { toggleTrack(track.dataset.track); say(`Tracking ${track.dataset.track}`); }
@@ -2339,7 +2347,7 @@ $('items').addEventListener('click', e => {
 function renderTracked() {
   shown = [];
   const ids = trackedIds();
-  $('items').innerHTML = ids.length ? ids.map(id => trackedRow(id)).join('') + trackPicks() : trackedEmpty();
+  $('items').innerHTML = ids.length ? ids.map(id => trackedRow(id)).join('') + trackPicks() + exploitedToggle() : trackedEmpty();
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;
