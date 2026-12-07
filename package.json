@@ -10,6 +10,6 @@
   "devDependencies": {
     "lucide-static": "1.87.0",
     "simple-icons": "16.39.0",
-    "wrangler": "4.170.0"
+    "wrangler": "4.171.0"
   }
 }
