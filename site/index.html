@@ -336,9 +336,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-suggest li.head { padding: 10px 12px 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; cursor: default; }
   .stack-suggest li.head:hover { background: none; }
   .stack-suggest li.none .nm { color: var(--text-muted); }
-  .stack-add input { flex: 1; width: 100%; min-width: 0; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+  .stack-add input { flex: 1; width: 100%; min-width: 0; text-overflow: ellipsis; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
   .stack-add input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
-  .stack-add button { height: 34px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 8px; background: none; color: var(--accent); font: 600 13px Sohne, system-ui, sans-serif; cursor: pointer; }
   .cve-mark { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }  /* a tracked CVE's row: a shield where a story has its publisher */
   .cve-mark svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
   .card.read .card-title { color: var(--text-muted); font-weight: 500; }
@@ -1049,6 +1048,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=fca8f0f8c8"></script>
-<script src="/app.js?v=5b831cac32"></script>
+<script src="/app.js?v=a8f768b7a3"></script>
 </body>
 </html>

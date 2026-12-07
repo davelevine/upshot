@@ -127,7 +127,7 @@ function stackEditor() {
   const feed = stackSet() ? `<p class="stack-foot"><button type="button" class="sync-link-btn stack-feed">Copy feed link</button> to follow this stack in a feed reader.</p>` : '';
   return `<div class="stack-edit">${parts.length ? `<p class="stack-chips">${parts.join('<span class="stack-word">·</span>')}</p>` : ''}
 <form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or signal" aria-label="Add a vendor, product or signal to your stack"
-role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div><button type="submit">Add</button></form>${feed}</div>`;
+role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div></form>${feed}</div>`;
 }
 // The names the menu offers: every vendor and product with an exploited flaw in CISA's catalog (/stack-names.json, written by
 // the build) and the products the site's CVEs affect, merged by spelling. Each counts the stories picking it would show, by
@@ -286,7 +286,7 @@ $('items').addEventListener('pointerdown', e => {  // picked with the pointer: t
   e.preventDefault();
   if (li.dataset.n) pickSuggestion($('items').querySelector('.stack-add input'), stackSuggest.list[+li.dataset.n]);
 });
-$('items').addEventListener('submit', e => {  // the Add button, or Enter with nothing chosen: the words as typed
+$('items').addEventListener('submit', e => {  // Enter with nothing chosen: the words as typed
   const form = e.target.closest('.stack-add');
   if (!form) return;
   e.preventDefault();
