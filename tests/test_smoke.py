@@ -2819,7 +2819,7 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     assert pg.evaluate("stack") == ["widget co"] and field.input_value() == "" and names()[0].startswith("Act")  # in, and the menu back at the top
     assert sorted(pg.evaluate("shown.map(i => i.url)")) == sorted([newer, older])  # both name the CVE that affects widget co / widget
     row = pg.locator(f'a.card[href="{newer}"]')
-    assert row.locator(".stack-terms").inner_text() == "widget co in widget" and row.locator(".card-stack").is_visible()  # why: the vendor's product
+    assert row.locator(".stack-terms").inner_text() == "Affects widget" and row.locator(".card-stack").is_visible()  # why: the product its CVE affects
     # Typed: the best match is chosen, so Enter takes it; Esc clears what's typed.
     field.fill("rout")
     assert menu.locator("li").first.get_attribute("aria-selected") == "true" and menu.locator("li .nm b").first.inner_text() == "Rout"

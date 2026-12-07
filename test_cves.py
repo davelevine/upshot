@@ -404,6 +404,7 @@ def test_lowercase_cpe_names_take_the_catalogs_casing():
     assert cves.recase("spectrum power for windows", casing) == "Spectrum Power for Windows"  # short joining words stay
     assert cves.written("simatic_s7-1500_cpu_1518-4_pn\\/dp_mfp_firmware", [], casing={"simatic": "SIMATIC"}) == "SIMATIC S7-1500 CPU 1518-4 PN/DP MFP Firmware"  # escapes dropped, acronyms in capitals
     assert cves.recase("local monitoring bt-monitoring-vm", casing) == "Local Monitoring BT-Monitoring-VM"
+    assert cves.recase("ruggedcom ape1808 firmware", cves.word_casing({})) == "RUGGEDCOM APE1808 Firmware"  # a maker's capitals, which the catalog lacks
     assert cves.written("linux_kernel", ["linux kernel"], casing=casing) == "linux kernel"  # as CVE.org spells it, left alone
     assert cves.written("apache_software_foundation", [], vendor=True, casing={"apache": "Apache"}) == "Apache Software Foundation"
     assert cves.written("siemens", [], vendor=True, casing=casing) == "Siemens" and cves.written("redhat", [], vendor=True, casing=casing) == "Red Hat"

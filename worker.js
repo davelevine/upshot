@@ -176,8 +176,8 @@ async function stackFeed(request, env) {
   const fit = set ? data.items.filter(i => Stack.matches(i, csOf(i), st, ix)).sort((a, b) => Date.parse(when(b)) - Date.parse(when(a))) : [];
   const says = [st.terms.join(' or ') || 'All security stories', st.not.length && `but not ${st.not.join(' or ')}`, ...st.signals.map(k => Stack.SIGNALS[k].says)].filter(Boolean).join(', ');
   const item = i => {
-    const h = Stack.hay(i, csOf(i)), why = Stack.matched(h, st.terms, ix).map(t => { const via = Stack.why(h, t, ix); return via ? `${t} (in ${via})` : t; }).join(', ');
-    const body = `${why ? `<p>Matches ${xml(why)}</p>` : ''}<p>${xml(i.summary)}</p>${i.tldr?.length ? `<ul>${i.tldr.map(t => `<li>${xml(t)}</li>`).join('')}</ul>` : ''}`;
+    const h = Stack.hay(i, csOf(i)), why = [...new Set(Stack.matched(h, st.terms, ix).map(t => Stack.why(h, t, ix)).filter(Boolean).map(x => x.product + (x.via ? ` via ${x.via}` : '')))].join(', ');
+    const body = `${why ? `<p>Affects ${xml(why)}</p>` : ''}<p>${xml(i.summary)}</p>${i.tldr?.length ? `<ul>${i.tldr.map(t => `<li>${xml(t)}</li>`).join('')}</ul>` : ''}`;
     return `<item><title>${xml(i.title)}</title><link>${xml(i.url)}</link><guid>${xml(i.url)}</guid><description>${xml(body)}</description><category>${xml(i.category)}</category><pubDate>${new Date(when(i)).toUTCString().replace('GMT', '+0000')}</pubDate></item>`;
   };
   const site = `${url.origin}/`;

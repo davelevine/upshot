@@ -34,11 +34,17 @@ test('exclusions drop a story; signals must all hold; with no terms, every secur
   assert.ok(fits(story('Zero-day'), [], { signals: ['exploited'] }) === false && fits(story('Zero-day', { exploited: { kind: 'flaw' } }), [], { signals: ['exploited'] }), 'the story’s own flag');
 });
 
-test('why: the headline says nothing more, a product names itself, a vendor names its product', () => {
-  const h = Stack.hay(story('PAN-OS flaw exploited'), [{ sys: ['Siemens / RUGGEDCOM APE1808 Firmware', 'Palo Alto Networks / PAN-OS'] }]);
-  assert.equal(Stack.why(h, 'Siemens', ix), 'RUGGEDCOM APE1808 Firmware');
-  assert.equal(Stack.why(h, 'RUGGEDCOM APE1808 Firmware', ix), '');
-  assert.equal(Stack.why(h, 'PAN-OS', ix), null, 'in the headline');
+test('why: nothing when the headline says it; else the product as people name it, and the software it carries for another vendor’s flaw', () => {
+  const pan = { name: 'Palo Alto Networks PAN-OS Authentication Bypass', sys: ['Siemens / RUGGEDCOM APE1808 Firmware', 'Palo Alto Networks / PAN-OS'] };
+  const h = Stack.hay(story('Firewall flaw exploited'), [pan]);
+  assert.deepEqual(Stack.why(h, 'Siemens', ix), { product: 'Siemens RUGGEDCOM APE1808', via: 'PAN-OS' });
+  assert.deepEqual(Stack.why(h, 'Palo Alto Networks', ix), { product: 'Palo Alto Networks PAN-OS', via: '' }, 'the CVE’s own vendor');
+  assert.equal(Stack.why(Stack.hay(story('PAN-OS flaw exploited'), [pan]), 'PAN-OS', ix), null, 'in the headline');
+  const chrome = Stack.hay(story('Browser zero-day patched'), [{ name: 'Google Chromium V8 Type Confusion', sys: ['Google / Chromium'] }]);
+  assert.deepEqual(Stack.why(chrome, 'Google', ix), { product: 'Google Chromium', via: '' });
+  const php = Stack.hay(story('Gateway attacks'), [{ name: 'PHP Memory Corruption', sys: ['PHP / PHP', 'Siemens / Amis TS'] }]);
+  assert.deepEqual(Stack.why(php, 'PHP', ix), { product: 'PHP', via: '' }, 'a product named for its vendor once');
+  assert.deepEqual(Stack.why(php, 'Siemens', ix), { product: 'Siemens Amis TS', via: 'PHP' });
 });
 
 test('an escalation is CISA listing the flaw or exploit code appearing after the story, in the last week', () => {
@@ -63,7 +69,7 @@ test('the feed lists the stories that fit, newest first, saying why, escaped', a
   assert.equal(res.headers.get('Content-Type'), 'application/rss+xml; charset=utf-8');
   const xml = await res.text();
   assert.deepEqual([...xml.matchAll(/<item><title>(.*?)<\/title>/g)].map(m => m[1]), ['New PAN-OS flaw'], 'only the exploited one');
-  assert.match(xml, /Matches Siemens \(in RUGGEDCOM APE1808 Firmware\)/);
+  assert.match(xml, /Affects Siemens RUGGEDCOM APE1808/);
   assert.match(xml, /<description>Siemens, exploited<\/description>/);
   const all = await (await worker.fetch(new Request('https://site.test/stack-feed?t=Siemens'), { ASSETS })).text();
   assert.deepEqual([...all.matchAll(/<item><title>(.*?)<\/title>/g)].map(m => m[1]), ['New PAN-OS flaw', 'Old Siemens &lt;b&gt;news&lt;/b&gt;']);

@@ -605,6 +605,11 @@ def system_name(s, affected, casing=None):
 WORD = re.compile(r"[^\s,;()/]+")  # a word of a name, punctuation inside it kept: "PAN-OS", "Next.js"
 
 
+# Brands their makers write in capitals that CISA's catalog doesn't spell (Siemens's above all), kept as written over its casing.
+BRANDS = {w.lower(): w for w in ("RUGGEDCOM", "SIMATIC", "SCALANCE", "SINEC", "SICAM", "SIPROTEC", "SINUMERIK", "SIMOTION", "SENTRON",
+                                  "SIMIT", "SIPLUS", "TIA", "WinCC", "OPC", "UA", "VPN", "SSL", "HTTP", "API", "SDK", "IoT", "NAS", "NVR", "DVR")}
+
+
 def word_casing(kev):
     """How CISA's catalog writes each word of its vendor and product names, the commonest spelling of each: "pan-os" is
     "PAN-OS", "fortimanager" "FortiManager", "kernel" "Kernel"."""
@@ -613,7 +618,7 @@ def word_casing(kev):
         for w in WORD.findall(f"{e.get('vendor', '')} {e.get('product', '')}"):
             if re.search(r"[A-Za-z]", w):
                 seen.setdefault(w.lower(), Counter())[w] += 1
-    return {k: c.most_common(1)[0][0] for k, c in seen.items()}
+    return {k: c.most_common(1)[0][0] for k, c in seen.items()} | BRANDS
 
 
 SMALL_WORDS = {"a", "and", "for", "in", "of", "on", "or", "the", "to", "with"}  # kept lowercase inside a recased name

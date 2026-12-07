@@ -96,10 +96,10 @@ On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unrea
 
 **Adding from elsewhere:** a CVE page's affected systems each have **Watch**, which adds the product, and the story menu's "…" offers "Add *vendor* to My stack" for the story's own vendor: of its CVEs' vendors, the one its headline or a CVE's name says, so a vendor shipping another's component isn't offered for it.
 
-- **Rows:** a story that matches a name shows a layers icon beside its age in every list; signals alone mark nothing, since every exploited story would carry one. In My stack, each name it matched follows, with the product when the name is its vendor ("Siemens in Ruggedcom APE1808 Firmware"), and "Now exploited" or "Exploit code out" when CISA listed its flaw, or exploit code first appeared, after the story and in the last week.
+- **Rows:** a story that matches a name shows a layers icon beside its age in every list; signals alone mark nothing, since every exploited story would carry one. In My stack, when its headline doesn't name what matched, the product its CVE affects follows, as people name it ("Affects Google Chromium"), with the software it carries when the flaw is another vendor's ("Affects Siemens RUGGEDCOM APE1808 via PHP"); and "Now exploited" or "Exploit code out" when CISA listed its flaw, or exploit code first appeared, after the story and in the last week.
 - **Reader:** its flag line says "in your stack", after the Exploited label when there is one.
 - **CVE pages:** an "In your stack" label, and the matching products are listed first in Affected systems and marked.
-- **Feed:** "Copy feed link" under the field copies `/stack-feed?t=…&x=…&s=…` (names, exclusions, signals), an RSS feed of the stories that fit, which the Worker filters from `data.json` with the same rule, each item saying what it matched. The stack is the address, so nothing is stored for it.
+- **Feed:** "Copy feed link" under the field copies `/stack-feed?t=…&x=…&s=…` (names, exclusions, signals), an RSS feed of the stories that fit, which the Worker filters from `data.json` with the same rule, each item saying what it affects. The stack is the address, so nothing is stored for it.
 
 The stack is kept on this device and syncs as a whole, the newest edit winning ([Sync](sync.md)).
 

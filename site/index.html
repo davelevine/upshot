@@ -304,7 +304,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-stack { display: none; flex: none; color: var(--accent); }  /* in the reader's stack: layers beside the age */
   .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
   .card.in-stack .card-stack { display: block; }
-  .stack-terms { min-width: 0; color: var(--accent); font-size: 12px; font-weight: 600; }  /* in My stack: the term a story matched, wrapping beside the age */
+  .stack-terms { min-width: 0; color: var(--text-muted); font-size: 12px; }  /* in My stack: the product it affects, when the headline doesn't say; wraps beside the age */
+  .stack-terms b { color: var(--accent); font-weight: 600; }
   /* My stack's editor, above its list: the terms as chips, then a field to add one */
   .stack-edit { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
   .stack-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }  /* the stack as a sentence: chips joined by muted words */
@@ -316,7 +317,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-chip button:hover { background: var(--bg-card-hover); color: var(--text); }
   .stack-chips + .stack-add { margin-top: 10px; }
   .stack-foot { margin: 10px 0 0; color: var(--text-muted); font-size: 12.5px; }
-  .stack-via { color: var(--text-muted); font-weight: 400; }  /* the product a vendor term matched in */
   .stack-up { color: var(--urgent); font-size: 12px; font-weight: 600; }  /* the flaw got worse since the story */
   .stack-add { display: flex; gap: 8px; }
   .stack-field { position: relative; flex: 1; min-width: 0; display: flex; }
@@ -1048,7 +1048,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/stack.js?v=9a2345239b"></script>
-<script src="/app.js?v=c6dc107afe"></script>
+<script src="/stack.js?v=710357e669"></script>
+<script src="/app.js?v=5966b6bb8a"></script>
 </body>
 </html>

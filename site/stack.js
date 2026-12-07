@@ -49,7 +49,7 @@
   // so no term spans two), lowercased; with the products alone, for saying where a term matched.
   function hay(i, cs) {
     const sys = cs.flatMap(c => c.sys || []);
-    return { all: [i.title, ...sys].join('\n').toLowerCase(), title: i.title.toLowerCase(), sys };
+    return { all: [i.title, ...sys].join('\n').toLowerCase(), title: i.title.toLowerCase(), cs };
   }
   const security = i => i.category === 'security' || !!i.exploited;
   const hits = (h, term, ix) => spellings(term, ix).some(s => hasWord(h.all, s));
@@ -61,15 +61,24 @@
     if ((stack.not || []).some(t => hits(h, t, ix))) return false;
     return (stack.signals || []).every(k => SIGNALS[k]?.test(i, cs));
   }
-  // Why a story matched a term: in its headline (null), or the product it affects, when that's not the term itself
-  // ("Siemens" in "Siemens / RUGGEDCOM APE1808 Firmware" is "RUGGEDCOM APE1808 Firmware"); '' when the product is the term.
+  // Why a story matched a term, when its headline doesn't say: the product its CVE affects, named as people say it
+  // ("Google Chromium", "PHP"; a hardware product without NVD's "Firmware"), and, when that product only carries another
+  // vendor's flawed software, which ("Siemens RUGGEDCOM APE1808" via "PAN-OS"): { product, via }, or null.
+  const sayProduct = (vendor, product) => { const p = product.replace(/\s+firmware$/i, '');
+    return !p || p.toLowerCase().startsWith(vendor.toLowerCase().split(' ')[0]) ? p || vendor : `${vendor} ${p}`; };
   function why(h, term, ix) {
-    const ss = spellings(term, ix);
+    const ss = spellings(term, ix), says = (text, name) => hasWord(text.toLowerCase(), name.toLowerCase());
     if (ss.some(s => hasWord(h.title, s))) return null;
-    for (const p of h.sys) {
-      const [vendor, product = ''] = p.split(' / '), pl = product.toLowerCase();
-      if (ss.some(s => hasWord(pl, s))) return '';
-      if (ss.some(s => hasWord(vendor.toLowerCase(), s))) return product;
+    for (const c of h.cs) {
+      const entries = (c.sys || []).map(n => n.split(' / '));
+      const hit = entries.find(([v, p = '']) => ss.some(s => hasWord(v.toLowerCase(), s) || hasWord(p.toLowerCase(), s)));
+      if (!hit) continue;
+      const [vendor, product = ''] = hit, others = entries.filter(([v]) => v.toLowerCase() !== vendor.toLowerCase());
+      // Another vendor's flaw: the CVE's name, or the headline, names that vendor or product and not this one.
+      const named = text => others.find(([v, p = '']) => says(text, v) || (p && says(text, p)));
+      const own = [c.name || '', h.title].some(text => says(text, vendor));
+      const from = !own && (named(c.name || '') || named(h.title));
+      return { product: sayProduct(vendor, product), via: from ? (from[1] || from[0]).replace(/\s+firmware$/i, '') : '' };
     }
     return null;
   }
