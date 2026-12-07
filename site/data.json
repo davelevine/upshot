@@ -8001,7 +8001,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T01:32:25+00:00",
+ "generated_at": "2026-12-07T02:32:35+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8249,6 +8249,10 @@
   },
   "CVE-2026-109618": {
    "name": "PHP Memory Corruption Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.99999,
     "percentile": 0.99999
@@ -8257,10 +8261,15 @@
     "added": "2026-10-26",
     "ransomware": false
    },
-   "latest": "2026-11-19T11:52:23+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-24T12:17:15.340+00:00"
   },
   "CVE-2026-109619": {
    "name": "PHP Stale Internal Request-State Vulnerability",
+   "cvss": {
+    "score": 8.1,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.99999,
     "percentile": 1.0
@@ -8269,10 +8278,15 @@
     "added": "2026-10-26",
     "ransomware": false
    },
-   "latest": "2026-11-19T11:52:23+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-24T12:17:16.113+00:00"
   },
   "CVE-2026-111357": {
    "name": "Ivanti Connect Secure Missing Authentication for Critical Function Vulnerability",
+   "cvss": {
+    "score": 7.0,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.00997,
     "percentile": 0.63917
@@ -8281,10 +8295,15 @@
     "added": "2026-10-30",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-09T03:12:05+00:00"
   },
   "CVE-2026-111497": {
    "name": "Google Brotli Unchecked Return Value Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.99998,
     "percentile": 0.9999
@@ -8293,10 +8312,15 @@
     "added": "2026-10-27",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-27T12:00:00+00:00"
   },
   "CVE-2026-111560": {
    "name": "Barracuda Networks Multiple Products OS Command Injection Vulnerability",
+   "cvss": {
+    "score": 7.2,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.66465,
     "percentile": 0.99301
@@ -8305,24 +8329,41 @@
     "added": "2026-11-10",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-21T12:00:00+00:00"
   },
   "CVE-2026-113425": {
+   "name": "Use after free",
+   "cvss": {
+    "score": 8.1,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.14872,
     "percentile": 0.96802
    },
+   "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00"
   },
   "CVE-2026-114938": {
+   "name": "Heap-based buffer overflow",
+   "cvss": {
+    "score": 8.1,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.72539,
     "percentile": 0.99452
    },
+   "exploitation": "none",
    "latest": "2026-11-27T12:00:00+00:00"
   },
   "CVE-2026-115731": {
    "name": "Perforce Puppet Enterprise Deserialization of Untrusted Data Vulnerability",
+   "cvss": {
+    "score": 9.9,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.12579,
     "percentile": 0.96363
@@ -8331,10 +8372,15 @@
     "added": "2026-11-17",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-23T12:00:00+00:00"
   },
   "CVE-2026-116606": {
    "name": "Barracuda Networks Email Security Gateway (ESG) Authentication Bypass Using an Alternate Path or Channel Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.77091,
     "percentile": 0.9956
@@ -8343,10 +8389,15 @@
     "added": "2026-11-10",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-21T12:00:00+00:00"
   },
   "CVE-2026-118527": {
    "name": "Ivanti Connect Secure Generation of Predictable Numbers or Identifiers Vulnerability",
+   "cvss": {
+    "score": 4.3,
+    "severity": "Medium"
+   },
    "epss": {
     "score": 0.07772,
     "percentile": 0.94819
@@ -8355,7 +8406,8 @@
     "added": "2026-10-30",
     "ransomware": false
    },
-   "latest": "2026-10-31T12:00:00+00:00"
+   "exploitation": "active",
+   "latest": "2026-11-03T17:00:00.547+00:00"
   },
   "CVE-2026-118737": {
    "epss": {
