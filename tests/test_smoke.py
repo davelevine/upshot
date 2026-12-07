@@ -2810,6 +2810,8 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     rows = {t.split("\n")[0]: " ".join(t.split("\n")[1:]) for t in menu.locator("li").all_inner_texts()}
     assert {"widget", "widget co", "Acme", "Microsoft", "Exchange Server"} <= set(rows)  # the site's CVEs' products and CISA's catalog
     assert rows["Exchange Server"] == "Microsoft \u00b7 2 exploited" and rows["Acme"] == "Vendor \u00b7 1 on Upshot \u00b7 1 exploited"  # one Acme, spelled as written
+    # The details sit under the name, so a narrow column cuts neither.
+    assert pg.evaluate("[...document.querySelectorAll('#stack-suggest li')].every(li => li.querySelector('.meta').getBoundingClientRect().top >= li.querySelector('.nm').getBoundingClientRect().bottom - 1)")
     assert set(list(rows)[:4]) == {"Acme", "Router Firmware", "widget", "widget co"}  # on the site's stories first, then the most exploited
     field.fill("rout")
     assert menu.locator("li").count() == 1 and menu.locator("li .nm b").inner_text() == "Rout"  # narrowed (one router firmware, as written), the typed part marked
