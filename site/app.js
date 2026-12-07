@@ -2099,7 +2099,7 @@ function affectedHtml(id, p) {
 // Evidence that it's exploited, most authoritative first: CISA's catalog and the site's stories that say so, then exploit code.
 function proofHtml(id, p, stories) {
   const wild = [...(p?.kev ? [{ url: `https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=${id}`, src: 'CISA', t: 'Known Exploited Vulnerabilities catalog' }] : []),
-    ...stories.filter(o => o.exploited?.kind === 'flaw').reverse().map(o => ({ url: o.url, src: o.publisher, t: o.title, story: true }))];
+    ...stories.filter(o => o.exploited?.kind === 'flaw').reverse().map(o => ({ url: o.url, src: o.publisher, t: o.title, quote: o.exploited.quote, story: true }))];
   const msf = (p?.timeline || []).find(e => e.t === 'Metasploit module');
   const pocs = p?.pocs || { count: 0, top: [] };
   const code = [...(msf ? [{ url: msf.link, src: 'Metasploit', t: 'Exploit module' }] : []),
@@ -2111,7 +2111,8 @@ function proofHtml(id, p, stories) {
   const rest = pocs.count - pocs.top.length;
   const group = (n, list, tail = '') => (list.length ? `<div class="grp"><h3>${n}</h3><ul>${list.map(row).join('')}${tail}</ul></div>` : '');
   const tail = rest > 0 ? `<li class="tail"><a href="https://github.com/search?q=${id}&type=repositories" target="_blank" rel="noopener">+${rest} more on GitHub${EXT_MARK}</a></li>` : '';
-  const head = rows[0].story ? `<a class="cve-row" href="${esc(rows[0].url)}" data-story>${GLOBE}<span class="url">${esc(rows[0].url.replace(/^https?:\/\//, ''))}</span></a>`
+  // A story leads with what it reports ("Attackers are exploiting…"), not its address: the timeline already links it.
+  const head = rows[0].story ? `<a class="cve-row" href="${esc(rows[0].url)}" data-story>${GLOBE}<span class="url quote"><b>${esc(rows[0].src)}:</b> ${esc(rows[0].quote ? `\u201c${rows[0].quote}\u201d` : rows[0].t)}</span></a>`
     : `<a class="cve-row" href="${esc(rows[0].url)}" target="_blank" rel="noopener">${GLOBE}<span class="url">${esc(rows[0].url.replace(/^https?:\/\//, ''))}</span>${EXT_MARK}</a>`;
   const more = rows.length > 1 ? `+${rows.length - 1} more` : rest > 0 ? `+${rest} on GitHub` : '';
   return openable('Proof of exploitation', head, more, group('Exploited in the wild', wild) + group('Exploit code', code, tail));
@@ -2140,7 +2141,8 @@ function cveHtml(id, p) {
   const day = s => s && cveDay(s.length > 10 ? s : s.slice(0, 10));
   const cap = w => w[0].toUpperCase() + w.slice(1);
   const facts = [['CISA KEV', esc(kev ? `Listed ${cveShort(kev.added)}${kev.due ? ` · fix by ${cveShort(kev.due)}` : ''}` : 'Not listed'), kev ? 'x' : ''],
-    ['Exploitation', { active: 'In the wild', poc: 'Proof of concept', none: 'None known' }[exploitation] || 'None reported', exploitation === 'active' ? 'x' : ''],
+    // CISA's rating first; before it has one (or while it says none), a story reporting attacks says so.
+    ['Exploitation', exploitation === 'active' || kev ? 'In the wild' : exploited ? 'Reported in the wild' : { poc: 'Proof of concept', none: 'None known' }[exploitation] || 'None reported', exploited ? 'x' : ''],
     ...(ssvc.automatable ? [['Automatable', cap(ssvc.automatable), '']] : []),
     ['Fix', fix || 'Not reported', fix === 'No patch yet' ? 'x' : fix ? 'a' : ''],
     ...(p?.cwe?.startsWith('CWE-') ? [['Weakness', `<a href="https://cwe.mitre.org/data/definitions/${p.cwe.slice(4)}.html" target="_blank" rel="noopener" title="${esc(p.cwe)}">${esc(p.cwe_name || p.cwe)}${EXT_MARK}</a>`, '']] : [])];
@@ -2172,7 +2174,7 @@ ${cvss ? `<div class="cve-score">${cveGauge(cvss.score)}<p class="cvss"><b>${cvs
 <dl class="cve-facts${facts.length === 4 ? ' four' : ''}">${facts.map(([k, v, cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="${cl}"` : ''}>${v}</dd></div>`).join('')}</dl>
 ${brief.length ? `<section class="cve-brief">${brief.map(([h, t]) => `<h3>${h}</h3><p>${esc(t)}</p>`).join('')}</section>` : ''}
 ${desc.length ? `<section class="cve-nvd"><h3>NVD description</h3><div class="cve-desc clamp">${desc.map(d => `<p>${esc(d)}</p>`).join('')}</div><button type="button" class="show-more" hidden>Show more</button>${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</section>`
-  : `<p class="cve-wait">${/* checked: looked up, and NVD had nothing */ p?.checked ? 'NVD hasn’t published its details yet.' : 'Its details arrive with the next builds.'}</p>`}
+  : `<p class="cve-wait">${/* checked: looked up, and NVD had nothing */ p?.checked ? (p.published ? 'NVD hasn’t published its details yet.' : 'The CVE record isn’t published yet; the details arrive with it.') : 'Its details arrive with the next builds.'}</p>`}
 ${affectedHtml(id, p)}${proofHtml(id, p, stories)}
 <section class="cve-timeline" aria-labelledby="cve-tl"><div class="tl-head"><h2 id="cve-tl">Timeline</h2><span class="rule"></span>
 <details class="hl"><summary>Highlight events</summary><div class="hl-menu">${Object.entries(CVE_GROUPS).map(([g, gn]) => `<label><input type="checkbox" data-g="${g}"${cveLit.has(g) ? ' checked' : ''}><span class="dot" data-g="${g}"></span>${gn}</label>`).join('')}</div></details></div>

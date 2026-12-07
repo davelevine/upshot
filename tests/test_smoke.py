@@ -2570,6 +2570,26 @@ def test_a_storys_cves_are_links_in_its_upshot_and_article(browser):
     assert pg.problems == []
 
 
+def test_a_cve_not_yet_published_says_so_and_takes_its_exploitation_from_the_story(browser):
+    """A zero-day named before its CVE record is out: no CISA rating, no NVD details. The story's report of attacks is
+    what the page has, so it says "Reported in the wild" and quotes the report, and the wait names the record."""
+    def unpublished(data):
+        cve_stories(data)
+        data["cves"][CVE_ID] = {"latest": "2099-01-01T00:00:00+00:00"}  # nothing from CISA or NVD
+        newer = next(i for i in data["items"] if i["url"] == data["flagged"][0])
+        newer["exploited"] = {"kev": [], "at": "t", "kind": "flaw", "fix": "mitigation", "quote": "Attackers are exploiting a previously unknown flaw"}
+    pg = open_site(browser, patch=unpublished, viewport={"width": 1440, "height": 900})
+    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json={"id": CVE_ID, "checked": "2026-12-07T07:28:23+00:00", "reserved": "", "timeline": []}))
+    pg.evaluate(f"openCve('{CVE_ID}')")
+    page = pg.locator(".cve-page")
+    page.locator(".cve-facts").wait_for()
+    facts = {d.locator("dt").inner_text().upper(): d.locator("dd").inner_text() for d in page.locator(".cve-facts > div").all()}
+    assert facts["EXPLOITATION"] == "Reported in the wild" and facts["CISA KEV"] == "Not listed" and facts["FIX"] == "Mitigation only"
+    assert "\u201cAttackers are exploiting a previously unknown flaw\u201d" in page.locator(".cve-sec .cve-line .cve-row").first.inner_text()
+    assert page.locator(".cve-wait").inner_text().startswith("The CVE record isn\u2019t published yet")
+    assert pg.problems == []
+
+
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(browser, scheme):
     from axe_playwright_python.sync_playwright import Axe
@@ -2797,10 +2817,14 @@ def test_a_cve_page_not_looked_up_yet_says_its_details_are_coming(browser):
     pg.evaluate(f"openCve('{CVE_ID}')")
     assert pg.locator(".cve-wait").inner_text() == "Its details arrive with the next builds."
     pg.context.unroute(f"**/cves/{CVE_ID}.json")
-    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json={"id": CVE_ID, "timeline": [], "checked": "2026-12-07T01:27:00+00:00"}))
-    pg.evaluate("() => { cvePages.clear(); closeReader(); }")
-    pg.evaluate(f"openCve('{CVE_ID}')")
-    pg.wait_for_function("() => document.querySelector('.cve-wait')?.textContent.startsWith('NVD')")
+    for page, says in (({"checked": "2026-12-07T01:27:00+00:00"}, "The CVE record"),  # looked up: no record out yet
+                       ({"checked": "2026-12-07T01:27:00+00:00", "published": "2026-12-06T15:00:00+00:00"}, "NVD")):  # out, NVD behind
+        pg.context.unroute(f"**/cves/{CVE_ID}.json")
+        body = {"id": CVE_ID, "timeline": [], **page}
+        pg.context.route(f"**/cves/{CVE_ID}.json", lambda r, *_, body=body: r.fulfill(json=body))  # Playwright passes the request too
+        pg.evaluate("() => { cvePages.clear(); closeReader(); }")
+        pg.evaluate(f"openCve('{CVE_ID}')")
+        assert until(pg, f"document.querySelector('.cve-wait')?.textContent.startsWith('{says}')"), says
     assert pg.problems == []
 
 

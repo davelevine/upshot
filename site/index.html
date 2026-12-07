@@ -822,6 +822,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     background: var(--bg-card); color: var(--text); font-weight: 500; text-decoration: none; }
   a.cve-row:hover .url { text-decoration: underline; }
   .cve-row .url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-feature-settings: "calt" 0; }  /* calt: Söhne makes the x in 0x1 a × */
+  .cve-row .url.quote { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }  /* a story's report: two lines, so its subject isn't cut */
   .cve-row .vr { flex: none; margin-left: auto; padding-left: 10px; color: var(--text-muted); font-size: 13px; white-space: nowrap; }
   .cve-line { display: flex; align-items: center; gap: 10px; }
   .more-btn { flex: none; padding: 6px 2px; border: 0; background: none; color: var(--text-muted); font: 600 13px Sohne, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
@@ -1084,6 +1085,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=6fa91777e5"></script>
-<script src="/app.js?v=dd20b78c9d"></script>
+<script src="/app.js?v=0822b2e5f8"></script>
 </body>
 </html>
