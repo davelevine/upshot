@@ -1,6 +1,34 @@
 {
  "items": [
   {
+   "date": "2026-12-07",
+   "published": "2026-12-07T06:16:21+00:00",
+   "title": "New Microsoft Exchange Zero-Day CVE-2026-145693 Under Active Attack with No Patch Available",
+   "url": "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html",
+   "publisher": "The Hacker News",
+   "cves": [
+    "CVE-2026-145693"
+   ],
+   "category": "security",
+   "summary": "Microsoft says attackers are exploiting CVE-2026-145693, a CVSS 9.3 zero-day in on-premises Exchange Server Outlook Web Access, with no patch yet available.",
+   "relevance": 9,
+   "added": "2026-12-07T07:28:09+00:00",
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-07T07:28:07+00:00",
+    "kind": "flaw",
+    "quote": "Attackers are exploiting a previously unknown vulnerability in Outlook Web Access",
+    "fix": "none"
+   },
+   "minutes": 3,
+   "tldr": [
+    "Attackers are exploiting CVE-2026-145693, a cross-site scripting flaw in Outlook Web Access on on-premises Exchange Server Subscription Edition, with no patch yet.",
+    "A specially crafted email can run malicious JavaScript in the victim's webmail session, letting it read or send their mail. Exchange Online is not affected.",
+    "Exchange Server 2016 and 2019 will not get a fix and should be considered permanently vulnerable.",
+    "Check each server's MitigationsApplied and MitigationsBlocked state, since blocked mitigations do not return on their own."
+   ]
+  },
+  {
    "date": "2026-12-06",
    "published": "2026-12-06T14:58:31+00:00",
    "title": "PSA: Supply Chain Compromise in ExtendThemes Ecosystem via Poisoned Notification Feeds",
@@ -8001,7 +8029,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T06:32:42+00:00",
+ "generated_at": "2026-12-07T07:32:25+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8600,6 +8628,10 @@
   },
   "CVE-2026-119977": {
    "name": "WordPress WordPress Core Time-of-check Time-of-use (TOCTOU) Race Condition Vulnerability",
+   "cvss": {
+    "score": 8.1,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.57072,
     "percentile": 0.99091
@@ -8608,11 +8640,13 @@
     "added": "2026-11-03",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-12-02T12:00:00+00:00",
    "trending": true,
    "sys": [
-    "WordPress / WordPress Core"
-   ]
+    "WordPress / WordPress"
+   ],
+   "poc": "2026-11-04"
   },
   "CVE-2026-120292": {
    "name": "Stack-Based buffer overflow",
@@ -8751,6 +8785,10 @@
   },
   "CVE-2026-123158": {
    "name": "OpenBSD OpenSSH Unexpected Status Code or Return Value Vulnerability",
+   "cvss": {
+    "score": 8.1,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.89631,
     "percentile": 0.99788
@@ -8759,10 +8797,12 @@
     "added": "2026-11-09",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-27T12:00:00+00:00",
    "sys": [
     "OpenBSD / OpenSSH"
-   ]
+   ],
+   "poc": "2026-11-05"
   },
   "CVE-2026-123633": {
    "name": "Use after free",
@@ -8866,6 +8906,10 @@
   },
   "CVE-2026-125350": {
    "name": "Google Chromium Use-After-Free Vulnerability",
+   "cvss": {
+    "score": 8.8,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.068,
     "percentile": 0.94186
@@ -8874,10 +8918,12 @@
     "added": "2026-11-10",
     "ransomware": false
    },
-   "latest": "2026-11-10T12:00:00+00:00",
+   "exploitation": "active",
+   "latest": "2026-11-10T20:19:09.460+00:00",
    "sys": [
-    "Google / Chromium"
-   ]
+    "Google / Chrome"
+   ],
+   "poc": "2026-11-10"
   },
   "CVE-2026-125812": {
    "name": "Path traversal",
@@ -9124,8 +9170,15 @@
     "Microsoft / Azure API Management"
    ]
   },
+  "CVE-2026-145693": {
+   "latest": "2026-12-07T06:16:21+00:00"
+  },
   "CVE-2026-19868": {
    "name": "SonicWall SonicOS SSLVPN Use of Single-factor Authentication Vulnerability",
+   "cvss": {
+    "score": 7.5,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.0804,
     "percentile": 0.9495
@@ -9134,13 +9187,19 @@
     "added": "2026-11-06",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-07T00:18:09+00:00",
    "sys": [
-    "SonicWall / SonicOS SSLVPN"
-   ]
+    "SonicWall / SonicOS"
+   ],
+   "poc": "2026-11-24"
   },
   "CVE-2026-40217": {
    "name": "BerriAI LiteLLM Unprotected Alternate Channel Vulnerability",
+   "cvss": {
+    "score": 8.8,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.84032,
     "percentile": 0.99695
@@ -9149,10 +9208,15 @@
     "added": "2026-11-18",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-19T12:00:00+00:00",
    "sys": [
-    "BerriAI / LiteLLM"
-   ]
+    "LiteLLM / LiteLLM",
+    "Red Hat / Ansible Automation Platform",
+    "Red Hat / OpenShift Ai",
+    "Red Hat / OpenShift Lightspeed"
+   ],
+   "poc": "2026-05-19"
   },
   "CVE-2026-46300": {
    "name": "Linux Kernel Missing Initialization of a Variable Vulnerability",
@@ -9213,6 +9277,10 @@
   },
   "CVE-2026-7273": {
    "name": "Zyxel GS1900 Series Switches Stack-Based Buffer Overflow Vulnerability",
+   "cvss": {
+    "score": 8.8,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.0148,
     "percentile": 0.7487
@@ -9221,9 +9289,19 @@
     "added": "2026-09-21",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-11-04T12:00:00+00:00",
    "sys": [
-    "Zyxel / GS1900 Series Switches"
+    "Zyxel / GS1900-8 Firmware",
+    "Zyxel / GS1900-8HP Firmware",
+    "Zyxel / GS1900-10HP firmware",
+    "Zyxel / GS1900-16 firmware",
+    "Zyxel / GS1900-24 firmware",
+    "Zyxel / GS1900-24E firmware",
+    "Zyxel / GS1900-24EP firmware",
+    "Zyxel / GS1900-24HPv2 firmware",
+    "Zyxel / GS1900-48 Firmware",
+    "Zyxel / GS1900-48HPV2 Firmware"
    ]
   },
   "CVE-2026-76466": {
@@ -9361,6 +9439,10 @@
   },
   "CVE-2026-88771": {
    "name": "Citrix NetScaler Improper Input Validation Vulnerability",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.83043,
     "percentile": 0.99678
@@ -9369,13 +9451,20 @@
     "added": "2026-09-27",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-10-19T12:00:00+00:00",
    "sys": [
-    "Citrix / NetScaler"
-   ]
+    "Citrix / NetScaler Application Delivery Controller",
+    "Citrix / NetScaler Gateway"
+   ],
+   "poc": "2026-09-27"
   },
   "CVE-2026-88779": {
    "name": "Citrix NetScaler Improper Restriction of Operations within the Bounds of a Memory Buffer Vulnerability",
+   "cvss": {
+    "score": 7.5,
+    "severity": "High"
+   },
    "epss": {
     "score": 0.11406,
     "percentile": 0.96124
@@ -9384,9 +9473,11 @@
     "added": "2026-10-04",
     "ransomware": false
    },
+   "exploitation": "active",
    "latest": "2026-10-19T12:00:00+00:00",
    "sys": [
-    "Citrix / NetScaler"
+    "Citrix / NetScaler Application Delivery Controller",
+    "Citrix / NetScaler Gateway"
    ]
   },
   "CVE-2026-90436": {
@@ -9469,11 +9560,20 @@
    "poc": "0000-00-00"
   },
   "CVE-2026-98432": {
+   "name": "ipv4: free inet_opt and ireq_opt after an RCU grace period",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
    "epss": {
     "score": 0.86655,
     "percentile": 0.99741
    },
-   "latest": "2026-11-21T12:00:00+00:00"
+   "latest": "2026-12-01T17:17:46.270+00:00",
+   "sys": [
+    "Linux / Linux Kernel"
+   ],
+   "poc": "2026-10-29"
   },
   "CVE-2026-99362": {
    "name": "nfsd: preflight SEQUENCE replies before accepting a slot",
