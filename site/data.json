@@ -8067,7 +8067,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T10:28:11+00:00",
+ "generated_at": "2026-12-07T11:28:17+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9203,7 +9203,8 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-12-07T09:34:17+00:00",
+   "latest": "2026-12-07T11:03:36+00:00",
+   "trending": true,
    "sys": [
     "Microsoft / Azure API Management"
    ]
