@@ -426,3 +426,11 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - Chain a value's use to the step that makes it (`&&`, never `;`), and refuse an empty value (`[ -n "$h" ] && …`).
 - Read every suite's result before `git commit`; a "fail 1" is a stop, not a footnote.
 - While the user is testing the preview, edit in small steps that each leave the page working, and verify the served page after each.
+
+## 2026-12-06 — A comment inside a template literal is text
+
+**Mistake:** In `cveHtml`, I added `// checked: …` after a `${…}` expression on a line that was still inside the page's HTML template. JavaScript read it as template text, so it rendered on every CVE page with a description, in production. No test looked at the page's text for stray source.
+
+**Rules:**
+- Inside a template literal, a comment goes in a `${/* … */ expr}` or outside the literal, never after a `}` on the same line.
+- After editing any HTML template in `app.js`, look at the rendered page's text, not just the markup the tests select.

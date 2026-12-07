@@ -2587,6 +2587,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert page.locator(".cve-facts > div").last.evaluate("e => getComputedStyle(e).gridColumnStart") == "span 2"  # the odd one out
     assert [h.upper() for h in page.locator(".cve-brief h3").all_inner_texts()] == ["SUMMARY", "IMPACT", "PATCH", "MITIGATION"]  # an empty section isn't shown
     assert page.locator(".cve-nvd .cve-desc").inner_text() == "A flaw in Widget."
+    assert "//" not in page.inner_text()  # no source comment leaks into the page's text
     # Affected systems and Proof of exploitation: one row each, opening to a card.
     sys, proof = page.locator(".cve-sec").nth(0), page.locator(".cve-sec").nth(1)
     assert " ".join(sys.locator(".cve-line .cve-row").inner_text().split()) == "widget co / widget fixed in 2.0.1, 3.1.4" and sys.locator(".more-btn").inner_text() == "+1 more"

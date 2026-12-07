@@ -1839,7 +1839,7 @@ ${cvss ? `<div class="cve-score">${cveGauge(cvss.score)}<p class="cvss"><b>${cvs
 <dl class="cve-facts${facts.length === 4 ? ' four' : ''}">${facts.map(([k, v, cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="${cl}"` : ''}>${v}</dd></div>`).join('')}</dl>
 ${brief.length ? `<section class="cve-brief">${brief.map(([h, t]) => `<h3>${h}</h3><p>${esc(t)}</p>`).join('')}</section>` : ''}
 ${desc.length ? `<section class="cve-nvd"><h3>NVD description</h3><div class="cve-desc clamp">${desc.map(d => `<p>${esc(d)}</p>`).join('')}</div><button type="button" class="show-more" hidden>Show more</button>${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</section>`
-  : `<p class="cve-wait">${p?.checked ? 'NVD hasn’t published its details yet.' : 'Its details arrive with the next builds.'}</p>`}  // checked: looked up, and NVD had nothing
+  : `<p class="cve-wait">${/* checked: looked up, and NVD had nothing */ p?.checked ? 'NVD hasn’t published its details yet.' : 'Its details arrive with the next builds.'}</p>`}
 ${affectedHtml(id, p)}${proofHtml(id, p, stories)}
 <section class="cve-timeline" aria-labelledby="cve-tl"><div class="tl-head"><h2 id="cve-tl">Timeline</h2><span class="rule"></span>
 <details class="hl"><summary>Highlight events</summary><div class="hl-menu">${Object.entries(CVE_GROUPS).map(([g, gn]) => `<label><input type="checkbox" data-g="${g}"${cveLit.has(g) ? ' checked' : ''}><span class="dot" data-g="${g}"></span>${gn}</label>`).join('')}</div></details></div>
