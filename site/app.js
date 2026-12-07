@@ -99,11 +99,50 @@ function stackHits(i) {
 const inStack = i => stackHits(i).length > 0;
 // Above the list: the stack's terms as chips, and a field that suggests the vendors and products on the site's CVE pages.
 function stackEditor() {
-  const known = [...new Set(Object.values(cveInfo).flatMap(c => (c.sys || []).flatMap(n => n.split(' / '))))]
-    .filter(t => !stack.some(s => s.toLowerCase() === t.toLowerCase())).sort();
   return `<div class="stack-edit"><p class="stack-chips">${stack.map(t => `<span class="stack-chip">${esc(t)}<button type="button" data-unstack="${esc(t)}" aria-label="Remove ${esc(t)}" title="Remove">\u00d7</button></span>`).join('')}</p>
-<form class="stack-add"><input type="text" name="term" list="stack-known" maxlength="40" autocomplete="off" placeholder="Add a vendor or product" aria-label="Add a vendor or product to your stack"><datalist id="stack-known">${known.map(t => `<option value="${esc(t)}">`).join('')}</datalist><button type="submit">Add</button></form></div>`;
+<form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Add a vendor or product" aria-label="Add a vendor or product to your stack"
+role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stack-suggest"><ul class="stack-suggest" id="stack-suggest" role="listbox" aria-label="Suggestions" hidden></ul></div><button type="submit">Add</button></form></div>`;
 }
+// What the field suggests: the vendors and products on the site's CVE pages, each with how many CVEs name it, the ones
+// starting with what's typed first, then the ones containing it; nothing already in the stack.
+function stackSuggestions(q) {
+  const seen = new Map();  // name -> { kind, n }
+  for (const c of Object.values(cveInfo)) for (const n of c.sys || []) {
+    const [vendor, product] = n.split(' / ');
+    for (const [name, kind] of [[vendor, 'Vendor'], [product, 'Product']]) {
+      const key = name?.toLowerCase().replace(/[^a-z0-9]/g, '');  // "paloaltonetworks" and "Palo Alto Networks" are one
+      if (!key || stack.some(t => t.toLowerCase().replace(/[^a-z0-9]/g, '') === key)) continue;
+      const had = seen.get(key) || { name, kind, n: 0 };
+      if (name !== name.toLowerCase() && had.name === had.name.toLowerCase()) had.name = name;
+      had.n++; seen.set(key, had);
+    }
+  }
+  const ql = q.trim().toLowerCase(), all = [...seen.values()];
+  const rank = s => (!ql ? 1 : s.name.toLowerCase().startsWith(ql) ? 2 : s.name.toLowerCase().includes(ql) ? 1 : 0);
+  return all.filter(rank).sort((a, b) => rank(b) - rank(a) || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 8);
+}
+const stackSuggest = { list: [], at: -1 };
+function showSuggestions(input) {
+  const ul = $('stack-suggest');
+  if (!ul) return;
+  const q = input.value, ql = q.trim().toLowerCase();
+  stackSuggest.list = stackSuggestions(q); stackSuggest.at = -1;
+  const mark = name => { const i = ql ? name.toLowerCase().indexOf(ql) : -1;
+    return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<b>${esc(name.slice(i, i + ql.length))}</b>${esc(name.slice(i + ql.length))}`; };
+  ul.innerHTML = stackSuggest.list.map((s, n) => `<li role="option" id="stack-opt-${n}" data-n="${n}" aria-selected="false"><span class="nm">${mark(s.name)}</span><span class="meta">${s.kind} \u00b7 ${s.n} ${plural(s.n, 'CVE', 'CVEs')}</span></li>`).join('');
+  const open = stackSuggest.list.length > 0;
+  ul.hidden = !open; input.setAttribute('aria-expanded', String(open)); input.removeAttribute('aria-activedescendant');
+}
+function moveSuggestion(input, by) {
+  const ul = $('stack-suggest'), n = stackSuggest.list.length;
+  if (!ul || ul.hidden || !n) return;
+  const next = stackSuggest.at + by;  // past either end: back to the field (-1), then round
+  stackSuggest.at = next >= n ? -1 : next < -1 ? n - 1 : next;
+  ul.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === stackSuggest.at)));
+  if (stackSuggest.at >= 0) { input.setAttribute('aria-activedescendant', `stack-opt-${stackSuggest.at}`); ul.children[stackSuggest.at].scrollIntoView({ block: 'nearest' }); }
+  else input.removeAttribute('aria-activedescendant');
+}
+const hideSuggestions = input => { const ul = $('stack-suggest'); if (ul) ul.hidden = true; input?.setAttribute('aria-expanded', 'false'); input?.removeAttribute('aria-activedescendant'); };
 function setStack(next, from) {  // from: a synced [terms, when], taken as it is
   stack = next; stackAt = from ? from[1] : Date.now();
   if (!from && syncOn) { stackPending = true; queuePush(); }
@@ -113,6 +152,26 @@ function setStack(next, from) {  // from: a synced [terms, when], taken as it is
   renderItems(true);
   refreshRead();
 }
+$('items').addEventListener('input', e => { if (e.target.matches('.stack-add input')) showSuggestions(e.target); });
+$('items').addEventListener('focusin', e => { if (e.target.matches('.stack-add input')) showSuggestions(e.target); });
+$('items').addEventListener('focusout', e => { if (e.target.matches('.stack-add input')) hideSuggestions(e.target); });
+$('items').addEventListener('keydown', e => {
+  if (!e.target.matches('.stack-add input')) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if ($('stack-suggest').hidden) showSuggestions(e.target);
+    moveSuggestion(e.target, e.key === 'ArrowDown' ? 1 : -1);
+  } else if (e.key === 'Escape' && !$('stack-suggest').hidden) { e.preventDefault(); e.stopPropagation(); hideSuggestions(e.target); }
+  else if (e.key === 'Enter' && stackSuggest.at >= 0 && !$('stack-suggest').hidden) { e.target.value = stackSuggest.list[stackSuggest.at].name; }  // then the form submits it
+}, true);
+$('items').addEventListener('pointerdown', e => {  // a suggestion picked with the pointer: added, and the field keeps focus
+  const li = e.target.closest('#stack-suggest li');
+  if (!li) return;
+  e.preventDefault();
+  const input = $('items').querySelector('.stack-add input');
+  input.value = stackSuggest.list[+li.dataset.n].name;
+  input.form.requestSubmit();
+});
 $('items').addEventListener('submit', e => {
   const form = e.target.closest('.stack-add');
   if (!form) return;
@@ -1829,11 +1888,12 @@ function affectedHtml(id, p) {
   const sys = p?.systems || [];
   if (!sys.length) return '';
   const cna = (p.cna || '').toLowerCase().split(/\s+/)[0];  // "PHP Group" leads with php's products
-  const yours = s => sysInStack(`${s.vendor} / ${s.product}`.replace(/_/g, ' '));
+  const yours = s => sysInStack(s.name || `${s.vendor} / ${s.product}`.replace(/_/g, ' '));
   const order = [...sys].sort((a, b) => (yours(b) - yours(a)) || (!(cna && a.vendor.startsWith(cna)) - !(cna && b.vendor.startsWith(cna))) || (b.fixed.length + b.versions) - (a.fixed.length + a.versions));
   const note = s => (s.fixed.length ? `fixed in ${s.fixed.slice(0, 3).join(', ')}${s.fixed.length > 3 ? ` +${s.fixed.length - 3}` : ''}` : s.versions > 1 ? `${s.versions} versions` : '');
-  const name = s => `<b>${esc(s.vendor.replace(/_/g, ' '))}</b> / ${esc(s.product.replace(/_/g, ' '))}`;
-  const mine = s => sysInStack(`${s.vendor} / ${s.product}`.replace(/_/g, ' ')) ? '<span class="mine">In your stack</span>' : '';
+  const label = s => s.name || `${s.vendor} / ${s.product}`.replace(/_/g, ' ');  // as the build names it (cves.py system_name)
+  const name = s => { const [v, ...pr] = label(s).split(' / '); return `<b>${esc(v)}</b> / ${esc(pr.join(' / '))}`; };
+  const mine = s => sysInStack(label(s)) ? '<span class="mine">In your stack</span>' : '';
   const row = s => `<li><span class="ico">${SYS_ICONS[s.part] || SYS_ICONS.a}</span><span class="nm">${name(s)}</span>${mine(s)}${note(s) ? `<span class="vr">${esc(note(s))}</span>` : ''}</li>`;
   const f = order[0];
   const head = `<span class="cve-row sys-row"><span class="ico">${SYS_ICONS[f.part] || SYS_ICONS.a}</span><span class="url">${name(f)}</span>${mine(f)}${note(f) ? `<span class="vr">${esc(note(f))}</span>` : ''}</span>`;

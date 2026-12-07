@@ -488,10 +488,41 @@ def summary(page, stories, today):
 
 
 def systems_named(page):
-    """The products NVD marks vulnerable, as "vendor / product" with spaces for underscores ("php / php", "linux / linux
-    kernel"): what the page matches a reader's stack against, and suggests when they add to it. The first 12."""
-    names = [f"{s['vendor']} / {s['product']}".replace("_", " ") for s in page.get("systems") or []]
+    """The products NVD marks vulnerable, as "vendor / product" written as CVE.org writes them where it can ("PHP / PHP",
+    "Palo Alto Networks / PAN-OS", else "linux / linux kernel"): what the page matches a reader's stack against, and
+    suggests when they add to it. The first 12."""
+    names = [s.get("name") or system_name(s, page.get("affected") or []) for s in page.get("systems") or []]
     return list(dict.fromkeys(names))[:12] or None
+
+
+# How common CPE vendors are written, for one CVE.org's record doesn't name (its CNA listed only its own product).
+CPE_VENDORS = {"redhat": "Red Hat", "paloaltonetworks": "Palo Alto Networks", "vmware": "VMware", "ibm": "IBM", "hp": "HP", "hpe": "HPE",
+               "netapp": "NetApp", "sonicwall": "SonicWall", "f5": "F5", "jetbrains": "JetBrains", "gitlab": "GitLab", "github": "GitHub",
+               "wordpress": "WordPress", "connectwise": "ConnectWise", "solarwinds": "SolarWinds", "watchguard": "WatchGuard", "suse": "SUSE",
+               "php": "PHP", "d-link": "D-Link", "dlink": "D-Link", "tp-link": "TP-Link", "zyxel": "Zyxel", "qnap": "QNAP"}
+
+
+def system_name(s, affected):
+    """An affected system's name for the page: "Palo Alto Networks / PAN-OS", "Siemens / ruggedcom ape1808 firmware"."""
+    return f"{written(s['vendor'], affected, vendor=True)} / {written(s['product'], affected)}"
+
+
+def written(raw, affected, vendor=False):
+    """NVD's lowercase CPE name as CVE.org writes it, where a run of words in CVE.org's affected products spells it:
+    "paloaltonetworks" is "Palo Alto Networks", "fortios" "FortiOS". Else a vendor as CPE_VENDORS has it, or capitalized
+    if it's one plain word ("siemens" is "Siemens"); a product keeps the CPE name (capitals would misspell a model), with
+    spaces for underscores."""
+    norm = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    target = norm(raw)
+    for name in affected:
+        words = name.split()
+        for i in range(len(words)):
+            for j in range(i + 1, len(words) + 1):
+                if norm(" ".join(words[i:j])) == target:
+                    return " ".join(words[i:j])
+    if vendor:
+        return CPE_VENDORS.get(raw) or (raw.capitalize() if re.fullmatch(r"[a-z]+", raw) else raw.replace("_", " "))
+    return raw.replace("_", " ")
 
 
 def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=None, briefs=BRIEF_LIMIT):
@@ -562,12 +593,14 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
             else:
                 p.pop("kev", None)
         p["timeline"] = timeline(p)
-    written = 0
+        for s in p.get("systems") or []:  # the page shows the same names the summary matches against
+            s["name"] = system_name(s, p.get("affected") or [])
+    briefs_done = 0
     for c, p in pages.items():  # a page with NVD's record in, whose sources changed since its brief
-        if llm and written < briefs and p.get("description") and p.get("brief_of") != hashlib.sha1(brief_sources(c, p, by_cve[c]).encode()).hexdigest():
+        if llm and briefs_done < briefs and p.get("description") and p.get("brief_of") != hashlib.sha1(brief_sources(c, p, by_cve[c]).encode()).hexdigest():
             try:
                 write_brief(llm, c, p, by_cve[c])
-                written += 1
+                briefs_done += 1
             except Exception as e:  # left for the next build
                 print(f"::warning::brief failed for {c}: {e}")
     for c, p in pages.items():

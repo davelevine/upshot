@@ -2800,7 +2800,17 @@ def test_my_stack_collects_the_security_stories_about_what_you_run(browser):
     entry.click()
     assert pg.locator("#items .empty").inner_text().startswith("Add the vendors and products you run")
     field = pg.locator(".stack-add input")
-    assert "widget" in pg.locator("#stack-known option").evaluate_all("os => os.map(o => o.value)")  # suggested from the CVE pages' products
+    field.click()
+    menu = pg.locator("#stack-suggest")
+    assert menu.is_visible() and field.get_attribute("aria-expanded") == "true"  # a combobox, with the site's own menu
+    names = [t.split("\n")[0] for t in menu.locator("li").all_inner_texts()]
+    assert {"widget", "widget co", "acme"} <= set(names)  # the CVE pages' vendors and products
+    field.fill("rout")
+    assert menu.locator("li").count() == 1 and menu.locator("li .nm b").inner_text() == "rout"  # narrowed, the typed part marked
+    field.press("ArrowDown")
+    assert menu.locator("li").first.get_attribute("aria-selected") == "true" and field.get_attribute("aria-activedescendant") == "stack-opt-0"
+    field.press("Escape")
+    assert menu.is_hidden() and pg.evaluate("document.body.classList.contains('reading')") is False  # Esc closes the menu only
     field.fill("Widget")
     field.press("Enter")
     assert pg.locator(".stack-chip").inner_text().startswith("Widget") and pg.evaluate("JSON.parse(localStorage.getItem('stack'))") == ["Widget"]

@@ -312,7 +312,14 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-chip button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 15px; line-height: 1; cursor: pointer; }
   .stack-chip button:hover { background: var(--bg-card-hover); color: var(--text); }
   .stack-add { display: flex; gap: 8px; } .stack-chips:not(:empty) + .stack-add { margin-top: 10px; }
-  .stack-add input { flex: 1; min-width: 0; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+  .stack-field { position: relative; flex: 1; min-width: 0; display: flex; }
+  .stack-suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; max-height: 300px; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }  /* as the site's other menus */
+  .stack-suggest li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 12px; cursor: pointer; }
+  .stack-suggest li:hover, .stack-suggest li[aria-selected="true"] { background: var(--bg-card-hover); }
+  .stack-suggest .nm { min-width: 0; overflow: hidden; color: var(--text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; } .stack-suggest .nm b { font-weight: 650; }
+  .stack-suggest .meta { flex: none; color: var(--text-muted); font-size: 12px; }
+  .stack-add input { flex: 1; width: 100%; min-width: 0; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
   .stack-add input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
   .stack-add button { height: 34px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 8px; background: none; color: var(--accent); font: 600 13px Sohne, system-ui, sans-serif; cursor: pointer; }
   .cve-mark { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }  /* a tracked CVE's row: a shield where a story has its publisher */
@@ -1021,6 +1028,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
-<script src="/app.js?v=2bb27ab374"></script>
+<script src="/app.js?v=6b3400b867"></script>
 </body>
 </html>
