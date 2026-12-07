@@ -309,6 +309,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-stack { display: none; flex: none; color: var(--accent); }  /* in Exposure: a crosshair beside the age */
   .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .card.in-stack .card-stack { display: block; }
+  .card.in-stack.tracked .card-stack { display: none; }  /* one mark for "yours": the tracked CVE's shield says more */
   .stack-terms { min-width: 0; color: var(--text-muted); font-size: 12px; }  /* in Exposure: the product it affects, when the headline doesn't say; wraps beside the age */
   .stack-terms b { color: var(--accent); font-weight: 600; }
   /* Exposure's editor, above its list: the terms as chips, then a field to add one */
@@ -365,7 +366,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .exploited .patch-out { padding: 0; color: var(--accent); font-weight: 600; }  /* the good news, in the accent, as Essential is */
   .exploited .mitigation { padding: 0; color: var(--text-muted); font-weight: 500; }  /* a workaround only: no color, no alarm */
   .exploited :is(.patch-out, .mitigation)::before { content: "·"; margin-right: 6px; color: var(--text-muted); }  /* the same space each side as the gap before it */
-  .f-open { flex: none; color: var(--exploited-ink); font-size: .75rem; font-weight: 600; word-spacing: .15em; }  /* exploited flaws with no fix yet; Söhne's space is tight at this size, so "1 unpatched" ran together */
   .skeleton { pointer-events: none; animation: skeleton-in .2s ease .4s both; }  /* held back: a normal load lands first, and a flash of placeholders is just noise */
   @keyframes skeleton-in { from { opacity: 0; } }
   .skeleton .bone { display: block; height: .8em; border-radius: 6px; background: var(--border); animation: pulse 1.4s ease-in-out infinite; }
@@ -401,7 +401,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-src.unnamed { font-style: italic; color: var(--text-muted); }
   .cve-mine { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 650; vertical-align: 2px; }
   .day-head { margin: 0; padding: 12px 8px 6px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-  .day-head.mine { color: var(--accent); }
   .visit-line { display: flex; align-items: center; gap: 10px; margin: 14px 8px 4px; color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
   .visit-line::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 45%, transparent); order: 1; }  /* where the visit before this one left off */
   .visit-line time { order: 2; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
@@ -1115,7 +1114,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
-<script src="/app.js?v=89fabeb144"></script>
+<script src="/app.js?v=3c6c8107d2"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

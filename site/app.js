@@ -33,7 +33,7 @@ const label = f => NAMES[f];
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
 const listed = i => !!i.exploited && ageMins(i) < EXPLOITED_DAYS * 1440;
-const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : true);  // the two lists come and go
+const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : f === 'tracked' ? trackedIds().length > 0 : true);  // the three lists come and go
 const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : f === 'tracked' ? tracksStory(i) : f === 'stack' ? inStack(i) : cat(i.category) === f);
 const plural = (n, one, many) => (n === 1 ? one : many);
 // What the list showing holds, counted: a topic is where the stories are ("3 stories in Other"), not a word about them ("3 Other stories").
@@ -53,7 +53,6 @@ const exploitedLabel = x => (x.kind === 'compromise' ? '<span class="exploited">
 const label1 = (i, ess) => (i.exploited ? exploitedLabel(i.exploited) : ess && filter !== 'essentials' ? '<span class="ess">Essential</span>' : '');
 // Search results carry a story's label too, as every list does: whatever list is open behind the search. On a line of its own.
 const searchLabel = i => { const l = i.exploited ? exploitedLabel(i.exploited) : picks.has(i.url) ? '<span class="ess">Essential</span>' : ''; return l && `<div class="p-label">${l}</div>`; };
-const unpatched = () => items.filter(i => listed(i) && i.exploited.kind !== 'compromise' && i.exploited.fix === 'none').length;
 
 // Today in the site's time zone (data.json's tz), not the device's: some browsers report UTC for privacy, which
 // turned the evening's stories into a day old.
@@ -433,19 +432,18 @@ function renderFilters() {
   const unreadPicks = items.filter(i => picks.has(i.url) && isUnread(i)).length;
   const btn = (f, n, mark, note = '') => `<button class="filter-btn${filter === f ? ' active' : ''}" data-f="${f}" aria-pressed="${filter === f}">` +
     `<span class="f-mark" aria-hidden="true">${mark}</span><span class="f-name">${label(f)}</span>${note || (n ? `<span class="f-count">${n}<span class="sr-only"> unread</span></span>` : '')}</button>`;
-  const open = unpatched();  // exploited flaws with no fix yet: in place of the unread count while there are any
   const saved = items.filter(i => isSaved(i.url)).length;
   const focused = $('filters').contains(document.activeElement) && document.activeElement.dataset.f;  // the buttons are redrawn: focus goes to the new one
   $('filters').innerHTML = btn('all', unreadAll, '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>') +
     (picks.size ? btn('essentials', unreadPicks, '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>') : '') +
-    (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>',
-      open ? `<span class="f-open">${open} unpatched</span>` : '') : '') +
+    (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>') : '') +
     // Read later counts what's saved, read or not: it empties as stories are unsaved, not as they're read. Always listed:
     // it's the reader's own list, not one the news fills, and the bookmark in the reader is otherwise all that tells of it.
     btn('later', 0, '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
       saved ? `<span class="f-count">${saved}<span class="sr-only"> saved</span></span>` : '') +
-    // Tracked, likewise always listed: the reader's own list, and otherwise only a CVE page's button tells of it.
-    btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') +
+    // Tracked comes and goes, like Essentials: listed once a CVE is tracked, and while it shows, so untracking the last
+    // one leaves the list where it is.
+    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') : '') +
     btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, STACK_ICON) +
     '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c).map(c => btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
   if (focused) $('filters').querySelector(`[data-f="${focused}"]`)?.focus();
@@ -486,7 +484,6 @@ function renderItems(keepLimit) {
   shown = ql ? items.filter(i => inList(i, scoped ? filter : 'all') && searchHit(i, ql))
     : items.filter(i => inList(i, filter) && (!hidesRead() || isUnread(i) || held.has(i.url) || i.url === readerFor));
   if (filter === 'stack' && !ql) shown = [...shown.filter(i => !viaOnly(i)), ...shown.filter(viaOnly)];  // direct matches lead
-  if (filter === 'exploited' && !ql && stack.length) shown = [...shown.filter(marked), ...shown.filter(i => !marked(i))];  // Exposure's first
   renderPage();
 }
 function setHideRead(on, fromSync = false) {
@@ -543,17 +540,13 @@ function renderPage(from = 0) {
     ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
   // A heading wherever the publish day changes (and again after Exposure's divider); none in search results.
   const dayHead = (i, at, restart) => { if (query) return ''; const d = dayLabel(storyDay(i)); return restart || at === 0 || dayLabel(storyDay(shown[at - 1])) !== d ? `<h4 class="day-head">${d}</h4>` : ''; };
-  // In Exploited, the stories in the reader's Exposure first, under their own heading; the day headings start after them.
-  const mineHead = (i, at) => filter === 'exploited' && !query && stack.length && marked(i) && at === 0 ? '<h4 class="day-head mine">In your Exposure</h4>' : '';
-  const mineEnd = at => filter === 'exploited' && !query && stack.length && at > 0 && marked(shown[at - 1]) && !marked(shown[at]);
   // The line under the last story that arrived since the visit before this one, when older ones follow.
-  const regrouped = filter === 'stack' || (filter === 'exploited' && stack.length);  // not in date order: no single place to mark
+  const regrouped = filter === 'stack';  // not in date order: no single place to mark
   const newUpTo = !query && !regrouped && lastVisit ? shown.reduce((n, i, k) => (arrived(i) > lastVisit ? k + 1 : n), 0) : 0;
   const visitLine = at => (newUpTo && at === newUpTo && at < shown.length
     ? `<p class="visit-line"><span>Your last visit</span><time>${esc(new Date(lastVisit).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</time></p>` : '');
-  const rows = shown.slice(from, limit).map((i, k) => { const at = from + k, via = viaHead(i, at), mine = mineHead(i, at);
-    const inMine = filter === 'exploited' && !query && stack.length && marked(i);  // the Exposure group has its heading, no days
-    return visitLine(at) + via + mine + (inMine ? '' : dayHead(i, at, !!via || mineEnd(at))) + cardHtml(i); }).join('');
+  const rows = shown.slice(from, limit).map((i, k) => { const at = from + k, via = viaHead(i, at);
+    return visitLine(at) + via + dayHead(i, at, !!via) + cardHtml(i); }).join('');
   // Day headings, no counts: each story still says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
@@ -670,7 +663,8 @@ function syncHome() {
   $('list-back').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
   document.querySelector('.logo-h').inert = phone.matches && !home;
   syncTicker();
-  if (st?.f && st.f !== filter && exists(st.f)) { filter = st.f; renderFilters(); renderItems(); }
+  // An emptied Tracked still comes back: its last CVE untracked while it showed, it was left for another list.
+  if (st?.f && st.f !== filter && (exists(st.f) || st.f === 'tracked')) { filter = st.f; renderFilters(); renderItems(); }
   syncTopicUrl();
 }
 let lastList = null;  // the list a swipe left on the topics goes back into (the filter is still set to it)

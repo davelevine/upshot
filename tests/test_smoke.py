@@ -2500,8 +2500,7 @@ def test_exploited_stories_are_tagged_in_place_and_listed_for_a_week(browser, sc
     assert word(sec) == word(infra)  # one red per row: the "No patch yet" pill carries it, "Exploited" stays in the row's ink
     assert pg.evaluate("u => items.find(i => i.url === u).exploited && !listed(items.find(i => i.url === u))", old)  # tagged, but too old to list
     entry = pg.locator("#filters [data-f='exploited']")
-    assert entry.locator(".f-name").inner_text() == "Exploited" and entry.locator(".f-open").inner_text() == "1 unpatched"
-    assert entry.locator(".f-count").count() == 0  # in place of the unread count, while a flaw has no fix
+    assert entry.locator(".f-name").inner_text() == "Exploited" and entry.locator(".f-count").inner_text().startswith("2")  # unread, as every list counts
     entry.click()
     assert sorted(pg.evaluate("shown.map(i => i.url)")) == sorted([sec, infra]) and by_age()  # the last week's, newest first
     for u in (sec, infra):  # the same label as in every other list
@@ -2677,7 +2676,11 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
       const at = d => new Date(Date.now() - d * 864e5).toISOString();
       cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', at(0)], latest: at(0) };
       cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) }; }""")
+    assert pg.locator("#filters [data-f='tracked']").count() == 0, "listed once a CVE is tracked, like Essentials"
+    pg.evaluate("toggleTrack('CVE-2098-0001')")
     pg.locator("#filters [data-f='tracked']").click()
+    pg.evaluate("toggleTrack('CVE-2098-0001')")  # the last one untracked: the list stays, empty
+    assert pg.locator("#filters [data-f='tracked']").count() == 1
     assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
     assert pg.locator("#items a.cve-row").count() == 0, "nothing offered: exploited CVEs are Exploited's"
     rows = pg.locator("#items .go-row")
@@ -2709,10 +2712,7 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
 
 def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
-    entry = pg.locator("#filters [data-f='tracked']")
-    assert entry.count() == 1 and entry.locator(".f-count").count() == 0  # always listed, like Read later
-    entry.click()
-    assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
+    assert pg.locator("#filters [data-f='tracked']").count() == 0  # listed once a CVE is tracked
     pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")  # a link straight to it
     pg.locator(".cve-track").wait_for()
     pg.locator(".cve-track").click()
@@ -3045,6 +3045,9 @@ def test_a_storys_cve_is_tracked_from_its_menu_or_with_t(browser):
     pg.locator(f'a.card[href="{newer}"]').click()
     pg.keyboard.press("t")  # and on the open story
     assert pg.evaluate("trackedIds()") == [CVE_ID]
+    pg.evaluate("setStack({ terms: ['widget'] })")
+    card = pg.locator(f'a.card[href="{newer}"]')
+    assert card.locator(".card-tracked").is_visible() and not card.locator(".card-stack").is_visible(), "one mark for yours: the shield"
     assert pg.problems == []
 
 
@@ -3104,7 +3107,6 @@ def test_a_supply_chain_attack_says_compromised_and_a_workaround_says_mitigation
     ink = lambda u: part(u, ".x-word").evaluate("e => getComputedStyle(e).color")
     assert ink(worm) != ink(flaw)  # a warning's yellow, not the ink an exploited flaw with a remedy leads in
     assert part(flaw, ".x-word").text_content() == "Exploited" and part(flaw, ".mitigation").text_content() == "Mitigation only"
-    assert pg.locator("#filters [data-f='exploited'] .f-open").count() == 0  # nothing unpatched: neither has "no patch yet"
     assert pg.problems == []
 
 
