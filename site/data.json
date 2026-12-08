@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T05:27:59+00:00",
+ "generated_at": "2026-12-08T06:01:36+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9355,7 +9355,7 @@
     "VMware / Telco Cloud Platform",
     "VMware / vCenter Server"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-11-23"
   },
   "CVE-2026-123903": {
    "name": "Improper authentication",
@@ -9379,7 +9379,7 @@
     "CISA assessed it: no known exploitation",
     "2026-12-03T16:17:51.903+00:00"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-11-25"
   },
   "CVE-2026-124827": {
    "name": "External control of file name or path",
@@ -10535,7 +10535,7 @@
    "end": "2026-12-06",
    "url": "https://upshot.me/week/2026-11-30",
    "headline": "Anthropic and OpenAI report flaws in internet cryptography",
-   "no": 2,
+   "no": 8,
    "at": "2026-12-08T00:20:04-05:00",
    "stories": 20,
    "minutes": 3,
@@ -10546,11 +10546,77 @@
    "end": "2026-11-29",
    "url": "https://upshot.me/week/2026-11-23",
    "headline": "Drupal core flaw under active exploitation",
-   "no": 1,
+   "no": 7,
    "at": "2026-12-08T00:20:04-05:00",
    "stories": 19,
    "minutes": 3,
    "lead": "Drupal core flaws CVE-2026-132165 and CVE-2026-136716 are under active attack; update now, since sites that left the installer open may be compromised."
+  },
+  {
+   "week": "2026-11-16",
+   "end": "2026-11-22",
+   "url": "https://upshot.me/week/2026-11-16",
+   "headline": "Anthropic closes $93.5 billion IPO on Nasdaq",
+   "no": 6,
+   "at": "2026-12-08T00:52:38-05:00",
+   "stories": 15,
+   "minutes": 2,
+   "lead": "Broadcom patched vCenter flaw CVE-2026-123890, exploited in the wild, letting unauthenticated attackers gain administrator access; apply the emergency update."
+  },
+  {
+   "week": "2026-11-09",
+   "end": "2026-11-15",
+   "url": "https://upshot.me/week/2026-11-09",
+   "headline": "Jensen Huang resigns as NVIDIA CEO",
+   "no": 5,
+   "at": "2026-12-08T00:52:38-05:00",
+   "stories": 18,
+   "minutes": 2,
+   "lead": "Jensen Huang resigned as NVIDIA president, CEO and board member, with CFO Colette Kress serving as interim CEO."
+  },
+  {
+   "week": "2026-11-02",
+   "end": "2026-11-08",
+   "url": "https://upshot.me/week/2026-11-02",
+   "headline": "Critical Linux kernel flaw allows remote code execution",
+   "no": 4,
+   "at": "2026-12-08T00:52:38-05:00",
+   "stories": 13,
+   "minutes": 2,
+   "lead": "A critical Linux kernel TCP flaw, CVE-2026-98432, can allow remote code execution; update your vendor's fixed kernel and reboot."
+  },
+  {
+   "week": "2026-10-26",
+   "end": "2026-11-01",
+   "url": "https://upshot.me/week/2026-10-26",
+   "headline": "Binance $6.3 billion hack may have started on laptop",
+   "no": 3,
+   "at": "2026-12-08T00:52:38-05:00",
+   "stories": 14,
+   "minutes": 2,
+   "lead": "Binance says the $6.3 billion hack may have started with a compromised DevOps engineer's laptop, and it found additional points of breach."
+  },
+  {
+   "week": "2026-10-19",
+   "end": "2026-10-25",
+   "url": "https://upshot.me/week/2026-10-19",
+   "headline": "Leaked PHP2Shell flaws under broad exploitation",
+   "no": 2,
+   "at": "2026-12-08T00:52:38-05:00",
+   "stories": 12,
+   "minutes": 2,
+   "lead": "Attackers chained two NetScaler flaws, CVE-2026-88771 and CVE-2026-88779, to gain root code execution and take configuration and key material; patch and rotate exposed credentials."
+  },
+  {
+   "week": "2026-10-12",
+   "end": "2026-10-18",
+   "url": "https://upshot.me/week/2026-10-12",
+   "headline": "Google releases Gemini 4 Argon globally",
+   "no": 1,
+   "at": "2026-12-08T00:52:38-05:00",
+   "stories": 14,
+   "minutes": 2,
+   "lead": "Google made Gemini 4 Argon globally available, ranking first on the Vals Index, with introductory API pricing and cyber defender access."
   }
  ]
 }

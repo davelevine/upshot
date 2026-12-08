@@ -1,0 +1,208 @@
+{
+ "week": "2026-11-09",
+ "end": "2026-11-15",
+ "url": "https://upshot.me/week/2026-11-09",
+ "headline": "Jensen Huang resigns as NVIDIA CEO",
+ "upshot": [
+  {
+   "text": "Jensen Huang resigned as NVIDIA president, CEO and board member, with CFO Colette Kress serving as interim CEO.",
+   "cites": [
+    "https://nvidianews.nvidia.com/news/nvidia-announces-ceo-transition"
+   ]
+  },
+  {
+   "text": "Anthropic launched the roadshow for its proposed IPO, with expected prices of $70.00 to $78.00 per share on Nasdaq as ANT.",
+   "cites": [
+    "https://www.anthropic.com/news/roadshow-launch"
+   ]
+  },
+  {
+   "text": "Attackers are exploiting N-central flaws to run commands as root on 21 servers; upgrade Agents and Probes now.",
+   "cites": [
+    "https://thehackernews.com/2026/11/hackers-exploit-n-central-flaws-to.html"
+   ]
+  },
+  {
+   "text": "Google patched a Chrome zero-day, CVE-2026-125350, that attackers exploited; update Chrome now.",
+   "cites": [
+    "https://www.securityweek.com/chrome-update-patches-exploited-xml-zero-day-eighth-this-year/"
+   ]
+  },
+  {
+   "text": "Gemini 4 Carbon, Google's strongest model, is available to developers and generally available in GitHub Copilot.",
+   "cites": [
+    "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-4-carbon-developers/",
+    "https://github.blog/changelog/2026-11-09-gemini-4-carbon-in-github-copilot"
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "key": "security",
+   "paragraphs": [
+    {
+     "lead": "Check Point gateways hit by wipers",
+     "text": "Attackers exploited PHP2Shell flaws for initial access and CVE-2026-123039 for root on Check Point gateways, deploying a wiper in destructive attacks. Check Point has released emergency hotfixes for the root escalation, so install them now.",
+     "cites": [
+      "https://www.securityweek.com/php2shell-exploited-in-destructive-check-point-gateway-attacks/",
+      "https://www.bleepingcomputer.com/news/security/check-point-patches-zero-day-that-lets-hackers-get-root-access/"
+     ]
+    },
+    {
+     "lead": "SSHole flaw under active attack",
+     "text": "Attackers are exploiting the SSHole OpenSSH flaw, CVE-2026-123158, to run commands, steal credentials and keep persistent access on Linux systems. CISA has added it to its exploited list, so update OpenSSH or disable SSH password authentication.",
+     "cites": [
+      "https://www.bleepingcomputer.com/news/security/hackers-exploit-sshole-openssh-flaw-to-breach-linux-systems/",
+      "https://thehackernews.com/2026/11/cisa-warns-of-active-exploitation-of.html"
+     ]
+    },
+    {
+     "lead": "Compromised GitHub accounts push CI stealer",
+     "text": "Stolen GitHub credentials were used from November 10 to push a secret-stealing CI payload into tens of thousands of repositories. Assume every secret and cloud role available to affected workflows is compromised, and rotate them.",
+     "cites": [
+      "https://www.aikido.dev/blog/compromised-github-accounts-push-ci-secret-stealer-to-tens-of-thousands-of-repositories"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ai",
+   "paragraphs": [
+    {
+     "lead": "Meta launches Muse Ember for agent tasks",
+     "text": "Meta's Muse Ember, its smallest and most efficient model, targets repeated agent work such as tool calls, coding subtasks and extraction. It is available on Muse Code and the Meta Model API at $0.10 per million input and $0.50 per million output tokens.",
+     "cites": [
+      "https://research.meta.ai/blog/muse-ember"
+     ]
+    },
+    {
+     "lead": "DeepMind formally verifies Signal code",
+     "text": "Google DeepMind used AlphaProof Code, a multi-LLM agentic framework, to formally verify the code underlying the Signal protocol. Lean checks most proofs automatically, and human experts reviewed only about one percent of the flagged codebase.",
+     "cites": [
+      "https://deepmind.google/blog/introducing-alphaproof-code/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "infrastructure",
+   "paragraphs": [
+    {
+     "lead": "Microsoft blames July update for outage",
+     "text": "Microsoft's preliminary report blames a defect from a July 2026 gateway update for the November 12 Microsoft 365 outage, which disrupted Exchange Online. Microsoft has applied an update reverting the change, and a final post-incident report is due November 20.",
+     "cites": [
+      "https://www.theregister.com/saas/2026/11/16/microsoft-blames-monster-email-outage-on-software-defect-introduced-in-july-fix/5310026",
+      "https://news.ycombinator.com/item?id=50471668"
+     ]
+    },
+    {
+     "lead": "Windows updates cause SQL Server problems",
+     "text": "Microsoft confirmed that Windows updates released since the October 2026 Patch Tuesday cause SQL Server performance and stability problems. An out-of-band Windows update is due within days, and admins can contact Microsoft Support for an interim mitigation.",
+     "cites": [
+      "https://www.bleepingcomputer.com/news/microsoft/microsoft-recent-windows-updates-cause-sql-server-performance-issues/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "engineering",
+   "paragraphs": [
+    {
+     "lead": "Rust 1.100 stabilizes the never type",
+     "text": "Rust 1.100 stabilizes the never type and the Allocator API. Its never type fallback changes from () to ! in editions 2015, 2018 and 2021, which can affect some code, so update and check any dependency that fails.",
+     "cites": [
+      "https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/"
+     ]
+    },
+    {
+     "lead": "Angular beta adds Rust-based compiler",
+     "text": "Early benchmarks show 2x to 3x faster cold builds, but keep production builds on ngc for now.",
+     "cites": [
+      "https://www.infoq.com/news/2026/11/angular-compiler-rust-typescript/"
+     ]
+    }
+   ]
+  }
+ ],
+ "refs": {
+  "https://nvidianews.nvidia.com/news/nvidia-announces-ceo-transition": [
+   "Hacker News 300+",
+   "NVIDIA Announces CEO Transition"
+  ],
+  "https://www.anthropic.com/news/roadshow-launch": [
+   "Anthropic (community feed)",
+   "Anthropic launches roadshow for proposed initial public offering"
+  ],
+  "https://thehackernews.com/2026/11/hackers-exploit-n-central-flaws-to.html": [
+   "The Hacker News",
+   "Hackers Exploit N-central Flaws to Infect 21 Servers, Including 19 Running Hotfix 2"
+  ],
+  "https://www.securityweek.com/chrome-update-patches-exploited-xml-zero-day-eighth-this-year/": [
+   "SecurityWeek",
+   "Chrome Update Patches Exploited XML Zero-Day, Eighth This Year"
+  ],
+  "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-4-carbon-developers/": [
+   "Google Blog",
+   "Gemini 4 Carbon is now available for developers."
+  ],
+  "https://github.blog/changelog/2026-11-09-gemini-4-carbon-in-github-copilot": [
+   "GitHub Changelog",
+   "Gemini 4 Carbon in GitHub Copilot"
+  ],
+  "https://www.securityweek.com/php2shell-exploited-in-destructive-check-point-gateway-attacks/": [
+   "SecurityWeek",
+   "PHP2Shell Exploited in Destructive Check Point Gateway Attacks"
+  ],
+  "https://www.bleepingcomputer.com/news/security/check-point-patches-zero-day-that-lets-hackers-get-root-access/": [
+   "BleepingComputer",
+   "Check Point warns of zero-day flaw exploited for root access"
+  ],
+  "https://www.bleepingcomputer.com/news/security/hackers-exploit-sshole-openssh-flaw-to-breach-linux-systems/": [
+   "BleepingComputer",
+   "Hackers exploit SSHole OpenSSH flaw to breach Linux systems"
+  ],
+  "https://thehackernews.com/2026/11/cisa-warns-of-active-exploitation-of.html": [
+   "The Hacker News",
+   "CISA Warns of Active Exploitation of OpenSSH, GPUStack, FreeSWITCH, and IBM Flaws"
+  ],
+  "https://www.aikido.dev/blog/compromised-github-accounts-push-ci-secret-stealer-to-tens-of-thousands-of-repositories": [
+   "Aikido",
+   "Compromised GitHub accounts push CI secret stealer to tens of thousands of repositories"
+  ],
+  "https://research.meta.ai/blog/muse-ember": [
+   "Hacker News 300+",
+   "Muse Ember: Our smallest, most efficient model"
+  ],
+  "https://deepmind.google/blog/introducing-alphaproof-code/": [
+   "Google DeepMind",
+   "Introducing AlphaProof Code: a breakthrough in verifying complex software at depth"
+  ],
+  "https://www.theregister.com/saas/2026/11/16/microsoft-blames-monster-email-outage-on-software-defect-introduced-in-july-fix/5310026": [
+   "Hacker News 300+",
+   "Microsoft blames monster email outage on software defect introduced in July fix"
+  ],
+  "https://news.ycombinator.com/item?id=50471668": [
+   "Hacker News 300+",
+   "Ask HN: Microsoft/Azure Outage?"
+  ],
+  "https://www.bleepingcomputer.com/news/microsoft/microsoft-recent-windows-updates-cause-sql-server-performance-issues/": [
+   "BleepingComputer",
+   "Microsoft: Recent Windows updates cause SQL Server performance issues"
+  ],
+  "https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/": [
+   "Hacker News 300+",
+   "Rust 1.100"
+  ],
+  "https://www.infoq.com/news/2026/11/angular-compiler-rust-typescript/": [
+   "InfoQ",
+   "Angular's TypeScript 7-Powered Compiler Enters Beta with Rust-Based Preprocessor"
+  ]
+ },
+ "words": 453,
+ "image": {
+  "src": "https://nvidianews.nvidia.com/media/sites/219/images/social-image.jpg",
+  "story": "https://nvidianews.nvidia.com/news/nvidia-announces-ceo-transition"
+ },
+ "no": 5,
+ "at": "2026-12-08T00:52:38-05:00"
+}
