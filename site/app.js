@@ -1681,6 +1681,8 @@ addEventListener('touchmove', e => {
 }, { passive: false });
 const end = () => { if (s && s.ax === 'x') send('end'); s = null; };
 addEventListener('touchend', end); addEventListener('touchcancel', end);
+addEventListener('DOMContentLoaded', () => parent.postMessage({ tw: 'drawn' }, '*'));  // before images: an edition shows on this
+addEventListener('error', e => { if (e.target.matches?.('.hero img')) e.target.closest('.hero').remove(); }, true);  // an edition's image that won't load (moved, or blocked by its publisher): left out, not a broken box
 addEventListener('message', e => {
   if (e.source !== parent || !e.data) return;
   if (e.data.tw === 'page') page(e.data.up);
@@ -1989,10 +1991,14 @@ function showInReader(i, html, why, minutes, byline) {
   frame.title = i.title;
   const built = font;
   frame.srcdoc = articleDoc(i, items.some(o => o.url === i.url) ? linkArticleCves(html) : html, newNonce(), why, minutes, byline);
-  // It loads behind whatever's showing and takes over once drawn, so the pane never blinks empty between frames.
+  // It loads behind whatever's showing and takes over once drawn, so the pane never blinks empty between frames. A story
+  // waits for its images (load); an edition shows once parsed, since its one image, at the top, already has its box.
   frame.classList.add('loading');
-  frame.onload = () => {
-    if (!frame.parentNode) return;
+  const drawn = e => { if (e.source === frame.contentWindow && e.data?.tw === 'drawn') reveal(); };
+  if (i.edition) addEventListener('message', drawn);
+  const reveal = () => {
+    removeEventListener('message', drawn);
+    if (!frame.parentNode || !frame.classList.contains('loading')) return;
     while (frame.previousSibling) frame.previousSibling.remove();
     frame.classList.remove('loading');
     // Its srcdoc baked in the theme, size, width and typeface from when it was built; any may have changed while it loaded.
@@ -2002,6 +2008,7 @@ function showInReader(i, html, why, minutes, byline) {
     frame.contentWindow.postMessage({ tw: 'fluid', fluid: String(fluid) }, '*');
     if (listen?.url === i.url) frame.contentWindow.postMessage({ tw: 'listen' }, '*');  // playing: mark this frame's blocks instead
   };
+  frame.onload = reveal;
   $('reader-body').append(frame);
 }
 
@@ -3035,20 +3042,18 @@ function renderWeekly() {
   $('items').removeAttribute('aria-busy');
   $('end').hidden = true;
   $('hidden-note').hidden = true;
+  // The top few unread editions' files, fetched while idle, as the list does with its stories (PREFETCH).
+  if (!navigator.connection?.saveData) (window.requestIdleCallback || (f => setTimeout(f, 1000)))(() =>
+    editions.filter(e => !isRead(e.url)).slice(0, 3).forEach(e => edFile(e.week).catch(() => {})));
 }
 // The masthead, the edition's headline (the edition itself, so no link out) and its week, in the frame.
 const editionHead = ed => `<div class="mast"><span>${NAMES.weekly}</span><span class="no">No. ${ed.no}</span></div>`
   + `<h1>${esc(ed.headline)}</h1><div class="meta ed-line">${edRange(ed, true)}<span class="nw"> · ${editions.find(e => e.url === ed.url)?.minutes || 1} min read</span></div>`;
-const edFiles = new Map(), edImages = new Map();
-// An image that won't load (moved, or blocked by its publisher) is left out rather than drawn as a broken box.
-const imageLoads = src => edImages.get(src) ?? edImages.set(src, new Promise(done => {
-  const img = new Image();
-  img.onload = () => done(img.naturalWidth > 0);
-  img.onerror = () => done(false);
-  setTimeout(() => done(false), 5000);
-  img.src = src;
-})).get(src);
-function editionBody(ed, image) {
+// An edition's file, fetched once: on opening it, or ahead, while the Weekly list shows (renderWeekly).
+const edFiles = new Map();
+const edFile = week => edFiles.get(week) ?? edFiles.set(week, fetch(`/weeks/${week}.json`).then(r => r.json())
+  .catch(err => { edFiles.delete(week); throw err; })).get(week);  // a failed fetch is tried again next time
+function editionBody(ed) {
   const story = url => items.find(o => o.url === url);
   const cite = (url, plain) => {
     const o = story(url), [publisher, title] = o ? [o.publisher, o.title] : ed.refs[url] || [];
@@ -3059,22 +3064,18 @@ function editionBody(ed, image) {
     return `<a href="${esc(url)}"${o ? (!plain && isRead(url) ? ' class="was-read"' : '') : ' data-out'} title="${esc(title || '')}">${icon}${esc(publisher)}</a>`;
   };
   const flag = urls => { const x = urls.map(story).find(o => o?.exploited)?.exploited; return x ? `<span class="pflag">${exploitedLabel(x)}</span>` : ''; };
-  return Edition.body(ed, { esc, text: linkCves, cite, flag, image });
+  return Edition.body(ed, { esc, text: linkCves, cite, flag, image: true });  // drawn at once, in its box; the relay drops one that won't load
 }
 let edWanted = null;  // the edition being opened: another story, CVE or close meanwhile wins over its fetch landing
 async function openEdition(week, opts) {
   const e = editions.find(x => x.week === week);
   if (!e) return;
   edWanted = week;
-  let ed = edFiles.get(week);
-  if (!ed) {
-    try { ed = await (await fetch(`/weeks/${week}.json`)).json(); } catch { if (edWanted === week) { edWanted = null; say('That edition couldn’t be loaded'); } return; }
-    edFiles.set(week, ed);
-  }
-  const image = !!ed.image && await imageLoads(ed.image.src);
+  let ed;
+  try { ed = await edFile(week); } catch { if (edWanted === week) { edWanted = null; say('That edition couldn’t be loaded'); } return; }
   if (edWanted !== week) return;
   edWanted = null;
-  articles.set(e.url, { content: editionBody(ed, image), minutes: e.minutes });
+  articles.set(e.url, { content: editionBody(ed), minutes: e.minutes });
   if (frameFor !== e.url) frameFor = null;  // another edition's, or a story's: drawn afresh; this one's, kept as it was
   openReader({ url: e.url, title: ed.headline, publisher: NAMES.weekly, edition: ed }, opts);  // marks it read, and the sidebar's count
 }

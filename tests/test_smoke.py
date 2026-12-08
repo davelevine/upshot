@@ -4704,7 +4704,21 @@ def test_an_editions_image_that_wont_load_is_left_out(browser):
     pg.locator("#filters [data-f='weekly']").click()
     pg.locator("#items a.ed-row").first.click()
     f = edition_frame(pg)
-    assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator(".hero").count() == 0
+    assert f.locator("h1").inner_text() == "Edition 2 headline"
+    f.locator(".hero").wait_for(state="detached")  # drawn at once, then dropped when it fails
+    assert pg.problems == []
+
+
+def test_an_edition_shows_without_waiting_for_its_image(browser):
+    """The lead image loads into its reserved box: an edition whose image never arrives still opens at once."""
+    pg, files = with_editions(browser, viewport={"width": 1440, "height": 900})
+    files["2098-11-30"]["image"]["src"] = "https://slow.test/hero.jpg"
+    pg.context.route("https://slow.test/**", lambda r: None)  # never answered
+    pg.locator("#filters [data-f='weekly']").click()
+    pg.locator("#items a.ed-row").first.click()
+    pg.wait_for_selector("#reader-body iframe:not(.loading)", timeout=3000)
+    f = edition_frame(pg)
+    assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator(".hero img").count() == 1
     assert pg.problems == []
 
 
