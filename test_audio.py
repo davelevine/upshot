@@ -23,6 +23,18 @@ def page(n, reason="ok", paragraphs=3):
     return {"reason": reason, "blocks": blocks if reason != "pending" else []}
 
 
+def edition(week):
+    """An edition as site/weeks/<week>.json holds it; its page, as audio.mjs reads it, is edition_page(week)."""
+    return {"week": week, "end": week, "url": f"https://upshot.example.test/week/{week}", "headline": f"Week {week}",
+            "upshot": [{"text": "A point.", "cites": []}], "sections": [], "refs": {}, "words": 2760}
+
+
+def edition_page(week, paragraphs=12):
+    return {"reason": "ok", "blocks": [{"kind": "title", "text": f"The Weekly Upshot, {week}. Week {week}"},
+                                       {"kind": "upshot", "text": "The upshot. A point."}]
+            + [{"kind": "text", "text": f"Paragraph {p}."} for p in range(paragraphs)]}
+
+
 class Samples(list):
     def tobytes(self):
         return b"\0" * len(self)
@@ -48,8 +60,12 @@ class Bucket:
         self.voiced = []
         self.seconds_per_story = 60  # of the run's clock, each story takes this long to voice
 
-    def site(self, *items):
-        (self.tmp / "site" / "data.json").write_text(json.dumps({"items": list(items)}))
+    def site(self, *items, editions=()):
+        (self.tmp / "site" / "weeks").mkdir(exist_ok=True)
+        for e in editions:
+            (self.tmp / "site" / "weeks" / f"{e['week']}.json").write_text(json.dumps(e))
+        listed = [{k: e[k] for k in ("week", "end", "url", "headline")} for e in editions]
+        (self.tmp / "site" / "data.json").write_text(json.dumps({"items": list(items), **({"editions": listed} if editions else {})}))
 
     def get_index(self):
         self.reads = getattr(self, "reads", 0) + 1
@@ -212,3 +228,64 @@ def test_the_index_is_written_when_stories_leave_even_with_nothing_new(bucket):
 def test_keys_match_the_stored_articles():
     # worker.js keyFor: SHA-256 hex of the URL (tests/audio.test.js checks the same URL there).
     assert audio.key_for("https://example.test/1") == "98780052059c9103799e803c8bf1e4a75c7edd58bc3e67bae3cc0a2dd1ab224a"
+
+
+def test_editions_come_first_newest_first_whole_and_are_never_cards(bucket):
+    old, new = edition("2026-11-23"), edition("2026-11-30")
+    bucket.site(item(3), item(5), editions=[old, new])
+    bucket.pages = {f"https://example.test/{n}": page(n) for n in (3, 5)} | {
+        old["url"]: edition_page(old["week"]), new["url"]: edition_page(new["week"], 40)}
+    audio.main()
+    assert [v[0] for v in bucket.voiced] == ["The Weekly Upshot, 2026-11-30. Week 2026-11-30", "The Weekly Upshot, 2026-11-23. Week 2026-11-23",
+                                            "Story 5", "Story 3"]
+    meta = json.loads(bucket.files[f"{audio.key_for(new['url'])}-{audio.VERSION}.json"])
+    assert meta["full"] is True and meta["n"] == 42, "read whole, every block the page marks"
+    assert bucket.index[audio.key_for(new["url"])]["card"] is False
+
+    bucket.voiced, bucket.uploads = [], []
+    audio.main()  # voiced once; the index keeps them while they're listed
+    assert bucket.voiced == [] and bucket.uploads == []
+    bucket.site(item(3), item(5), editions=[new])  # the old one was pruned
+    audio.main()
+    assert audio.key_for(old["url"]) not in bucket.index and audio.key_for(new["url"]) in bucket.index
+
+
+def test_candidates_put_editions_without_audio_first():
+    eds = [edition("2026-11-23"), edition("2026-11-30")]
+    index = {audio.key_for(eds[0]["url"]): {"v": audio.VERSION}}
+    todo = audio.candidates([item(4)], index, eds)
+    assert [t["url"] for t in todo] == [eds[1]["url"], "https://example.test/4"]
+    assert todo[0]["edition"] is eds[1] and todo[0]["title"] == "The Weekly Upshot, Week 2026-11-30"
+
+
+def test_an_edition_whose_file_is_missing_is_skipped(bucket):
+    bucket.site(item(4), editions=[edition("2026-11-30")])
+    (bucket.tmp / "site" / "weeks" / "2026-11-30.json").unlink()
+    bucket.pages = {"https://example.test/4": page(4)}
+    audio.main()
+    assert [v[0] for v in bucket.voiced] == ["Story 4"]
+
+
+def test_the_budget_and_a_dry_run_count_editions_too(bucket, monkeypatch):
+    e = edition("2026-11-30")
+    bucket.site(*[item(n) for n in range(1, 4)], editions=[e])
+    bucket.pages = {f"https://example.test/{n}": page(n) for n in range(1, 4)} | {e["url"]: edition_page(e["week"])}
+    monkeypatch.setenv("AUDIO_DRY_RUN", "1")
+    audio.main()
+    assert [v[0] for v in bucket.voiced] == [edition_page(e["week"])["blocks"][0]["text"], "Story 3"]
+    monkeypatch.delenv("AUDIO_DRY_RUN")
+    bucket.voiced, bucket.seconds_per_story = [], 15 * 60
+    audio.main()  # the edition starts at 0, Story 3 at 15 minutes; at 30 the rest wait
+    assert [v[0] for v in bucket.voiced] == [edition_page(e["week"])["blocks"][0]["text"], "Story 3"]
+    assert "2 left for the next run" in (bucket.tmp / "summary.md").read_text()
+
+
+def test_story_blocks_sends_editions_to_audio_mjs_apart_from_stories(monkeypatch):
+    sent = {}
+    def run(cmd, input, **kw):
+        sent.update(json.loads(input))
+        return type("R", (), {"returncode": 0, "stdout": "{}"})()
+    monkeypatch.setattr(audio.subprocess, "run", run)
+    e = edition("2026-11-30")
+    audio.story_blocks(audio.candidates([item(4)], {}, [e]))
+    assert sent["editions"] == [e] and [i["url"] for i in sent["items"]] == ["https://example.test/4"]
