@@ -1,6 +1,7 @@
 """Browser smoke test: the feed, reader, palette and swipe work under the real CSP, with no CSP violations,
 console errors or page errors. Runs against `npx wrangler dev` (CI starts one); skipped without SMOKE_URL.
 /api/read is stubbed because it needs the articles the build stores; tests/read.test.js covers the function."""
+import base64
 import hashlib
 import html
 import io
@@ -221,7 +222,7 @@ def test_phone_menu(browser):
     assert pg.locator("#menu a[href='/rss.xml']").is_hidden()
     pg.tap("#feeds summary")  # the feeds open in place, under their row
     feeds = pg.evaluate("[...document.querySelectorAll('#feeds a')].map(a => [a.getAttribute('href'), a.getBoundingClientRect().width])")
-    assert [h for h, _ in feeds] == ["/rss.xml", "/essentials.xml", "/exploited.xml"] and all(w > 300 for _, w in feeds)
+    assert [h for h, _ in feeds] == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"] and all(w > 300 for _, w in feeds)
     pg.keyboard.press("Escape")
     pg.locator("#hide-read").wait_for(state="hidden")  # after the closing fade
     # Tapping away closes the menu without opening the article underneath.
@@ -241,7 +242,7 @@ def test_phone_menu(browser):
 
 def test_rss_feeds_submenu(browser):
     pg = open_site(browser, viewport={"width": 1280, "height": 800})
-    assert pg.evaluate("[...document.querySelectorAll('link[rel=alternate]')].map(l => l.getAttribute('href'))") == ["/rss.xml", "/essentials.xml", "/exploited.xml"]
+    assert pg.evaluate("[...document.querySelectorAll('link[rel=alternate]')].map(l => l.getAttribute('href'))") == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"]
     pg.click("#menu-btn")
     pg.hover("#feeds summary")
     assert pg.locator("#feeds a[href='/rss.xml']").is_hidden(), "a click opens it, not a hover"
@@ -4692,4 +4693,127 @@ def test_tablet_widths_name_the_list_and_reach_the_topics_and_search(browser):
     assert until(pg, "document.body.classList.contains('pane-list')") and pg.inner_text("#list-name") == "Security"
     pg.locator("#search-btn").click()
     assert pg.evaluate("document.getElementById('palette').open")
+    assert pg.problems == []
+
+
+# The Weekly Upshot: two editions written from the site's own stories, the newer with a lead image.
+HERO = "https://img.test/hero.png"
+HERO_PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")
+
+
+def with_editions(browser, image_loads=True, **context):
+    files = {}
+    def patch(data):
+        s = data["items"]
+        security = next(i for i in s if i["category"] == "security")
+        def edition(week, end, no, image):
+            ed = {"week": week, "end": end, "url": f"https://upshot.me/week/{week}", "headline": f"Edition {no} headline", "no": no,
+                  "at": f"{end}T10:00:00+00:00", "upshot": [{"text": "First bullet.", "cites": [s[0]["url"]]}, {"text": "Second bullet.", "cites": [s[1]["url"], s[2]["url"]]}],
+                  "sections": [{"key": "security", "paragraphs": [{"lead": "A flaw under attack", "text": "Paragraph about CVE-2026-1.", "cites": [security["url"]]}]},
+                               {"key": "ai", "paragraphs": [{"text": "A paragraph with no lead.", "cites": ["https://gone.test/old"]}]}],
+                  "refs": {i["url"]: [i["publisher"], i["title"]] for i in (s[0], s[1], s[2], security)} | {"https://gone.test/old": ["Gone Daily", "Old"]},
+                  "words": 460, **({"image": {"src": HERO, "story": s[0]["url"]}} if image else {})}
+            files[week] = ed
+            return {k: ed[k] for k in ("week", "end", "url", "headline", "no", "at")} | {"stories": 5, "minutes": 2, "lead": "First bullet."}
+        data["editions"] = [edition("2098-11-30", "2098-12-06", 2, True), edition("2098-11-23", "2098-11-29", 1, False)]
+    pg = open_site(browser, patch=patch, **context)
+    pg.context.route("**/weeks/*.json", lambda r: r.fulfill(json=files[re.search(r"/weeks/([\d-]+)\.json", r.request.url).group(1)]))
+    pg.context.route(HERO, (lambda r: r.fulfill(body=HERO_PNG, content_type="image/png")) if image_loads else (lambda r: r.abort()))
+    return pg, files
+
+
+def edition_frame(pg):
+    pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    return pg.frame_locator("#reader-body iframe:not(.loading)")
+
+
+def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
+    """Under All, newest first, unread until opened; an edition opens in the reader with its masthead, headline, week,
+    image, upshot and sections, its sources linked (gray once read), its own address, and no Read later or Mark unread."""
+    pg, files = with_editions(browser, viewport={"width": 1440, "height": 900})
+    names = pg.locator("#filters .f-name").all_inner_texts()
+    assert names[:3] == ["All", "The Weekly Upshot", "Essentials"], names
+    entry = pg.locator("#filters [data-f='weekly']")
+    assert entry.locator(".f-count").inner_text().startswith("2")
+    entry.click()
+    rows = pg.locator("#items a.ed-row")
+    assert rows.count() == 2 and rows.first.locator(".card-title").inner_text() == "November 30 – December 6"
+    assert rows.first.locator(".card-meta").inner_text() == "5 stories · 2 min read" and rows.first.locator(".card-sum").inner_text() == "First bullet."
+    assert pg.locator("#items a.ed-row.read").count() == 0
+    story = files["2098-11-30"]["upshot"][1]["cites"][0]
+    pg.evaluate("url => markRead(url)", story)  # one of its sources read already
+    rows.first.click()
+    f = edition_frame(pg)
+    assert f.locator(".mast").inner_text().replace("\n", " ").upper() == "THE WEEKLY UPSHOT NO. 2"
+    assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator("h1 a").count() == 0
+    assert f.locator(".meta").inner_text() == "November 30 – December 6 · 2 min read"
+    assert f.locator(".hero img").get_attribute("src") == HERO
+    assert f.locator(".todo li").count() == 2
+    assert [t.upper() for t in f.locator(".ed-sec").all_inner_texts()] == ["SECURITY", "AI"]
+    assert f.locator(".lead").all_inner_texts() == ["A flaw under attack"]
+    assert f.locator(f'.todo .cites a[href="{story}"]').get_attribute("class") == "was-read"
+    gone = f.locator(".lp").last.locator(".cites a")  # a story since gone keeps its source's name, with a letter for its icon
+    assert gone.locator(".ci.mono").inner_text() == "G" and gone.inner_text() == "GGone Daily"
+    assert urllib.parse.urlsplit(pg.url).path == "/week/2098-11-30" and pg.title().endswith("The Weekly Upshot · Nov 30 – Dec 6 · Upshot")
+    assert not pg.locator("#reader-later").is_visible() and not pg.locator("#reader-unread").is_visible()
+    assert until(pg, "document.querySelector('#items a.ed-row').classList.contains('read')")
+    assert entry.locator(".f-count").inner_text().startswith("1")
+    f.locator(".todo .cites a").first.click()  # a source opens its story in the reader
+    assert until(pg, f"readerFor === {json.dumps(files['2098-11-30']['upshot'][0]['cites'][0])}")
+    assert not pg.evaluate("document.body.classList.contains('edition-open')"), "a story's own buttons come back"
+    assert pg.problems == []
+
+
+def test_an_edition_is_shared_by_its_address_and_back_returns_to_it_from_a_source(browser):
+    """Share sends the edition's own address; S saves nothing; a source is a step forward, so Back returns to the edition;
+    a source that's left the site opens at its publisher rather than a dead end, and isn't gray."""
+    pg, files = with_editions(browser, viewport={"width": 1440, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
+    pg.locator("#filters [data-f='weekly']").click()
+    pg.locator("#items a.ed-row").first.click()
+    f = edition_frame(pg)
+    pg.locator("#reader-send").click()
+    assert pg.locator("#send-pop").is_visible(), "Share opens on an edition"
+    pg.keyboard.press("Escape")
+    saved = pg.evaluate("Object.keys(later).length")
+    pg.keyboard.press("s")
+    assert pg.evaluate("Object.keys(later).length") == saved, "an edition isn't saved to Read later"
+    gone = f.locator(".lp").last.locator(".cites a")
+    assert gone.get_attribute("class") is None
+    pg.context.route("https://gone.test/**", lambda r: r.fulfill(content_type="text/html", body="<p>The publisher's page</p>"))
+    with pg.context.expect_page() as popup:
+        gone.click()
+    assert popup.value.url.startswith("https://gone.test/")
+    popup.value.close()
+    f.locator(".todo .cites a").first.click()
+    assert until(pg, f"readerFor === {json.dumps(files['2098-11-30']['upshot'][0]['cites'][0])}")
+    pg.go_back()
+    assert until(pg, "location.pathname === '/week/2098-11-30' && readerFor === 'https://upshot.me/week/2098-11-30'")
+    assert pg.problems == []
+
+
+def test_an_editions_address_opens_it_and_one_gone_says_so(browser):
+    pg, _ = with_editions(browser, viewport={"width": 1440, "height": 900})
+    pg.goto(URL.rstrip("/") + "/week/2098-11-23")
+    f = edition_frame(pg)
+    assert f.locator("h1").inner_text() == "Edition 1 headline" and f.locator(".hero").count() == 0  # no image: none drawn
+    pg.goto(URL.rstrip("/") + "/week/2001-01-01")
+    assert until(pg, "location.pathname === '/'")
+    assert until(pg, "document.getElementById('status').textContent === 'That edition is no longer on Upshot'")
+    assert pg.problems == []
+
+
+def test_an_editions_image_that_wont_load_is_left_out(browser):
+    pg, _ = with_editions(browser, image_loads=False, viewport={"width": 1440, "height": 900})
+    pg.locator("#filters [data-f='weekly']").click()
+    pg.locator("#items a.ed-row").first.click()
+    f = edition_frame(pg)
+    assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator(".hero").count() == 0
+    assert [p for p in pg.problems if "img.test" not in p and "net::ERR_FAILED" not in p] == []  # the failed load itself is the browser's to report
+
+
+def test_g_then_w_goes_to_the_weekly_upshot(browser):
+    pg, _ = with_editions(browser, viewport={"width": 1440, "height": 900})
+    pg.keyboard.press("g")
+    pg.keyboard.press("w")
+    assert until(pg, "filter === 'weekly'")
     assert pg.problems == []

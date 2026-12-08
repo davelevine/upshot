@@ -1,3 +1,4 @@
 # Read by Workers as config, not served as files.
 _headers
 _redirects
+weeks/.gitkeep

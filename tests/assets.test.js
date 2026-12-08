@@ -22,6 +22,14 @@ test('index.html loads stack.js by the hash of its contents, before app.js', () 
   assert.ok(html.indexOf('/stack.js?v=') < html.indexOf('/app.js?v='), 'stack.js loads first');
 });
 
+// edition.js (the Weekly Upshot's body, shared with audio.mjs) likewise, before app.js, which draws editions with it.
+test('index.html loads edition.js by the hash of its contents, before app.js', () => {
+  const v = createHash('sha256').update(read('site/edition.js')).digest('hex').slice(0, 10);
+  const html = read('site/index.html').toString();
+  assert.ok(html.includes(`<script src="/edition.js?v=${v}"></script>`), `site/index.html must load /edition.js?v=${v}`);
+  assert.ok(html.indexOf('/edition.js?v=') < html.indexOf('/app.js?v='), 'edition.js loads first');
+});
+
 // The sync server turns down a whole request over one URL it won't take, and the page then drops that batch, so the page
 // must hold back exactly what the server refuses.
 test('the page sends sync only URLs the server accepts', () => {
