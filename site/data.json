@@ -130,6 +130,23 @@
   },
   {
    "date": "2026-12-08",
+   "published": "2026-12-08T21:30:00+00:00",
+   "title": "UK unveils rules to ban children under 16 from social media starting in May",
+   "url": "https://therecord.media/uk-unveils-rules-to-ban-children-under-16-from-social-media",
+   "publisher": "The Record",
+   "cves": [],
+   "category": "regulation",
+   "summary": "The UK government submitted regulations that would ban children under 16 from social media, with the rules slated to take effect in May.",
+   "relevance": 7,
+   "added": "2026-12-08T22:27:43+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Covered platforms include TikTok, Instagram, YouTube, Snapchat, X, Reddit, Discord and Pinterest; messaging and apps like Spotify are exempt.",
+    "Companies must use highly effective age checks; Ofcom can fine up to £18 million or 10% of qualifying worldwide revenue, whichever is greater."
+   ]
+  },
+  {
+   "date": "2026-12-08",
    "published": "2026-12-08T00:00:00+00:00",
    "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
    "url": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
@@ -8391,7 +8408,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T21:28:01+00:00",
+ "generated_at": "2026-12-08T22:27:54+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
