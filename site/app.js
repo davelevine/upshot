@@ -549,7 +549,7 @@ function renderPage(from = 0) {
   const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
     ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
   // A heading wherever the publish day changes (and again after Exposure's divider); none in search results.
-  const dayHead = (i, at, restart) => { if (query) return ''; const d = dayLabel(storyDay(i)); return restart || at === 0 || dayLabel(storyDay(shown[at - 1])) !== d ? `<h4 class="day-head">${d}</h4>` : ''; };
+  const dayHead = (i, at, restart) => { if (query) return ''; const d = dayLabel(storyDay(i)); return restart || at === 0 || dayLabel(storyDay(shown[at - 1])) !== d ? `<h2 class="day-head">${d}</h2>` : ''; };
   // The line under the last story that arrived since the visit before this one, when older ones follow.
   const regrouped = filter === 'stack';  // not in date order: no single place to mark
   const newUpTo = !query && !regrouped && lastVisit ? shown.reduce((n, i, k) => (arrived(i) > lastVisit ? k + 1 : n), 0) : 0;
@@ -2544,7 +2544,7 @@ function dayGroup(at) {
 // Rows under day headings, newest first.
 function byDay(ids) {
   const labels = [...new Set(ids.map(id => dayGroup(lastAt(id))))];  // newest first, as the ids are sorted
-  return labels.map(g => `<h4 class="day-head">${g}</h4>${ids.filter(id => dayGroup(lastAt(id)) === g).map(trackedRow).join('')}`).join('');
+  return labels.map(g => `<h2 class="day-head">${g}</h2>${ids.filter(id => dayGroup(lastAt(id)) === g).map(trackedRow).join('')}`).join('');
 }
 function renderTracked() {
   shown = [];
