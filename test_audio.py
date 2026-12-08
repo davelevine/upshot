@@ -258,6 +258,24 @@ def test_candidates_put_editions_without_audio_first():
     assert todo[0]["edition"] is eds[1] and todo[0]["title"] == "The Weekly Upshot, Week 2026-11-30"
 
 
+def test_an_edition_written_again_after_it_was_voiced_is_voiced_again(bucket):
+    ed = edition("2026-11-30") | {"at": "2026-12-08T01:00:00-05:00"}
+    bucket.site(item(3), editions=[ed])
+    bucket.pages = {"https://example.test/3": page(3), ed["url"]: edition_page(ed["week"])}
+    audio.main()
+    key = audio.key_for(ed["url"])
+    assert f"{key}-{audio.VERSION}.json" in bucket.files
+    bucket.voiced = []
+    audio.main()
+    assert bucket.voiced == [], "unchanged: voiced once"
+    rewritten = ed | {"at": "2099-01-01T09:00:00-05:00", "headline": "A better headline"}  # written after the voicing, whenever the test runs
+    bucket.site(item(3), editions=[rewritten])
+    bucket.pages[rewritten["url"]] = edition_page(ed["week"])
+    audio.main()
+    assert len(bucket.voiced) == 1 and bucket.index[key]["r"] == 1
+    assert f"{key}-{audio.VERSION}-1.json" in bucket.files, "new names, so no cached copy of the old one plays"
+
+
 def test_an_edition_whose_file_is_missing_is_skipped(bucket):
     bucket.site(item(4), editions=[edition("2026-11-30")])
     (bucket.tmp / "site" / "weeks" / "2026-11-30.json").unlink()
