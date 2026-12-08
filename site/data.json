@@ -20,6 +20,25 @@
    ]
   },
   {
+   "date": "2026-12-08",
+   "published": "2026-12-08T10:49:13+00:00",
+   "title": "Google Releases Android 18 Beta 1 With NFC Relay Attack Protections and Rust PNG Codec",
+   "url": "https://thehackernews.com/2026/12/google-releases-android-18-beta-1-with.html",
+   "publisher": "The Hacker News",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Google previewed Android 18 Beta 1, adding protections against NFC relay attacks on contactless payments and a Rust-based PNG codec in Skia.",
+   "relevance": 6,
+   "added": "2026-12-08T13:27:56+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Google previewed Android 18 Beta 1, which adds protections against NFC relay attacks that intercept contactless payment transactions.",
+    "Payment AID access moves to the new normal-level permissions NFC_PAYMENT_AID_CE for card emulation and NFC_PAYMENT_AID_READER for reader mode.",
+    "For apps targeting Android 18, WebView’s allowContentAccess now defaults to false, blocking content:// URI access.",
+    "Android developer verification goes global in January 2027, requiring identity verification for developers distributing apps to certified devices."
+   ]
+  },
+  {
    "date": "2026-12-07",
    "published": "2026-12-07T06:16:21+00:00",
    "title": "New Microsoft Exchange Zero-Day CVE-2026-145693 Under Active Attack with No Patch Available",
@@ -8189,7 +8208,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T12:27:51+00:00",
+ "generated_at": "2026-12-08T13:28:09+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
