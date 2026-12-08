@@ -5,6 +5,7 @@ fetches when it opens; data.json lists them under `editions`; weekly.xml carries
 import html
 import io
 import json
+import os
 import re
 import urllib.parse
 from datetime import date, datetime, timedelta
@@ -14,13 +15,13 @@ from PIL import Image
 from cves import grounded
 
 DUE_HOUR = 5        # Monday, in the site's time zone: by then Sunday's late stories have landed, and it's out by 6 AM
-CATCH_UP = 2        # complete weeks written when missing, so a new copy of the site starts with two
+CATCH_UP = int(os.environ.get("EDITION_WEEKS") or 2)  # complete weeks written when missing; a one-off run reaches further back
 WORDS_PER_MIN = 230
 SECTIONS = ["security", "ai", "infrastructure", "engineering", "regulation"]
 IMAGE_TRIES = 4     # candidate images Haiku looks at, best story first; most editions stop at the first
 IMAGE_MIN_W = 800
 TRIES = 4           # builds that may try a week before it's given up on; a week the model can't fill shouldn't cost a call an hour
-FIRST = date(2026, 11, 23)  # the Monday of edition No. 1: numbers follow the weeks, so a late or rewritten one keeps its place
+FIRST = date(2026, 10, 12)  # the Monday of edition No. 1: numbers follow the weeks, so a late or rewritten one keeps its place
 
 PROMPT = """You write the weekly edition of a tech news site, for a senior engineer who missed the week and wants to catch
 up in a few minutes without wasting any. You get every story the site ran from Monday to Sunday: its topic, title,
@@ -208,6 +209,10 @@ def pick_image(ed, week, get, judge):
     return best and best[1]
 
 
+def number(week):
+    return (date.fromisoformat(week) - FIRST).days // 7 + 1
+
+
 def summary(ed):
     """The edition's entry in data.json, which the list draws from."""
     return {k: ed[k] for k in ("week", "end", "url", "headline", "no", "at")} | {
@@ -240,13 +245,18 @@ def update(data, now_local, weeks_dir, llm, judge, get, remedy, site_url, keep_f
         week, _ = week_of(data["items"], start)
         if image := pick_image(ed, week, get, judge):
             ed["image"] = image
-        ed["no"] = (date.fromisoformat(start) - FIRST).days // 7 + 1
+        ed["no"] = number(start)
         ed["at"] = now_local.isoformat(timespec="seconds")
         weeks_dir.mkdir(exist_ok=True)
         (weeks_dir / f"{start}.json").write_text(json.dumps(ed, indent=1, ensure_ascii=False) + "\n")
         index.append(summary(ed))
         written.append(start)
         tries.pop(start, None)
+    for e in index:  # numbers follow FIRST: a change to it renumbers what's there, the files with the list
+        if e.get("no") != number(e["week"]):
+            e["no"] = number(e["week"])
+            path = weeks_dir / f"{e['week']}.json"
+            path.write_text(json.dumps(json.loads(path.read_text()) | {"no": e["no"]}, indent=1, ensure_ascii=False) + "\n")
     index.sort(key=lambda e: e["week"], reverse=True)
     data["editions"] = index
     state["edition_tries"] = tries  # weeks still due, and how many builds found too little to publish

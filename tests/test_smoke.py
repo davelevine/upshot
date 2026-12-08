@@ -1,7 +1,6 @@
 """Browser smoke test: the feed, reader, palette and swipe work under the real CSP, with no CSP violations,
 console errors or page errors. Runs against `npx wrangler dev` (CI starts one); skipped without SMOKE_URL.
 /api/read is stubbed because it needs the articles the build stores; tests/read.test.js covers the function."""
-import base64
 import hashlib
 import html
 import io
@@ -3157,7 +3156,7 @@ def test_picking_a_topic_closes_the_open_story(browser):
 
 
 def test_sidebar_counts_unread_stories(browser):
-    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg = open_site(browser, patch=lambda d: d.update(editions=[]), viewport={"width": 1440, "height": 900})  # stories' counts: editions count apart
     # Security's count sits in its row beside the fold, with "unread" for screen readers in the button
     count = lambda f: pg.locator(f"#filters [data-f='{f}']").evaluate(
         "b => b.closest('.f-parent') ? b.closest('.f-parent').querySelector(':scope > .f-count').textContent + ' unread' : b.querySelector('.f-count').textContent")
@@ -4697,8 +4696,8 @@ def test_tablet_widths_name_the_list_and_reach_the_topics_and_search(browser):
 
 
 # The Weekly Upshot: two editions written from the site's own stories, the newer with a lead image.
-HERO = "https://img.test/hero.png"
-HERO_PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")
+# A data: address: the reader's sandboxed frame loads its own copy, which CI's Chrome (out of process) doesn't route.
+HERO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
 
 def with_editions(browser, image_loads=True, **context):
@@ -4712,13 +4711,12 @@ def with_editions(browser, image_loads=True, **context):
                   "sections": [{"key": "security", "paragraphs": [{"lead": "A flaw under attack", "text": "Paragraph about CVE-2026-1.", "cites": [security["url"]]}]},
                                {"key": "ai", "paragraphs": [{"text": "A paragraph with no lead.", "cites": ["https://gone.test/old"]}]}],
                   "refs": {i["url"]: [i["publisher"], i["title"]] for i in (s[0], s[1], s[2], security)} | {"https://gone.test/old": ["Gone Daily", "Old"]},
-                  "words": 460, **({"image": {"src": HERO, "story": s[0]["url"]}} if image else {})}
+                  "words": 460, **({"image": {"src": HERO if image_loads else "data:image/png;base64,broken", "story": s[0]["url"]}} if image else {})}
             files[week] = ed
             return {k: ed[k] for k in ("week", "end", "url", "headline", "no", "at")} | {"stories": 5, "minutes": 2, "lead": "First bullet."}
         data["editions"] = [edition("2098-11-30", "2098-12-06", 2, True), edition("2098-11-23", "2098-11-29", 1, False)]
     pg = open_site(browser, patch=patch, **context)
     pg.context.route("**/weeks/*.json", lambda r: r.fulfill(json=files[re.search(r"/weeks/([\d-]+)\.json", r.request.url).group(1)]))
-    pg.context.route(HERO, (lambda r: r.fulfill(body=HERO_PNG, content_type="image/png")) if image_loads else (lambda r: r.abort()))
     return pg, files
 
 
@@ -4808,7 +4806,7 @@ def test_an_editions_image_that_wont_load_is_left_out(browser):
     pg.locator("#items a.ed-row").first.click()
     f = edition_frame(pg)
     assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator(".hero").count() == 0
-    assert [p for p in pg.problems if "img.test" not in p and "net::ERR_FAILED" not in p] == []  # the failed load itself is the browser's to report
+    assert pg.problems == []
 
 
 def test_g_then_w_goes_to_the_weekly_upshot(browser):

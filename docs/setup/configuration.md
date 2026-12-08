@@ -63,7 +63,7 @@ UPDATE_EXPECTED=1 node --test tests/fixtures.test.js        # records what the r
 
 The saved page's text is scrambled. Check the diff of `tests/fixtures/expected.json` and commit it with the page and `tests/fixtures/meta.json`.
 
-**Backfilling.** Builds look back three days. To pull in a new feed's older posts, or a new fork's history, run **Actions → Build → Run workflow** with `backfill_days` set to `30`; a backfill also reads up to 100 entries per feed instead of `PER_FEED`'s 10. Only unseen stories are scored, so it's safe to rerun.
+**Backfilling.** Builds look back three days. To pull in a new feed's older posts, or a new fork's history, run **Actions → Build → Run workflow** with `backfill_days` set to `30`; a backfill also reads up to 100 entries per feed instead of `PER_FEED`'s 10. Only unseen stories are scored, so it's safe to rerun. For the Weekly Upshot, set `edition_weeks` (say `8`) to write any missing editions that many weeks back, as far as the site's stories reach.
 
 **Retracting a wrong flag.** Add the story's URL to [`not-exploited.txt`](../../not-exploited.txt), one per line. The next build drops its Exploited or Compromised flag and never sets it again. How flags are set is in [The pipeline](../architecture/pipeline.md).
 

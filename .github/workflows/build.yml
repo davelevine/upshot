@@ -15,6 +15,10 @@ on:
         description: "One-off backfill: look back this many days (normal runs use 3)"
         required: false
         default: ""
+      edition_weeks:
+        description: "One-off: write any missing Weekly Upshot editions this many weeks back (normal runs use 2)"
+        required: false
+        default: ""
   pull_request:
 
 permissions:
@@ -101,6 +105,7 @@ jobs:
           AUDIO_URL: ${{ vars.AUDIO_URL }}  # optional; Listen's audio bucket (audio.yml), so the page knows where to find it
           FRESH_DAYS: ${{ inputs.backfill_days || 3 }}
           PER_FEED: ${{ inputs.backfill_days && 100 || 10 }}
+          EDITION_WEEKS: ${{ inputs.edition_weeks || 2 }}
 
       - name: Commit data
         run: |

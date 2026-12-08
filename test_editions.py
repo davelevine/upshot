@@ -101,7 +101,7 @@ def test_update_writes_numbers_and_prunes(tmp_path):
     now = datetime(2026, 12, 7, 6, tzinfo=ET_TZ)
     written = editions.update(data, now, tmp_path, llm, lambda *a: {"verdict": "generic"}, lambda *a: b"", {}, "https://s.test", "2026-09-08", {})
     assert written == ["2026-11-23", "2026-11-30"]
-    assert [(e["week"], e["no"]) for e in data["editions"]] == [("2026-11-30", 2), ("2026-11-23", 1)]  # the old one pruned first
+    assert [(e["week"], e["no"]) for e in data["editions"]] == [("2026-11-30", 8), ("2026-11-23", 7)]  # numbered from FIRST; the old one pruned
     assert sorted(f.name for f in tmp_path.iterdir()) == ["2026-11-23.json", "2026-11-30.json"]
     entry = data["editions"][0]
     assert entry["stories"] == 2 and entry["minutes"] == 1 and entry["lead"] == "The first matters." and "image" not in entry
@@ -164,3 +164,16 @@ def test_a_share_image_address_must_be_plain_https():
     assert editions.og_image(page("/rel/a.jpg"), "https://x.test/s") == "https://x.test/rel/a.jpg"
     assert editions.og_image(page("http://cdn.test/a.jpg"), "https://x.test/") is None
     assert editions.og_image(page("https://a.test/i.jpg&quot;&gt;&lt;p&gt;x"), "https://x.test/") is None  # unescaped, it would break out of an attribute
+
+
+def test_numbers_follow_the_first_week_and_existing_editions_follow_a_change(tmp_path, monkeypatch):
+    (tmp_path / "2026-11-30.json").write_text(json.dumps({"week": "2026-11-30", "no": 2}))
+    data = {"items": [], "editions": [{"week": "2026-11-30", "end": "2026-12-06", "no": 2}]}
+    editions.update(data, datetime(2026, 12, 9, 6, tzinfo=ET_TZ), tmp_path, None, None, None, {}, "s", "2026-09-01", {})
+    assert data["editions"][0]["no"] == 8 and json.loads((tmp_path / "2026-11-30.json").read_text())["no"] == 8
+
+
+def test_a_one_off_run_reaches_further_back(monkeypatch):
+    monkeypatch.setattr(editions, "CATCH_UP", 8)
+    weeks = editions.due(datetime(2026, 12, 8, 6, tzinfo=ET_TZ), {"2026-11-23", "2026-11-30"})
+    assert weeks == ["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"]
