@@ -8153,24 +8153,24 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-12-01",
-  "window_end": "2026-12-07",
+  "window_start": "2026-12-02",
+  "window_end": "2026-12-08",
   "items": [
    {
-    "url": "https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/",
-    "why": "Audit sites for Kubio and ExtendThemes plugins; assume feed-delivered updates may be malicious."
-   },
-   {
-    "url": "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html",
-    "why": "Update WP Rocket to 3.24.2 now; unauthenticated RCE is being actively exploited."
+    "url": "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html",
+    "why": "Apply Microsoft's interim mitigations now and restrict OWA exposure until a patch ships."
    },
    {
     "url": "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/",
-    "why": "Patch TeamCity now; attackers can impersonate build agents and intercept builds."
+    "why": "Patch TeamCity immediately; exploitation began a day after disclosure, so assume attempts are underway."
+   },
+   {
+    "url": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
+    "why": "Patch now; the federal deadline of December 7 has already passed, so prioritize."
    }
   ]
  },
- "generated_at": "2026-12-08T04:29:07+00:00",
+ "generated_at": "2026-12-08T05:23:07+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9597,7 +9597,7 @@
    "sys": [
     "Drupal / Drupal"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-11-25"
   },
   "CVE-2026-132224": {
    "name": "Optimizely Web Experimentation External Control of Critical State Data Vulnerability",
@@ -9944,7 +9944,7 @@
     "Red Hat / Enterprise Linux Tus",
     "Red Hat / Enterprise Linux Update Services for SAP Solutions"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-05-14"
   },
   "CVE-2026-58072": {
    "name": "Path traversal",
@@ -10477,7 +10477,7 @@
     "CISA assessed it: no known exploitation",
     "2026-10-30T20:17:39.517+00:00"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-10-28"
   },
   "CVE-2026-98432": {
    "name": "ipv4: free inet_opt and ireq_opt after an RCU grace period",
@@ -10526,7 +10526,31 @@
     "Fix committed (4 branches)",
     "2026-11-23T08:17:41.020+00:00"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-11-26"
   }
- }
+ },
+ "editions": [
+  {
+   "week": "2026-11-30",
+   "end": "2026-12-06",
+   "url": "https://upshot.me/week/2026-11-30",
+   "headline": "Anthropic and OpenAI report flaws in internet cryptography",
+   "no": 2,
+   "at": "2026-12-08T00:20:04-05:00",
+   "stories": 20,
+   "minutes": 3,
+   "lead": "Anthropic and OpenAI report mathematical weaknesses in some internet cryptography, though not a present threat; the NSA urges an immediate post-quantum move."
+  },
+  {
+   "week": "2026-11-23",
+   "end": "2026-11-29",
+   "url": "https://upshot.me/week/2026-11-23",
+   "headline": "Drupal core flaw under active exploitation",
+   "no": 1,
+   "at": "2026-12-08T00:20:04-05:00",
+   "stories": 19,
+   "minutes": 3,
+   "lead": "Drupal core flaws CVE-2026-132165 and CVE-2026-136716 are under active attack; update now, since sites that left the installer open may be compromised."
+  }
+ ]
 }
