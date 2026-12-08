@@ -35,7 +35,7 @@ To turn it on in a fork:
 
 Without the secret the cron silently does nothing (Workers Logs still say `ok`). Check that `npx wrangler secret list` lists `GITHUB_DISPATCH_TOKEN` and that a `workflow_dispatch` run appears within seconds of the cron.
 
-To change the schedule, change it in three places: the `cron` in `build.yml`, the cron in `wrangler.jsonc`, and `BUILD_AT_MINUTE` in [`site/app.js`](../../site/app.js), with `STALE_MINUTES` there, which marks a build as late. `nextBuildMinutes` there assumes an hourly build.
+To change the schedule, change the `cron` in `build.yml` and the cron in `wrangler.jsonc`, and `STALE_MINUTES` in [`site/app.js`](../../site/app.js), which marks a build as late.
 
 ## Protecting main
 

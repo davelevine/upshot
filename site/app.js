@@ -526,7 +526,7 @@ function cveSince(i) {
   const at = arrived(i);
   const news = (i.cves || []).map(id => cveInfo[id]?.status && { g: cveInfo[id].status[0], t: cveInfo[id].status[1], when: cveInfo[id].status[2] })
     .filter(e => e && Date.parse(e.when.length > 10 ? e.when : `${e.when}T12:00:00Z`) > at).sort((a, b) => b.when.localeCompare(a.when))[0];
-  return news ? `<div class="cve-last" data-g="${esc(news.g)}"><span class="cve-dot" aria-hidden="true"></span><span class="cve-what">${esc(news.t)}</span><time>${sinceText(news.when.length > 10 ? news.when : `${news.when}T12:00:00Z`)}</time></div>` : '';
+  return news ? `<div class="cve-last" data-g="${esc(news.g)}"><span class="cve-dot" aria-hidden="true"></span><span class="cve-what">${esc(news.t)}</span></div>` : '';  // no age of its own: the row has one, the CVE's timeline the rest
 }
 // A CVE ID kept on one line ("CVE-2026-" / "145693" reads as two things); for text already escaped.
 const wholeCves = html => html.replace(/CVE-\d{4}-\d{4,}/g, '<span class="nw">$&</span>');
@@ -680,7 +680,6 @@ function syncHome() {
   // the last topics and take their taps.
   $('list-back').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
   document.querySelector('.logo-h').inert = phone.matches && !home;
-  syncTicker();
   // An emptied Tracked still comes back: its last CVE untracked while it showed, it was left for another list.
   if (st?.f && st.f !== filter && (exists(st.f) || st.f === 'tracked')) { filter = st.f; renderFilters(); renderItems(); }
   syncTopicUrl();
@@ -807,7 +806,14 @@ const kept = new Set(storedList('kept'));
 // Stores a value as JSON, a Set as its list.
 const put = (k, v) => localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v));
 const saveKept = () => put('kept', kept);
-const older = url => { const i = items.find(x => x.url === url); return i ? arrived(i) <= Date.parse(since) : !editions.some(e => e.url === url); };  // an edition stays unread until opened
+// An edition counts from the Monday after its week (end + a day, near enough); the newest stays unread until opened, so a
+// first visit starts with one edition unread rather than the whole back catalog.
+const older = url => {
+  const i = items.find(x => x.url === url);
+  if (i) return arrived(i) <= Date.parse(since);
+  const e = editions.find(x => x.url === url);
+  return !e || (e !== editions[0] && Date.parse(e.end) + 864e5 <= Date.parse(since));
+};
 const isRead = url => readSet.has(url) || (older(url) && !kept.has(url) && !picks.has(url));  // essentials stay unread until opened
 const isUnread = i => !isRead(i.url);
 const saveRead = () => put('read', readSet);
@@ -1629,7 +1635,6 @@ function load() {
       document.body.classList.add('paging');
       syncFromUrl(); syncHome(); showList(false);  // opens on the stories
       nextPaint('paging');
-      if (passDue()) { if (document.hidden) tickOnShow = true; else playTicker(); }  // opened, not just refreshed: one pass
     }
     (window.requestIdleCallback || (f => setTimeout(f, 1000)))(prefetchArticles);  // the new top stories, after a refresh too
   });
@@ -2078,7 +2083,6 @@ function openReader(i, { fromHash = false } = {}) {
   document.body.classList.add('reading');
   setInert();
   markCurrent(i.url);
-  syncTicker();
   if (docked.matches) cardFor(i.url)?.scrollIntoView({ block: 'nearest' });
   // pushed: this entry sits on top of the feed, so closing goes back. Opened from a link, it doesn't, or it would leave
   // the site. Kept in the entry, so it survives back and forward.
@@ -2198,13 +2202,12 @@ $('reader-format').onclick = e => {
   closeMenus();  // one menu at a time: these clicks don't reach the page-wide close
   $('format-pop').hidden = !open;
   $('reader-format').setAttribute('aria-expanded', String(open));
-  if (open) $('format-pop').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });  // the theme, at the top
+  if (open) $('format-pop').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });  // the typeface, at the top
 };
 $('format-pop').onclick = e => {
   e.stopPropagation();  // it stays open, to see each change
   const b = e.target.closest('button');
-  if (b?.dataset.pick) { pickTheme(b.dataset.pick); notePref('theme'); }
-  else if (b?.dataset.font) setFont(b.dataset.font);
+  if (b?.dataset.font) setFont(b.dataset.font);
   else if (b?.dataset.size) {
     textSize = +b.dataset.size;
     localStorage.setItem('textSize', textSize);
@@ -2331,7 +2334,7 @@ function cveHtml(id, p) {
   const labels = [exploited && '<span class="lab x">Exploited</span>', kev?.ransomware && '<span class="lab x">Ransomware</span>',
     !exploited && exploitation === 'poc' && '<span class="lab w">Proof of concept</span>', c.trending && '<span class="lab w">Trending</span>',
     (c.sys || []).some(sysInStack) && '<span class="lab a">In Exposure</span>',
-    `<a class="lab m" href="#" data-cve-search="${id}" title="Show these stories">${n} ${plural(n, 'story', 'stories')} on Upshot</a>`].filter(Boolean);
+    n > 1 && `<a class="lab m" href="#" data-cve-search="${id}" title="Show these stories">${n} ${plural(n, 'story', 'stories')} on Upshot</a>`].filter(Boolean);  // one: the story is in the timeline
   const sev = cvss?.severity || '', sevClass = { Critical: 'crit', High: 'high', Medium: 'med' }[sev] || 'low';
   const day = s => s && cveDay(s.length > 10 ? s : s.slice(0, 10));
   const cap = w => w[0].toUpperCase() + w.slice(1);
@@ -2420,7 +2423,6 @@ async function openCve(id, { fromHash = false } = {}) {
   };
   setInert();
   markCurrent(null);
-  syncTicker();
   if ((fresh || fromStory) && !fromHash) history.pushState({ reader: true, pushed: true }, '', `/cve/${id}${location.search}`);
   else history.replaceState({ ...history.state, reader: true }, '', `/cve/${id}${location.search}`);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });
@@ -2575,7 +2577,6 @@ function closeReader() {
   // meanwhile leaves, and one saved from elsewhere (search) joins.
   if (filter === 'later' && (shown.some(i => !isSaved(i.url)) || shown.length !== items.filter(i => isSaved(i.url)).length)) renderItems(true);
   markCurrent(currentUrl());
-  syncTicker();
   const card = url && cardFor(url);  // back to where you were, even after j/k through several articles
   if (card) {
     // Focus goes back to the row only after a key (no ring after a tap or swipe: one in the article's frame never reaches
@@ -2820,8 +2821,8 @@ function onKey(key, mod, e) {
 addEventListener('keydown', e => onKey(e.key.toLowerCase(), e.metaKey || e.ctrlKey, e));
 
 // Share the publisher's article, not this site's reader link: that's what the recipient wants.
-// The browser's own share sheet where it has one (phones, and Chrome, Edge and Safari on Windows and Mac); otherwise a menu.
-// The same menu everywhere; where the browser has a share sheet, "More…" opens it.
+// The same menu everywhere: Copy link and Email, and where the browser has a share sheet (phones, and Chrome, Edge and Safari
+// on Windows and Mac), "More…" opens it, which reaches every app the device has.
 $('send-more').hidden = !navigator.share;
 const closeShare = () => { $('send-pop').hidden = true; $('reader-send').setAttribute('aria-expanded', 'false'); };
 // What Share sends: the open story, or an edition by its own address and headline.
@@ -2833,13 +2834,6 @@ $('reader-send').onclick = async e => {
   const open = $('send-pop').hidden;
   closeMenus();
   if (!open) return;
-  const u = encodeURIComponent(i.url), t = encodeURIComponent(i.title);
-  sendTo = {
-    'send-email': `mailto:?subject=${t}&body=${u}`,
-    'send-bluesky': `https://bsky.app/intent/compose?text=${encodeURIComponent(`${i.title} ${i.url}`)}`,
-    'send-reddit': `https://www.reddit.com/submit?url=${u}&title=${t}`,
-    'send-linkedin': `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
-  };
   $('send-pop').hidden = false;
   $('reader-send').setAttribute('aria-expanded', 'true');
   $('send-copy').focus({ preventScroll: true });
@@ -2849,22 +2843,15 @@ function closeMenus() { closeFormat(); closeShare(); closeMore(); }
 // in its frame and blurs this window.
 document.addEventListener('click', closeMenus);
 addEventListener('blur', closeMenus);
-let sendTo = {};
-// Opened on click, not as links: ad blockers hide links whose address is a share page.
+// Buttons, not links: ad blockers hide links whose address is a share page.
 $('send-pop').onclick = e => {
   e.stopPropagation();
-  const id = e.target.closest('button')?.id;
-  if (id === 'send-more') {
-    closeShare();
-    const i = shareable();
-    if (i) navigator.share({ title: i.title, url: i.url }).catch(() => {});  // dismissed
-    return;
-  }
-  const url = sendTo[id];
-  if (!url) return;
+  const id = e.target.closest('button')?.id, i = shareable();
+  if (id !== 'send-more' && id !== 'send-email') return;
   closeShare();
-  if (url.startsWith('mailto:')) location.href = url;
-  else window.open(url, '_blank', 'noopener,noreferrer');
+  if (!i) return;
+  if (id === 'send-more') navigator.share({ title: i.title, url: i.url }).catch(() => {});  // dismissed
+  else location.href = `mailto:?subject=${encodeURIComponent(i.title)}&body=${encodeURIComponent(i.url)}`;
 };
 $('send-copy').onclick = () => { closeShare(); if (readerFor) copyLink(readerFor); };
 async function copyLink(url) {
@@ -2996,57 +2983,6 @@ for (const [k, c] of Object.entries(COLS)) {
 }
 addEventListener('resize', () => { for (const k in COLS) if (localStorage.getItem(k + 'Width')) setCol(k, +localStorage.getItem(k + 'Width'), false); });
 
-// The wordmark's spot, once each time Upshot opens: the date, when it updated and when it's next due, then the wordmark
-// again (after Kagi News). Under five seconds, so it never needs a pause control (WCAG 2.2.2); a tap ends it at once.
-const BUILD_AT_MINUTE = 27;  // cron "27 * * * *" UTC, in wrangler.jsonc (which starts the build) and build.yml
-const HOLD_MS = 1200, TICK_MS = 1500, FADE_MS = 300, REOPEN_MINUTES = 15;  // the wordmark first, long enough to be seen
-let tickTimers = [], tickOnShow = false, tickPending = false, hiddenAt = Date.now();
-// An opening, not a refresh: the pass plays only if the last one seen was a while ago, so reloading (or a new tab,
-// or relaunching the app) moments later shows the wordmark rather than the pass again.
-const passDue = () => Date.now() - (+localStorage.getItem('lastPass') || 0) >= REOPEN_MINUTES * 60e3;
-// Where the wordmark can be seen: on a phone only the topics screen shows it; elsewhere a reader sliding over the page hides it.
-const wordmarkShown = () => {
-  const reading = document.body.classList.contains('reading');
-  return phone.matches ? document.body.classList.contains('home') && !reading : !reading || docked.matches;
-};
-// After the page changes: a pass waiting for the wordmark plays once it's in view; one running out of view stops, as seen.
-function syncTicker() {
-  if (!wordmarkShown()) { if (tickTimers.length) stopTicker(); return; }
-  if (tickPending) { tickPending = false; playTicker(); }
-}
-function nextBuildMinutes(now = Date.now()) {
-  const t = new Date(now);
-  t.setUTCMinutes(BUILD_AT_MINUTE, 0, 0);
-  if (t <= now) t.setUTCHours(t.getUTCHours() + 1);
-  return Math.round((t - now) / 60e3);
-}
-function tickerLines() {
-  const mins = Math.max(0, (Date.now() - Date.parse(generatedAt)) / 60e3);
-  return [new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()),
-    `Updated ${agoText(mins)}`,
-    ...(mins < STALE_MINUTES ? [`Next update in ${nextBuildMinutes()}m`] : [])];  // late: no promise of when
-}
-function stopTicker() {
-  tickTimers.forEach(clearTimeout); tickTimers = [];
-  $('ticker').classList.remove('on');
-  document.body.classList.remove('ticking');
-}
-function playTicker() {
-  if (!generatedAt) return;
-  stopTicker();
-  if (!wordmarkShown()) { tickPending = true; return; }  // opened on a story, say: it waits for the wordmark, rather than running unseen
-  const lines = tickerLines(), at = (ms, f) => tickTimers.push(setTimeout(f, HOLD_MS + ms));
-  at(0, () => { document.body.classList.add('ticking'); localStorage.setItem('lastPass', Date.now()); });  // seen: counts from here
-  lines.forEach((line, n) => {
-    if (n) at(n * TICK_MS, () => $('ticker').classList.remove('on'));
-    at(n * TICK_MS + FADE_MS, () => { $('ticker').textContent = line; $('ticker').classList.add('on'); });
-  });
-  at(lines.length * TICK_MS, () => $('ticker').classList.remove('on'));
-  at(lines.length * TICK_MS + FADE_MS, stopTicker);
-}
-// A tap or click on the wordmark mid-pass just ends it.
-document.querySelector('.logo-h').addEventListener('click', e => { if (document.body.classList.contains('ticking')) { e.preventDefault(); stopTicker(); } });
-
 syncThemeColor();
 // The first load failed: say so where the stories go, and on a phone's topics (the page in view there), with a way to try again.
 // The 15-minute check keeps trying too, and its redraw replaces this.
@@ -3080,12 +3016,7 @@ load().then(() => (document.hidden ? syncNow() : connectLive())).then(() => {  /
 const check = () => { if (!document.hidden) return load().catch(() => {}); };
 setInterval(check, 15 * 60e3);
 setInterval(() => { if (generatedAt && !document.hidden) { showUpdated(); refreshAges(); } }, 60e3);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); return stopTicker(); }
-  const back = tickOnShow || (Date.now() - hiddenAt > REOPEN_MINUTES * 60e3 && passDue());  // a phone reopens from the background, not a fresh load
-  tickOnShow = false;
-  check()?.then(() => { if (back) playTicker(); });
-});
+document.addEventListener('visibilitychange', check);
 
 // ---- The Weekly Upshot ---------------------------------------------------------------------------------------------------
 // Each Monday the build writes an edition of the week before (editions.py): its own list, under All. An edition opens in
@@ -3098,7 +3029,6 @@ function renderWeekly() {
   shown = [];
   syncReadAll();  // nothing here to mark read
   $('items').innerHTML = editions.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
-      <span class="src-icon cve-mark" aria-hidden="true">${EDITION_ICON}</span>
       <div class="card-body"><div class="card-title">${edRange(e, true)}</div>
         <div class="card-meta"><span class="card-src">${plural(e.stories, '1 story', `${e.stories} stories`)} · ${e.minutes} min read</span></div>
         <div class="card-sum">${esc(e.lead)}</div></div></a>`).join('');

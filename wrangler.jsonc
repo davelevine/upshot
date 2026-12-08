@@ -28,7 +28,7 @@
   "preview_urls": true,
   // Workers Logs: a few days of the Worker's requests and errors, for debugging after the fact. Free-tier allowance.
   "observability": { "enabled": true },
-  // Starts the Build workflow on time (worker.js); site/app.js counts down to the same slots. Only the deployed Worker
+  // Starts the Build workflow on time (worker.js). Only the deployed Worker
   // runs it, never a Preview. Needs the GITHUB_DISPATCH_TOKEN secret (docs/setup/configuration.md).
   "triggers": { "crons": ["27 * * * *"] },
   "vars": { "BUILD_REPO": "davelevine/upshot" },
