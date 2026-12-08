@@ -39,6 +39,25 @@
   },
   {
    "date": "2026-12-08",
+   "published": "2026-12-08T00:00:00+00:00",
+   "title": "Kimi K3.1 Pro performs comparably to Claude Mythos 5 on our new cyber ranges",
+   "url": "https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges",
+   "publisher": "UK AISI",
+   "cves": [],
+   "category": "ai",
+   "summary": "UK AISI reports open-weight Kimi K3.1 Pro matches Claude Mythos 5 on its new cyber ranges, the first open-weight model to reach that level.",
+   "relevance": 7,
+   "added": "2026-12-08T16:27:58+00:00",
+   "minutes": 6,
+   "tldr": [
+    "AISI found open weight model Kimi K3.1 Pro performs comparably to Claude Mythos 5 on its new cyber ranges, with no jailbreak needed.",
+    "Kimi solved the Doing Life range end-to-end in 3 of 10 attempts, versus 2 of 10 for Mythos 5. Neither model completed Zero Energy.",
+    "Capabilities at the June 2026 closed weight frontier are now openly available, and released open weights cannot be recalled.",
+    "AISI says the findings underscore baseline cybersecurity controls, which the NCSC also urges organisations to invest in."
+   ]
+  },
+  {
+   "date": "2026-12-08",
    "published": "2026-12-08T12:00:00+00:00",
    "title": "OpenAI Builds AI-Powered Performance Factory to Keep ChatGPT Running Fast",
    "url": "https://www.infoq.com/news/2026/12/openai-performance-factory/",
@@ -8263,7 +8282,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T15:28:12+00:00",
+ "generated_at": "2026-12-08T16:28:07+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
