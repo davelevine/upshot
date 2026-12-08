@@ -198,6 +198,9 @@ def test_feed_renders(browser):
     assert pg.locator("#items > :not(a.card, .day-head)").count() == 0
     heads = pg.locator("#items > .day-head").all_inner_texts()
     assert heads and len(heads) == len(set(heads)), "one heading a day, in order"
+    # Heading levels never skip one (Lighthouse's heading-order audit): days sit beside the sidebar's Topics, under the logo's h1.
+    levels = pg.evaluate("[...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map(h => +h.tagName[1])")
+    assert levels[0] == 1 and all(b - a <= 1 for a, b in zip(levels, levels[1:])), levels
     assert pg.evaluate("document.querySelector('#items > *').matches('.day-head') && document.querySelector('#items > *').getBoundingClientRect().top - document.getElementById('items').getBoundingClientRect().top < 12")
     assert all(re.fullmatch(r"\d+[mhd]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?", t) for t in pg.locator("a.card .card-age").all_text_contents())
     assert pg.locator(".card-arrow").count() == 0 and pg.locator(".card-time").count() == 0
