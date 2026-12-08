@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import socket
 import urllib.parse
 import urllib.request
 import wave
@@ -980,6 +981,8 @@ def test_space_pages_the_article_then_opens_the_next_unread(browser):
         pg.keyboard.press(" ")
         pg.wait_for_timeout(250)
     assert pg.evaluate("readerFor") == urls[2], "at the end, the next unread story, past the read one"
+    # The keyboard moves to the page, not left in the removed frame, where a key can go unanswered (the press then hangs).
+    assert until(pg, "document.hasFocus() && document.activeElement.id === 'reader'"), "the keyboard is on the page"
     pg.keyboard.press("Escape")
     wait_until_closed(pg)
     pg.locator(f'a.card[href="{urls[2]}"]').focus()
@@ -4712,14 +4715,16 @@ def test_an_editions_image_that_wont_load_is_left_out(browser):
 def test_an_edition_shows_without_waiting_for_its_image(browser):
     """The lead image loads into its reserved box: an edition whose image never arrives still opens at once."""
     pg, files = with_editions(browser, viewport={"width": 1440, "height": 900})
-    files["2098-11-30"]["image"]["src"] = "https://slow.test/hero.jpg"
-    pg.context.route("https://slow.test/**", lambda r: None)  # never answered
-    pg.locator("#filters [data-f='weekly']").click()
-    pg.locator("#items a.ed-row").first.click()
-    pg.wait_for_selector("#reader-body iframe:not(.loading)", timeout=3000)
-    f = edition_frame(pg)
-    assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator(".hero img").count() == 1
-    assert pg.problems == []
+    # A local socket that takes the connection and never answers. Not a route: the frame's own process can request the image
+    # before Playwright intercepts there, and a routed host that isn't real would then fail its lookup and drop the image.
+    with socket.create_server(("127.0.0.1", 0)) as hang:
+        files["2098-11-30"]["image"]["src"] = f"https://127.0.0.1:{hang.getsockname()[1]}/hero.jpg"
+        pg.locator("#filters [data-f='weekly']").click()
+        pg.locator("#items a.ed-row").first.click()
+        pg.wait_for_selector("#reader-body iframe:not(.loading)", timeout=3000)
+        f = edition_frame(pg)
+        assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator(".hero img").count() == 1
+        assert pg.problems == []
 
 
 def test_g_then_w_goes_to_the_weekly_upshot(browser):
