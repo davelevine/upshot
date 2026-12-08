@@ -1132,11 +1132,11 @@ def test_full_screen_reader(browser):
     pg.set_viewport_size({"width": 400, "height": 800})
     pg.evaluate("openReader(items[0])")
     pg.locator("#reader-format").click()
-    assert pg.locator("#format-pop [data-pick='dark']").is_visible() and btn.is_hidden() and pg.locator("#format-fluid").is_hidden(), "a phone's reader is full screen already"
+    assert pg.locator("#format-pop [data-font='domaine']").is_visible() and btn.is_hidden() and pg.locator("#format-fluid").is_hidden(), "a phone's reader is full screen already"
     assert pg.problems == []
 
 
-def test_the_format_menu_picks_light_dark_or_the_systems_theme(browser):
+def test_the_menu_picks_light_dark_or_the_systems_theme(browser):
     ctx = browser.new_context(viewport={"width": 1300, "height": 900}, color_scheme="light")
     pg = ctx.new_page()
     pg.problems = []
@@ -1146,16 +1146,18 @@ def test_the_format_menu_picks_light_dark_or_the_systems_theme(browser):
     pg.locator("a.card").first.click()
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     pg.locator("#reader-format").click()
-    pick = lambda t: pg.locator(f"#format-pop [data-pick='{t}']")
+    heads = pg.evaluate("[...document.querySelectorAll('#format-pop .fmt-head')].map(h => [h.textContent, h.nextElementSibling.className.split(' ')[0]])")
+    assert heads == [["Typeface", "fmt-fonts"], ["Text size", "format-sizes"], ["Display", "fmt-row"]], "each section labeled; the theme is in the menu"
+    pg.keyboard.press("Escape")
+    pg.click("#menu-btn")
+    pick = lambda t: pg.locator(f"#menu [data-pick='{t}']")
     theme = lambda: pg.evaluate("document.documentElement.dataset.theme")
     assert pick("auto").get_attribute("aria-pressed") == "true" and theme() == "light", "nothing chosen: the system's"
-    heads = pg.evaluate("[...document.querySelectorAll('#format-pop .fmt-head')].map(h => [h.textContent, h.nextElementSibling.className.split(' ')[0]])")
-    assert heads == [["Theme", "fmt-themes"], ["Typeface", "fmt-fonts"], ["Text size", "format-sizes"], ["Display", "fmt-row"]], "each section labeled, the theme at the top"
-    assert pg.locator("#format-pop .fmt-themes button").all_inner_texts() == ["Auto", "Light", "Dark"], "each swatch captioned"
+    assert pg.locator("#menu-themes button").all_inner_texts() == ["Auto", "Light", "Dark"], "each swatch captioned"
     pick("dark").click()
     assert until(pg, "document.documentElement.dataset.theme === 'dark'"), "the swap lands in a view transition, a frame later"
     assert pick("dark").get_attribute("aria-pressed") == "true" and pg.evaluate("localStorage.getItem('theme')") == "dark"
-    assert pg.locator("#format-pop").is_visible(), "it stays open, to see the change"
+    assert pg.locator("#menu").is_visible(), "it stays open, to see the change"
     pick("auto").click()
     assert until(pg, "document.documentElement.dataset.theme === 'light'") and pg.evaluate("localStorage.getItem('theme')") is None
     pg.emulate_media(color_scheme="dark")  # Auto follows the system as it changes
@@ -1173,9 +1175,8 @@ def test_a_phones_menu_picks_the_theme_with_no_story_open(browser):
     pick("#menu", "dark").tap()
     assert until(pg, "document.documentElement.dataset.theme === 'dark'") and pg.evaluate("localStorage.getItem('theme')") == "dark"
     assert pg.locator("#menu").is_visible(), "it stays open, to see the change"
-    assert pick("#format-pop", "dark").get_attribute("aria-pressed") == "true", "the display options agree"
     pg.set_viewport_size({"width": 1300, "height": 900})
-    assert pg.locator("#menu-themes").is_hidden(), "wider, the display options are always in reach"
+    assert pg.locator("#menu-themes").is_visible(), "wider, the menu keeps it: the theme's one home"
     assert pg.problems == []
 
 
@@ -1221,7 +1222,7 @@ def test_hide_read_stories_from_the_menu(browser):
     pg.click("#menu-btn")
     switch = pg.locator("#hide-read")
     assert switch.get_attribute("role") == "switch" and switch.get_attribute("aria-checked") == "false"
-    assert pg.locator("#menu > :visible").first.get_attribute("id") == "hide-read", "first, with the theme a phone's alone"
+    assert [e.get_attribute("id") for e in pg.locator("#menu > :visible").all()[:2]] == ["menu-themes", "hide-read"], "the theme, then the switch"
     switch.click()
     assert switch.get_attribute("aria-checked") == "true" and pg.inner_text("#status") == "Read stories hidden"
     pg.keyboard.press("Escape")
@@ -1290,17 +1291,10 @@ def test_share_copies_the_publishers_url_on_desktop(browser):
     pg.locator("a.card").first.click()
     pg.locator("#reader-send").click()
     names = pg.locator("#send-pop [role=menuitem]:not([hidden])").all_inner_texts()  # no share sheet here, so no "More…"
-    assert names == ["Copy link", "Email", "Bluesky", "Reddit", "LinkedIn"]
+    assert names == ["Copy link", "Email"]
     box = pg.locator("#send-pop").bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 1300  # fully on screen
-    enc = urllib.parse.quote(url, safe="")
-    pg.evaluate("window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }")
-    for sel in ("#send-bluesky", "#send-reddit", "#send-linkedin"):
-        pg.locator(sel).click()
-        pg.locator("#reader-send").click()  # choosing one closes the menu
-    opened = [u for u in pg.evaluate("window.__opened") if u]
-    assert opened[0].startswith("https://bsky.app/intent/compose?text=") and enc in opened[1] and enc in opened[2]
-    assert pg.locator("#send-pop [role=menuitem]:not([hidden]) svg").count() == 5  # an icon for each; no "More…" without a share sheet
+    assert pg.locator("#send-pop [role=menuitem]:not([hidden]) svg").count() == 2  # an icon for each; no "More…" without a share sheet
     pg.locator("#reader-format").click()  # opening the Format menu closes this one
     assert pg.locator("#send-pop").is_hidden() and pg.locator("#format-pop").is_visible()
     pg.locator("#reader-send").click()  # and the other way round
@@ -1323,7 +1317,7 @@ def test_share_opens_the_share_sheet_on_a_phone(browser):
     pg.locator("a.card").first.tap()
     pg.locator("#reader-send").tap()  # the same menu as desktop, with the system sheet under "More…"
     names = pg.locator("#send-pop [role=menuitem]").all_inner_texts()
-    assert names == ["Copy link", "Email", "Bluesky", "Reddit", "LinkedIn", "More\u2026"], names
+    assert names == ["Copy link", "Email", "More\u2026"], names
     box = pg.locator("#send-pop").bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 412
     pg.locator("#send-more").tap()
@@ -1574,9 +1568,7 @@ def test_wide_screens_keep_the_controls_in_a_small_menu(browser):
     assert menu["width"] < 300 and menu["x"] + menu["width"] <= 1300 and menu["y"] >= 52  # a dropdown at the top right, not a drawer
     pg.keyboard.press("Escape")
     pg.locator("#hide-read").wait_for(state="hidden")
-    # With no story open, the display options (and the theme in them) are still there; full screen, which needs a story, isn't.
-    pg.click("#reader-format")
-    assert pg.locator("#format-pop [data-pick='dark']").is_visible() and pg.locator("#format-full").is_hidden()
+    assert pg.locator("#reader-format").is_hidden(), "with no story open, nothing to display: the theme is in the menu"
     assert pg.problems == []
 
 
@@ -2654,7 +2646,9 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     pg.locator('#format-pop [data-size="3"]').click()
     assert size() > before * 1.15  # larger text scales the page
     pg.locator('#format-pop [data-size="1"]').click()
-    pg.locator("#format-pop .fmt-themes button").last.click()
+    pg.keyboard.press("Escape")
+    pg.click("#menu-btn")
+    pg.locator("#menu [data-pick='dark']").click()
     pg.keyboard.press("Escape")
     tags = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
     assert [(v["id"], v["nodes"][0]["html"][:80]) for v in Axe().run(pg, options=tags).response["violations"]] == []
@@ -2784,6 +2778,22 @@ def test_a_cve_pages_story_count_searches_for_its_stories(browser):
     pg.locator(".cve-page a.lab.m").click()
     assert pg.locator("#palette").is_visible() and pg.locator("#palette-q").input_value() == CVE_ID
     assert sorted(pg.evaluate("pal.results.map(i => i.url)")) == sorted([newer, older])  # by the CVEs they name, not their text
+    pg.keyboard.press("Escape")
+    pg.evaluate(f"items.find(i => i.url === {json.dumps(older)}).cves = []; openCve('{CVE_ID}')")  # one story left
+    pg.locator(".cve-page h1").wait_for()
+    assert pg.locator(".cve-page .lab").count() > 0 and pg.locator(".cve-page a.lab.m").count() == 0, "one story: it's in the timeline"
+    assert pg.problems == []
+
+
+def test_a_storys_row_says_what_changed_since_without_a_second_age(browser):
+    """A CVE's newer standing shows under the story, in the timeline's color, with no age of its own: the row's age is the one."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate("""() => { const i = items[0]; i.cves = ['CVE-2098-0009'];
+      cveInfo['CVE-2098-0009'] = { status: ['exploitation', 'Added to CISA\u2019s KEV list', new Date(Date.now() + 6e4).toISOString()] };
+      renderItems(true); }""")
+    line = pg.locator("#items a.card").first.locator(".cve-last")
+    assert line.locator(".cve-what").inner_text() == "Added to CISA\u2019s KEV list" and line.get_attribute("data-g") == "exploitation"
+    assert line.locator("time").count() == 0 and pg.locator("#items a.card").first.locator(".card-foot time").count() == 1
     assert pg.problems == []
 
 
@@ -3354,131 +3364,6 @@ def test_wide_screens_resize_the_topics_and_the_list(browser):
     pg.locator("#resize-side").dblclick()
     assert width("--side-w") == side  # double-click: back to the default
     assert pg.locator("#resize-side").is_hidden() is False and pg.problems == []
-
-
-def ticker_site(browser, built_hours_ago, now="2026-11-10T14:00:00Z", **context):
-    """The site on a fake clock (so the pass can be stepped through exactly), with data built some hours before `now`."""
-    ctx = browser.new_context(**context)
-    pg = ctx.new_page()
-    built = (datetime.fromisoformat(now.replace("Z", "+00:00")) - timedelta(hours=built_hours_ago)).isoformat(timespec="seconds")
-    def patched(route):
-        data = route.fetch().json()
-        data["generated_at"], data["tz"] = built, "America/New_York"
-        route.fulfill(json=data)
-    ctx.route("**/data.json*", patched)
-    # Installs the fake clock already paused: time moves only when the test says, so a slow machine can't run the pass early.
-    # Not install() first: its clock starts running, and a moment later pause_at(now) would be in the past.
-    pg.clock.pause_at(now)
-    pg.goto(URL)
-    pg.wait_for_selector("#filters .filter-btn")
-    pg.clock.run_for(50)
-    assert not pg.evaluate("document.body.classList.contains('ticking')")  # the wordmark first, to be seen on arrival
-    pg.clock.run_for(1100)
-    assert not pg.evaluate("document.body.classList.contains('ticking')")
-    pg.clock.run_for(100)  # 1.2s in: the pass begins
-    return pg
-
-
-def test_opening_runs_the_wordmark_through_how_fresh_the_news_is_once(browser):
-    pg = ticker_site(browser, 1, viewport={"width": 1440, "height": 900})
-    ticking = lambda: pg.evaluate("document.body.classList.contains('ticking')")
-    assert ticking() and pg.get_attribute("#ticker", "aria-hidden") == "true"  # screen readers get the sidebar's "Updated" instead
-    seen = []
-    for _ in range(4):
-        pg.clock.run_for(400)  # into the line, past its fade
-        seen.append(pg.inner_text("#ticker"))
-        pg.clock.run_for(1100)
-    # The date where the site is (9am in New York), when it updated, when the next build is due (14:27 UTC), then the wordmark.
-    assert seen[:3] == ["Tuesday, November 10", "Updated 1h ago", "Next update in 27m"]
-    pg.clock.run_for(400)
-    assert not ticking()  # back on the wordmark, in under five seconds all told (WCAG 2.2.2), and it stays there
-    pg.clock.run_for(60_000)
-    assert not ticking()
-
-
-def test_a_late_build_skips_the_promise_and_a_tap_ends_the_pass(browser):
-    pg = ticker_site(browser, 6, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    lines = []
-    for _ in range(3):
-        pg.clock.run_for(400)
-        lines.append(pg.inner_text("#ticker"))
-        pg.clock.run_for(1100)
-    assert lines[:2] == ["Tuesday, November 10", "Updated 6h ago"] and not any("Next update" in l for l in lines)  # late: no promise
-    pg = ticker_site(browser, 1, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    pg.clock.run_for(400)
-    pg.tap(".logo-h")  # mid-pass: it just ends, rather than navigating
-    assert not pg.evaluate("document.body.classList.contains('ticking')") and pg.evaluate("location.pathname") == "/"
-
-
-def test_coming_back_after_a_while_plays_the_pass_again(browser):
-    pg = ticker_site(browser, 1, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    ticking = lambda: pg.evaluate("document.body.classList.contains('ticking')")
-    pg.clock.run_for(6000)
-    assert not ticking()
-    away = "h => { Object.defineProperty(document, 'hidden', { get: () => h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }"
-    pg.evaluate(away, True)  # to the background, as a phone does when Upshot is closed
-    pg.clock.run_for(5 * 60_000)
-    pg.evaluate(away, False)  # back within minutes: still the same visit
-    pg.clock.run_for(500)
-    assert not ticking()
-    pg.evaluate(away, True)
-    pg.clock.run_for(20 * 60_000)
-    pg.evaluate(away, False)  # back after a while: an opening, so one pass, after the wordmark's moment
-    # Coming back fetches the news first (check), then schedules the pass: wait for that, not a fixed time, which a busy
-    # machine's fetch can outlast.
-    assert until(pg, "tickTimers.length > 0"), "the pass is scheduled once the news is in"
-    pg.clock.run_for(1300)
-    assert ticking()
-
-
-def test_a_pass_waits_for_the_wordmark_to_be_in_view(browser):
-    # Reloaded on a story, on a phone: the pass waits under it, and plays from the top on reaching the topics.
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    pg = ctx.new_page()
-    pg.goto(URL)
-    pg.wait_for_selector("#filters .filter-btn")
-    path = pg.evaluate("readPath(items[0].url)")
-    start = datetime.now(timezone.utc)
-    pg.clock.pause_at(start)  # installs the fake clock already paused (see ticker_site): time moves only when the test says
-    pg.goto(URL.rstrip("/") + path)
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
-    ticking = lambda: pg.evaluate("document.body.classList.contains('ticking')")
-    pg.clock.run_for(8000)  # longer than a whole pass
-    assert not ticking() and pg.evaluate("tickPending")
-    pg.locator("#reader-close").click()  # back to the list: the wordmark's still out of view
-    pg.wait_for_function("() => !document.body.classList.contains('reading')")
-    pg.clock.run_for(3000)
-    assert not ticking()
-    pg.evaluate("window.samePage = true")
-    pg.locator("#list-back").click()  # the topics: now it plays, wordmark first
-    pg.wait_for_function("() => document.body.classList.contains('home')")
-    assert pg.evaluate("window.samePage === true")  # still this page: going back would leave for the one before
-    pg.clock.run_for(600)
-    assert not ticking()
-    pg.clock.run_for(1000)
-    assert ticking()
-    # Leaving mid-pass stops it: back on the topics later, it's the wordmark, not the middle of the pass.
-    pg.locator("#filters .filter-btn[data-f='all']").click()
-    pg.clock.run_for(300)
-    assert not ticking()
-    pg.locator("#list-back").click()
-    pg.wait_for_function("() => document.body.classList.contains('home')")
-    pg.clock.run_for(3000)
-    assert not ticking()
-
-
-def test_a_refresh_is_not_an_opening(browser):
-    pg = ticker_site(browser, 1, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)  # one pass, now
-    ticking = lambda: pg.evaluate("document.body.classList.contains('ticking')")
-    assert ticking()
-    pg.clock.run_for(6000)
-    for wait, plays in ((0, False), (5 * 60_000, False), (16 * 60_000, True)):  # moments, minutes, then a while after
-        pg.clock.run_for(wait)
-        pg.reload()
-        pg.wait_for_selector("#filters .filter-btn")
-        pg.clock.run_for(1300)  # past the wordmark's moment
-        assert ticking() == plays, wait
-        pg.clock.run_for(6000)
 
 
 def test_before_app_js_the_page_has_its_hint_and_held_back_placeholders(browser):
@@ -4179,7 +4064,7 @@ def test_a_mark_reaches_the_other_open_device_on_its_own(browser):
     assert a.problems == [] and b.problems == []
 
 
-PICK = "p => document.querySelector(`#format-pop [data-pick='${p}']`).click()"  # the theme buttons, as a click on one
+PICK = "p => document.querySelector(`#menu [data-pick='${p}']`).click()"  # the theme buttons, as a click on one
 
 
 def test_preferences_reach_the_other_open_device_and_screen_settings_stay(browser):
@@ -4226,7 +4111,7 @@ def test_every_open_tab_follows_a_synced_preference(browser):
     b.evaluate("syncNow()")
     for tab in (a, a2):
         assert until(tab, "document.documentElement.dataset.theme === 'dark' && hideRead", timeout=8000)
-        assert until(tab, "document.querySelector(\"#format-pop [data-pick='dark']\").getAttribute('aria-pressed') === 'true'")
+        assert until(tab, "document.querySelector(\"#menu [data-pick='dark']\").getAttribute('aria-pressed') === 'true'")
     assert a.problems == [] and a2.problems == [] and b.problems == []
 
 
@@ -4759,6 +4644,20 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     f.locator(".todo .cites a").first.click()  # a source opens its story in the reader
     assert until(pg, f"readerFor === {json.dumps(files['2098-11-30']['upshot'][0]['cites'][0])}")
     assert not pg.evaluate("document.body.classList.contains('edition-open')"), "a story's own buttons come back"
+    assert pg.problems == []
+
+
+def test_a_first_visit_starts_with_only_the_newest_edition_unread(browser):
+    """The back catalog from before the first visit counts as read; the newest edition stays unread until opened, however
+    old, and one written after the first visit is unread too."""
+    pg, files = with_editions(browser, viewport={"width": 1440, "height": 900})
+    old = lambda week, end: {"week": week, "end": end, "url": f"https://upshot.me/week/{week}", "headline": "Old", "no": 0, "stories": 1, "minutes": 1, "lead": "Old."}
+    pg.evaluate("e => { since = new Date().toISOString(); editions.push(e); renderFilters(); }", old("2020-01-06", "2020-01-12"))  # a first visit now
+    assert pg.evaluate("isRead('https://upshot.me/week/2020-01-06')"), "before the first visit, and not the newest: read"
+    assert not pg.evaluate("isRead(editions[0].url) || isRead(editions[1].url)"), "after the first visit: unread until opened"
+    assert pg.locator("#filters [data-f='weekly'] .f-count").inner_text().startswith("2")
+    pg.evaluate("e => { editions.length = 0; editions.push(e); }", old("2020-01-13", "2020-01-19"))
+    assert not pg.evaluate("isRead(editions[0].url)"), "the newest stays unread however old"
     assert pg.problems == []
 
 
