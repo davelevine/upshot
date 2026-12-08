@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T06:01:36+00:00",
+ "generated_at": "2026-12-08T06:26:27+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -10556,12 +10556,12 @@
    "week": "2026-11-16",
    "end": "2026-11-22",
    "url": "https://upshot.me/week/2026-11-16",
-   "headline": "Anthropic closes $93.5 billion IPO on Nasdaq",
+   "headline": "Anthropic closes $93.5 billion initial public offering",
    "no": 6,
-   "at": "2026-12-08T00:52:38-05:00",
-   "stories": 15,
+   "at": "2026-12-08T01:21:19-05:00",
+   "stories": 16,
    "minutes": 2,
-   "lead": "Broadcom patched vCenter flaw CVE-2026-123890, exploited in the wild, letting unauthenticated attackers gain administrator access; apply the emergency update."
+   "lead": "Anthropic closed its initial public offering at $83.00 per share, with gross proceeds of about $93.5 billion."
   },
   {
    "week": "2026-11-09",
@@ -10578,20 +10578,20 @@
    "week": "2026-11-02",
    "end": "2026-11-08",
    "url": "https://upshot.me/week/2026-11-02",
-   "headline": "Critical Linux kernel flaw allows remote code execution",
+   "headline": "Linux kernel TCP flaw can allow remote code execution",
    "no": 4,
-   "at": "2026-12-08T00:52:38-05:00",
+   "at": "2026-12-08T01:21:19-05:00",
    "stories": 13,
    "minutes": 2,
-   "lead": "A critical Linux kernel TCP flaw, CVE-2026-98432, can allow remote code execution; update your vendor's fixed kernel and reboot."
+   "lead": "A Linux kernel TCP flaw, CVE-2026-98432, can allow remote code execution, and Anthropic demonstrated a remote root exploit on MPTCP listeners."
   },
   {
    "week": "2026-10-26",
    "end": "2026-11-01",
    "url": "https://upshot.me/week/2026-10-26",
-   "headline": "Binance $6.3 billion hack may have started on laptop",
+   "headline": "Binance hack may have started on developer laptop",
    "no": 3,
-   "at": "2026-12-08T00:52:38-05:00",
+   "at": "2026-12-08T01:21:19-05:00",
    "stories": 14,
    "minutes": 2,
    "lead": "Binance says the $6.3 billion hack may have started with a compromised DevOps engineer's laptop, and it found additional points of breach."
@@ -10600,12 +10600,12 @@
    "week": "2026-10-19",
    "end": "2026-10-25",
    "url": "https://upshot.me/week/2026-10-19",
-   "headline": "Leaked PHP2Shell flaws under broad exploitation",
+   "headline": "PHP2Shell flaws exploited before public disclosure",
    "no": 2,
-   "at": "2026-12-08T00:52:38-05:00",
-   "stories": 12,
+   "at": "2026-12-08T01:21:19-05:00",
+   "stories": 15,
    "minutes": 2,
-   "lead": "Attackers chained two NetScaler flaws, CVE-2026-88771 and CVE-2026-88779, to gain root code execution and take configuration and key material; patch and rotate exposed credentials."
+   "lead": "Exploitation attempts against two critical PHP flaws began October 17, four days before disclosure; updating is the only complete fix."
   },
   {
    "week": "2026-10-12",
