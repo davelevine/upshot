@@ -1,6 +1,25 @@
 {
  "items": [
   {
+   "date": "2026-12-08",
+   "published": "2026-12-08T12:00:00+00:00",
+   "title": "OpenAI Builds AI-Powered Performance Factory to Keep ChatGPT Running Fast",
+   "url": "https://www.infoq.com/news/2026/12/openai-performance-factory/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "OpenAI has built an autonomous performance engineering system using Codex agents to investigate and help resolve performance regressions across ChatGPT.",
+   "relevance": 6,
+   "added": "2026-12-08T12:27:40+00:00",
+   "minutes": 3,
+   "tldr": [
+    "OpenAI’s Performance Factory uses Codex agents to investigate ChatGPT slowdowns: over 1,700 investigations, over 600 root causes, in just over three months.",
+    "Agents automate detection, diagnosis, fixes and post-deployment verification, running in controlled cloud environments with scoped permissions.",
+    "In a manual review of 100 root-cause suggestions, 70% were accurate; OpenAI added a separate adversarial review session to challenge diagnoses.",
+    "Engineers still review agent-proposed pull requests before merge and deployment, since fixes can carry architectural trade-offs."
+   ]
+  },
+  {
    "date": "2026-12-07",
    "published": "2026-12-07T06:16:21+00:00",
    "title": "New Microsoft Exchange Zero-Day CVE-2026-145693 Under Active Attack with No Patch Available",
@@ -8170,7 +8189,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T11:28:00+00:00",
+ "generated_at": "2026-12-08T12:27:51+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
