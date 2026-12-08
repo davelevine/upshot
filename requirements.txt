@@ -1,2 +1,3 @@
 feedparser==6.0.14
+feedparser-sgmllib==2.1.0  # feedparser's own dependency, pinned: the build job installs these with the key that pushes to main
 pillow==13.0.0

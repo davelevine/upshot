@@ -50,7 +50,7 @@ BATCH = 20            # stories per repeat check
 # Urgent security news: an exploited flaw is flagged, published whatever its score, and pinned on the site for a while.
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"  # CISA: CVEs exploited in the wild
 NOT_EXPLOITED = ROOT / "not-exploited.txt"  # URLs never to flag: the way to retract a wrong one (docs/setup/configuration.md)
-CVE = re.compile(r"\bCVE-\d{4}-\d{4,}\b", re.I)
+CVE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.I)  # bounded: an ID becomes a file name (cves.py, save)
 # A flaw's remedy, as CISA's catalog separates them: a vendor patch or update, else only a mitigation or workaround, else
 # nothing yet. Ranked: later news only ever raises it.
 FIX_RANK = {"none": 0, "mitigation": 1, "patch": 2}

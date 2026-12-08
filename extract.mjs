@@ -21,12 +21,15 @@ const CONCURRENCY = 6;
 const MAX_TEXT = 40000; // characters of article text handed to the build for its TL;DR
 export const MAX_WRITES = 100; // per build: free KV allows 1,000 writes a day, and builds run 6+ times; the rest wait for the next build
 const TTL = 100 * 86400; // past the build's KEEP_DAYS (90), so expired articles are already off the site
-const VERSION = 8; // bump when extraction changes, and the next build redoes every stored article
+const VERSION = 9; // bump when extraction changes, and the next build redoes every stored article
 const TRANSIENT = ['timeout', 'error']; // not a verdict on the article: try again next run
 const CHALLENGE = /cf-challenge|_cf_chl_opt|Just a moment|Access Denied|Request unsuccessful|Incapsula/i; // about bot-protection vendors, not publishers
 // title: linkedom writes its text back out unescaped, so escaped markup inside one would come out live. [hidden]: not
 // shown, so not read aloud either (the frame reads innerText, which skips it; audio.mjs reads textContent, which doesn't).
-const DROP = 'script, style, noscript, iframe, object, embed, form, input, button, link, meta, svg, title, [hidden]';
+// noembed, noframes, xmp, plaintext, textarea, template: linkedom reads their contents differently from a browser, so markup
+// that's inert text here would come out live in the frame. base: would move every relative URL the frame resolves.
+const DROP = 'script, style, noscript, iframe, object, embed, form, input, button, select, textarea, link, meta, base, svg, title, '
+  + 'noembed, noframes, xmp, plaintext, template, frame, frameset, applet, portal, [hidden]';
 
 // A piece of HTML as the children of one element. Set as innerHTML, which parses the piece on its own: written into the
 // wrapper's markup, an unbalanced </div> in a feed's article would close the wrapper and leave the rest outside it.
@@ -44,9 +47,14 @@ export function clean(html, base) {
   for (const el of root.querySelectorAll('*')) {
     for (const { name } of [...el.attributes]) {
       // class: the reader frame has its own (.todo, .meta, .title, .summary), which a publisher's would otherwise take on
-      if (name.startsWith('on') || name === 'style' || name === 'srcset' || name === 'class') el.removeAttribute(name);
+      // ping and xlink:href: URLs the scheme check below doesn't cover
+      if (name.startsWith('on') || ['style', 'srcset', 'class', 'ping', 'xlink:href'].includes(name)) el.removeAttribute(name);
     }
-    for (const attr of ['href', 'src']) {
+    if (el.tagName === 'IMG' && !el.getAttribute('src')) {  // a lazy image's address, checked below like any other
+      const lazy = el.getAttribute('data-src') || el.getAttribute('data-lazy-src');
+      if (lazy) el.setAttribute('src', lazy);
+    }
+    for (const attr of ['href', 'src', 'poster']) {
       const v = el.getAttribute(attr);
       if (v == null) continue;
       try {
@@ -55,11 +63,7 @@ export function clean(html, base) {
         else el.removeAttribute(attr);
       } catch { el.removeAttribute(attr); }
     }
-    if (el.tagName === 'IMG') {
-      const lazy = el.getAttribute('data-src') || el.getAttribute('data-lazy-src');
-      if (!el.getAttribute('src') && lazy) try { el.setAttribute('src', new URL(lazy, base).href); } catch {}
-      el.setAttribute('loading', 'lazy');
-    }
+    if (el.tagName === 'IMG') el.setAttribute('loading', 'lazy');
     if (el.tagName === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
   }
   // Sites space out metadata spans with CSS ("Nov 04, 2026" + "Cloud Security"); without it the text runs together.
@@ -449,7 +453,8 @@ export async function run({ items, feeds = {}, textFor = [] }, kv) {
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
     while (queue.length) {
       const item = queue.shift();
-      const record = await readArticle(item, feeds[item.url]);
+      // A throw (a feed entry nested deeper than the stack, say) is this story's error, not the batch's: tried again next run.
+      const record = await readArticle(item, feeds[item.url]).catch(() => ({ url: item.url, reason: 'error' }));
       counts[record.reason] = (counts[record.reason] || 0) + 1;
       if (record.tidy) counts.tidy_skipped = (counts.tidy_skipped || 0) + 1;
       if (TRANSIENT.includes(record.reason)) continue;
