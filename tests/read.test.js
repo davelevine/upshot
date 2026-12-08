@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
-import worker, { cveText, dispatchBuild, keyFor, storyFor } from '../worker.js';
+import worker, { cveText, dispatchBuild, keyFor, storyFor, weekText } from '../worker.js';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -547,4 +547,10 @@ test('a CVE page link unfurls as the CVE, its name and its scores', () => {
     { title: 'CVE-2026-1234: Widget Use-After-Free', description: 'CVSS 9.8 Critical · On CISA’s KEV list · EPSS 43%' });
   assert.deepEqual(cveText('CVE-2026-1', { epss: { score: 0.004 } }), { title: 'CVE-2026-1', description: 'EPSS 0.4%' });
   assert.equal(cveText('CVE-2026-1', {}).description, 'A vulnerability in the week’s tech news');
+});
+
+// An edition's shared link (/week/<monday>) names it: its headline, and its first upshot bullet as the description.
+test('an edition is named by its headline and first bullet', () => {
+  assert.deepEqual(weekText({ headline: 'Drupal core flaws under active exploitation', lead: 'Update Drupal now.' }),
+    { title: 'Drupal core flaws under active exploitation \u00b7 The Weekly Upshot', description: 'Update Drupal now.' });
 });

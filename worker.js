@@ -129,7 +129,20 @@ async function cvePage(request, env, res) {
   const { title, description } = cveText(id, c);
   return named(res, url, title, description);
 }
-function named(res, url, title, description) {
+// The Weekly Upshot's editions (/week/<monday>): its headline, and its first upshot bullet as the description. The edition's
+// lead image, when it has one, is the card's; the list in data.json doesn't carry it, so the edition's file is read for it.
+export const weekText = e => ({ title: `${e.headline} \u00b7 The Weekly Upshot`, description: e.lead });
+async function weekPage(request, env, res) {
+  const url = new URL(request.url), week = url.pathname.slice('/week/'.length);
+  if (!/^\d{4}-\d\d-\d\d$/.test(week)) return res;
+  const data = await env.ASSETS.fetch(new URL('/data.json', url)).then(r => r.json()).catch(() => null);
+  const e = data?.editions?.find(x => x.week === week);
+  if (!e) return res;
+  const ed = await env.ASSETS.fetch(new URL(`/weeks/${week}.json`, url)).then(r => r.json()).catch(() => null);
+  const { title, description } = weekText(e);
+  return named(res, url, title, description, ed?.image?.src);
+}
+function named(res, url, title, description, image) {
   if (!res.headers.get('Content-Type')?.startsWith('text/html')) return res;
   const content = v => ({ element: el => el.setAttribute('content', v) });
   const here = attr => ({ element: el => el.setAttribute(attr, new URL(url.pathname, el.getAttribute(attr)).href) });  // the site's own address, read from the page
@@ -141,8 +154,9 @@ function named(res, url, title, description) {
     .on('meta[property="og:description"]', content(description))
     .on('meta[property="og:url"]', here('content'))
     .on('link[rel="canonical"]', here('href'))
-    .on('meta[property^="og:image"]', { element: el => el.remove() })  // the card shows the week's #1, not this story
-    .on('meta[name="twitter:card"]', content('summary'))
+    // The site's card shows the week's #1, not this story; an edition's shows its own lead image.
+    .on('meta[property^="og:image"]', { element: el => (image && el.getAttribute('property') === 'og:image' ? el.setAttribute('content', image) : el.remove()) })
+    .on('meta[name="twitter:card"]', content(image ? 'summary_large_image' : 'summary'))
     .transform(res);
 }
 
@@ -204,7 +218,8 @@ export default {
     if (path.startsWith(FONT_PREFIX)) return font(request, path, env);
     if (path === '/stack-feed') return stackFeed(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
-    return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res) : res);
+    return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res)
+      : path.startsWith('/week/') ? await weekPage(request, env, res) : res);
   },
   async scheduled(event, env) {
     await dispatchBuild(env);
