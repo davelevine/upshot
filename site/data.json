@@ -2,6 +2,25 @@
  "items": [
   {
    "date": "2026-12-08",
+   "published": "2026-12-08T13:57:00+00:00",
+   "title": "AWS and Azure Face Scrutiny as EU Extends DMA Oversight to Cloud Markets",
+   "url": "https://techpolicy.press/aws-and-azure-face-scrutiny-as-eu-extends-dma-oversight-to-cloud-markets",
+   "publisher": "Tech Policy Press",
+   "cves": [],
+   "category": "regulation",
+   "summary": "The EU is extending Digital Markets Act oversight to cloud markets, putting AWS and Azure under scrutiny.",
+   "relevance": 7,
+   "added": "2026-12-08T14:27:50+00:00",
+   "minutes": 6,
+   "tldr": [
+    "The European Commission has designated Microsoft Azure and Amazon Web Services under the Digital Markets Act, the first cloud providers subject to it.",
+    "Azure and AWS have six months to comply, including rules on switching between cloud-hosted software services and data portability.",
+    "Non-compliant gatekeepers can face fines of up to 10% of global annual turnover, and Amazon has said it intends to appeal.",
+    "A separate Commission investigation into whether the DMA should be amended for cloud services has a report expected by May 2027."
+   ]
+  },
+  {
+   "date": "2026-12-08",
    "published": "2026-12-08T12:00:00+00:00",
    "title": "OpenAI Builds AI-Powered Performance Factory to Keep ChatGPT Running Fast",
    "url": "https://www.infoq.com/news/2026/12/openai-performance-factory/",
@@ -8208,7 +8227,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T13:28:09+00:00",
+ "generated_at": "2026-12-08T14:28:05+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
