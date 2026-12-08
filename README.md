@@ -42,11 +42,34 @@ Upshot is a news digest for AI, security, infrastructure, software engineering a
 - **Weekly essentials.** Five picks from the last seven days, each with what to do about it.
 - **Built-in reader.** Articles open in a clean pane that starts with the upshot: what happened, who's affected and what to do. Set them in a serif or a sans, from six typefaces, or listen to one: each story is voiced after it's published.
 - **Read state, Read later and sync.** Read stories are dimmed (or hidden, if you'd rather), the reader's bookmark sets a story aside in Read later, and sync keeps both, and the theme and typeface, the same across your devices with a code. No account.
-- **Phone and desktop.** Install it as an app on a phone; `⌘K` search, `j`/`k` and `Space` to move through stories, and a full-screen reader on a desktop. Light, dark or the system's theme, and RSS feeds for every story, the essentials, and exploited flaws.
+- **Phone and desktop.** Install it as an app on a phone; `⌘K` search, `j`/`k` and `Space` to move through stories, and a full-screen reader on a desktop. Light, dark or the system's theme, and RSS feeds for every story, the Weekly Upshot, the essentials, and exploited flaws.
+
+## A closer look
+
+**CVE pages.** Each CVE a story names gets a page with its CVSS and EPSS scores, CISA's listing and rating, a brief, the affected systems and a timeline.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/cve-dark.webp">
+  <img src=".github/cve-light.webp" alt="A CVE page on a desktop beside the Exploited list, and on a phone: the Exploited label, the CVE and its name, Track CVE, a CVSS gauge at 9.8 Critical with EPSS, CISA's listing and rating, the fix, and the brief" width="900">
+</picture>
+
+**The Weekly Upshot.** Each Monday's edition of the week before, listed by week, with its lead image, the upshot and a section per topic, every line citing its sources.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/weekly-dark.webp">
+  <img src=".github/weekly-light.webp" alt="The Weekly Upshot on a desktop, its editions listed by week beside No. 8, and on a phone: the masthead, the headline, the lead image credited to its publisher, and the upshot with each bullet's sources" width="900">
+</picture>
+
+**Exposure.** The security stories about the vendors and products you run, each row saying what it affects, with a feed link to follow them elsewhere.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/exposure-dark.webp">
+  <img src=".github/exposure-light.webp" alt="Exposure on a desktop beside a matching story, and on a phone: the stack as removable chips (Microsoft, VMware, Drupal, GitLab, Linux), the field to add more, Copy feed link, and the matching stories under day headings" width="900">
+</picture>
 
 ## How it works
 
-Every hour, a GitHub Actions job runs [`build.py`](build.py), which fetches the feeds in [`feeds.opml`](feeds.opml) and has Claude Haiku score and summarize each new story. The stories that clear the bar are committed to the repository as a small JSON file, and each article's text is stored in Cloudflare KV. Each CVE a story names gets a page, built from CISA, NVD and other free sources, with a brief written by Claude Haiku. A Cloudflare Worker serves the static front end and that stored text, so opening a story never fetches from its publisher. After each build, a second job voices the new stories with Kokoro, an open text-to-speech model, and stores the audio in a public R2 bucket for Listen. There's no server or database to look after; the [architecture overview](docs/architecture/overview.md) has a diagram and the details.
+Every hour, a GitHub Actions job runs [`build.py`](build.py), which fetches the feeds in [`feeds.opml`](feeds.opml) and has Claude Haiku score and summarize each new story. The stories that clear the bar are committed to the repository as a small JSON file, and each article's text is stored in Cloudflare KV. Each CVE a story names gets a page, built from CISA, NVD and other free sources, with a brief written by Claude Haiku. Each Monday, Claude Haiku also writes the Weekly Upshot from the week's stories, keeping only the sentences their sources back up. A Cloudflare Worker serves the static front end and that stored text, so opening a story never fetches from its publisher. After each build, a second job voices the new stories and editions with Kokoro, an open text-to-speech model, and stores the audio in a public R2 bucket for Listen. There's no server or database to look after; the [architecture overview](docs/architecture/overview.md) has a diagram and the details.
 
 ## Running your own copy
 

@@ -1999,7 +1999,10 @@ function showInReader(i, html, why, minutes, byline) {
   const reveal = () => {
     removeEventListener('message', drawn);
     if (!frame.parentNode || !frame.classList.contains('loading')) return;
+    const typing = frame.parentNode.contains(document.activeElement) && document.activeElement !== frame;  // the keyboard is in the article going out
     while (frame.previousSibling) frame.previousSibling.remove();
+    // Not left in the removed frame: Chrome gives it its own process and can send it the next key and never answer.
+    if (typing) $('reader').focus({ preventScroll: true });
     frame.classList.remove('loading');
     // Its srcdoc baked in the theme, size, width and typeface from when it was built; any may have changed while it loaded.
     if (font !== built) setFrameFont();
