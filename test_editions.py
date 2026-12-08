@@ -99,20 +99,20 @@ def test_update_writes_numbers_and_prunes(tmp_path):
     (tmp_path / "2026-08-03.json").write_text("{}")
     data = {"items": WEEK + [story(5, "2026-11-24"), story(6, "2026-11-25")], "editions": [old], "cves": {}}
     now = datetime(2026, 12, 7, 6, tzinfo=ET_TZ)
-    written = editions.update(data, now, tmp_path, llm, lambda *a: {"verdict": "generic"}, lambda *a: b"", {}, "https://s.test", "2026-09-08")
+    written = editions.update(data, now, tmp_path, llm, lambda *a: {"verdict": "generic"}, lambda *a: b"", {}, "https://s.test", "2026-09-08", {})
     assert written == ["2026-11-23", "2026-11-30"]
     assert [(e["week"], e["no"]) for e in data["editions"]] == [("2026-11-30", 2), ("2026-11-23", 1)]  # the old one pruned first
     assert sorted(f.name for f in tmp_path.iterdir()) == ["2026-11-23.json", "2026-11-30.json"]
     entry = data["editions"][0]
     assert entry["stories"] == 2 and entry["minutes"] == 1 and entry["lead"] == "The first matters." and "image" not in entry
-    assert editions.update(data, now, tmp_path, llm, None, None, {}, "https://s.test", "2026-09-08") == []  # nothing due again
+    assert editions.update(data, now, tmp_path, llm, None, None, {}, "https://s.test", "2026-09-08", {}) == []  # nothing due again
 
 
 def test_a_failed_write_waits_for_the_next_build(tmp_path):
     def boom(*a, **kw):
         raise RuntimeError("down")
     data = {"items": WEEK, "editions": []}
-    assert editions.update(data, datetime(2026, 12, 7, 6, tzinfo=ET_TZ), tmp_path, boom, None, None, {}, "s", "2026-09-01") == []
+    assert editions.update(data, datetime(2026, 12, 7, 6, tzinfo=ET_TZ), tmp_path, boom, None, None, {}, "s", "2026-09-01", {}) == []
     assert data["editions"] == []
 
 
@@ -128,3 +128,39 @@ def test_weekly_feed_carries_each_edition_whole():
     assert item.findtext("title") == "A & B" and item.findtext("guid") == ed["url"]
     assert "<h3>AI</h3>" in body and "<b>Model ships.</b> Two." in body and "One &lt;b&gt;." in body and 'href="https://x.test/0">Pub</a>' in body
     assert body.startswith('<p><img src="https://cdn.test/i.jpg"')
+
+
+def test_a_deleted_edition_is_written_again(tmp_path):
+    out = {"headline": "H", "upshot": [{"text": "The first matters.", "cites": [0]}, {"text": "The second too.", "cites": [1]}], "sections": []}
+    llm, _ = fake_llm(out)
+    data = {"items": WEEK, "editions": [{"week": "2026-11-30", "end": "2026-12-06", "no": 2}]}  # listed, but its file is gone
+    written = editions.update(data, datetime(2026, 12, 7, 6, tzinfo=ET_TZ), tmp_path, llm, lambda *a: {"verdict": "generic"}, lambda *a: b"", {}, "s", "2026-09-01", {})
+    assert "2026-11-30" in written and (tmp_path / "2026-11-30.json").exists()  # rather than every later build failing on it
+
+
+def test_a_week_that_cant_be_written_is_given_up_after_a_few_builds(tmp_path):
+    calls = []
+    def empty(*a, **kw):
+        calls.append(1)
+        return {"headline": "", "upshot": [], "sections": []}
+    data, state = {"items": WEEK, "editions": []}, {}
+    for hour in range(6, 6 + editions.TRIES + 3):
+        editions.update(data, datetime(2026, 12, 7, hour, tzinfo=ET_TZ), tmp_path, empty, None, None, {}, "s", "2026-09-01", state)
+    assert len(calls) == editions.TRIES  # only the week with stories asks the model; it stops after TRIES builds
+    assert state["edition_tries"] == {"2026-11-23": editions.TRIES, "2026-11-30": editions.TRIES} and "edition_tries" not in data
+
+
+def test_an_outage_doesnt_use_up_a_weeks_tries(tmp_path):
+    def down(*a, **kw):
+        raise RuntimeError("503")
+    data, state = {"items": WEEK, "editions": []}, {}
+    for hour in range(6, 6 + editions.TRIES + 2):
+        editions.update(data, datetime(2026, 12, 7, hour, tzinfo=ET_TZ), tmp_path, down, None, None, {}, "s", "2026-09-01", state)
+    assert state["edition_tries"].get("2026-11-30", 0) == 0  # still due once the model answers again
+
+
+def test_a_share_image_address_must_be_plain_https():
+    assert editions.og_image(page("https://cdn.test/a.jpg"), "https://x.test/") == "https://cdn.test/a.jpg"
+    assert editions.og_image(page("/rel/a.jpg"), "https://x.test/s") == "https://x.test/rel/a.jpg"
+    assert editions.og_image(page("http://cdn.test/a.jpg"), "https://x.test/") is None
+    assert editions.og_image(page("https://a.test/i.jpg&quot;&gt;&lt;p&gt;x"), "https://x.test/") is None  # unescaped, it would break out of an attribute

@@ -19,6 +19,8 @@ WORDS_PER_MIN = 230
 SECTIONS = ["security", "ai", "infrastructure", "engineering", "regulation"]
 IMAGE_TRIES = 4     # candidate images Haiku looks at, best story first; most editions stop at the first
 IMAGE_MIN_W = 800
+TRIES = 4           # builds that may try a week before it's given up on; a week the model can't fill shouldn't cost a call an hour
+FIRST = date(2026, 11, 23)  # the Monday of edition No. 1: numbers follow the weeks, so a late or rewritten one keeps its place
 
 PROMPT = """You write the weekly edition of a tech news site, for a senior engineer who missed the week and wants to catch
 up in a few minutes without wasting any. You get every story the site ran from Monday to Sunday: its topic, title,
@@ -155,7 +157,8 @@ def og_image(page, base):
     for p in OG_IMAGE:
         if m := p.search(text):
             src = urllib.parse.urljoin(base, html.unescape(m.group(1).strip()))
-            return src if src.startswith("https://") else None
+            # Only a plain https address: it goes into attributes in the page, the audio's copy of it and the feed.
+            return src if src.startswith("https://") and not re.search(r"[\s\"'<>]", src) else None
     return None
 
 
@@ -211,32 +214,42 @@ def summary(ed):
         "stories": len(ed["refs"]), "minutes": max(1, round(ed["words"] / WORDS_PER_MIN)), "lead": ed["upshot"][0]["text"]}
 
 
-def update(data, now_local, weeks_dir, llm, judge, get, remedy, site_url, keep_from):
+def update(data, now_local, weeks_dir, llm, judge, get, remedy, site_url, keep_from, state):
     """Writes the editions that are due, prunes those older than `keep_from` (as stories are), and keeps data.json's
-    list in step. Returns the weeks written. A failed or empty write leaves the week for the next build."""
-    index = [e for e in data.get("editions", []) if e["end"] >= keep_from]
+    list in step. Returns the weeks written. A failed write leaves the week for the next build; one the model can't fill
+    counts against TRIES, kept in `state` (state.json's dict) under edition_tries."""
+    # An entry whose file is gone (deleted by hand, to have the week written again) is dropped, so the week is due again.
+    index = [e for e in data.get("editions", []) if e["end"] >= keep_from and (weeks_dir / f"{e['week']}.json").exists()]
     have = {e["week"] for e in index}
+    tries = {w: n for w, n in state.get("edition_tries", {}).items() if w in due(now_local, have)}
     essentials = {p["url"] for p in (data.get("weekly") or {}).get("items", [])}
     written = []
     for start in due(now_local, have):
+        if tries.get(start, 0) >= TRIES:
+            continue
         try:
             ed = write(start, data["items"], data.get("cves", {}), essentials, remedy, llm, site_url)
-        except Exception as e:
+        except Exception as e:  # an outage: tried again next build, without counting against the week
             print(f"::warning::writing the edition for {start} failed: {e}")
             continue
         if not ed:
+            tries[start] = tries.get(start, 0) + 1
+            if tries[start] >= TRIES:
+                print(f"::warning::no edition for the week of {start}: too little survived the checks in {TRIES} builds")
             continue
         week, _ = week_of(data["items"], start)
         if image := pick_image(ed, week, get, judge):
             ed["image"] = image
-        ed["no"] = max((e.get("no", 0) for e in index), default=0) + 1
+        ed["no"] = (date.fromisoformat(start) - FIRST).days // 7 + 1
         ed["at"] = now_local.isoformat(timespec="seconds")
         weeks_dir.mkdir(exist_ok=True)
         (weeks_dir / f"{start}.json").write_text(json.dumps(ed, indent=1, ensure_ascii=False) + "\n")
         index.append(summary(ed))
         written.append(start)
+        tries.pop(start, None)
     index.sort(key=lambda e: e["week"], reverse=True)
     data["editions"] = index
+    state["edition_tries"] = tries  # weeks still due, and how many builds found too little to publish
     if weeks_dir.exists():
         for f in weeks_dir.glob("*.json"):
             if f.stem not in {e["week"] for e in index}:
