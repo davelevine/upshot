@@ -21,6 +21,24 @@
   },
   {
    "date": "2026-12-08",
+   "published": "2026-12-08T13:57:57+00:00",
+   "title": "90 days to Black Friday: Rewriting Shopify’s Storefront Renderer in Rust",
+   "url": "https://shopify.engineering/rust",
+   "publisher": "Shopify Engineering",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Shopify describes rewriting its storefront renderer in Rust in 90 days, using a fleet of AI agents to go from 20 passing specs to serving 80 billion requests daily.",
+   "relevance": 7,
+   "added": "2026-12-08T15:27:58+00:00",
+   "minutes": 26,
+   "tldr": [
+    "Shopify rewrote its Ruby Storefront Renderer in Rust in roughly twelve weeks and moved its largest shops onto it before Black Friday.",
+    "Affects storefronts serving over 14% of US ecommerce; rendered pages use under half the CPU, and median server response time fell 48%.",
+    "Copy the method: run shared JSON specs against both renderers, ratchet known failures, and shift traffic with reversible routing rules."
+   ]
+  },
+  {
+   "date": "2026-12-08",
    "published": "2026-12-08T12:00:00+00:00",
    "title": "OpenAI Builds AI-Powered Performance Factory to Keep ChatGPT Running Fast",
    "url": "https://www.infoq.com/news/2026/12/openai-performance-factory/",
@@ -199,6 +217,24 @@
    "tldr": [
     "Staged publishing is now on NuGet.org, letting maintainers upload and validate packages before they become publicly available.",
     "Restrict CI/CD to staging-only API keys or Trusted Publishing so automation can upload but not publish; existing push workflows keep working unchanged."
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "published": "2026-12-08T01:43:08+00:00",
+   "title": "Allstate CEO: widespread tech outage was 'necessary' and done 'intentionally'",
+   "url": "https://techcrunch.com/2026/12/07/allstate-ceo-says-widespread-tech-outage-was-necessary-and-done-intentionally/",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Allstate’s CEO said a widespread technology outage was necessary and was carried out intentionally.",
+   "relevance": 6,
+   "added": "2026-12-08T15:27:58+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Allstate CEO Tom Wilson said the multiweek tech outage that began November 23 was a deliberate, necessary shutdown, without saying what triggered it.",
+    "Agency owners lost the ability to quote, bind policies and access records, and said they permanently lost customers to other carriers.",
+    "Allstate offered agencies financial assistance averaging around $2,000; eAgent and other internal systems were still down as of December 7."
    ]
   },
   {
@@ -8227,7 +8263,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T14:28:05+00:00",
+ "generated_at": "2026-12-08T15:28:12+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
