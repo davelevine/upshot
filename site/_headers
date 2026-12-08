@@ -13,8 +13,10 @@
 /icons/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-# app.js and stack.js are loaded as /<name>?v=<hash of its contents> (tests/assets.test.js), so a changed file is a new URL: kept a year.
+# app.js, stack.js and edition.js are loaded as /<name>?v=<hash of its contents> (tests/assets.test.js), so a changed file is a new URL: kept a year.
 /app.js
   Cache-Control: public, max-age=31536000, immutable
 /stack.js
+  Cache-Control: public, max-age=31536000, immutable
+/edition.js
   Cache-Control: public, max-age=31536000, immutable

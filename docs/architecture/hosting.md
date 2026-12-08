@@ -8,7 +8,7 @@ Upshot is served by Cloudflare Workers and built and deployed from GitHub. This 
 
 ### Caching
 
-Pages and `data.json` are revalidated on every load, so a deploy or a new build shows at once; `index.html`'s inline script starts the `data.json` request before `app.js` has loaded. `app.js` is loaded as `/app.js?v=<hash>` and kept for a year, so a repeat visit doesn't ask for it at all: [`tests/assets.test.js`](../../tests/assets.test.js) fails until `index.html` carries the hash of the current file, and names the value. Icons are kept a day, the fonts from R2 a year (a changed font gets a new name), and a stored article a day.
+Pages and `data.json` are revalidated on every load, so a deploy or a new build shows at once; `index.html`'s inline script starts the `data.json` request before `app.js` has loaded. `app.js`, `stack.js` and `edition.js` are loaded as `/<name>?v=<hash>` and kept for a year, so a repeat visit doesn't ask for them at all: [`tests/assets.test.js`](../../tests/assets.test.js) fails until `index.html` carries the hash of each current file, and names the value. Icons are kept a day, the fonts from R2 a year (a changed font gets a new name), and a stored article a day.
 
 ## Audio
 

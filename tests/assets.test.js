@@ -30,6 +30,15 @@ test('index.html loads edition.js by the hash of its contents, before app.js', (
   assert.ok(html.indexOf('/edition.js?v=') < html.indexOf('/app.js?v='), 'edition.js loads first');
 });
 
+// A script loaded by its hash is only worth versioning if browsers keep it: each needs its year in site/_headers, or every
+// visit revalidates a script that blocks the page.
+test('every script index.html loads by hash is kept a year', () => {
+  const headers = read('site/_headers').toString();
+  const names = [...read('site/index.html').toString().matchAll(/<script src="\/([\w.-]+)\?v=/g)].map(m => m[1]);
+  assert.ok(names.length >= 3);
+  for (const n of names) assert.ok(headers.includes(`\n/${n}\n  Cache-Control: public, max-age=31536000, immutable\n`), `site/_headers must keep /${n} a year`);
+});
+
 // The sync server turns down a whole request over one URL it won't take, and the page then drops that batch, so the page
 // must hold back exactly what the server refuses.
 test('the page sends sync only URLs the server accepts', () => {
