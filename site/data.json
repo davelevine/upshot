@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T07:27:53+00:00",
+ "generated_at": "2026-12-08T08:28:06+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9824,23 +9824,29 @@
   },
   "CVE-2026-145693": {
    "name": "Microsoft Exchange Server Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) Vulnerability",
+   "cvss": {
+    "score": 9.3,
+    "severity": "Critical"
+   },
    "kev": {
     "added": "2026-12-07",
     "ransomware": false
    },
-   "latest": "2026-12-07T12:00:00+00:00",
+   "exploitation": "active",
+   "latest": "2026-12-07T20:18:10.033+00:00",
    "last": [
     "exploitation",
-    "Added to CISA’s KEV list",
-    "2026-12-07T12:00:00+00:00"
+    "CISA assessed it: exploited in the wild",
+    "2026-12-07T20:18:10.033+00:00"
    ],
    "status": [
     "exploitation",
-    "Added to CISA’s KEV list",
-    "2026-12-07T12:00:00+00:00"
+    "CISA assessed it: exploited in the wild",
+    "2026-12-07T20:18:10.033+00:00"
    ],
    "sys": [
-    "Microsoft / Exchange Server"
+    "Microsoft / Exchange Server",
+    "Microsoft / Exchange Server Subscription Edition"
    ]
   },
   "CVE-2026-19868": {
