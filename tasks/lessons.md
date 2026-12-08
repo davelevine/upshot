@@ -486,3 +486,19 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - For a CI-only flake, first run the real test many times in parallel, on CI's browser build (`PW_CHROMIUM` = full Chromium, not the headless shell) and CI's pinned versions; measure the failure rate before and after the fix.
 - Start the local test server with CI's command (`-c wrangler.jsonc -c sync/wrangler.jsonc --infer-origin-from-routes=false --ip 127.0.0.1`, plus `--port 8790 --inspector-port 9230 --persist-to /tmp/upshot-test-state`); without its own sync worker it borrows another server's, and sync tests fail for that reason alone.
 - An action that removes a focused frame should run on the key's release, not its press.
+
+## 2026-12-08 — A fix for "too much on one line" removes or splits; it doesn't move things elsewhere
+
+**Mistake:** The user said the edition's date line held too much ("November 30 – December 6 · 18 stories · 2 min read · You've read 5 of 18"). I moved the dates up into the masthead. The user said the date was fine where it was, and only the line's length was the problem; the fix that stuck was dropping the read count and keeping the date under the headline.
+
+**Rules:**
+- When asked to trim an element, trim it in place: drop or shorten parts, or split it. Moving a part into another component is a redesign, so offer it rather than doing it.
+- Ask of each part whether it earns its place before relocating it; the read count didn't, and dropping it solved the line.
+
+## 2026-12-08 — Check a platform's pricing before ruling an idea out on cost
+
+**Mistake:** Reviewing feature gaps, I dismissed "ask questions about the news" as needing a metered API key. Workers AI's free plan includes 10,000 neurons a day through a binding, with no token, which I found only when the user pushed for more ideas. The idea was later dropped on its merits (the upshot already answers single-story questions), but the first dismissal rested on an assumption.
+
+**Rules:**
+- Before calling an idea infeasible for cost or limits, look up the platform's current free tier (the docs, with dates), and give the numbers.
+- Say "assumed" when a constraint hasn't been checked.
