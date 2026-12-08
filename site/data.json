@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T03:28:12+00:00",
+ "generated_at": "2026-12-08T04:29:07+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9403,7 +9403,7 @@
     "CISA assessed it: no known exploitation",
     "2026-12-02T16:17:42.330+00:00"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-12-02"
   },
   "CVE-2026-125350": {
    "name": "Google Chromium Use-After-Free Vulnerability",
@@ -9458,7 +9458,7 @@
     "CISA assessed it: no known exploitation",
     "2026-11-25T16:17:38.840+00:00"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-11-25"
   },
   "CVE-2026-127148": {
    "name": "Out-of-bounds write",
@@ -9482,7 +9482,7 @@
     "CISA assessed it: no known exploitation",
     "2026-12-01T20:18:06.730+00:00"
    ],
-   "poc": "0000-00-00"
+   "poc": "2026-12-04"
   },
   "CVE-2026-129243": {
    "name": "OSGeo GeoServer Incorrect Authorization Vulnerability",
