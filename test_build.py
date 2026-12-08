@@ -697,6 +697,23 @@ def test_a_repeat_still_finds_a_story_the_original_source_took_over_in_the_same_
     assert on_site["exploited"]["quote"] == "q" and on_site["cves"] == ["CVE-2026-1234"]  # and item 2's signal still lands
 
 
+def test_a_repeat_leaves_its_outlet_on_the_story_once():
+    on_site = {"title": "Big launch", "url": "a", "publisher": "OpenAI", "date": "2026-11-12", "published": "p", "cves": []}
+    data = {"items": [on_site], "weekly": None}
+    item = lambda n, pub: ({"url": f"u{n}", "title": f"Launch, by {pub} {n}", "publisher": pub, "date": "2026-11-12",
+                            "published": "p", "cves": [], "exploited": None}, {"category": "ai", "relevance": 8, "summary": "s"})
+    chunk = [item(0, "The Verge"), item(1, "The Verge"), item(2, "OpenAI"), item(3, "Ars Technica")]
+    build.add_chunk(data, chunk, {f"u{n}": "Big launch" for n in range(4)}, ["Big launch"], [], [])
+    assert on_site["also"] == [["The Verge", "u0"], ["Ars Technica", "u3"]]  # once per outlet, never the story's own
+
+
+def test_the_original_source_taking_over_keeps_the_outlet_as_coverage():
+    old = {"title": "Big flaw", "url": "o", "publisher": "The Record", "date": "2026-11-12", "cves": [], "also": [["Vendor", "v0"]]}
+    item = {"title": "Advisory", "url": "v", "publisher": "Vendor", "cves": []}
+    assert build.upgrade_source([old], "big flaw", item, {"category": "security", "summary": "s", "relevance": 8})
+    assert old["also"] == [["The Record", "o"]]  # the vendor is the story now, the outlet joins its coverage
+
+
 def test_rss_drops_control_characters_xml_forbids():
     item = {"title": "Bad\x08 title\x1b", "url": "https://e.com/a", "summary": "s\x00", "category": "security",
             "date": "2026-11-12", "published": "2026-11-12T10:00:00+00:00", "publisher": "P"}

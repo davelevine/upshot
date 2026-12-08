@@ -425,6 +425,16 @@ def carry_flag(items, title, flag, cve_ids=()):
             return
 
 
+def note_also(items, title, item):
+    """Records the outlet of a repeat on the story headlined `title`, once per outlet, so the coverage a repeat
+    stands for isn't lost with it."""
+    for i in items:
+        if norm(i["title"]) == norm(title):
+            if item["publisher"] != i["publisher"] and item["publisher"] not in {a[0] for a in i.get("also", [])}:
+                i.setdefault("also", []).append([item["publisher"], item["url"]])
+            return
+
+
 def tag_kev(items, kev):
     """Flags stories on the site whose CVEs CISA has since listed, or has since tied to ransomware. The pin still counts
     from when the story was added, so a days-old story gets the tag without jumping to the top."""
@@ -779,6 +789,7 @@ def upgrade_source(items, title, item, result, weekly=None):
             for pick in (weekly or {}).get("items", []):
                 if pick["url"] == old["url"]:
                     pick["url"] = item["url"]
+            old["also"] = [a for a in old.get("also", []) if a[0] != item["publisher"]] + [[old["publisher"], old["url"]]]
             old.pop("minutes", None)
             old.pop("tldr", None)  # checked against the outlet's article: rewritten from the original's
             old.update({k: item[k] for k in ("title", "url", "publisher")},
@@ -1030,7 +1041,7 @@ def feed_health_report(names, dead, silent, moved, suggestions):
 
 def add_chunk(data, chunk, dups, recent, kept, repeated):
     """Puts one repeat-checked batch on the site: new stories are added, repeats hand their flag (or, from the original
-    source, their URL) to the copy already there. Appends to `kept`, `repeated` and `recent`."""
+    source, their URL) and their outlet to the copy already there. Appends to `kept`, `repeated` and `recent`."""
     recent_titles, covered = {norm(t) for t in recent}, set()
     headline = {}  # batch index -> the headline its story has on the site, so a repeat of a repeat finds it
     renamed = {}  # norm(headline) -> the original source's, once it took the story over: later repeats still find it
@@ -1051,6 +1062,7 @@ def add_chunk(data, chunk, dups, recent, kept, repeated):
                 headline[n] = target
                 repeated.append(item)
                 carry_flag(data["items"], target, item["exploited"], item["cves"])
+                note_also(data["items"], target, item)
             continue
         kept.append((item, r))
         recent.append(item["title"])
