@@ -21,6 +21,17 @@ test('clean strips active content and makes links absolute', () => {
   assert.equal(clean('<p class="meta">Filed</p><div class="todo">Do</div><span hidden>x</span>', 'https://example.com/'), '<p>Filed</p><div>Do</div>');
 });
 
+test('clean drops markup a browser would read differently, and checks every URL', () => {
+  const base = 'https://example.com/';
+  // linkedom reads these elements' contents as text, a browser as markup: a live link or refresh would come out of them.
+  for (const tag of ['noembed', 'noframes', 'xmp', 'textarea', 'template']) {
+    assert.doesNotMatch(clean(`<${tag}><p title="</${tag}><a href=javascript:alert(1)>c</a><meta http-equiv=refresh content=0>">x</p></${tag}>`, base), /javascript:|<meta|refresh/i, tag);
+  }
+  assert.doesNotMatch(clean('<base href="https://evil.test/"><p>x</p>', base), /<base/);
+  const out = clean('<img data-src="javascript:alert(1)"><video poster="javascript:1"></video><a ping="https://t.test" href="/a">a</a><math><mi xlink:href="javascript:1">x</mi></math>', base);
+  assert.doesNotMatch(out, / (?:src|href|poster)="javascript:|ping=/);  // data-src is inert once checked as src
+});
+
 test('clean keeps adjacent metadata spans apart, but not code tokens', () => {
   const out = clean('<p><span><span>Nov 04, 2026</span></span><span>Cloud Security</span></p><pre><span>a</span><span>b</span></pre>', 'https://x.test/');
   assert.match(out, /2026<\/span><\/span> <span>Cloud/);
@@ -285,6 +296,15 @@ test('run stores nothing on a transient failure, so the next run tries again', a
   const out = await withFetch({ 'https://x.test/a': new Error('boom') }, () => run({ items: [{ url: 'https://x.test/a', publisher: 'P' }], feeds: {} }, kv));
   assert.deepEqual(out.words, {});
   assert.equal(kv.puts.length, 0);
+});
+
+test('run stores the rest of the batch when one story throws', async () => {
+  const kv = fakeKv();
+  const deep = '<div>'.repeat(20000) + `<p>${'word '.repeat(400)}</p>` + '</div>'.repeat(20000);  // deeper than the stack
+  const items = [{ url: 'https://x.test/deep', publisher: 'P' }, { url: 'https://x.test/a', publisher: 'P' }];
+  const out = await withFetch({ 'https://x.test/a': page(200, {}, article) }, () => run({ items, feeds: { 'https://x.test/deep': deep } }, kv));
+  assert.equal(out.error, undefined);
+  assert.deepEqual(kv.puts.map(p => JSON.parse(p.value).url), ['https://x.test/a']);
 });
 
 test('run without a store only fetches stories missing a reading time', async () => {

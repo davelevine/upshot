@@ -464,6 +464,7 @@ def test_icons_are_fetched_only_from_the_web():
 def test_cves_are_found_once_each_upper_cased():
     assert build.cves("Patch cve-2026-1234 and CVE-2026-123456, again CVE-2026-1234; not CVE-26-1") == ["CVE-2026-1234", "CVE-2026-123456"]
     assert build.cves(None) == []
+    assert build.cves("CVE-2026-" + "1" * 250) == []  # an ID becomes a file name, so one this long isn't taken
 
 
 def test_a_claim_counts_only_if_its_quote_is_in_the_story_and_about_exploitation():
