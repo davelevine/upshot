@@ -525,6 +525,25 @@ def show_essentials(pg):
     pg.wait_for_function("() => shown.length && shown.every(i => picks.has(i.url))")
 
 
+def test_resting_on_a_card_fetches_its_article(browser):
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    pg.wait_for_function("() => shown.length > 12")
+    pg.wait_for_timeout(1500)  # the idle prefetch of the top stories, done
+    asked = []
+    pg.on("request", lambda r: asked.append(r.url) if "/api/read?" in r.url else None)
+    url = lambda n: urllib.parse.quote(pg.locator("a.card").nth(n).get_attribute("href"), safe="")
+    # Passing over a card on the way elsewhere asks for nothing.
+    pg.locator("a.card").nth(10).hover()
+    pg.mouse.move(5, 5)
+    pg.wait_for_timeout(400)
+    assert not any(url(10) in u for u in asked), asked
+    # Resting on one fetches its article before any click.
+    pg.locator("a.card").nth(11).hover()
+    pg.wait_for_timeout(400)
+    assert [u for u in asked if url(11) in u], asked
+    assert pg.problems == []
+
+
 def held_reader(browser, **context):
     """Opens the top essentials story with /api/read held, so the test decides when (and how) the fetch resolves."""
     ctx = browser.new_context(**context)

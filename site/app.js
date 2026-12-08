@@ -2955,6 +2955,17 @@ document.addEventListener('click', e => {
   e.preventDefault();
   openReader(i);
 });
+// A story's article is fetched once the mouse rests on its card, so the click finds it on its way or in; fetchArticle shares
+// the request with the reader. A pass across the list asks for nothing, and touch waits for the tap.
+let hovered = null, hoverTimer;
+$('items').addEventListener('pointerover', e => {
+  const a = e.pointerType === 'mouse' ? e.target.closest('a.card:not([data-week], [data-cve])') : null;
+  if (a === hovered) return;
+  hovered = a; clearTimeout(hoverTimer);
+  const url = a?.getAttribute('href');
+  if (url && !articles.has(url) && !navigator.connection?.saveData && items.some(x => x.url === url)) hoverTimer = setTimeout(() => fetchArticle(url).catch(() => {}), 100);
+});
+$('items').addEventListener('pointerleave', () => { hovered = null; clearTimeout(hoverTimer); });
 
 // Desktop: drag the topics' or the list's right edge to resize it, as in Feedbin. Kept on this device; double-click resets.
 // The reader keeps at least READER_MIN beside them, so a narrower window narrows the columns rather than the article.
