@@ -2,6 +2,36 @@
  "items": [
   {
    "date": "2026-12-08",
+   "published": "2026-12-08T18:58:50+00:00",
+   "title": "Patch Tuesday - December 2026",
+   "url": "https://www.rapid7.com/blog/post/em-patch-tuesday-december-2026",
+   "publisher": "Rapid7",
+   "cves": [
+    "CVE-2026-145693",
+    "CVE-2026-20961"
+   ],
+   "category": "security",
+   "summary": "Microsoft published fixes for 1,329 of its own vulnerabilities on December Patch Tuesday, including 811 in Windows, after two exploited flaws were patched out of band.",
+   "relevance": 8,
+   "added": "2026-12-08T19:27:55+00:00",
+   "exploited": {
+    "kev": [
+     "CVE-2026-145693"
+    ],
+    "at": "2026-12-08T19:27:48+00:00",
+    "kind": "flaw",
+    "quote": "Exchange Zero-Day",
+    "fix": "patch"
+   },
+   "minutes": 4,
+   "tldr": [
+    "Microsoft’s December Patch Tuesday publishes 1,329 vulnerabilities, including 811 in Windows; nothing published today is known to be exploited.",
+    "Exchange Server spoofing flaw CVE-2026-145693, exploited in the wild, has no patch; admins should use Microsoft’s emergency mitigations, such as the Exchange Emergency Mitigation service.",
+    "Entra Connect flaw CVE-2026-20961 lets on-premises attackers below Global Administrator gain Entra cloud administrator privileges without user interaction; the advisory covers detection."
+   ]
+  },
+  {
+   "date": "2026-12-08",
    "published": "2026-12-08T19:03:53+00:00",
    "title": "Microsoft December 2026 Patch Tuesday fixes 1,541 flaws, four zero days",
    "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-december-2026-patch-tuesday-fixes-1-541-flaws-four-zero-days/",
@@ -23,35 +53,6 @@
     "Microsoft’s December 2026 Patch Tuesday fixes 1,541 vulnerabilities, a record, including two zero-days exploited in attacks.",
     "Of the 1,541 flaws, 736 are categorized under Windows products or components, and 105 are rated Critical.",
     "Apply the December 2026 security updates. This month’s Patch Tuesday fixes two publicly disclosed and two zero-days exploited in attacks."
-   ]
-  },
-  {
-   "date": "2026-12-08",
-   "published": "2026-12-08T18:58:50+00:00",
-   "title": "Microsoft’s December Patches Fix 1,300 Flaws but Not the Exchange Zero-Day",
-   "url": "https://www.securityweek.com/microsofts-december-patches-fix-1300-flaws-but-not-the-exchange-zero-day/",
-   "publisher": "SecurityWeek",
-   "cves": [
-    "CVE-2026-145693"
-   ],
-   "category": "security",
-   "summary": "Microsoft’s December Patch Tuesday fixed about 1,300 flaws, but left an Exchange zero-day unpatched; two fixed flaws were already publicly disclosed.",
-   "relevance": 8,
-   "added": "2026-12-08T19:27:55+00:00",
-   "exploited": {
-    "kev": [
-     "CVE-2026-145693"
-    ],
-    "at": "2026-12-08T19:27:48+00:00",
-    "kind": "flaw",
-    "quote": "Exchange Zero-Day",
-    "fix": "mitigation"
-   },
-   "minutes": 1,
-   "tldr": [
-    "Microsoft’s December 2026 Patch Tuesday fixes 1,329 CVEs in its products but not the exploited Exchange zero-day CVE-2026-145693.",
-    "Windows is hit hardest with 811 fixes, followed by Office with 220 and more than 100 in SQL Server.",
-    "Organizations should keep Microsoft’s mitigation for the Exchange zero-day in place until a patch is available."
    ]
   },
   {
@@ -143,6 +144,25 @@
    "tldr": [
     "Covered platforms include TikTok, Instagram, YouTube, Snapchat, X, Reddit, Discord and Pinterest; messaging and apps like Spotify are exempt.",
     "Companies must use highly effective age checks; Ofcom can fine up to £18 million or 10% of qualifying worldwide revenue, whichever is greater."
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "published": "2026-12-08T22:56:57+00:00",
+   "title": "Anthropic blocks AI-assisted cryptanalysis amid fears of ECC weakness",
+   "url": "https://www.bleepingcomputer.com/news/security/anthropic-blocks-ai-assisted-cryptanalysis-amid-fears-of-ecc-weakness/",
+   "publisher": "BleepingComputer",
+   "cves": [],
+   "category": "ai",
+   "summary": "Anthropic added safeguards and updated its usage policy to stop Claude models from developing new methods to break widely used cryptography.",
+   "relevance": 7,
+   "added": "2026-12-08T23:27:54+00:00",
+   "minutes": 4,
+   "tldr": [
+    "Anthropic and OpenAI report independently finding mathematical weaknesses in elliptic curve cryptography. Anthropic now bars Claude from developing new attacks on widely used cryptography.",
+    "The safeguards apply to all customers on Claude Opus 5.5, Fable 5.2, and Mythos 5.2, though implementation fixes and added encryption remain permitted.",
+    "Chrome will stop trusting certificate authorities using ECDSA P-256 keys from March 15, 2027, though P-256 impact is unconfirmed.",
+    "Google urges P-256 operators to migrate, and the NSA urges accelerating the transition to post-quantum cryptography."
    ]
   },
   {
@@ -8408,7 +8428,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T22:27:54+00:00",
+ "generated_at": "2026-12-08T23:28:32+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8560,7 +8580,7 @@
    },
    "epss": {
     "score": 0.01305,
-    "percentile": 0.7161
+    "percentile": 0.71635
    },
    "kev": {
     "added": "2026-10-16",
@@ -8627,7 +8647,7 @@
    },
    "epss": {
     "score": 0.60662,
-    "percentile": 0.9917
+    "percentile": 0.99171
    },
    "kev": {
     "added": "2026-10-16",
@@ -8658,7 +8678,7 @@
    },
    "epss": {
     "score": 0.01822,
-    "percentile": 0.79574
+    "percentile": 0.79591
    },
    "kev": {
     "added": "2026-11-25",
@@ -8719,7 +8739,7 @@
    },
    "epss": {
     "score": 0.84478,
-    "percentile": 0.99704
+    "percentile": 0.99705
    },
    "kev": {
     "added": "2026-10-14",
@@ -8780,7 +8800,7 @@
    },
    "epss": {
     "score": 0.00978,
-    "percentile": 0.63445
+    "percentile": 0.63466
    },
    "exploitation": "none",
    "latest": "2026-11-04T12:00:00+00:00",
@@ -8887,7 +8907,7 @@
    },
    "epss": {
     "score": 0.00997,
-    "percentile": 0.63956
+    "percentile": 0.63976
    },
    "kev": {
     "added": "2026-10-30",
@@ -8960,7 +8980,7 @@
    },
    "epss": {
     "score": 0.66465,
-    "percentile": 0.99302
+    "percentile": 0.99303
    },
    "kev": {
     "added": "2026-11-10",
@@ -8999,7 +9019,7 @@
    },
    "epss": {
     "score": 0.14872,
-    "percentile": 0.96807
+    "percentile": 0.9681
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9032,7 +9052,7 @@
    },
    "epss": {
     "score": 0.72539,
-    "percentile": 0.99452
+    "percentile": 0.99453
    },
    "exploitation": "none",
    "latest": "2026-11-27T12:00:00+00:00",
@@ -9070,7 +9090,7 @@
    },
    "epss": {
     "score": 0.12579,
-    "percentile": 0.96368
+    "percentile": 0.9637
    },
    "kev": {
     "added": "2026-11-17",
@@ -9102,7 +9122,7 @@
    },
    "epss": {
     "score": 0.77091,
-    "percentile": 0.9956
+    "percentile": 0.99561
    },
    "kev": {
     "added": "2026-11-10",
@@ -9137,7 +9157,7 @@
    },
    "epss": {
     "score": 0.07772,
-    "percentile": 0.94824
+    "percentile": 0.94827
    },
    "kev": {
     "added": "2026-10-30",
@@ -9168,7 +9188,7 @@
    },
    "epss": {
     "score": 0.00723,
-    "percentile": 0.55471
+    "percentile": 0.55484
    },
    "exploitation": "none",
    "latest": "2026-11-25T09:02:57+00:00",
@@ -9205,7 +9225,7 @@
    },
    "epss": {
     "score": 0.28224,
-    "percentile": 0.98164
+    "percentile": 0.98166
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9265,7 +9285,7 @@
    },
    "epss": {
     "score": 0.00765,
-    "percentile": 0.56908
+    "percentile": 0.56922
    },
    "exploitation": "none",
    "latest": "2026-11-20T10:57:43+00:00",
@@ -9288,7 +9308,7 @@
    },
    "epss": {
     "score": 0.40193,
-    "percentile": 0.98677
+    "percentile": 0.98678
    },
    "kev": {
     "added": "2026-11-27",
@@ -9320,7 +9340,7 @@
    },
    "epss": {
     "score": 0.00588,
-    "percentile": 0.4962
+    "percentile": 0.49613
    },
    "exploitation": "none",
    "latest": "2026-11-20T20:17:13.820+00:00",
@@ -9346,7 +9366,7 @@
    },
    "epss": {
     "score": 0.00765,
-    "percentile": 0.56907
+    "percentile": 0.56923
    },
    "exploitation": "none",
    "latest": "2026-11-20T10:57:43+00:00",
@@ -9369,7 +9389,7 @@
    },
    "epss": {
     "score": 0.1637,
-    "percentile": 0.97069
+    "percentile": 0.97071
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9402,7 +9422,7 @@
    },
    "epss": {
     "score": 0.45977,
-    "percentile": 0.9884
+    "percentile": 0.98841
    },
    "exploitation": "none",
    "latest": "2026-11-24T12:00:00+00:00",
@@ -9438,7 +9458,7 @@
    },
    "epss": {
     "score": 0.03269,
-    "percentile": 0.88831
+    "percentile": 0.88841
    },
    "kev": {
     "added": "2026-11-13",
@@ -9501,7 +9521,7 @@
    },
    "epss": {
     "score": 0.22445,
-    "percentile": 0.97766
+    "percentile": 0.97767
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9537,7 +9557,7 @@
    },
    "epss": {
     "score": 0.18333,
-    "percentile": 0.97315
+    "percentile": 0.97317
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9569,7 +9589,7 @@
    },
    "epss": {
     "score": 0.0493,
-    "percentile": 0.92393
+    "percentile": 0.92401
    },
    "kev": {
     "added": "2026-11-20",
@@ -9603,7 +9623,7 @@
    },
    "epss": {
     "score": 0.20709,
-    "percentile": 0.97608
+    "percentile": 0.9761
    },
    "exploitation": "none",
    "latest": "2026-12-03T16:17:51.903+00:00",
@@ -9626,8 +9646,8 @@
     "severity": "High"
    },
    "epss": {
-    "score": 0.03353,
-    "percentile": 0.89108
+    "score": 0.03348,
+    "percentile": 0.89105
    },
    "exploitation": "none",
    "latest": "2026-12-02T16:17:42.330+00:00",
@@ -9651,7 +9671,7 @@
    },
    "epss": {
     "score": 0.068,
-    "percentile": 0.94191
+    "percentile": 0.94197
    },
    "kev": {
     "added": "2026-11-10",
@@ -9681,21 +9701,22 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.07323,
-    "percentile": 0.94562
+    "score": 0.21548,
+    "percentile": 0.97695
    },
    "exploitation": "none",
-   "latest": "2026-12-06T06:12:48Z",
+   "latest": "2026-12-08T12:00:00+00:00",
    "last": [
-    "coverage",
-    "Discussed on Hacker News",
-    "2026-12-06T06:12:48Z"
+    "scores",
+    "EPSS jumped to 22%",
+    "2026-12-08T12:00:00+00:00"
    ],
    "status": [
     "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-11-25T16:17:38.840+00:00"
+    "EPSS jumped to 22%",
+    "2026-12-08T12:00:00+00:00"
    ],
+   "trending": true,
    "poc": "2026-11-25"
   },
   "CVE-2026-127148": {
@@ -9705,8 +9726,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.01994,
-    "percentile": 0.81439
+    "score": 0.02503,
+    "percentile": 0.85309
    },
    "exploitation": "none",
    "latest": "2026-12-03T17:43:10+00:00",
@@ -9730,7 +9751,7 @@
    },
    "epss": {
     "score": 0.38507,
-    "percentile": 0.98617
+    "percentile": 0.98618
    },
    "kev": {
     "added": "2026-11-27",
@@ -9791,7 +9812,7 @@
    },
    "epss": {
     "score": 0.03135,
-    "percentile": 0.88338
+    "percentile": 0.88351
    },
    "exploitation": "none",
    "latest": "2026-11-30T18:18:30.640+00:00",
@@ -9814,7 +9835,7 @@
    },
    "epss": {
     "score": 0.14952,
-    "percentile": 0.96818
+    "percentile": 0.96821
    },
    "kev": {
     "added": "2026-11-24",
@@ -9845,7 +9866,7 @@
    },
    "epss": {
     "score": 0.01121,
-    "percentile": 0.67392
+    "percentile": 0.67418
    },
    "kev": {
     "added": "2026-11-24",
@@ -9875,7 +9896,7 @@
    },
    "epss": {
     "score": 0.01973,
-    "percentile": 0.81215
+    "percentile": 0.81233
    },
    "exploitation": "none",
    "latest": "2026-11-20T18:18:46.813+00:00",
@@ -9902,7 +9923,7 @@
    },
    "epss": {
     "score": 0.00903,
-    "percentile": 0.61091
+    "percentile": 0.61114
    },
    "kev": {
     "added": "2026-11-25",
@@ -9932,7 +9953,7 @@
    },
    "epss": {
     "score": 0.01551,
-    "percentile": 0.76032
+    "percentile": 0.76054
    },
    "kev": {
     "added": "2026-11-25",
@@ -9961,25 +9982,26 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.05559,
-    "percentile": 0.9309
+    "score": 0.54725,
+    "percentile": 0.99045
    },
    "kev": {
     "added": "2026-11-27",
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-27T21:17:13.487+00:00",
+   "latest": "2026-12-08T12:00:00+00:00",
    "last": [
-    "exploitation",
-    "CISA assessed it: exploited in the wild",
-    "2026-11-27T21:17:13.487+00:00"
+    "scores",
+    "EPSS jumped to 55%",
+    "2026-12-08T12:00:00+00:00"
    ],
    "status": [
-    "exploitation",
-    "CISA assessed it: exploited in the wild",
-    "2026-11-27T21:17:13.487+00:00"
+    "scores",
+    "EPSS jumped to 55%",
+    "2026-12-08T12:00:00+00:00"
    ],
+   "trending": true,
    "sys": [
     "Drupal / Drupal"
    ]
@@ -9992,7 +10014,7 @@
    },
    "epss": {
     "score": 0.01662,
-    "percentile": 0.77576
+    "percentile": 0.77596
    },
    "exploitation": "none",
    "latest": "2026-12-04T10:51:24+00:00",
@@ -10015,7 +10037,7 @@
    },
    "epss": {
     "score": 0.01762,
-    "percentile": 0.78863
+    "percentile": 0.78882
    },
    "latest": "2026-12-03T18:23:43+00:00",
    "last": [
@@ -10036,8 +10058,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.02827,
-    "percentile": 0.87091
+    "score": 0.04036,
+    "percentile": 0.90948
    },
    "kev": {
     "added": "2026-12-04",
@@ -10065,6 +10087,10 @@
    "cvss": {
     "score": 9.3,
     "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.03058,
+    "percentile": 0.88066
    },
    "kev": {
     "added": "2026-12-07",
@@ -10096,7 +10122,7 @@
    },
    "epss": {
     "score": 0.0804,
-    "percentile": 0.94954
+    "percentile": 0.94957
    },
    "kev": {
     "added": "2026-11-06",
@@ -10118,6 +10144,28 @@
     "SonicWall / SonicOS"
    ],
    "poc": "2026-11-24"
+  },
+  "CVE-2026-20961": {
+   "name": "Incorrect authorization",
+   "cvss": {
+    "score": 7.2,
+    "severity": "High"
+   },
+   "exploitation": "none",
+   "latest": "2026-12-08T19:18:52.747+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no exploitation confirmed yet",
+    "2026-12-08T19:18:52.747+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no exploitation confirmed yet",
+    "2026-12-08T19:18:52.747+00:00"
+   ],
+   "sys": [
+    "Microsoft / Microsoft Entra Connect"
+   ]
   },
   "CVE-2026-40217": {
    "name": "BerriAI LiteLLM Unprotected Alternate Channel Vulnerability",
@@ -10161,7 +10209,7 @@
    },
    "epss": {
     "score": 0.23562,
-    "percentile": 0.97865
+    "percentile": 0.97867
    },
    "kev": {
     "added": "2026-10-28",
@@ -10199,7 +10247,7 @@
    },
    "epss": {
     "score": 0.00474,
-    "percentile": 0.42623
+    "percentile": 0.42595
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
@@ -10223,7 +10271,7 @@
    },
    "epss": {
     "score": 0.00317,
-    "percentile": 0.2652
+    "percentile": 0.26485
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
@@ -10247,7 +10295,7 @@
    },
    "epss": {
     "score": 0.0148,
-    "percentile": 0.74889
+    "percentile": 0.74912
    },
    "kev": {
     "added": "2026-09-21",
@@ -10286,7 +10334,7 @@
    },
    "epss": {
     "score": 0.02697,
-    "percentile": 0.86461
+    "percentile": 0.86472
    },
    "kev": {
     "added": "2026-11-20",
@@ -10316,25 +10364,26 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.03063,
-    "percentile": 0.88074
+    "score": 0.32436,
+    "percentile": 0.9838
    },
    "kev": {
     "added": "2026-12-04",
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-12-05T05:51:09+00:00",
+   "latest": "2026-12-08T12:00:00+00:00",
    "last": [
     "scores",
-    "NVD scored it CVSS 9.9 Critical",
-    "2026-12-04T20:21:06.017+00:00"
+    "EPSS jumped to 32%",
+    "2026-12-08T12:00:00+00:00"
    ],
    "status": [
     "scores",
-    "NVD scored it CVSS 9.9 Critical",
-    "2026-12-04T20:21:06.017+00:00"
+    "EPSS jumped to 32%",
+    "2026-12-08T12:00:00+00:00"
    ],
+   "trending": true,
    "sys": [
     "Ping Identity / PingIDM"
    ]
@@ -10347,7 +10396,7 @@
    },
    "epss": {
     "score": 0.85283,
-    "percentile": 0.99718
+    "percentile": 0.99719
    },
    "kev": {
     "added": "2026-08-31",
@@ -10379,7 +10428,7 @@
    },
    "epss": {
     "score": 0.0084,
-    "percentile": 0.59259
+    "percentile": 0.59275
    },
    "exploitation": "none",
    "latest": "2026-11-08T17:16:03+00:00",
@@ -10436,7 +10485,7 @@
    },
    "epss": {
     "score": 0.00947,
-    "percentile": 0.62433
+    "percentile": 0.62452
    },
    "exploitation": "none",
    "latest": "2026-11-24T20:18:56.693+00:00",
@@ -10459,7 +10508,7 @@
    },
    "epss": {
     "score": 0.01317,
-    "percentile": 0.71864
+    "percentile": 0.7189
    },
    "kev": {
     "added": "2026-09-11",
@@ -10489,7 +10538,7 @@
    },
    "epss": {
     "score": 0.01841,
-    "percentile": 0.79794
+    "percentile": 0.79811
    },
    "kev": {
     "added": "2026-12-03",
@@ -10518,8 +10567,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.83043,
-    "percentile": 0.99678
+    "score": 0.79097,
+    "percentile": 0.99606
    },
    "kev": {
     "added": "2026-09-27",
@@ -10551,7 +10600,7 @@
    },
    "epss": {
     "score": 0.11406,
-    "percentile": 0.96128
+    "percentile": 0.96131
    },
    "kev": {
     "added": "2026-10-04",
@@ -10581,8 +10630,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.70714,
-    "percentile": 0.99409
+    "score": 0.69493,
+    "percentile": 0.99377
    },
    "kev": {
     "added": "2026-11-18",
@@ -10613,7 +10662,7 @@
    },
    "epss": {
     "score": 0.01097,
-    "percentile": 0.66804
+    "percentile": 0.66824
    },
    "exploitation": "none",
    "latest": "2026-11-24T20:19:01.903+00:00",
@@ -10636,7 +10685,7 @@
    },
    "epss": {
     "score": 0.13093,
-    "percentile": 0.96476
+    "percentile": 0.96479
    },
    "kev": {
     "added": "2026-10-13",
@@ -10677,7 +10726,7 @@
    },
    "epss": {
     "score": 0.76447,
-    "percentile": 0.99547
+    "percentile": 0.99548
    },
    "kev": {
     "added": "2026-10-29",
@@ -10708,7 +10757,7 @@
    },
    "epss": {
     "score": 0.01699,
-    "percentile": 0.78051
+    "percentile": 0.78069
    },
    "exploitation": "none",
    "latest": "2026-11-30T00:00:00+00:00",
@@ -10758,7 +10807,7 @@
    },
    "epss": {
     "score": 0.04822,
-    "percentile": 0.92245
+    "percentile": 0.92253
    },
    "latest": "2026-11-27T08:06:58+00:00",
    "last": [
