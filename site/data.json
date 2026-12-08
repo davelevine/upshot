@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-07T23:28:18+00:00",
+ "generated_at": "2026-12-08T00:28:18+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8322,7 +8322,7 @@
    },
    "epss": {
     "score": 0.01305,
-    "percentile": 0.71585
+    "percentile": 0.7161
    },
    "kev": {
     "added": "2026-10-16",
@@ -8389,7 +8389,7 @@
    },
    "epss": {
     "score": 0.60662,
-    "percentile": 0.99168
+    "percentile": 0.9917
    },
    "kev": {
     "added": "2026-10-16",
@@ -8420,7 +8420,7 @@
    },
    "epss": {
     "score": 0.01822,
-    "percentile": 0.79559
+    "percentile": 0.79574
    },
    "kev": {
     "added": "2026-11-25",
@@ -8512,7 +8512,7 @@
    },
    "epss": {
     "score": 0.87443,
-    "percentile": 0.99755
+    "percentile": 0.99756
    },
    "kev": {
     "added": "2026-10-14",
@@ -8542,7 +8542,7 @@
    },
    "epss": {
     "score": 0.00978,
-    "percentile": 0.63405
+    "percentile": 0.63445
    },
    "exploitation": "none",
    "latest": "2026-11-04T12:00:00+00:00",
@@ -8649,7 +8649,7 @@
    },
    "epss": {
     "score": 0.00997,
-    "percentile": 0.63917
+    "percentile": 0.63956
    },
    "kev": {
     "added": "2026-10-30",
@@ -8722,7 +8722,7 @@
    },
    "epss": {
     "score": 0.66465,
-    "percentile": 0.99301
+    "percentile": 0.99302
    },
    "kev": {
     "added": "2026-11-10",
@@ -8761,7 +8761,7 @@
    },
    "epss": {
     "score": 0.14872,
-    "percentile": 0.96802
+    "percentile": 0.96807
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -8832,7 +8832,7 @@
    },
    "epss": {
     "score": 0.12579,
-    "percentile": 0.96363
+    "percentile": 0.96368
    },
    "kev": {
     "added": "2026-11-17",
@@ -8899,7 +8899,7 @@
    },
    "epss": {
     "score": 0.07772,
-    "percentile": 0.94819
+    "percentile": 0.94824
    },
    "kev": {
     "added": "2026-10-30",
@@ -8930,7 +8930,7 @@
    },
    "epss": {
     "score": 0.00723,
-    "percentile": 0.55419
+    "percentile": 0.55471
    },
    "exploitation": "none",
    "latest": "2026-11-25T09:02:57+00:00",
@@ -8967,7 +8967,7 @@
    },
    "epss": {
     "score": 0.28224,
-    "percentile": 0.98162
+    "percentile": 0.98164
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -8995,7 +8995,7 @@
    },
    "epss": {
     "score": 0.57072,
-    "percentile": 0.99091
+    "percentile": 0.99092
    },
    "kev": {
     "added": "2026-11-03",
@@ -9027,7 +9027,7 @@
    },
    "epss": {
     "score": 0.00765,
-    "percentile": 0.56855
+    "percentile": 0.56908
    },
    "exploitation": "none",
    "latest": "2026-11-20T10:57:43+00:00",
@@ -9050,7 +9050,7 @@
    },
    "epss": {
     "score": 0.40193,
-    "percentile": 0.98675
+    "percentile": 0.98677
    },
    "kev": {
     "added": "2026-11-27",
@@ -9082,7 +9082,7 @@
    },
    "epss": {
     "score": 0.00588,
-    "percentile": 0.49569
+    "percentile": 0.4962
    },
    "exploitation": "none",
    "latest": "2026-11-20T20:17:13.820+00:00",
@@ -9108,7 +9108,7 @@
    },
    "epss": {
     "score": 0.00765,
-    "percentile": 0.56855
+    "percentile": 0.56907
    },
    "exploitation": "none",
    "latest": "2026-11-20T10:57:43+00:00",
@@ -9131,7 +9131,7 @@
    },
    "epss": {
     "score": 0.1637,
-    "percentile": 0.97065
+    "percentile": 0.97069
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9164,7 +9164,7 @@
    },
    "epss": {
     "score": 0.45977,
-    "percentile": 0.98839
+    "percentile": 0.9884
    },
    "exploitation": "none",
    "latest": "2026-11-24T12:00:00+00:00",
@@ -9200,7 +9200,7 @@
    },
    "epss": {
     "score": 0.03269,
-    "percentile": 0.8882
+    "percentile": 0.88831
    },
    "kev": {
     "added": "2026-11-13",
@@ -9232,7 +9232,7 @@
    },
    "epss": {
     "score": 0.89631,
-    "percentile": 0.99788
+    "percentile": 0.99789
    },
    "kev": {
     "added": "2026-11-09",
@@ -9263,7 +9263,7 @@
    },
    "epss": {
     "score": 0.22445,
-    "percentile": 0.97764
+    "percentile": 0.97766
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9299,7 +9299,7 @@
    },
    "epss": {
     "score": 0.18333,
-    "percentile": 0.97312
+    "percentile": 0.97315
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9331,7 +9331,7 @@
    },
    "epss": {
     "score": 0.0493,
-    "percentile": 0.92386
+    "percentile": 0.92393
    },
    "kev": {
     "added": "2026-11-20",
@@ -9365,7 +9365,7 @@
    },
    "epss": {
     "score": 0.20709,
-    "percentile": 0.97604
+    "percentile": 0.97608
    },
    "exploitation": "none",
    "latest": "2026-12-03T16:17:51.903+00:00",
@@ -9389,7 +9389,7 @@
    },
    "epss": {
     "score": 0.03353,
-    "percentile": 0.89098
+    "percentile": 0.89108
    },
    "exploitation": "none",
    "latest": "2026-12-02T16:17:42.330+00:00",
@@ -9413,7 +9413,7 @@
    },
    "epss": {
     "score": 0.068,
-    "percentile": 0.94186
+    "percentile": 0.94191
    },
    "kev": {
     "added": "2026-11-10",
@@ -9444,7 +9444,7 @@
    },
    "epss": {
     "score": 0.07323,
-    "percentile": 0.94557
+    "percentile": 0.94562
    },
    "exploitation": "none",
    "latest": "2026-12-06T06:12:48Z",
@@ -9468,7 +9468,7 @@
    },
    "epss": {
     "score": 0.01994,
-    "percentile": 0.81425
+    "percentile": 0.81439
    },
    "exploitation": "none",
    "latest": "2026-12-03T17:43:10+00:00",
@@ -9492,7 +9492,7 @@
    },
    "epss": {
     "score": 0.38507,
-    "percentile": 0.98615
+    "percentile": 0.98617
    },
    "kev": {
     "added": "2026-11-27",
@@ -9522,7 +9522,7 @@
    },
    "epss": {
     "score": 0.51769,
-    "percentile": 0.98977
+    "percentile": 0.98978
    },
    "kev": {
     "added": "2026-11-20",
@@ -9553,7 +9553,7 @@
    },
    "epss": {
     "score": 0.03135,
-    "percentile": 0.88327
+    "percentile": 0.88338
    },
    "exploitation": "none",
    "latest": "2026-11-30T18:18:30.640+00:00",
@@ -9576,7 +9576,7 @@
    },
    "epss": {
     "score": 0.14952,
-    "percentile": 0.96814
+    "percentile": 0.96818
    },
    "kev": {
     "added": "2026-11-24",
@@ -9607,7 +9607,7 @@
    },
    "epss": {
     "score": 0.01121,
-    "percentile": 0.67355
+    "percentile": 0.67392
    },
    "kev": {
     "added": "2026-11-24",
@@ -9637,7 +9637,7 @@
    },
    "epss": {
     "score": 0.01973,
-    "percentile": 0.81201
+    "percentile": 0.81215
    },
    "exploitation": "none",
    "latest": "2026-11-20T18:18:46.813+00:00",
@@ -9664,7 +9664,7 @@
    },
    "epss": {
     "score": 0.00903,
-    "percentile": 0.61049
+    "percentile": 0.61091
    },
    "kev": {
     "added": "2026-11-25",
@@ -9694,7 +9694,7 @@
    },
    "epss": {
     "score": 0.01551,
-    "percentile": 0.76015
+    "percentile": 0.76032
    },
    "kev": {
     "added": "2026-11-25",
@@ -9724,7 +9724,7 @@
    },
    "epss": {
     "score": 0.05559,
-    "percentile": 0.93085
+    "percentile": 0.9309
    },
    "kev": {
     "added": "2026-11-27",
@@ -9754,7 +9754,7 @@
    },
    "epss": {
     "score": 0.01662,
-    "percentile": 0.77559
+    "percentile": 0.77576
    },
    "exploitation": "none",
    "latest": "2026-12-04T10:51:24+00:00",
@@ -9776,8 +9776,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.01715,
-    "percentile": 0.78269
+    "score": 0.01762,
+    "percentile": 0.78863
    },
    "latest": "2026-12-03T18:23:43+00:00",
    "last": [
@@ -9799,7 +9799,7 @@
    },
    "epss": {
     "score": 0.02827,
-    "percentile": 0.8708
+    "percentile": 0.87091
    },
    "kev": {
     "added": "2026-12-04",
@@ -9851,7 +9851,7 @@
    },
    "epss": {
     "score": 0.0804,
-    "percentile": 0.9495
+    "percentile": 0.94954
    },
    "kev": {
     "added": "2026-11-06",
@@ -9882,7 +9882,7 @@
    },
    "epss": {
     "score": 0.84032,
-    "percentile": 0.99695
+    "percentile": 0.99696
    },
    "kev": {
     "added": "2026-11-18",
@@ -9916,7 +9916,7 @@
    },
    "epss": {
     "score": 0.23562,
-    "percentile": 0.97861
+    "percentile": 0.97865
    },
    "kev": {
     "added": "2026-10-28",
@@ -9934,7 +9934,6 @@
     "EPSS jumped to 24%",
     "2026-11-30T12:00:00+00:00"
    ],
-   "trending": true,
    "sys": [
     "Linux / Linux Kernel",
     "Siemens / SIMATIC S7-1500 CPU 1518-4 PN/DP MFP Firmware",
@@ -9955,7 +9954,7 @@
    },
    "epss": {
     "score": 0.00474,
-    "percentile": 0.42572
+    "percentile": 0.42623
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
@@ -9979,7 +9978,7 @@
    },
    "epss": {
     "score": 0.00317,
-    "percentile": 0.26493
+    "percentile": 0.2652
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
@@ -10003,7 +10002,7 @@
    },
    "epss": {
     "score": 0.0148,
-    "percentile": 0.7487
+    "percentile": 0.74889
    },
    "kev": {
     "added": "2026-09-21",
@@ -10042,7 +10041,7 @@
    },
    "epss": {
     "score": 0.02697,
-    "percentile": 0.8643
+    "percentile": 0.86461
    },
    "kev": {
     "added": "2026-11-20",
@@ -10073,7 +10072,7 @@
    },
    "epss": {
     "score": 0.03063,
-    "percentile": 0.88063
+    "percentile": 0.88074
    },
    "kev": {
     "added": "2026-12-04",
@@ -10103,7 +10102,7 @@
    },
    "epss": {
     "score": 0.85283,
-    "percentile": 0.99717
+    "percentile": 0.99718
    },
    "kev": {
     "added": "2026-08-31",
@@ -10135,7 +10134,7 @@
    },
    "epss": {
     "score": 0.0084,
-    "percentile": 0.59213
+    "percentile": 0.59259
    },
    "exploitation": "none",
    "latest": "2026-11-08T17:16:03+00:00",
@@ -10161,7 +10160,7 @@
    },
    "epss": {
     "score": 0.63047,
-    "percentile": 0.99222
+    "percentile": 0.99223
    },
    "kev": {
     "added": "2026-08-31",
@@ -10192,7 +10191,7 @@
    },
    "epss": {
     "score": 0.00947,
-    "percentile": 0.62392
+    "percentile": 0.62433
    },
    "exploitation": "none",
    "latest": "2026-11-24T20:18:56.693+00:00",
@@ -10215,7 +10214,7 @@
    },
    "epss": {
     "score": 0.01317,
-    "percentile": 0.7184
+    "percentile": 0.71864
    },
    "kev": {
     "added": "2026-09-11",
@@ -10245,7 +10244,7 @@
    },
    "epss": {
     "score": 0.01841,
-    "percentile": 0.79779
+    "percentile": 0.79794
    },
    "kev": {
     "added": "2026-12-03",
@@ -10307,7 +10306,7 @@
    },
    "epss": {
     "score": 0.11406,
-    "percentile": 0.96124
+    "percentile": 0.96128
    },
    "kev": {
     "added": "2026-10-04",
@@ -10337,8 +10336,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.66633,
-    "percentile": 0.99305
+    "score": 0.70714,
+    "percentile": 0.99409
    },
    "kev": {
     "added": "2026-11-18",
@@ -10369,7 +10368,7 @@
    },
    "epss": {
     "score": 0.01097,
-    "percentile": 0.66767
+    "percentile": 0.66804
    },
    "exploitation": "none",
    "latest": "2026-11-24T20:19:01.903+00:00",
@@ -10392,7 +10391,7 @@
    },
    "epss": {
     "score": 0.13093,
-    "percentile": 0.96472
+    "percentile": 0.96476
    },
    "kev": {
     "added": "2026-10-13",
@@ -10433,7 +10432,7 @@
    },
    "epss": {
     "score": 0.76447,
-    "percentile": 0.99546
+    "percentile": 0.99547
    },
    "kev": {
     "added": "2026-10-29",
@@ -10464,7 +10463,7 @@
    },
    "epss": {
     "score": 0.01699,
-    "percentile": 0.78036
+    "percentile": 0.78051
    },
    "exploitation": "none",
    "latest": "2026-11-30T00:00:00+00:00",
@@ -10488,7 +10487,7 @@
    },
    "epss": {
     "score": 0.86655,
-    "percentile": 0.99741
+    "percentile": 0.99742
    },
    "latest": "2026-12-01T17:17:46.270+00:00",
    "last": [
@@ -10514,7 +10513,7 @@
    },
    "epss": {
     "score": 0.04822,
-    "percentile": 0.92239
+    "percentile": 0.92245
    },
    "latest": "2026-11-27T08:06:58+00:00",
    "last": [
