@@ -1309,7 +1309,7 @@ $('confirm-read').addEventListener('close', () => { if ($('confirm-read').return
 // The "…" on the selected story: the one open, or the one just closed, as Feedbin keeps its row selected. It's one element,
 // moved after that row; a redraw of the list detaches it, so it's held here and put back.
 const more = $('card-more'), morePop = $('more-pop'), moreBtn = $('card-more-btn');  // getElementById can't find them while detached
-const selectedUrl = () => readerFor ?? lastClosed;
+const selectedUrl = () => { const u = readerFor ?? lastClosed; return items.some(i => i.url === u) ? u : null; };  // a story's: an edition's or a CVE's row has no "…"
 function placeMore() {
   const card = selectedUrl() && cardFor(selectedUrl());
   if (!card) { closeMore(); more.hidden = true; return; }
@@ -2548,9 +2548,19 @@ function renderTracked() {
   const missing = mine.filter(id => !cveInfo[id]?.last && !cveRead.has(id));
   if (missing.length) Promise.all(missing.map(cvePage)).then(() => { if (filter === 'tracked' && !query) renderTracked(); });
 }
-let lastClosed = null;  // what a swipe left on a phone's list brings back
+// What a swipe left on a phone's list brings back: what the reader showed last, by its row's address (a story's link, an
+// edition's address, or /cve/<ID>), which is also the row kept highlighted. reopener() opens it again, whichever it is.
+let lastClosed = null;
+function reopener(ref) {
+  const cve = ref?.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/)?.[1];
+  if (cve) return () => openCve(cve);
+  const e = ref && editions.find(x => x.url === ref);
+  if (e) return () => openEdition(e.week);
+  const story = ref && items.find(x => x.url === ref);
+  return story ? () => openReader(story) : null;
+}
 function closeReader() {
-  const url = readerFor;
+  const url = readerCve ? `/cve/${readerCve}` : readerFor;  // a CVE page shows over its story, if it has one: the page is what was open
   leaveCve();
   lastClosed = url;
   readerFor = null;
@@ -2704,11 +2714,11 @@ addEventListener('touchmove', e => {
   if (!pan.mode) {
     if (Math.hypot(dx, dy) < 10) return;
     if (Math.abs(dy) > Math.abs(dx)) { pan = null; return; }  // a scroll
-    const story = lastClosed && items.find(x => x.url === lastClosed);
+    const back = reopener(lastClosed);
     pan.mode = home ? (dx < 0 && lastList !== null && exists(lastList) ? 'list' : 'none')
-      : dx > 0 ? 'topics' : story ? 'story' : 'none';
+      : dx > 0 ? 'topics' : back ? 'story' : 'none';
     if (pan.mode === 'none') { pan = null; return; }
-    if (pan.mode === 'story') { document.body.classList.add('dragging'); setDrag(1); openReader(story); }  // in from the right, under the finger
+    if (pan.mode === 'story') { document.body.classList.add('dragging'); setDrag(1); back(); }  // in from the right, under the finger
     else document.body.classList.add('paging');
   }
   e.preventDefault();  // sideways now: the page moves, not the list
@@ -3135,6 +3145,6 @@ async function openEdition(week, opts) {
   if (edWanted !== week) return;
   edWanted = null;
   articles.set(e.url, { content: editionBody(ed, image), minutes: e.minutes });
-  frameFor = null;  // drawn afresh: the read state of its sources may have changed
+  if (frameFor !== e.url) frameFor = null;  // another edition's, or a story's: drawn afresh; this one's, kept as it was
   openReader({ url: e.url, title: ed.headline, publisher: NAMES.weekly, edition: ed }, opts);  // marks it read, and the sidebar's count
 }

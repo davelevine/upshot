@@ -4815,3 +4815,48 @@ def test_g_then_w_goes_to_the_weekly_upshot(browser):
     pg.keyboard.press("w")
     assert until(pg, "filter === 'weekly'")
     assert pg.problems == []
+
+
+def phone_swipe(pg):
+    """A sideways swipe on a phone, through the touch events a finger makes."""
+    cdp = pg.context.new_cdp_session(pg)
+    def swipe(x0, x1, y=500):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y}]})
+        for k in range(1, 9):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + (x1 - x0) * k / 8, "y": y + 2}]})
+            pg.wait_for_timeout(16)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    return swipe
+
+
+def test_on_a_phone_a_swipe_left_reopens_an_edition_or_a_cve_page_as_it_does_a_story(browser):
+    """What was open last comes back on a swipe left in its list, whatever it was: an edition (not one of the stories) or a
+    CVE page opened from Tracked (no story open under it). The story "…" stays off an edition's row."""
+    pg, _ = with_editions(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    swipe = phone_swipe(pg)
+    to_topics = lambda: (pg.tap("#list-back"), pg.wait_for_function("() => document.body.classList.contains('home')"))
+    to_topics()
+    pg.tap("#filters [data-f='weekly']")
+    pg.locator("#items a.ed-row").first.tap()
+    edition_frame(pg).locator("h1").wait_for()
+    assert pg.locator("#card-more").is_hidden(), "a story's actions, never on an edition's row"
+    pg.go_back()
+    wait_until_closed(pg)
+    swipe(330, 60)
+    assert until(pg, "readerFor === 'https://upshot.me/week/2098-11-30' && document.body.classList.contains('reading')")
+    assert edition_frame(pg).locator("h1").inner_text() == "Edition 2 headline"
+    cve = pg.evaluate("Object.keys(cveInfo).find(id => cveInfo[id].name)")
+    pg.go_back()
+    wait_until_closed(pg)
+    pg.evaluate("id => toggleTrack(id)", cve)
+    to_topics()
+    if pg.locator("#f-sec").is_hidden():
+        pg.tap("#filters .f-fold")  # Security's lists, folded away
+    pg.tap("#filters [data-f='tracked']")
+    pg.locator(f'#items a.cve-row[data-cve="{cve}"]').tap()
+    assert until(pg, f"readerCve === '{cve}'")
+    pg.go_back()
+    assert until(pg, "!document.body.classList.contains('reading')")
+    swipe(330, 60)
+    assert until(pg, f"readerCve === '{cve}' && document.body.classList.contains('reading')"), "the CVE page comes back"
+    assert pg.problems == []
