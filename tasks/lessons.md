@@ -510,3 +510,12 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 **Rules:**
 - Before calling a model's output invented, search every field it was given (title, summary, upshot, CVE facts), for the words spelled out as well as abbreviated, and quote what's found or not found.
 - When a claim already made turns out wrong, correct it where it was made (the PR, the user) as soon as it's found; don't rewrite history.
+
+## 2026-12-08 — Check what a composite covers, and that a frame's requests reach the route
+
+**Mistake:** The CVE page composite put the phone over the desktop's right side, where the CVSS gauge sits. I checked the desktop capture on its own but not the composed image. Separately, two smoke flakes came from the reader frame having its own process in Chrome. A route on a host that doesn't exist missed the frame's first request, which failed its lookup. And after Space opened the next story, focus was left with the removed frame, where a key could go unanswered.
+
+**Rules:**
+- Look at every composed image, not just its captures, and check that the phone covers nothing the picture is meant to show.
+- Don't rely on `route()` for a request the reader frame makes as it loads: it can leave before Playwright intercepts in the frame's process. Use something local that behaves the same whether or not the route catches it (a socket that never answers, a `data:` URL).
+- When the app removes a frame that may hold the keyboard, move focus to the page; never leave it with a removed frame. Test it with `document.hasFocus()`, which fails every run, rather than the hang, which shows up about once in 50.
