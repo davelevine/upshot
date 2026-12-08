@@ -83,13 +83,21 @@ def test_the_lead_image_is_the_best_fitting_share_image():
     def judge(title, data):
         judged.append(title)
         return {"verdict": verdicts.get(title, "generic")}
-    ed = {"upshot": [{"text": "t", "cites": [s["url"] for s in week[:4]]}], "sections": [{"key": "ai", "paragraphs": [{"text": "t", "cites": ["https://x.test/4"]}]}]}
+    ed = {"upshot": [{"text": "t", "cites": [s["url"] for s in week[:5]]}, {"text": "t", "cites": ["https://x.test/9"]}],
+          "sections": [{"key": "ai", "paragraphs": [{"text": "t", "cites": ["https://x.test/9"]}]}]}
     assert editions.pick_image(ed, week, get, judge) == {"src": "https://cdn.test/specific.jpg", "story": "https://x.test/4"}
     assert judged == ["Story 3", "Story 4"]  # the publisher's card and the small image never reach the judge
     verdicts["Story 4"] = "generic"
     assert editions.pick_image(ed, week, get, judge)["story"] == "https://x.test/3"  # topical, when nothing's specific
     verdicts["Story 3"] = "generic"
     assert editions.pick_image(ed, week, get, judge) is None                         # generic never leads
+
+
+def test_the_lead_image_is_only_ever_the_headlines_story():
+    week = [story(0, "2026-11-30", pub="A"), story(1, "2026-12-01", pub="B")]
+    get = lambda url, limit: page("https://cdn.test/b.jpg") if url == "https://x.test/1" else (b"<html></html>" if url.startswith("https://x.test") else jpeg(1200, 630))
+    ed = {"upshot": [{"text": "t", "cites": ["https://x.test/0"]}, {"text": "t", "cites": ["https://x.test/1"]}], "sections": []}
+    assert editions.pick_image(ed, week, get, lambda *a: {"verdict": "specific"}) is None  # another story's picture never leads this headline
 
 
 def test_update_writes_numbers_and_prunes(tmp_path):
@@ -177,3 +185,20 @@ def test_a_one_off_run_reaches_further_back(monkeypatch):
     monkeypatch.setattr(editions, "CATCH_UP", 8)
     weeks = editions.due(datetime(2026, 12, 8, 6, tzinfo=ET_TZ), {"2026-11-23", "2026-11-30"})
     assert weeks == ["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"]
+
+
+def test_a_headline_must_be_about_the_first_bullets_story():
+    src = "Broadcom patched vCenter flaw CVE-2026-123890, exploited in the wild."
+    assert editions.headline_holds("Broadcom patches exploited vCenter flaw", src)
+    assert not editions.headline_holds("Anthropic closes $93.5 billion IPO on Nasdaq", src)  # a story the site never ran
+    assert editions.headline_holds("Broadcom’s vCenter flaw exploited", src)  # possessives and curly quotes
+    assert not editions.headline_holds("PHP2Shell flaws exploited before disclosure", src)  # a name as the first word
+    assert editions.headline_holds("Critical vCenter flaw exploited", src)                  # a plain first word passes
+
+
+def test_an_edition_whose_headline_strays_waits_for_the_next_build():
+    out = {"headline": "Anthropic closes IPO on Nasdaq", "upshot": [{"text": "Story 0 shipped 3.2.1.", "cites": [0]}, {"text": "Story 1 matters.", "cites": [1]}], "sections": []}
+    llm, _ = fake_llm(out)
+    assert editions.write("2026-11-30", WEEK, {}, set(), {}, llm, "s") is None
+    out["headline"] = "Story 0 ships 3.2.1"
+    assert editions.write("2026-11-30", WEEK, {}, set(), {}, llm, "s")["headline"] == "Story 0 ships 3.2.1"

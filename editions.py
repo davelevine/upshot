@@ -35,8 +35,8 @@ steps to each story, which the reader can open: no file names, domains, settings
 versions, or what to check for afterward.
 
 Return:
-- headline: this edition's headline, at most 9 words, naming the week's biggest story plainly, as a newspaper would, in
-  sentence case (capitalize only the first word and names).
+- headline: this edition's headline, at most 9 words, about the story of the upshot's first bullet and using only that
+  story's facts, named plainly as a newspaper would, in sentence case (capitalize only the first word and names).
 - upshot: 4 or 5 bullets, the week's most important things across topics: at most 2 from security, and the week's biggest
   story first whatever its topic. Each is one sentence of at most 25 words.
 - sections, in this order: security, ai, infrastructure, engineering, regulation. Each is a list of paragraphs, at most 3
@@ -123,6 +123,17 @@ def checked(parts, stories, week, with_lead=False):
     return out
 
 
+def headline_holds(headline, source):
+    """Whether every name and figure in the headline (a capitalized word, or one with a digit) is in the first bullet's
+    stories, so the headline is about the story the edition leads with and can't bring in its own facts."""
+    text = source.lower()
+    words = [w.strip(".,:;!?\"'()\u2018\u2019\u201c\u201d").removesuffix("'s").removesuffix("\u2019s") for w in headline.split()]
+    # ponytail: sentence case capitalizes the first word, so it's checked only when it looks like a name (a digit, or a
+    # capital after its first letter: PHP2Shell, OpenAI, GPT-6); a plain one ("Anthropic", "Google") passes unchecked
+    named = lambda w, first: any(c.isdigit() for c in w) or (any(c.isupper() for c in w[1:]) if first else w[:1].isupper())
+    return all(w.lower() in text for k, w in enumerate(words) if w and named(w, k == 0))
+
+
 def write(start, items, cve_info, essentials, remedy, llm, site_url):
     """One edition, checked, or None when the week has no stories or too little survives the checks (written again
     next build)."""
@@ -139,7 +150,8 @@ def write(start, items, cve_info, essentials, remedy, llm, site_url):
             seen.add(key)
             sections.append({"key": key, "paragraphs": paragraphs})
     headline = " ".join((out.get("headline") or "").split())
-    if len(upshot) < 2 or not headline:
+    lead = [stories[[i["url"] for i in week].index(u)] for u in upshot[0]["cites"]] if upshot else []
+    if len(upshot) < 2 or not headline or not headline_holds(headline, "\n".join(map(source_text, lead))):
         return None
     cited = list(dict.fromkeys(u for p in upshot + [q for s in sections for q in s["paragraphs"]] for u in p["cites"]))
     by_url = {i["url"]: i for i in week}
@@ -164,10 +176,11 @@ def og_image(page, base):
 
 
 def pick_image(ed, week, get, judge):
-    """The lead image: the share image of a cited story, the upshot's first, that is big enough, not the publisher's
-    site-wide card (the same image on another of its stories that week), and that Haiku doesn't rate generic. A specific
-    image beats a topical one. Returns {src, story} or None. `get(url, limit)` fetches; `judge(story, jpeg)` rates."""
-    order = list(dict.fromkeys([u for p in ed["upshot"] for u in p["cites"]] + [u for s in ed["sections"] for q in s["paragraphs"] for u in q["cites"]]))
+    """The lead image, from the headline's story (the upshot's first bullet's sources) only, so the picture is of what
+    the headline says: the share image that is big enough, not the publisher's site-wide card (the same image on another
+    of its stories that week), and that Haiku doesn't rate generic. A specific image beats a topical one; none fitting,
+    no image. Returns {src, story} or None. `get(url, limit)` fetches; `judge(story, jpeg)` rates."""
+    order = list(dict.fromkeys(ed["upshot"][0]["cites"]))
     by_url = {i["url"]: i for i in week}
     share = {}
     def image_of(url):
