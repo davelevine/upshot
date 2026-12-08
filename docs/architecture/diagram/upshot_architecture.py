@@ -12,7 +12,7 @@ Defaults to upshot-architecture.drawio beside this file.
             | Mini-HLD: read state, from one device to the rest
 
 Places are rows, five columns; each line runs straight up or down to whatever it talks to.
-Sources: build.py, cves.py, extract.mjs, audio.py, audio.mjs, worker.js, wrangler.jsonc, sync/worker.js, site/app.js,
+Sources: build.py, cves.py, editions.py, extract.mjs, audio.py, audio.mjs, worker.js, wrangler.jsonc, sync/worker.js, site/app.js,
 .github/workflows/{build,audio,deploy-sync}.yml.
 """
 import sys
@@ -66,7 +66,7 @@ G1, G2, G3 = (PB + GT) // 2, (GB + FT) // 2, (FB + BT) // 2   # middles of the g
 
 place("OUT", 0, 4, PT, PB, "Outside")
 card("fds", "Publisher feeds", ["Each lists its new stories", "Listed in feeds.opml"], "lu:rss", C[0], PY, CW, RH)
-card("cla", "Claude Haiku", ["Scores, summarizes, writes briefs", "Through the Claude Code CLI"], "si:claude", C[1], PY, CW, RH)
+card("cla", "Claude Haiku", ["Scores, writes briefs and weeklies", "Through the Claude Code CLI"], "si:claude", C[1], PY, CW, RH)
 card("kev", "CVE sources", ["CISA KEV, NVD, CVE.org, EPSS", "Exploit code, Hacker News"], "lu:shield-alert", C[2], PY, CW, RH)
 card("art", "Article pages", ["The publisher's own page", "Where the article text is"], "lu:newspaper", C[3], PY, CW, RH)
 card("kok", "Kokoro model", ["A text-to-speech voice", "From its GitHub releases"], "lu:package", C[4], PY, CW, RH)
@@ -76,9 +76,9 @@ box("HOST", 0, 3, WT, WB, "build workflow")
 card("b1", "Fetch the feeds", ["Every hour", "Only stories it hasn't seen"], "lu:rss", C[0] + 20, WY, IW, RH)
 card("b2", "Score each story", ["Rated and summarized", "Kept if it clears the bar"], "lu:list-filter", C[1] + 20, WY, IW, RH)
 card("b3", "Flag, look up CVEs", ["Flags exploited flaws", "Updates each CVE's page"], "lu:shield-alert", C[2] + 20, WY, IW, RH)
-card("b4", "Pull, then publish", ["Pulls each kept article", "Commits data and CVE pages"], "lu:git-commit-horizontal", C[3] + 20, WY, IW, RH)
+card("b4", "Pull, then publish", ["Pulls articles, writes the weekly", "Commits data, CVEs, editions"], "lu:git-commit-horizontal", C[3] + 20, WY, IW, RH)
 box("CLN", 4, 4, WT, WB, "audio workflow")
-card("aud", "Voice new stories", ["After each build", "With word timings"], "lu:audio-lines", C[4] + 20, WY, IW, RH)
+card("aud", "Voice what's new", ["Stories and weekly editions", "With word timings"], "lu:audio-lines", C[4] + 20, WY, IW, RH)
 
 place("CF", 0, 4, FT, FB, "Cloudflare", CFO)
 card("dob", "Durable Object", ["One per reader", "Holds their read state"], "lu:box", C[0], FY, CW, RH)
@@ -91,7 +91,7 @@ place("PB", 0, 4, BT, BB, "Browser")
 card("dev", "Your other devices", ["Mark a story read on one", "And it's read on the rest"], "lu:smartphone", C[0], SY, CW, RH)
 box("VIS", 1, 4, ST, SB, "the page")
 card("s1", "Stories", ["Each day's, newest first", "With the upshot of each"], "lu:list", C[1] + 20, SY, IW, RH)
-card("s2", "Reader", ["Articles, in a sandboxed frame", "And each CVE's page"], "lu:book-open", C[2] + 20, SY, IW, RH)
+card("s2", "Reader", ["Articles, in a sandboxed frame", "CVE pages, weekly editions"], "lu:book-open", C[2] + 20, SY, IW, RH)
 card("s3", "Read state", ["Read, saved and tracked", "Synced if you turn it on"], "lu:check-check", C[3] + 20, SY, IW, RH)
 card("s4", "Listen", ["Plays a story's audio", "Straight from the bucket"], "lu:headphones", C[4] + 20, SY, IW, RH)
 
@@ -157,7 +157,7 @@ for i, (st, dashed, t) in enumerate(boxes):
 
 steps = [("①", "the Worker's cron starts the build"),
          ("②", "it fetches the feeds"),
-         ("③", "Claude Haiku scores each new story"),
+         ("③", "Haiku scores stories; Mondays, the weekly"),
          ("④", "it flags exploited flaws, updates CVE pages"),
          ("⑤", "it pulls each kept story's article"),
          ("⑥", "and stores the text in KV"),

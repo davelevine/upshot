@@ -46,7 +46,9 @@ node --test 'tests/*.test.js'
 
 [`test_cves.py`](../test_cves.py) checks [`cves.py`](../cves.py) against scripted NVD, CVE.org, EPSS, PoC-in-GitHub and Hacker News answers: the timeline it builds from NVD's history, its caching and NVD budget, trending, and the brief's figure check.
 
-[`test_audio.py`](../test_audio.py) runs `audio.py` with the voice, the encoder, the bucket and the stored articles scripted, so it needs neither Kokoro nor Cloudflare; [`tests/audio.test.js`](../tests/audio.test.js) checks the blocks `audio.mjs` makes of a story. Voicing for real needs `pip install -r requirements-audio.txt` and the two model files the Audio workflow downloads.
+[`test_editions.py`](../test_editions.py) checks [`editions.py`](../editions.py) with a scripted model and scripted share images: which weeks are due, the per-sentence check, the headline's tie to the first bullet, the lead image's pick, retries and `weekly.xml`.
+
+[`test_audio.py`](../test_audio.py) runs `audio.py` with the voice, the encoder, the bucket and the stored articles scripted, so it needs neither Kokoro nor Cloudflare; [`tests/audio.test.js`](../tests/audio.test.js) checks the blocks `audio.mjs` makes of a story and of a Weekly Upshot edition. Voicing for real needs `pip install -r requirements-audio.txt` and the two model files the Audio workflow downloads.
 
 Sync's Durable Object rules are unit-tested against a real SQLite with a controllable clock, in `tests/reader.test.js`.
 

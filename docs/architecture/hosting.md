@@ -4,7 +4,7 @@ Upshot is served by Cloudflare Workers and built and deployed from GitHub. This 
 
 ## The Worker
 
-[`worker.js`](../../worker.js) serves the static files from `site/`, answers `/api/read` from KV, fetches a page an article links to for `/api/link` ([The site](site.md#the-reader)), writes a reader's Exposure as an RSS feed for `/stack-feed` ([The site](site.md#exposure)), passes `/api/sync` and `/api/auth/*` to `upshot-sync`, and starts the build on a cron trigger ([Configuration](../setup/configuration.md)). Pages get a per-request CSP nonce. [`wrangler.jsonc`](../../wrangler.jsonc) sets the `ARTICLES` KV binding, the `FONTS` R2 binding, the `SYNC` service binding, the custom domain, and Workers Logs.
+[`worker.js`](../../worker.js) serves the static files from `site/`, answers `/api/read` from KV, fetches a page an article links to for `/api/link` ([The site](site.md#the-reader)), writes a reader's Exposure as an RSS feed for `/stack-feed` ([The site](site.md#exposure)), names a Weekly Upshot edition's page at `/week/<monday>` with its headline and lead image ([The site](site.md#the-weekly-upshot)), passes `/api/sync` and `/api/auth/*` to `upshot-sync`, and starts the build on a cron trigger ([Configuration](../setup/configuration.md)). Pages get a per-request CSP nonce. [`wrangler.jsonc`](../../wrangler.jsonc) sets the `ARTICLES` KV binding, the `FONTS` R2 binding, the `SYNC` service binding, the custom domain, and Workers Logs.
 
 ### Caching
 
@@ -30,10 +30,10 @@ Listen's audio, which the Audio workflow makes ([The pipeline](pipeline.md#audio
 
 | Workflow | Runs on | What it does |
 | -------- | ------- | ------------ |
-| [Build](../../.github/workflows/build.yml) | Hourly, manual, PRs | Fetches, scores and publishes. Not on PRs: its token can write to the repo, and a PR runs the PR's code. Manual runs take an optional `backfill_days`. |
+| [Build](../../.github/workflows/build.yml) | Hourly, manual, PRs | Fetches, scores and publishes. Not on PRs: its token can write to the repo, and a PR runs the PR's code. Manual runs take an optional `backfill_days`, and `edition_weeks` for older Weekly Upshot editions. |
 | Build › smoke | PRs | Read-only. The Python and JavaScript tests, then the browser smoke test against `wrangler dev` ([Development](../development.md)). |
 | [Deploy sync](../../.github/workflows/deploy-sync.yml) | Push to `main`, manual | Runs sync's unit tests, then `wrangler deploy -c sync/wrangler.jsonc`. |
-| [Audio](../../.github/workflows/audio.yml) | After each build, manual, PRs | Voices stories without audio and uploads them to the audio bucket. Manual runs take an optional `budget_minutes`, for a backfill. On PRs that change it, a dry run voices two stories and uploads nothing. Outside PRs, runs only when `AUDIO_URL` is set. |
+| [Audio](../../.github/workflows/audio.yml) | After each build, manual, PRs | Voices editions, then stories, without audio and uploads them to the audio bucket. Manual runs take an optional `budget_minutes`, for a backfill. On PRs that change it, a dry run voices two stories and uploads nothing. Outside PRs, runs only when `AUDIO_URL` is set. |
 
 ## Secrets
 
