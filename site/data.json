@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T08:28:06+00:00",
+ "generated_at": "2026-12-08T09:27:45+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9833,11 +9833,11 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-12-07T20:18:10.033+00:00",
+   "latest": "2026-12-08T06:10:57+00:00",
    "last": [
-    "exploitation",
-    "CISA assessed it: exploited in the wild",
-    "2026-12-07T20:18:10.033+00:00"
+    "coverage",
+    "Also covered by The Hacker News",
+    "2026-12-08T06:10:57+00:00"
    ],
    "status": [
     "exploitation",
