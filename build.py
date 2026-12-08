@@ -1,4 +1,5 @@
 """Fetch feeds, classify + summarize new items with an LLM, write the static site data."""
+import base64
 import hashlib
 import html
 import io
@@ -21,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 import feedparser
 
+import editions
 from cves import get_json, kev_entry, update_cves
 from PIL import Image, ImageDraw, ImageFont
 
@@ -236,6 +238,26 @@ def llm(system, user, schema, whole=False):
     if MODEL not in out.get("modelUsage", {}):
         raise RuntimeError(f"answered by {list(out.get('modelUsage', {}))}, not {MODEL}")
     return out["structured_output"] if whole else next(iter(out["structured_output"].values()))  # an object holding one list
+
+
+def llm_image(system, text, jpeg, schema):
+    """One structured call about an image (the Weekly Upshot's lead image), as llm() but with the picture in the message:
+    the CLI takes images only as stream-json input, which needs stream-json output, so the result is its last line."""
+    msg = {"type": "user", "message": {"role": "user", "content": [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(jpeg).decode()}},
+        {"type": "text", "text": text}]}}
+    r = subprocess.run(
+        [CLAUDE, "-p", "--model", MODEL, "--system-prompt", system, "--tools", "", "--no-session-persistence", "--setting-sources", "",
+         "--strict-mcp-config", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(schema)],
+        input=json.dumps(msg) + "\n", capture_output=True, text=True, timeout=300, cwd=tempfile.gettempdir())
+    out = next((j for line in reversed(r.stdout.splitlines()) if line.startswith("{") and (j := json.loads(line)).get("type") == "result"), None)
+    if not out:
+        raise RuntimeError(f"claude exited {r.returncode}: {(r.stderr or r.stdout)[-300:]}")
+    if out.get("is_error") or "structured_output" not in out:
+        raise RuntimeError(f"claude error: {str(out.get('result'))[:300]}")
+    if MODEL not in out.get("modelUsage", {}):
+        raise RuntimeError(f"answered by {list(out.get('modelUsage', {}))}, not {MODEL}")
+    return out["structured_output"]
 
 
 # The fix values, one wording for every prompt that asks for them.
@@ -706,9 +728,12 @@ def rss_body(i, why=None):
             + (f"<p><b>What to do:</b> {e(why)}</p>" if why else ""))
 
 
+def xml_esc(s):  # less the control characters XML 1.0 forbids, which a feed can carry and a strict reader rejects the file for
+    return html.escape(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", s), quote=False)
+
+
 def rss(items, weekly=None, title="Upshot", link="/", description="The week’s tech news, minus the noise."):
-    def esc(s):  # less the control characters XML 1.0 forbids, which a feed can carry and a strict reader rejects the file for
-        return html.escape(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", s), quote=False)
+    esc = xml_esc
     why = {p["url"]: p["why"] for p in (weekly or {}).get("items", [])}
     entries = "".join(
         f"<item><title>{esc(rss_label(i) + i['title'])}</title><link>{esc(i['url'])}</link><guid>{esc(i['url'])}</guid>"
@@ -1153,6 +1178,10 @@ def main():
             i.pop("exploited", None)  # retracted by hand: not-exploited.txt
     print(f"Remedies read from upshots: {add_late_fixes(data['items'])}")  # flaws flagged after they were published
     print(f"CVE pages, NVD calls: {update_cves(data, kev, repeated, llm=llm)}")
+    written = editions.update(data, now().astimezone(SITE_TZ), SITE / "weeks", llm,
+                              lambda title, jpeg: llm_image(editions.JUDGE_PROMPT, f"Story: {title}", jpeg, editions.JUDGE_SCHEMA),
+                              get, REMEDY, SITE_URL, (today - timedelta(days=KEEP_DAYS)).isoformat())
+    print(f"Weekly Upshot editions written: {', '.join(written) or 'none'}")
     data["generated_at"] = now().isoformat(timespec="seconds")
     data["tz"] = SITE_TZ.key
     data["audio"] = AUDIO_URL
@@ -1161,6 +1190,8 @@ def main():
     data_path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     for name, xml in feeds_for(data["items"], data.get("weekly")).items():
         (SITE / name).write_text(xml)
+    eds = [json.loads((SITE / "weeks" / f"{e['week']}.json").read_text()) for e in data["editions"]]
+    (SITE / "weekly.xml").write_text(editions.rss(eds, SITE_URL, xml_esc, lambda at: format_datetime(datetime.fromisoformat(at))))
     write_og(data, today)
     STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
     names = {u: t for t, u in feeds}
