@@ -58,6 +58,24 @@
   },
   {
    "date": "2026-12-08",
+   "published": "2026-12-08T00:00:00+00:00",
+   "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
+   "url": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
+   "publisher": "Google AI",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Google AI describes tuning Splash Attention on Ironwood TPU v7x using standard JAX and XLA changes, reporting up to 1.10x speedup over specialized kernels.",
+   "relevance": 6,
+   "added": "2026-12-08T17:27:51+00:00",
+   "minutes": 13,
+   "tldr": [
+    "Non-kernel JAX Splash Attention, tuned through XLA compiler co-design, beat a custom kernel on Ironwood (TPU v7x): 1.10x on one 128-head config, 1.15x geometric mean across 20.",
+    "Teams maintaining specialized Pallas attention kernels for TPU v7x face ongoing engineering effort as attention variants such as GQA and sliding-window masks multiply.",
+    "Write attention in standard JAX, then tune XLA lowering with with_layout_constraint, must_fuse_call, buffering_level, and window bounds."
+   ]
+  },
+  {
+   "date": "2026-12-08",
    "published": "2026-12-08T12:00:00+00:00",
    "title": "OpenAI Builds AI-Powered Performance Factory to Keep ChatGPT Running Fast",
    "url": "https://www.infoq.com/news/2026/12/openai-performance-factory/",
@@ -8282,7 +8300,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T16:28:07+00:00",
+ "generated_at": "2026-12-08T17:28:02+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
