@@ -502,3 +502,11 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 **Rules:**
 - Before calling an idea infeasible for cost or limits, look up the platform's current free tier (the docs, with dates), and give the numbers.
 - Say "assumed" when a constraint hasn't been checked.
+
+## 2026-12-08 — Search every field before saying something was made up
+
+**Mistake:** I told the user the November 16 edition's headline ("Anthropic closes $93.5 billion IPO on Nasdaq") named a story the site never ran, and wrote it into a commit and a PR. The story was there: Anthropic's announcement on November 20, with the $93.5 billion in its upshot. I had searched only headlines and summaries, and for the abbreviation "IPO" rather than "initial public offering". The real defect was narrower: the headline's story wasn't cited by the edition, and the image came from another story.
+
+**Rules:**
+- Before calling a model's output invented, search every field it was given (title, summary, upshot, CVE facts), for the words spelled out as well as abbreviated, and quote what's found or not found.
+- When a claim already made turns out wrong, correct it where it was made (the PR, the user) as soon as it's found; don't rewrite history.
