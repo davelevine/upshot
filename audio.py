@@ -73,13 +73,17 @@ def candidates(items, index, editions=()):
     """Editions with no audio, newest first, then stories still to voice, newest first: those with no audio, and those
     voiced from their card (the article couldn't be stored then), whose article may be stored by now. A story waits for
     its upshot (no "tldr" yet means the build will try again), since the upshot is read second. Editions are few and
-    the newest matters most, so they go first; one is never a card. Each comes as {url, title, edition}."""
+    the newest matters most, so they go first; one is never a card, and one written again after it was voiced (its file
+    deleted, to have the build rewrite it) is voiced again, under a new revision. Each comes as {url, title, edition}."""
     def due(i):
         had = index.get(key_for(i["url"]))
         return had is None or had.get("card")  # an entry from before "card" was kept: none was a card (checked 2026-11-20)
     todo = [i for i in items if "tldr" in i and due(i)]
+    def stale(e):
+        had = index.get(key_for(e["url"]))
+        return had is None or ("at" in e and "at" in had and datetime.fromisoformat(e["at"]) > datetime.fromisoformat(had["at"]))
     eds = [{"url": e["url"], "title": f"The Weekly Upshot, {e['headline']}", "edition": e}
-           for e in sorted(editions, key=lambda e: e["week"], reverse=True) if key_for(e["url"]) not in index]
+           for e in sorted(editions, key=lambda e: e["week"], reverse=True) if stale(e)]
     return eds + sorted(todo, key=lambda i: (i.get("published") or i["date"], i.get("added") or ""), reverse=True)
 
 
