@@ -8170,7 +8170,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T00:28:18+00:00",
+ "generated_at": "2026-12-08T01:28:21+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8312,7 +8312,7 @@
     "Facebook / React",
     "Vercel / Next.js"
    ],
-   "poc": "0000-00-00"
+   "poc": "2025-12-03"
   },
   "CVE-2025-61624": {
    "name": "Fortinet Multiple Products Path Traversal Vulnerability",
