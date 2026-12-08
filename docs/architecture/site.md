@@ -87,7 +87,7 @@ Stories that name a tracked CVE show a shield beside their age. Tracking syncs l
 
 Each Monday's edition of the week before ([The pipeline](pipeline.md#the-weekly-upshot)) is listed under **The Weekly Upshot**, under All, newest first. A row gives the week, the stories it covers and its read time, with its first bullet. An edition is unread (bold, and counted in the sidebar) until it's opened, and its read state syncs like a story's, by its address. `G` then `W` opens the list.
 
-An edition opens in the reader at `/week/<monday>`, which the Worker names with its headline and first bullet, its lead image as the link preview's. Its page, drawn by [`site/edition.js`](../../site/edition.js):
+An edition opens in the reader at `/week/<monday>`, which the Worker names with its headline and first bullet, its lead image as the link preview's. While the list shows, the files of the newest three unread editions are fetched ahead, and an edition shows as soon as its page is drawn, its image filling in after. Its page, drawn by [`site/edition.js`](../../site/edition.js):
 
 - **Masthead:** "The Weekly Upshot" and the edition's number, over its headline, then the week and read time.
 - **Lead image,** when it has one, at a share image's 1.91:1 so nothing in it is cut, edge to edge on a phone, credited to its story. One that won't load is left out.
