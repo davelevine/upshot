@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BLOCKS, INSIDE, blocksFor, siteStore, storyBlocks } from '../audio.mjs';
+import { BLOCKS, INSIDE, blocksFor, editionBlocks, siteStore, storyBlocks } from '../audio.mjs';
 import { dns, readArticle } from '../extract.mjs';
 import { keyFor } from '../worker.js';
+import { parseHTML } from 'linkedom';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -128,4 +129,40 @@ test("the frame marks the same blocks the audio was timed by", () => {
 test('a definition list reads each term with its definition', () => {
   assert.deepEqual(texts('<dl><dt>Term</dt><dd>Its definition.</dd><dt><p>Wrapped term</p></dt><dd>Another.</dd></dl>'),
     ['text: Term', 'text: Its definition.', 'text: Wrapped term', 'text: Another.']);
+});
+
+// An edition as editions.py writes it to site/weeks/<monday>.json.
+const edition = {
+  week: '2026-11-30', end: '2026-12-06', url: 'https://upshot.me/week/2026-11-30', headline: 'TeamCity flaw under attack',
+  upshot: [{ text: 'Attackers exploit TeamCity.', cites: ['https://a.test/1'] }, { text: 'A <new> model & more.', cites: ['https://b.test/2', 'https://a.test/1'] }],
+  sections: [
+    { key: 'security', paragraphs: [{ lead: 'Chrome patches a zero-day', text: 'Google fixed CVE-2026-1234.', cites: ['https://a.test/1'] },
+      { text: 'A paragraph without a lead.', cites: ['https://b.test/2'] }] },
+    { key: 'ai', paragraphs: [{ lead: 'Amazon opens weights', text: 'Amazon released them.', cites: ['https://b.test/2', 'https://gone.test/'] }] },
+  ],
+  refs: { 'https://a.test/1': ['Ars', 'A'], 'https://b.test/2': ['The Verge', 'B'] }, words: 30, no: 1, at: '2026-12-07T05:00:00-05:00',
+};
+
+test('an edition reads as its spoken title, its upshot, then each section and paragraph, without what only the eye needs', () => {
+  assert.deepEqual(editionBlocks(edition), [
+    { kind: 'title', text: 'The Weekly Upshot, November 30 to December 6. TeamCity flaw under attack' },
+    { kind: 'upshot', text: 'The upshot. Attackers exploit TeamCity. A <new> model & more.' },  // no sources read
+    { kind: 'head', text: 'Security' },
+    { kind: 'head', text: 'Chrome patches a zero-day' },
+    { kind: 'text', text: 'Google fixed CVE-2026-1234.' },
+    { kind: 'text', text: 'A paragraph without a lead.' },  // no lead, no head block
+    { kind: 'head', text: 'AI' },
+    { kind: 'head', text: 'Amazon opens weights' },
+    { kind: 'text', text: 'Amazon released them.' },
+  ]);
+});
+
+test("an edition's image and its credit are no block, so the count is the page's either way", () => {
+  const withImage = { ...edition, image: { src: 'https://a.test/i.jpg', story: 'https://a.test/1' } };
+  assert.deepEqual(editionBlocks(withImage), editionBlocks(edition));
+  // The page as the frame sees it, counted with the frame's rule: the date line isn't a block, the figure isn't either.
+  const h = { esc: s => s, text: s => s, cite: u => `<a href="${u}">${withImage.refs[u]?.[0]}</a>`, flag: () => '<b>Exploited</b>', label: k => k, image: true };
+  const { document } = parseHTML(`<main><h1>H</h1><div class="meta">Edition 1</div>${globalThis.Edition.body(withImage, h)}</main>`);
+  const frame = [...document.querySelectorAll(BLOCKS)].filter(n => !n.parentElement.closest(INSIDE) && n.textContent.trim());
+  assert.equal(frame.length, editionBlocks(withImage).length);
 });

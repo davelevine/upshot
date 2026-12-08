@@ -40,7 +40,7 @@ This guide sets up your own copy of Upshot: a fork that builds every hour on Git
 
 ## Check that it worked
 
-- The Build run finishes and commits `site/data.json` and the RSS feeds (`site/rss.xml`, `site/essentials.xml`, `site/exploited.xml`) to `main`.
+- The Build run finishes and commits `site/data.json` and the RSS feeds (`site/rss.xml`, `site/essentials.xml`, `site/exploited.xml`, `site/weekly.xml`) to `main`.
 - About a minute later, your site loads with the last month's stories.
 - Opening a story shows the article in the reader. If it shows only the summary, check the three `CF_` secrets from step 4.
 

@@ -17,6 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://upshot.me/">
 <link rel="alternate" type="application/rss+xml" title="Upshot" href="/rss.xml">
+<link rel="alternate" type="application/rss+xml" title="The Weekly Upshot" href="/weekly.xml">
 <link rel="alternate" type="application/rss+xml" title="Upshot: Essentials" href="/essentials.xml">
 <link rel="alternate" type="application/rss+xml" title="Upshot: Exploited" href="/exploited.xml">
 <link rel="preload" href="/fonts/licensed/Sohne-Buch" as="font" type="font/woff2" crossorigin>
@@ -789,6 +790,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   /* A CVE's page in the reader pane (app.js cveHtml): its own scroll, the article column's width */
   @font-face { font-family: "Domaine Display"; src: url("/fonts/licensed/Domaine-DisplayMedium") format("woff2"); font-weight: 600; ascent-override: 97%; font-display: swap; }  /* its heading, as an article's; fetched only once a CVE page shows */
   body.cve-open :is(#reader-listen, .send-wrap, #reader-send, #reader-later, #reader-unread) { display: none !important; }  /* the story's actions; Track is on the page */
+  body.edition-open :is(#reader-later, #reader-unread) { display: none !important; }  /* an edition is listened to and shared, not saved or marked */
+  .ed-row .cve-mark svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }  /* an edition's row: the sidebar's icon where a story has its publisher */
   /* The reader's text sizes, as the article's steps (17, 18, 20, 22px): the whole page scales, gauge and all */
   .reader-body[data-size="0"] .cve-page > * { zoom: .944; } .reader-body[data-size="2"] .cve-page > * { zoom: 1.111; } .reader-body[data-size="3"] .cve-page > * { zoom: 1.222; }
   .reader-body[data-fluid="1"] .cve-page { padding-left: max(24px, 6% - 20px); padding-right: max(24px, 6% - 20px); }  /* fluid width, as an article's */
@@ -923,6 +926,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
       </summary>
       <div class="feeds-list">
         <a class="icon-btn" href="/rss.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="menu-label">All stories</span></a>
+        <a class="icon-btn" href="/weekly.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V9"/><path d="M5 4v15a1 1 0 0 0 1 1h13"/><path d="M8 8h6M8 12h6M8 16h4"/></svg><span class="menu-label">The Weekly Upshot</span></a>
         <a class="icon-btn" href="/essentials.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="menu-label">Essentials</span></a>
         <a class="icon-btn" href="/exploited.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg><span class="menu-label">Exploited</span></a>
       </div>
@@ -1060,6 +1064,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
       <div class="sc-row"><span>Next unread story</span><span class="sc-keys"><kbd>Space</kbd></span></div>
       <div class="sc-row"><span>Scroll up</span><span class="sc-keys"><kbd>Shift</kbd><span class="sc-sep">+</span><kbd>Space</kbd></span></div>
       <div class="sc-row"><span>Go to All</span><span class="sc-keys"><kbd>G</kbd><span class="sc-sep">then</span><kbd>A</kbd></span></div>
+      <div class="sc-row"><span>Go to The Weekly Upshot</span><span class="sc-keys"><kbd>G</kbd><span class="sc-sep">then</span><kbd>W</kbd></span></div>
       <div class="sc-row"><span>Go to Essentials</span><span class="sc-keys"><kbd>G</kbd><span class="sc-sep">then</span><kbd>E</kbd></span></div>
       <div class="sc-row"><span>Go to Read later</span><span class="sc-keys"><kbd>G</kbd><span class="sc-sep">then</span><kbd>L</kbd></span></div>
       <div class="sc-row"><span>Go to Tracked</span><span class="sc-keys"><kbd>G</kbd><span class="sc-sep">then</span><kbd>T</kbd></span></div>
@@ -1132,7 +1137,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
-<script src="/app.js?v=8ccbd6563a"></script>
+<script src="/edition.js?v=3e7ceb0071"></script>
+<script src="/app.js?v=9c9613daae"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

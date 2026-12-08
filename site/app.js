@@ -27,13 +27,13 @@ function watchEnd() {
 }
 watchEnd();
 docked.addEventListener('change', watchEnd);
-let tz, iconArt = {}, icons = new Set(), items = [], cveInfo = {}, filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
-const NAMES = { all: 'All', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', stack: 'Exposure', ...CATS };
+let tz, iconArt = {}, icons = new Set(), items = [], editions = [], cveInfo = {}, filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
+const NAMES = { all: 'All', weekly: 'The Weekly Upshot', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', stack: 'Exposure', ...CATS };
 const label = f => NAMES[f];
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
 const listed = i => !!i.exploited && ageMins(i) < EXPLOITED_DAYS * 1440;
-const exists = f => (f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : f === 'tracked' ? trackedIds().length > 0 : true);  // the three lists come and go
+const exists = f => (f === 'weekly' ? editions.length > 0 : f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : f === 'tracked' ? trackedIds().length > 0 : true);  // the three lists come and go
 const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : f === 'tracked' ? tracksStory(i) : f === 'stack' ? inStack(i) : cat(i.category) === f);
 const plural = (n, one, many) => (n === 1 ? one : many);
 // What the list showing holds, counted: a topic is where the stories are ("3 stories in Other"), not a word about them ("3 Other stories").
@@ -447,6 +447,8 @@ function renderFilters() {
     + `<button type="button" class="f-fold" aria-expanded="${secOpen}" aria-controls="f-sec" aria-label="Security’s lists">${CHEVRON}</button>${n ? `<span class="f-count" aria-hidden="true">${n}</span>` : ''}</div>`
     + `<div class="f-sub" id="f-sec" role="group" aria-label="Security’s lists"${secOpen ? '' : ' hidden'}>${secLists}</div>`;
   $('filters').innerHTML = btn('all', unreadAll, '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>') +
+    // The Weekly Upshot, under All: the week before, each Monday. Counts editions not yet opened.
+    (editions.length ? btn('weekly', editions.filter(e => !isRead(e.url)).length, EDITION_ICON) : '') +
     (picks.size ? btn('essentials', unreadPicks, '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>') : '') +
     // Read later counts what's saved, read or not: it empties as stories are unsaved, not as they're read. Always listed:
     // it's the reader's own list, not one the news fills, and the bookmark in the reader is otherwise all that tells of it.
@@ -487,6 +489,7 @@ function showMore(to) { const from = limit; limit = to; renderPage(from); }
 function renderItems(keepLimit) {
   if (!keepLimit) { limit = PAGE; held.clear(); }
   if (filter === 'tracked' && !query) return renderTracked();
+  if (filter === 'weekly' && !query) return renderWeekly();
   const ql = query.toLowerCase();
   shown = ql ? items.filter(i => inList(i, scoped ? filter : 'all') && searchHit(i, ql))
     : items.filter(i => inList(i, filter) && (!hidesRead() || isUnread(i) || held.has(i.url) || i.url === readerFor));
@@ -738,7 +741,7 @@ function syncChip() {
 }
 function openSearch() {
   if (searching()) return $('search-q').focus();
-  scoped = filter !== 'all';
+  scoped = filter !== 'all' && filter !== 'weekly';  // editions aren't searched: from their list, search every story
   syncChip();
   document.body.classList.add('searching');
   $('search-drawer').inert = false;
@@ -804,13 +807,13 @@ const kept = new Set(storedList('kept'));
 // Stores a value as JSON, a Set as its list.
 const put = (k, v) => localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v));
 const saveKept = () => put('kept', kept);
-const older = url => { const i = items.find(x => x.url === url); return !i || arrived(i) <= Date.parse(since); };
+const older = url => { const i = items.find(x => x.url === url); return i ? arrived(i) <= Date.parse(since) : !editions.some(e => e.url === url); };  // an edition stays unread until opened
 const isRead = url => readSet.has(url) || (older(url) && !kept.has(url) && !picks.has(url));  // essentials stay unread until opened
 const isUnread = i => !isRead(i.url);
 const saveRead = () => put('read', readSet);
 function pruneRead() {
   loadSync();  // the marks as stored: see loadSync
-  const urls = new Set([...items.map(i => i.url), ...Object.keys(cveInfo).flatMap(id => [nvdUrl(id), seenKey(id)])]), weekAgo = Date.now() - 7 * 864e5;
+  const urls = new Set([...items.map(i => i.url), ...editions.map(e => e.url), ...Object.keys(cveInfo).flatMap(id => [nvdUrl(id), seenKey(id)])]), weekAgo = Date.now() - 7 * 864e5;
   for (const u of readSet) if (!urls.has(u)) readSet.delete(u);
   for (const u of kept) if (!urls.has(u)) kept.delete(u);
   // A synced mark for a story this tab hasn't loaded may be for one a newer build added; it's kept for a week.
@@ -1283,7 +1286,8 @@ function markAllRead(list) {
 let titleUnread = 0;
 function setTitle(unreadAll = titleUnread) {
   titleUnread = unreadAll;
-  const open = readerCve || (readerFor && items.find(x => x.url === readerFor)?.title);
+  const ed = readerFor && editions.find(x => x.url === readerFor);
+  const open = readerCve || (ed ? `${NAMES.weekly} \u00b7 ${edRange(ed)}` : readerFor && items.find(x => x.url === readerFor)?.title);
   document.title = (unreadAll ? `(${unreadAll}) ` : '') + (open ? `${open} \u00b7 Upshot` : filter === 'all' ? 'Upshot \u00b7 The week\u2019s tech news, minus the noise' : `${label(filter)} \u00b7 Upshot`);
 }
 // With a story open beside the list, the list's first stop (shown on focus) jumps to the story, so the keyboard needn't
@@ -1382,7 +1386,7 @@ function syncLater() {
 }
 function toggleLater() {
   const url = readerFor;
-  if (!url) return;
+  if (!url || document.body.classList.contains('edition-open')) return;  // an edition isn't saved: Read later lists stories
   loadSync();  // another tab's saves first: see loadSync
   const on = isSaved(url) ? 0 : 1;
   if (on || syncOn) later[url] = [on, Date.now()]; else delete later[url];
@@ -1610,6 +1614,7 @@ function load() {
     // Newest first, by the same age each row shows, so the list never reads 7h, 15h, 11h. Stable: score breaks ties.
     items = items.map(i => [ageMins(i), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
     weekly = data.weekly;
+    editions = data.editions || [];  // The Weekly Upshot (editions.py), newest first
     icons = new Set(data.icons || []);
     iconArt = data.iconArt || {};
     pruneRead();
@@ -1742,10 +1747,11 @@ addEventListener('click', e => {
   if (n >= 0) parent.postMessage({ tw: 'seek', n: n }, '*');
 });
 // A plain click on a link in the article opens it in the page's reader of it; a modified or middle click opens the site.
-// Not the headline or the "Read it on" button, which are the story itself, nor in a page so opened (data-extracted).
+// Not the headline or the "Read it on" button, which are the story itself, nor in a page so opened (data-extracted), nor an
+// edition's source that's left the site (data-out), which opens at its publisher.
 addEventListener('click', e => {
   const a = e.target.closest('main a[href^="http"]');
-  if (!a || a.closest('h1, .pill') || 'extracted' in document.documentElement.dataset || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (!a || a.closest('h1, .pill') || 'out' in a.dataset || 'extracted' in document.documentElement.dataset || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   parent.postMessage({ tw: 'link', href: a.href, text: a.innerText.trim() }, '*');
 });
@@ -1754,7 +1760,7 @@ addEventListener('keydown', e => {  // keys pressed while the article has focus 
   if (e.altKey) return;
   if (k === ' ' && !mod) { e.preventDefault(); return page(e.shiftKey); }
   // Letters only without ⌘/Ctrl, so the browser keeps ⌘L, ⌘A and the rest.
-  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); parent.postMessage({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }, '*'); }
+  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x', 'w'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); parent.postMessage({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }, '*'); }
 });
 // Esc's release too, which closes a linked page (see the link dialog's message listener).
 addEventListener('keyup', e => { if (e.key === 'Escape') parent.postMessage({ tw: 'keyup', key: 'escape' }, '*'); });`;
@@ -1825,7 +1831,7 @@ function frameVars(theme) {
   probe.dataset.theme = theme;
   document.body.append(probe);
   const cs = getComputedStyle(probe);
-  const out = `color-scheme: ${theme}; ` + ["--accent", "--accent-soft", "--bg", "--bg-card", "--border", "--border-strong", "--text", "--text-muted", "--exploited", "--exploited-text", "--exploited-ink", "--accent-contrast", "--caution-ink"].map(v => `${v}: ${cs.getPropertyValue(v).trim()};`).join(' ');
+  const out = `color-scheme: ${theme}; ` + ["--accent", "--accent-soft", "--bg", "--bg-card", "--border", "--border-strong", "--text", "--text-muted", "--exploited", "--exploited-text", "--exploited-ink", "--accent-contrast", "--caution-ink", ...Object.keys(CATS).map(c => `--cat-${c}`)].map(v => `${v}: ${cs.getPropertyValue(v).trim()};`).join(' ');
   probe.remove();
   return out;
 }
@@ -1894,7 +1900,7 @@ function summaryBox(tldr, why) {
 }
 function articleDoc(i, html, nonce, why, minutes, byline) {
   return `<!doctype html><html${i.extracted ? ' data-extracted' : ''} data-theme="${document.documentElement.dataset.theme}" data-size="${textSize}" data-fluid="${fluid}" data-font="${font}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src ${location.origin} data:; img-src https: data:; media-src https:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src ${location.origin} data:; img-src ${location.origin} https: data:; media-src https:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <base target="_blank"><style id="faces">${facesCss(font)}</style><style>
 :root { ${frameVars('light')} } :root[data-theme="dark"] { ${frameVars('dark')} }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1.125rem/1.65 var(--face); overflow-wrap: break-word; }
@@ -1944,7 +1950,24 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 /* Listen: the block being read, in a soft wash a little wider than its text; a click on any block reads from there */
 .sayable:not(.todo) { border-radius: .25em; } .sayable { transition: background-color .2s, box-shadow .2s; } .listening .sayable { cursor: pointer; }
 .said { background: var(--accent-soft); box-shadow: 0 0 0 .35em var(--accent-soft); } .todo.said { box-shadow: none; }
-</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main><h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${wholeCves(esc(i.title))}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}${html}</main></body></html>`;
+/* The Weekly Upshot (site/edition.js): a masthead over the headline, the topics' colors on its sections, and under each
+   paragraph its labels and sources, as a story's row has them; sources already read are gray */
+.mast { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 1.1em; padding-bottom: .55em; border-bottom: 1px solid var(--border-strong); color: var(--accent); font: 700 .8em/1.4 Sohne, system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; }
+.mast .no { color: var(--text-muted); font-weight: 500; letter-spacing: .04em; text-transform: none; }
+.ed-line { margin: 0 0 1.4em; }
+.hero { margin: 0 0 1.6em; } .hero img { display: block; width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; border-radius: 10px; background: var(--bg-card); }  /* the share image's own shape, so nothing in it is cut */
+.hero figcaption { margin-top: .45em; color: var(--text-muted); font: 370 .72em/1.3 Sohne, system-ui, sans-serif; text-align: right; } .hero figcaption a { color: inherit; }
+@media (max-width: 600px) { .hero { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); } .hero img { border-radius: 0; } .hero figcaption { padding: 0 var(--pad); } }  /* edge to edge on a phone */
+.cites { font: 370 .78em/1.4 Sohne, system-ui, sans-serif; } .cites a { color: var(--accent); text-decoration: none; white-space: nowrap; } .cites a:hover { text-decoration: underline; }
+.cites a.was-read { color: var(--text-muted); } .cites .sep { color: var(--text-muted); } .tldr li .cites { font-size: .85em; }
+.ci { width: 1.15em; height: 1.15em; margin-right: .3em; border-radius: 3px; vertical-align: -.22em; } .ci.mono { display: inline-grid; place-items: center; background: var(--border); color: var(--text-muted); font-size: .75em; font-weight: 700; }
+.ed-sec { display: flex; align-items: center; gap: .55em; margin: 2.4em 0 .9em; padding-bottom: .45em; border-bottom: 2px solid var(--c, var(--border-strong)); font: 700 .86em/1.5 Sohne, system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
+.ed-sec::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--c, var(--text-muted)); }
+${Object.keys(CATS).map(c => `.ed-sec[data-cat="${c}"] { --c: var(--cat-${c}); }`).join(' ')}
+.lead { margin: 1.5em 0 .2em; font: 700 .94em/1.35 Sohne, system-ui, sans-serif; } .ed-sec + .lead { margin-top: 0; } .lp { margin-top: 0; }
+.pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; margin-top: .45em; } .pfoot .cites { font-size: .76em; }
+.pflag { font: 370 .76em/1 Sohne, system-ui, sans-serif; } .pflag .exploited { gap: 4px; }
+</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main>${i.edition ? editionHead(i.edition) : `<h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${wholeCves(esc(i.title))}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}`}${html}</main></body></html>`;
 }
 // What we already know about a story, from data.json: shown at once, and all that's left if the article can't be fetched.
 // While loading, the body holds back a moment: most articles arrive before the panel has landed, and then just appear.
@@ -1998,7 +2021,7 @@ const slugFor = url => [...slugs].find(([, u]) => u === url)?.[0];
 // and one with only the headline's words, once a later story shares them, finds the earliest, which had them alone.
 const storyBySlug = slug => items.find(i => [slugBase(i.title), shortHash(i.url)].filter(Boolean).join('-') === slug)
   ?? items.filter(i => slugBase(i.title) === slug).sort((a, b) => Date.parse(a.published || a.date) - Date.parse(b.published || b.date))[0];
-const readPath = url => '/read/' + slugFor(url);
+const readPath = url => { const e = editions.find(x => x.url === url); return e ? `/week/${e.week}` : '/read/' + slugFor(url); };
 // Articles fetched this visit, so reopening one is instant; only full articles, since a pending one may arrive later.
 const articles = new Map();
 // One request per article at a time: the reader and the prefetch below share it, so opening a story that's on its way
@@ -2022,7 +2045,9 @@ async function prefetchArticles() {
 }
 let frameFor = null;  // whose article the reader's frame holds
 function openReader(i, { fromHash = false } = {}) {
+  if (!i.edition) edWanted = null;
   const fresh = !document.body.classList.contains('reading'), fromCve = !!readerCve;  // from a CVE page: its own entry, so Back returns to it
+  const fromEdition = !i.edition && editions.some(e => e.url === readerFor);  // a source opened from an edition, likewise
   leaveCve();
   prefetchCves(i);
   readerFor = i.url;
@@ -2033,7 +2058,8 @@ function openReader(i, { fromHash = false } = {}) {
   syncUnread();
   syncLater();
   const why = picks.get(i.url);
-  const icon = iconFor(i.publisher);
+  document.body.classList.toggle('edition-open', !!i.edition);
+  const icon = i.edition ? { has: true, src: '/icon-192.png', art: '', mono: 'U' } : iconFor(i.publisher);
   $('reader-icon').hidden = !icon.has;
   if (icon.has) $('reader-icon').src = icon.src;
   $('reader-icon').dataset.art = icon.art;
@@ -2056,7 +2082,7 @@ function openReader(i, { fromHash = false } = {}) {
   if (docked.matches) cardFor(i.url)?.scrollIntoView({ block: 'nearest' });
   // pushed: this entry sits on top of the feed, so closing goes back. Opened from a link, it doesn't, or it would leave
   // the site. Kept in the entry, so it survives back and forward.
-  if ((fresh || fromCve) && !fromHash) history.pushState({ reader: true, pushed: true }, '', readPath(i.url) + location.search);
+  if ((fresh || fromCve || fromEdition) && !fromHash) history.pushState({ reader: true, pushed: true }, '', readPath(i.url) + location.search);
   else history.replaceState({ ...history.state, reader: true }, '', readPath(i.url) + location.search);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });  // no ring after a tap; docked, focus stays in the list
   if (articles.has(i.url)) return;  // read once already this visit: articles don't change once stored
@@ -2366,6 +2392,7 @@ function leaveCve() {
     .finished.then(() => page.remove(), () => page.remove());
 }
 async function openCve(id, { fromHash = false } = {}) {
+  edWanted = null;
   const fresh = !document.body.classList.contains('reading'), fromStory = !!readerFor;
   if (listen) stopListening();
   // From a story, its frame stays under the page, so going back (a swipe slides the page off it) finds it as it was.
@@ -2527,6 +2554,8 @@ function closeReader() {
   leaveCve();
   lastClosed = url;
   readerFor = null;
+  edWanted = null;
+  document.body.classList.remove('edition-open');
   setTitle();
   stopListening();
   document.body.classList.remove('reading');
@@ -2558,6 +2587,13 @@ function dismiss() {
 function syncFromUrl() {
   const cve = location.pathname.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/i)?.[1].toUpperCase();
   if (cve) return void (readerCve !== cve && openCve(cve, { fromHash: true }));
+  const week = location.pathname.match(/^\/week\/(\d{4}-\d\d-\d\d)$/)?.[1];
+  if (week) {
+    const e = editions.find(x => x.week === week);
+    if (e) return void (readerFor !== e.url && openEdition(week, { fromHash: true }));
+    history.replaceState(null, '', '/' + location.search);
+    return say('That edition is no longer on Upshot');
+  }
   const path = location.pathname.match(/^\/read\/([^/]+)/);
   const decode = s => { try { return decodeURIComponent(s); } catch { return null; } };  // a mangled link (%E0) is just not a story
   const url = path ? storyBySlug(decode(path[1]))?.url
@@ -2648,7 +2684,8 @@ addEventListener('message', e => {
   else if (e.data.tw === 'link' && e.source === frameNow() && /^https?:\/\//.test(e.data.href)) {
     const story = items.find(o => o.url === e.data.href);  // a story on the site (the CVE thread, or an article's link to one) opens as itself
     const cve = NVD_CVE.exec(e.data.href)?.[1];
-    if (story) openReader(story); else if (cve) openCve(cve); else openLink(e.data.href, String(e.data.text || ''));
+    if (story) openReader(story); else if (cve) openCve(cve);
+    else openLink(e.data.href, String(e.data.text || ''));
   }
 });
 
@@ -2746,7 +2783,7 @@ function onKey(key, mod, e) {
   if (mod || e?.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   if (key === ' ' && document.activeElement?.closest('button, summary, [role="menuitem"]')) return;  // Space presses a focused button
   // Feedbin's "go to" pairs: g, then a, e, l, t (Tracked) or x (Exposure) within a moment.
-  const go = Date.now() - goAt < 1500 && { a: 'all', e: 'essentials', l: 'later', t: 'tracked', x: 'stack' }[key];
+  const go = Date.now() - goAt < 1500 && { a: 'all', w: 'weekly', e: 'essentials', l: 'later', t: 'tracked', x: 'stack' }[key];
   goAt = key === 'g' ? Date.now() : 0;
   if (go) { e?.preventDefault(); return $('filters').querySelector(`[data-f="${go}"]`)?.click(); }  // as a click: closes the story, slides to the list
   // The story open, or the row focused; on a CVE (its page open, or its row in Tracked focused), the CVE: V opens it on NVD,
@@ -2777,9 +2814,11 @@ addEventListener('keydown', e => onKey(e.key.toLowerCase(), e.metaKey || e.ctrlK
 // The same menu everywhere; where the browser has a share sheet, "More…" opens it.
 $('send-more').hidden = !navigator.share;
 const closeShare = () => { $('send-pop').hidden = true; $('reader-send').setAttribute('aria-expanded', 'false'); };
+// What Share sends: the open story, or an edition by its own address and headline.
+const shareable = () => items.find(x => x.url === readerFor) || (e => e && { url: e.url, title: `${e.headline} \u00b7 ${NAMES.weekly}` })(editions.find(x => x.url === readerFor));
 $('reader-send').onclick = async e => {
   e.stopPropagation();
-  const i = items.find(x => x.url === readerFor);
+  const i = shareable();
   if (!i) return;
   const open = $('send-pop').hidden;
   closeMenus();
@@ -2807,7 +2846,7 @@ $('send-pop').onclick = e => {
   const id = e.target.closest('button')?.id;
   if (id === 'send-more') {
     closeShare();
-    const i = items.find(x => x.url === readerFor);
+    const i = shareable();
     if (i) navigator.share({ title: i.title, url: i.url }).catch(() => {});  // dismissed
     return;
   }
@@ -2901,6 +2940,7 @@ document.addEventListener('auxclick', e => { const a = e.target.closest('a.card'
 document.addEventListener('click', e => {
   const a = e.target.closest('a.card');
   if (!a) return;
+  if (a.dataset.week) { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); openEdition(a.dataset.week); } return; }
   if (a.dataset.cve) { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); openCve(a.dataset.cve); } return; }
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return markRead(a.getAttribute('href'));
   const i = items.find(x => x.url === a.getAttribute('href'));
@@ -3036,3 +3076,65 @@ document.addEventListener('visibilitychange', () => {
   tickOnShow = false;
   check()?.then(() => { if (back) playTicker(); });
 });
+
+// ---- The Weekly Upshot ---------------------------------------------------------------------------------------------------
+// Each Monday the build writes an edition of the week before (editions.py): its own list, under All. An edition opens in
+// the reader like a story, drawn by site/edition.js (which audio.mjs shares, so Listen's blocks line up), and is read once
+// opened, by its address, which syncs like a story's.
+const EDITION_ICON = '<svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V9"/><path d="M5 4v15a1 1 0 0 0 1 1h13"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
+const edRange = (e, long) => new Intl.DateTimeFormat('en-US', { month: long ? 'long' : 'short', day: 'numeric', timeZone: 'UTC' })
+  .formatRange(new Date(`${e.week}T12:00:00Z`), new Date(`${e.end}T12:00:00Z`));
+function renderWeekly() {
+  shown = [];
+  syncReadAll();  // nothing here to mark read
+  $('items').innerHTML = editions.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
+      <span class="src-icon cve-mark" aria-hidden="true">${EDITION_ICON}</span>
+      <div class="card-body"><div class="card-title">${edRange(e, true)}</div>
+        <div class="card-meta"><span class="card-src">${plural(e.stories, '1 story', `${e.stories} stories`)} · ${e.minutes} min read</span></div>
+        <div class="card-sum">${esc(e.lead)}</div></div></a>`).join('');
+  $('items').removeAttribute('aria-busy');
+  $('end').hidden = true;
+  $('hidden-note').hidden = true;
+}
+// The masthead, the edition's headline (the edition itself, so no link out) and its week, in the frame.
+const editionHead = ed => `<div class="mast"><span>${NAMES.weekly}</span><span class="no">No. ${ed.no}</span></div>`
+  + `<h1>${esc(ed.headline)}</h1><div class="meta ed-line">${edRange(ed, true)}<span class="nw"> · ${editions.find(e => e.url === ed.url)?.minutes || 1} min read</span></div>`;
+const edFiles = new Map(), edImages = new Map();
+// An image that won't load (moved, or blocked by its publisher) is left out rather than drawn as a broken box.
+const imageLoads = src => edImages.get(src) ?? edImages.set(src, new Promise(done => {
+  const img = new Image();
+  img.onload = () => done(img.naturalWidth > 0);
+  img.onerror = () => done(false);
+  setTimeout(() => done(false), 5000);
+  img.src = src;
+})).get(src);
+function editionBody(ed, image) {
+  const story = url => items.find(o => o.url === url);
+  const cite = (url, plain) => {
+    const o = story(url), [publisher, title] = o ? [o.publisher, o.title] : ed.refs[url] || [];
+    if (!publisher) return '';
+    const f = iconFor(publisher), icon = plain ? '' : f.has ? `<img class="ci" src="${f.src}" alt="">` : `<span class="ci mono">${esc(f.mono)}</span>`;
+    // A story still on the site opens in the reader; one that's left it opens at its publisher, in a tab of its own (data-out:
+    // the frame lets the browser follow it), and isn't gray, since it was never read here.
+    return `<a href="${esc(url)}"${o ? (!plain && isRead(url) ? ' class="was-read"' : '') : ' data-out'} title="${esc(title || '')}">${icon}${esc(publisher)}</a>`;
+  };
+  const flag = urls => { const x = urls.map(story).find(o => o?.exploited)?.exploited; return x ? `<span class="pflag">${exploitedLabel(x)}</span>` : ''; };
+  return Edition.body(ed, { esc, text: linkCves, cite, flag, image });
+}
+let edWanted = null;  // the edition being opened: another story, CVE or close meanwhile wins over its fetch landing
+async function openEdition(week, opts) {
+  const e = editions.find(x => x.week === week);
+  if (!e) return;
+  edWanted = week;
+  let ed = edFiles.get(week);
+  if (!ed) {
+    try { ed = await (await fetch(`/weeks/${week}.json`)).json(); } catch { if (edWanted === week) { edWanted = null; say('That edition couldn’t be loaded'); } return; }
+    edFiles.set(week, ed);
+  }
+  const image = !!ed.image && await imageLoads(ed.image.src);
+  if (edWanted !== week) return;
+  edWanted = null;
+  articles.set(e.url, { content: editionBody(ed, image), minutes: e.minutes });
+  frameFor = null;  // drawn afresh: the read state of its sources may have changed
+  openReader({ url: e.url, title: ed.headline, publisher: NAMES.weekly, edition: ed }, opts);  // marks it read, and the sidebar's count
+}

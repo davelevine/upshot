@@ -1,5 +1,6 @@
 """Voices Listen's audio. Each story on the site is read by Kokoro, as the blocks its reader page shows (audio.mjs), and
 stored in the public audio bucket with the second each block starts, so the reader can mark the block being read.
+Each edition of The Weekly Upshot (site/weeks/<week>.json) is voiced the same way, whole, before the stories.
 Runs after each build (.github/workflows/audio.yml); the bucket and its domain are in docs/setup/configuration.md.
 
 Env: AUDIO_URL (unset: nothing to do), CF_API_TOKEN, CF_ACCOUNT_ID and CF_KV_NAMESPACE_ID (the stored articles, and
@@ -18,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 BUCKET = "upshot-audio"
-INDEX = "_index.json"    # which stories have audio: {key: {v, at, card, r?}}, rewritten after each story; the page reads it too
+INDEX = "_index.json"    # which stories (and editions) have audio: {key: {v, at, card, r?}}, rewritten after each story; the page reads it too
 INDEX_CACHE = "public, max-age=300"  # five minutes: new audio shows soon, and a visit's read is mostly served from cache
 VERSION = 1              # the audio's format. A bump voices every story again, under new names, so no cache serves the old
 VOICE = "af_heart"
@@ -68,20 +69,30 @@ def audio_name(key, r=0):
     return f"{key}-{VERSION}" + (f"-{r}" if r else "")
 
 
-def candidates(items, index):
-    """Stories still to voice, newest first: those with no audio, and those voiced from their card (the article couldn't
-    be stored then), whose article may be stored by now. A story waits for its upshot (no "tldr" yet means the build will
-    try again), since the upshot is read second."""
+def candidates(items, index, editions=()):
+    """Editions with no audio, newest first, then stories still to voice, newest first: those with no audio, and those
+    voiced from their card (the article couldn't be stored then), whose article may be stored by now. A story waits for
+    its upshot (no "tldr" yet means the build will try again), since the upshot is read second. Editions are few and
+    the newest matters most, so they go first; one is never a card. Each comes as {url, title, edition}."""
     def due(i):
         had = index.get(key_for(i["url"]))
         return had is None or had.get("card")  # an entry from before "card" was kept: none was a card (checked 2026-11-20)
     todo = [i for i in items if "tldr" in i and due(i)]
-    return sorted(todo, key=lambda i: (i.get("published") or i["date"], i.get("added") or ""), reverse=True)
+    eds = [{"url": e["url"], "title": f"The Weekly Upshot, {e['headline']}", "edition": e}
+           for e in sorted(editions, key=lambda e: e["week"], reverse=True) if key_for(e["url"]) not in index]
+    return eds + sorted(todo, key=lambda i: (i.get("published") or i["date"], i.get("added") or ""), reverse=True)
+
+
+def site_editions(data):
+    """Each edition data.json lists, whole, from site/weeks/<week>.json (one whose file is missing is skipped)."""
+    weeks = ROOT / "site" / "weeks"
+    return [json.loads(f.read_text()) for e in data.get("editions", []) if (f := weeks / f"{e['week']}.json").exists()]
 
 
 def story_blocks(items):
-    """{url: {reason, blocks}} from audio.mjs, which reads the stored articles."""
-    payload = {"items": [{k: i.get(k) for k in ("url", "title", "summary")} | {"tldr": i.get("tldr") or []} for i in items]}
+    """{url: {reason, blocks}} from audio.mjs, which reads the stored articles (and draws editions as the page does)."""
+    payload = {"items": [{k: i.get(k) for k in ("url", "title", "summary")} | {"tldr": i.get("tldr") or []} for i in items if "edition" not in i],
+               "editions": [i["edition"] for i in items if "edition" in i]}
     r = subprocess.run(["node", str(ROOT / "audio.mjs")], input=json.dumps(payload), capture_output=True, text=True, cwd=ROOT, timeout=600)
     if r.returncode:
         raise RuntimeError(f"audio.mjs exited {r.returncode}: {r.stderr.strip()[-300:]}")
@@ -90,10 +101,13 @@ def story_blocks(items):
 
 def what_to_read(item, story):
     """The blocks to voice and whether they're the whole page. A long article stops after the upshot; a card (the article
-    couldn't be stored) is read whole: headline, upshot and summary. None: nothing stored yet, so wait."""
+    couldn't be stored) is read whole: headline, upshot and summary. An edition is read whole, whatever its length. None:
+    nothing stored yet, so wait."""
     if story["reason"] == "pending":
         return None
     blocks = story["blocks"]
+    if "edition" in item:
+        return blocks, True
     if story["reason"] != "ok":
         return blocks, False
     if (item.get("minutes") or 0) > MAX_READING_MIN:
@@ -140,11 +154,12 @@ def main():
         print("AUDIO_URL isn't set: no audio to make")
         return
     budget = float(os.environ.get("AUDIO_BUDGET_MIN") or BUDGET_MIN)
-    items = json.loads((ROOT / "site" / "data.json").read_text())["items"]
+    data = json.loads((ROOT / "site" / "data.json").read_text())
+    items, editions = data["items"], site_editions(data)
     found = {} if dry else get_index()
-    live = {key_for(i["url"]) for i in items}
+    live = {key_for(i["url"]) for i in items + editions}
     index = {k: dict(v) for k, v in found.items() if k in live and v.get("v") == VERSION}  # gone from the site, or an old format
-    todo = candidates(items, index)[:DRY_STORIES if dry else None]
+    todo = candidates(items, index, editions)[:DRY_STORIES if dry else None]
     stories = story_blocks(todo) if todo else {}
     began, voiced, failed, waiting, deferred, audio_s, size = time.monotonic(), [], [], 0, 0, 0.0, 0
     with tempfile.TemporaryDirectory() as tmp:

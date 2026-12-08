@@ -14,7 +14,7 @@ From 641px up, the list stays live while an article is open, so `j`/`k` and clic
 
 ## Lists and labels
 
-The sidebar starts with All, Essentials and Read later, then the topics. Security's own lists, Exploited, Tracked and Exposure, sit under it, indented. The chevron beside its name folds them away; the choice is kept on this device, and the group opens while one of its lists shows.
+The sidebar starts with All, the Weekly Upshot, Essentials and Read later, then the topics. Security's own lists, Exploited, Tracked and Exposure, sit under it, indented. The chevron beside its name folds them away; the choice is kept on this device, and the group opens while one of its lists shows.
 
 The list showing is in the address (`/?topic=security`), so it can be bookmarked or reloaded into; All and a phone's topics page have none. Lists run newest first, under day headings by publish day in the site's time zone (Today, Yesterday, a weekday within the week, then the date); stories of the same age keep the build's order, most relevant first. Search results have no headings. On a desktop, picking a list in the sidebar, or following a link in one, is a step in history, so back returns to the list before, scrolled where it was left; a list picked opens at its top, and a phone's list keeps its place when it's opened again from the topics. A "Your last visit" line marks where the stories that arrived since the visit before end, in lists in date order (not Exposure, nor Exploited while Exposure's stories lead it): a visit ends when the page is left, on this device, and a new one starts on opening it or coming back after half an hour. The tab's title starts with the unread count across all stories, as in `(3) Security · Upshot`, then names the story or CVE open, else the list, and an installed app's icon shows it as a badge where the system draws one (Chrome and Edge on a computer). Upshot doesn't ask for notification permission, which iOS requires for a badge, and Android and Firefox don't show one. The essentials are an entry in the topics, so no story is listed twice.
 
@@ -40,7 +40,7 @@ A toolbar after Feedbin's holds **Read**, which marks the list showing as read a
 
 **Hide read stories**, a switch at the top of the menu, lists only unread stories. The choice is kept on this device and, with sync on, on the others too. A story read while a list shows stays in it until the list is drawn again (another list, or the switch turned off), so rows don't disappear while you read. Where a list ends, a line says read stories are hidden, with a link that shows them. Read later ignores the setting: stories are saved from the reader, so a saved story is always read.
 
-**RSS feeds**, the menu's next row, opens under itself to list the three feeds: All stories, Essentials and Exploited. The page also advertises each with `<link rel="alternate">`, so a feed reader given the site's address offers all three.
+**RSS feeds**, the menu's next row, opens under itself to list the four feeds: All stories, the Weekly Upshot, Essentials and Exploited. The page also advertises each with `<link rel="alternate">`, so a feed reader given the site's address offers all four.
 
 ## Read later
 
@@ -86,6 +86,19 @@ On a CVE page the reader's bar hides Listen, Share, Read later and Mark as unrea
 **Track CVE** follows a CVE, from its page, or from a story's `…` menu or `T`, which track the CVE the story's headline names, else its first. A **Tracked** list under Security, listed once a CVE is tracked (and while it shows), holds only the reader's CVEs, unread ones first, under day headings, each row ending with what happened to it last (its newest timeline event, or a newer story on the site) in the timeline's color, with its age. One is unread (bold, and counted) when it has an event newer than the tracking and than the last time its page was opened. With the last one untracked while it shows, the list says what tracking does and links to Exploited, where exploited CVEs are found. A CVE named before its record is out reads "Details not published yet".
 
 Stories that name a tracked CVE show a shield beside their age. Tracking syncs like Read later ([Sync](sync.md)), and a CVE stays tracked as long as a story on the site names it.
+
+## The Weekly Upshot
+
+Each Monday's edition of the week before ([The pipeline](pipeline.md#the-weekly-upshot)) is listed under **The Weekly Upshot**, under All, newest first. A row gives the week, the stories it covers and its read time, with its first bullet. An edition is unread (bold, and counted in the sidebar) until it's opened, and its read state syncs like a story's, by its address. `G` then `W` opens the list.
+
+An edition opens in the reader at `/week/<monday>`, which the Worker names with its headline and first bullet, its lead image as the link preview's. Its page, drawn by [`site/edition.js`](../../site/edition.js):
+
+- **Masthead:** "The Weekly Upshot" and the edition's number, over its headline, then the week and read time.
+- **Lead image,** when it has one, at a share image's 1.91:1 so nothing in it is cut, edge to edge on a phone, credited to its story. One that won't load is left out.
+- **The upshot,** then a section per topic, its heading in the topic's color, each paragraph under its lead.
+- **Sources:** each bullet and paragraph ends with its publishers and their icons, linking to the stories, which open in the reader; a story already read is gray. Under a paragraph, a flagged story's label shows as on its row ("Exploited · Patch available").
+
+Display options apply as to an article, and Listen reads the edition. The reader's bar hides Read later and Mark as unread, as an edition is read whole rather than saved. The shared `edition.js` is also what audio.mjs times Listen by, so the block highlighted is the one being read.
 
 ## Status
 
