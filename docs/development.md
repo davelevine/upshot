@@ -17,7 +17,7 @@ CLAUDE_CODE_OAUTH_TOKEN=... .venv/bin/python build.py
 
 ## Serving the site
 
-The site needs the build's data files. To serve the latest, lay the data branch over the checkout first ([Hosting](architecture/hosting.md#the-data-branch)):
+The site needs the build's data files. To serve the latest, lay the data ref over the checkout first ([Hosting](architecture/hosting.md#the-data-ref)):
 
 ```bash
 node data.mjs

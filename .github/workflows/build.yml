@@ -117,10 +117,11 @@ jobs:
           git pull -q --rebase origin main  # a PR merged mid-run would otherwise reject the push
           git push
 
-      # The same files, without index.html (data.mjs sets its og:image), as the data branch's one commit: a commit with no
-      # parent, made from an index of its own so the checkout is untouched, and force-pushed, so the branch's history never
-      # grows. main's ruleset covers only main. Skipped when the branch already holds these files.
-      - name: Push the data branch
+      # The same files, without index.html (data.mjs sets its og:image), as the one commit of refs/data/latest: a commit
+      # with no parent, made from an index of its own so the checkout is untouched, and force-pushed, so its history never
+      # grows. Not a branch, so Workers Builds doesn't build it, and main's ruleset doesn't cover it. Skipped when the ref
+      # already holds these files.
+      - name: Push the data ref
         env:
           GIT_INDEX_FILE: ${{ runner.temp }}/data.index
           GIT_AUTHOR_NAME: github-actions[bot]
@@ -130,11 +131,11 @@ jobs:
         run: |
           git add site/data.json site/cves site/weeks site/icons site/stack-names.json site/rss.xml site/essentials.xml site/exploited.xml site/weekly.xml site/og.png state.json
           tree=$(git write-tree)
-          if git fetch -q --depth 1 origin data 2>/dev/null && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ]; then
-            echo "the data branch is up to date"; exit 0
+          if git fetch -q --depth 1 origin refs/data/latest 2>/dev/null && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ]; then
+            echo "refs/data/latest is up to date"; exit 0
           fi
           commit=$(git commit-tree -m "chore(data): update news" "$tree")
-          [ -n "$commit" ] && git push -q -f origin "$commit:refs/heads/data"
+          [ -n "$commit" ] && git push -q -f origin "$commit:refs/data/latest"
 
       - name: Report feed health
         env:
@@ -174,8 +175,8 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      # The data branch over the checkout, as a deploy gets it, so the tests and the site run on it. --optional: a fork's
-      # PR, or one before the first build has written the branch, keeps the checkout's own data.
+      # The build's latest data (refs/data/latest) over the checkout, as a deploy gets it, so the tests and the site run on
+      # it. --optional: a PR before the first build has written the ref keeps the checkout's own data.
       - run: node data.mjs --optional
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:

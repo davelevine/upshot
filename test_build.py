@@ -112,7 +112,7 @@ def test_og_image_is_a_preview_card_with_or_without_picks():
 
 
 def test_data_mjs_points_og_image_where_the_build_does(tmp_path, monkeypatch):
-    """data.mjs sets og:image's version on a checkout the data branch was laid over; it must match build.py's own."""
+    """data.mjs sets og:image's version on a checkout refs/data/latest was laid over; it must match build.py's own."""
     from pathlib import Path
     from PIL import Image
     repo = Path(__file__).parent
