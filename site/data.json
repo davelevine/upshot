@@ -2,6 +2,27 @@
  "items": [
   {
    "date": "2026-12-09",
+   "published": "2026-12-09T10:44:57+00:00",
+   "title": "NemesIIS (CVE-2026-142748): Critical Unauthenticated Remote Code Execution In Microsoft .NET Framework",
+   "url": "https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework",
+   "publisher": "Rapid7",
+   "cves": [
+    "CVE-2026-142748"
+   ],
+   "category": "security",
+   "summary": "Microsoft disclosed CVE-2026-142748 (NemesIIS), a CVSS 9.8 unauthenticated code injection flaw in ASP.NET runtime compilation on .NET Framework.",
+   "relevance": 8,
+   "added": "2026-12-09T11:27:52+00:00",
+   "minutes": 3,
+   "tldr": [
+    "Microsoft disclosed CVE-2026-142748 (NemesIIS), a critical unauthenticated RCE in ASP.NET on .NET Framework; GreyNoise reported in-the-wild exploitation December 9.",
+    "Affects .NET Framework apps using ASP.NET runtime compilation; Microsoft says .NET 5+ and .NET Core are not affected.",
+    "Install the applicable Microsoft .NET Framework security update, such as KB5137282 for Windows Server 2025, then restart and check internet-facing systems for compromise.",
+    "Unable to patch now? Apply Microsoft’s Azure WAF custom rules for your gateway; they supplement patching and do not replace it."
+   ]
+  },
+  {
+   "date": "2026-12-09",
    "published": "2026-12-09T09:44:22+00:00",
    "title": "Microsoft fixes boot issues caused by recent Windows updates",
    "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-fixes-boot-issues-caused-by-recent-windows-updates/",
@@ -2999,7 +3020,12 @@
    "summary": "Zed's GPUI UI framework is moving out of the Zed editor repository into its own GitHub repository.",
    "relevance": 6,
    "added": "2026-11-24T12:28:03+00:00",
-   "minutes": 0
+   "minutes": 1,
+   "tldr": [
+    "GPUI, the GPU-accelerated Rust UI framework used by Zed, is available from its own repository, zed-industries/gpui.",
+    "Apps using GPUI should pin both gpui and gpui_platform to the same full commit from that repository.",
+    "Cargo reads only the application root’s [patch] tables, so copy applicable [patch.crates-io] entries from the revision’s Cargo.toml."
+   ]
   },
   {
    "date": "2026-11-23",
@@ -8495,7 +8521,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T10:28:12+00:00",
+ "generated_at": "2026-12-09T11:28:17+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -10147,6 +10173,33 @@
    "trending": true,
    "sys": [
     "Microsoft / Azure API Management"
+   ]
+  },
+  "CVE-2026-142748": {
+   "name": "Code injection",
+   "cvss": {
+    "score": 9.8,
+    "severity": "Critical"
+   },
+   "exploitation": "none",
+   "latest": "2026-12-09T10:44:57+00:00",
+   "last": [
+    "scores",
+    "CISA assessed it: no exploitation confirmed yet",
+    "2026-12-08T19:18:26.910+00:00"
+   ],
+   "status": [
+    "scores",
+    "CISA assessed it: no exploitation confirmed yet",
+    "2026-12-08T19:18:26.910+00:00"
+   ],
+   "sys": [
+    "Microsoft / Microsoft .NET Framework 3.5",
+    "Microsoft / Microsoft .NET Framework 3.5 AND 4.6.2/4.7/4.7.1/4.7.2",
+    "Microsoft / Microsoft .NET Framework 3.5 AND 4.7.2",
+    "Microsoft / Microsoft .NET Framework 3.5 AND 4.8",
+    "Microsoft / Microsoft .NET Framework 3.5 AND 4.8.1",
+    "Microsoft / Microsoft .NET Framework 4.8"
    ]
   },
   "CVE-2026-145693": {
