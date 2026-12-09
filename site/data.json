@@ -8437,24 +8437,28 @@
   }
  ],
  "weekly": {
-  "window_start": "2026-12-02",
-  "window_end": "2026-12-08",
+  "window_start": "2026-12-03",
+  "window_end": "2026-12-09",
   "items": [
    {
     "url": "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html",
-    "why": "Apply Microsoft's interim mitigations now and restrict OWA exposure until a patch ships."
+    "why": "No patch exists; restrict Outlook Web Access exposure and apply Microsoft's interim mitigations now."
    },
    {
-    "url": "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/",
-    "why": "Patch TeamCity immediately; exploitation began a day after disclosure, so assume attempts are underway."
+    "url": "https://www.rapid7.com/blog/post/em-patch-tuesday-december-2026",
+    "why": "Patch now: 1,329 fixes, including two actively exploited flaws patched out-of-band."
    },
    {
     "url": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
-    "why": "Patch now; the federal deadline of December 7 has already passed, so prioritize."
+    "why": "Patch now; these are actively exploited and the CISA federal deadline has already passed."
+   },
+   {
+    "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-recent-windows-updates-cause-boot-issues-on-some-pcs/",
+    "why": "Before updating, check for PxHlpa64.sys drivers; boot failures reported on affected PCs."
    }
   ]
  },
- "generated_at": "2026-12-09T04:27:50+00:00",
+ "generated_at": "2026-12-09T05:32:23+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -10065,11 +10069,11 @@
     "score": 0.01762,
     "percentile": 0.78882
    },
-   "latest": "2026-12-03T18:23:43+00:00",
+   "latest": "2026-12-04T15:27:22Z",
    "last": [
-    "scores",
-    "Linux scored it CVSS 9.1 Critical",
-    "2026-12-01T06:17:41.350+00:00"
+    "coverage",
+    "Discussed on Hacker News",
+    "2026-12-04T15:27:22Z"
    ],
    "status": [
     "scores",
@@ -10835,16 +10839,19 @@
     "score": 0.04822,
     "percentile": 0.92253
    },
-   "latest": "2026-11-27T08:06:58+00:00",
+   "latest": "2026-12-08T13:21:00.953+00:00",
    "last": [
-    "coverage",
-    "Discussed on Hacker News",
-    "2026-11-25T20:35:50Z"
+    "advisories",
+    "Siemens advisories (2)",
+    "2026-12-08T13:21:00.953+00:00"
    ],
    "status": [
     "advisories",
-    "Fix committed (4 branches)",
-    "2026-11-23T08:17:41.020+00:00"
+    "Siemens advisories (2)",
+    "2026-12-08T13:21:00.953+00:00"
+   ],
+   "sys": [
+    "Linux / Linux"
    ],
    "poc": "2026-11-26"
   }
