@@ -1,5 +1,4 @@
 import json
-import os
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -109,27 +108,6 @@ def test_og_image_is_a_preview_card_with_or_without_picks():
         assert img.size == (1200, 630)
     a, b = (build.og_image(data, date(2026, 11, 7)).tobytes() for _ in range(2))
     assert a == b  # the same inputs draw the same card, so an unchanged day commits nothing
-
-
-def test_data_mjs_points_og_image_where_the_build_does(tmp_path, monkeypatch):
-    """data.mjs sets og:image's version on a checkout refs/data/latest was laid over; it must match build.py's own."""
-    from pathlib import Path
-    from PIL import Image
-    repo = Path(__file__).parent
-    stale = (repo / "site/index.html").read_text().replace("og.png?v=", "og.png?v=0000000000")
-    for name in ("py", "js"):
-        (tmp_path / name / "site").mkdir(parents=True)
-        (tmp_path / name / "site/index.html").write_text(stale)
-    monkeypatch.setattr(build, "SITE", tmp_path / "py/site")
-    monkeypatch.setattr(build, "SITE_URL", "https://news.example.com")
-    monkeypatch.setattr(build, "og_image", lambda data, today: Image.new("RGB", (40, 21), (10, 20, 30)))
-    build.write_og({}, date(2026, 12, 9))
-    (tmp_path / "js/site/og.png").write_bytes((tmp_path / "py/site/og.png").read_bytes())
-    script = f"import({json.dumps((repo / 'data.mjs').as_uri())}).then(m => m.stampOg(process.argv[1]))"
-    subprocess.run(["node", "-e", script, str(tmp_path / "js")], check=True, env={"PATH": os.environ["PATH"], "SITE_URL": "https://news.example.com/"})
-    py, js = ((tmp_path / n / "site/index.html").read_text() for n in ("py", "js"))
-    assert "https://news.example.com/og.png?v=" in py and "v=0000000000" not in py
-    assert js == py
 
 
 def test_icon_candidates_prefer_big_touch_icons_and_skip_svg():

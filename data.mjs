@@ -1,8 +1,10 @@
 // Puts the hourly build's output on a checkout of the code: the generated files from refs/data/latest, one commit that
 // each build replaces, then index.html's og:image pointed at og.png's hash. The ref isn't a branch, so Workers Builds
 // doesn't build it.
-// Usage: node data.mjs [--optional]. With --optional, a missing ref is a warning and the checkout keeps its files (a
-// PR's checks, before the first build has written the ref); otherwise it fails, so nothing deploys without data.
+// Usage: node data.mjs [--fresh-ok | --optional | --stamp-only]. Without a flag, any failure to get the ref exits 1, so
+// nothing deploys without data. With --fresh-ok, a ref that doesn't exist (a new copy's first build) is a warning and the
+// build starts from no data; any other failure (the network, a bad tarball) still exits 1. With --optional, any failure
+// is a warning and the checkout keeps its files. --stamp-only only points og:image at og.png, for a deploy after a build.
 // The ref comes from the checkout's origin with git, else as a tarball from GitHub, for a clone without .git. The
 // tarball's repository is GITHUB_REPOSITORY, else origin's address, else DATA_REPO (owner/name), which a copy of the
 // site sets where neither exists.
@@ -41,10 +43,14 @@ export function repoName(root, env = process.env) {
 export async function fromGitHub(repo, fetchFn = fetch) {
   const get = async url => {
     const res = await fetchFn(url, { signal: AbortSignal.timeout(60000), headers: { 'User-Agent': 'upshot-data' } });
-    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`${url}: HTTP ${res.status}`), { status: res.status });
     return res;
   };
-  const { object } = await (await get(`https://api.github.com/repos/${repo}/git/ref/${REF.replace(/^refs\//, '')}`)).json();
+  const ref = await get(`https://api.github.com/repos/${repo}/git/ref/${REF.replace(/^refs\//, '')}`).catch(e => {
+    if (e.status === 404) e.missing = true;  // the repository has no such ref (or is private)
+    throw e;
+  });
+  const { object } = await ref.json();
   if (!/^[0-9a-f]{40}$/.test(object?.sha || '')) throw new Error(`${REF} names no commit`);
   return Buffer.from(await (await get(`https://codeload.github.com/${repo}/tar.gz/${object.sha}`)).arrayBuffer());
 }
@@ -65,7 +71,9 @@ export function extract(root, tarball) {
   }
 }
 
-// The data commit on root, through git or else from GitHub. Returns which, or throws with both reasons.
+// The data commit on root, through git or else from GitHub. Returns which, or throws with both reasons. The error's
+// `missing` is true only when the ref doesn't exist: GitHub's API answers 404 for it or, with no repository to ask, git
+// finds no such ref on origin.
 export async function overlay(root, env = process.env, fetchFn = fetch) {
   let viaGit;
   try {
@@ -75,17 +83,20 @@ export async function overlay(root, env = process.env, fetchFn = fetch) {
     viaGit = (e.stderr?.toString() || e.message).trim().split('\n').pop();
   }
   const repo = repoName(root, env);
-  if (!repo) throw new Error(`git: ${viaGit}; and no repository to download from (set DATA_REPO to owner/name)`);
+  if (!repo) {
+    const missing = /couldn't find remote ref/.test(viaGit);
+    throw Object.assign(new Error(`git: ${viaGit}; and no repository to download from (set DATA_REPO to owner/name)`), { missing });
+  }
   try {
     extract(root, await fromGitHub(repo, fetchFn));
     return 'tarball';
   } catch (e) {
-    throw new Error(`git: ${viaGit}; download: ${e.message}`);
+    throw Object.assign(new Error(`git: ${viaGit}; download: ${e.message}`), { missing: !!e.missing });
   }
 }
 
-// og:image's address carries a hash of the image, because Slack and iMessage cache previews by URL for days. Matches
-// build.py's write_og, which test_build.py checks.
+// og:image's address carries a hash of the image, because Slack and iMessage cache previews by URL for days. build.py
+// writes og.png; this is the only code that points index.html at it.
 export function ogVersion(png) {
   return createHash('sha256').update(png).digest('hex').slice(0, 10);
 }
@@ -105,15 +116,20 @@ export function stampOg(root, siteUrl = process.env.SITE_URL || 'https://upshot.
 
 async function main() {
   const root = fileURLToPath(new URL('.', import.meta.url));
-  const optional = process.argv.includes('--optional');
-  try {
-    console.log(`data.mjs: ${REF} restored (${await overlay(root)})`);
-  } catch (e) {
-    if (!optional) {
-      console.error(`data.mjs: couldn't get ${REF}: ${e.message}`);
-      process.exit(1);
+  const flag = f => process.argv.includes(f);
+  if (!flag('--stamp-only')) {
+    try {
+      console.log(`data.mjs: ${REF} restored (${await overlay(root)})`);
+    } catch (e) {
+      if (e.missing && flag('--fresh-ok')) {
+        console.log(`::warning::data.mjs: ${REF} doesn't exist yet, so this build starts from no data (${e.message})`);
+      } else if (flag('--optional')) {
+        console.log(`::warning::data.mjs: no ${REF}, keeping the checkout's data (${e.message})`);
+      } else {
+        console.error(`data.mjs: couldn't get ${REF}: ${e.message}`);
+        process.exit(1);
+      }
     }
-    console.log(`::warning::data.mjs: no ${REF}, keeping the checkout's data (${e.message})`);
   }
   stampOg(root);
 }

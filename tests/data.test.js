@@ -38,16 +38,6 @@ test('the paths are what the build writes, and the Build workflow commits to ref
   assert.deepEqual(add.split(' ').sort(), [...PATHS].sort());
 });
 
-test('og:image carries the first 10 hex of og.png\'s sha256 under SITE_URL', () => {
-  const html = '<head><meta property="og:image" content="https://upshot.me/og.png?v=old"><meta property="og:image:width" content="1200">';
-  assert.equal(ogVersion(Buffer.from('x')), '2d711642b7');
-  assert.equal(pointOg(html, '2d711642b7', 'https://news.example.com/'),
-    '<head><meta property="og:image" content="https://news.example.com/og.png?v=2d711642b7"><meta property="og:image:width" content="1200">');
-  const root = checkout();
-  stampOg(root, 'https://upshot.me');
-  assert.match(readFileSync(join(root, 'site/index.html'), 'utf8'), new RegExp(`og\\.png\\?v=${ogVersion(Buffer.from('png old'))}"`));
-});
-
 test('refs/data/latest comes through git when the checkout has it, replacing the data and nothing else', async () => {
   const src = tmp();
   writeData(src, 'new');
@@ -92,6 +82,68 @@ test('with neither, it fails with both reasons and leaves the checkout alone', a
   const missing = async () => new Response('Not Found', { status: 404 });
   await assert.rejects(overlay(root, { DATA_REPO: 'someone/fork' }, missing), /download: https:\/\/api\.github\.com\/repos\/someone\/fork\/git\/ref\/data\/latest: HTTP 404/);
   assert.equal(readFileSync(join(root, 'site/data.json'), 'utf8'), '{"tag":"old"}');
+});
+
+test('only a ref that doesn\'t exist counts as missing, not a network failure or a bad download', async () => {
+  const root = checkout();
+  const fails = async fetchFn => overlay(root, { DATA_REPO: 'someone/fork' }, fetchFn).then(() => assert.fail('resolved'), e => e);
+  assert.equal((await fails(async () => new Response('Not Found', { status: 404 }))).missing, true);
+  assert.equal((await fails(noNet)).missing, false);
+  assert.equal((await fails(async () => new Response('', { status: 502 }))).missing, false);
+  const sha = 'b'.repeat(40);
+  const gone = async url => (url.startsWith('https://api.github.com/') ? Response.json({ object: { sha } }) : new Response('', { status: 404 }));
+  assert.equal((await fails(gone)).missing, false, 'a 404 for the tarball of a ref that exists is a failure');
+  assert.equal((await fails(async url => (url.startsWith('https://api.github.com/') ? Response.json({ object: { sha } }) : new Response('not a tarball')))).missing, false);
+  // With no repository to ask, git's own answer decides.
+  const remote = tmp();
+  sh(remote, 'git', 'init', '-q', '--bare');
+  sh(root, 'git', 'init', '-q');
+  sh(root, 'git', 'remote', 'add', 'origin', remote);
+  assert.equal((await overlay(root, {}, noNet).catch(e => e)).missing, true);
+  sh(root, 'git', 'remote', 'set-url', 'origin', join(remote, 'nowhere'));
+  assert.equal((await overlay(root, {}, noNet).catch(e => e)).missing, false);
+});
+
+test('the command: --fresh-ok carries on only when the ref doesn\'t exist; without a flag, it fails', () => {
+  const root = tmp();
+  writeFileSync(join(root, 'data.mjs'), readFileSync(new URL('../data.mjs', import.meta.url)));
+  mkdirSync(join(root, 'site'));
+  writeFileSync(join(root, 'site/index.html'), '<meta property="og:image" content="https://upshot.me/og.png?v=old">');
+  const remote = tmp();
+  sh(remote, 'git', 'init', '-q', '--bare');
+  sh(root, 'git', 'init', '-q');
+  sh(root, 'git', 'remote', 'add', 'origin', remote);
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME };  // no GITHUB_REPOSITORY or DATA_REPO: git decides
+  const run = (...args) => {
+    try {
+      return execFileSync('node', ['data.mjs', ...args], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] }) && 0;
+    } catch (e) {
+      return e.status;
+    }
+  };
+  assert.equal(run('--fresh-ok'), 0, 'a new copy\'s first build');
+  assert.equal(run(), 1);
+  sh(root, 'git', 'remote', 'set-url', 'origin', join(remote, 'nowhere'));
+  assert.equal(run('--fresh-ok'), 1, 'any other failure fails the build');
+  assert.equal(run('--optional'), 0);
+  writeFileSync(join(root, 'site/og.png'), 'png');
+  assert.equal(run('--stamp-only'), 0, 'stamping asks for no data');
+  assert.match(readFileSync(join(root, 'site/index.html'), 'utf8'), new RegExp(`v=${ogVersion(Buffer.from('png'))}"`));
+});
+
+test('stamping the real index.html changes og:image\'s address and not another byte', () => {
+  const root = tmp();
+  mkdirSync(join(root, 'site'));
+  const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const tag = page.match(/<meta property="og:image" content="[^"]*">/)?.[0];
+  assert.ok(tag, 'index.html has an og:image tag');
+  writeFileSync(join(root, 'site/index.html'), page);
+  writeFileSync(join(root, 'site/og.png'), 'png');
+  stampOg(root, 'https://news.example.com/');
+  const want = page.replace(tag, `<meta property="og:image" content="https://news.example.com/og.png?v=${ogVersion(Buffer.from('png'))}">`);
+  assert.equal(readFileSync(join(root, 'site/index.html'), 'utf8'), want);
+  stampOg(root, 'https://news.example.com/');
+  assert.equal(readFileSync(join(root, 'site/index.html'), 'utf8'), want, 'a second stamp changes nothing');
 });
 
 test('the repository is GITHUB_REPOSITORY, else origin on GitHub, else DATA_REPO', () => {

@@ -266,12 +266,12 @@ def test_two_builds_follow_every_pipeline_rule(box):
     # Reader: minutes from the stored article (0 when blocked), and an upshot written from the article's text.
     assert s["Cluster scheduler at the bar"]["minutes"] == 10 and s["Widget flaw CVE-2026-2222 patched"]["minutes"] == 0
     assert len(s["Cluster scheduler at the bar"]["tldr"]) == 2 and "tldr" not in s["Busy day 0"]  # no text, no upshot
-    # Publish: every output is written; RSS carries the labels; the share image's URL carries its hash.
+    # Publish: every output is written; RSS carries the labels.
     rss = (box.site / "rss.xml").read_text()
     assert "<title>Exploited, no patch yet: Zero-day in Gizmo, no patch yet</title>" in rss
     assert "<title>Compromised: Malicious pkg releases</title>" in rss
     assert "<title>Exploited: Widget flaw CVE-2026-2222 patched</title>" in rss
-    assert (box.site / "og.png").stat().st_size > 0 and "og.png?v=" in (box.site / "index.html").read_text()
+    assert (box.site / "og.png").stat().st_size > 0
     assert (box.root / "feed-health.md").exists() and (box.root / "reader-error.txt").read_text() == ""
     assert "**Kept:**" in (box.root / "summary.md").read_text()
     published_once = {i["url"] for i in data["items"]}

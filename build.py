@@ -1,6 +1,5 @@
 """Fetch feeds, classify + summarize new items with an LLM, write the static site data."""
 import base64
-import hashlib
 import html
 import io
 import json
@@ -706,16 +705,8 @@ def icon_art(path):
 
 
 def write_og(data, today):
-    """Writes site/og.png and points index.html's og:image at it. The URL carries a hash of the image, because Slack and
-    iMessage cache previews by URL for days; it only changes, and index.html with it, when the picture does."""
-    path = SITE / "og.png"
-    og_image(data, today).save(path, optimize=True)
-    version = hashlib.sha256(path.read_bytes()).hexdigest()[:10]
-    page = SITE / "index.html"
-    html_text = page.read_text()
-    updated = re.sub(r'(<meta property="og:image" content=")[^"]*(")', rf"\g<1>{SITE_URL}/og.png?v={version}\g<2>", html_text, count=1)
-    if updated != html_text:
-        page.write_text(updated)
+    """Writes site/og.png. data.mjs points index.html's og:image at its hash before each deploy."""
+    og_image(data, today).save(SITE / "og.png", optimize=True)
 
 
 def published(item):
