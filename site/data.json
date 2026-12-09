@@ -21,7 +21,9 @@
     "Unable to patch now? Apply Microsoft’s Azure WAF custom rules for your gateway; they supplement patching and do not replace it."
    ],
    "exploited": {
-    "kev": [],
+    "kev": [
+     "CVE-2026-142748"
+    ],
     "at": "2026-12-09T12:27:58+00:00",
     "kind": "flaw",
     "quote": "Exploited Within Hours of Disclosure",
@@ -139,6 +141,25 @@
     "The gateway centralizes identity, authorization, and discovery for employees, internal agents, and approved external clients, revalidating access before execution.",
     "Teams onboard servers as Docker images or API contracts, with source checks, metadata inspection, and manual review for sensitive servers.",
     "Instead of loading thousands of tool schemas, the gateway exposes tool_search and execute_tool meta-tools to address context overhead."
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "published": "2026-12-09T17:55:00+00:00",
+   "title": "Hugging Face Introduces Container Repos to Host OCI Images Alongside Models",
+   "url": "https://www.infoq.com/news/2026/12/huggingface-container-repos/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Hugging Face added Container Repos, an OCI image registry at cr.hf.co alongside Hub models, using Xet for chunk-level layer deduplication.",
+   "relevance": 6,
+   "added": "2026-12-09T18:27:47+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Hugging Face introduced Container Repos, a Hub repo type for Docker and OCI images served from cr.hf.co on its Xet backend.",
+    "Users and organizations must enable it in account settings; images sit beside models and count toward Hub storage.",
+    "Install the client with hf extensions install hf-containers; it pushes only changed chunks, needing Docker’s containerd image store on Linux or macOS.",
+    "Teams pinning digests or signing images can pass --preserve-digests, but changed layers then upload in full and pulls must decompress them."
    ]
   },
   {
@@ -604,6 +625,25 @@
     "Allstate CEO Tom Wilson said the multiweek tech outage that began November 23 was a deliberate, necessary shutdown, without saying what triggered it.",
     "Agency owners lost the ability to quote, bind policies and access records, and said they permanently lost customers to other carriers.",
     "Allstate offered agencies financial assistance averaging around $2,000; eAgent and other internal systems were still down as of December 7."
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "published": "2026-12-07T23:47:58+00:00",
+   "title": "GitHub Copilot in Visual Studio — November update",
+   "url": "https://blog.github.com/changelog/2026-12-07-github-copilot-in-visual-studio-november-update-2/",
+   "publisher": "GitHub Changelog",
+   "cves": [],
+   "category": "engineering",
+   "summary": "GitHub’s November 2026 update to Copilot in Visual Studio adds controls over context, permissions, and tools.",
+   "relevance": 6,
+   "added": "2026-12-09T18:27:47+00:00",
+   "minutes": 2,
+   "tldr": [
+    "GitHub’s November update to Copilot in Visual Studio 2026 adds control over context, permissions, and tools, plus Auto Resolve for Git conflicts.",
+    "The update covers all GitHub Copilot plans, including Free, Student, Pro, Pro+, Max, Business, and Enterprise.",
+    "Skills and MCP server tools can now be enabled or disabled individually, and Change Groups help organize large pull request reviews.",
+    "Download Visual Studio 2026 to get the new Copilot features."
    ]
   },
   {
@@ -8641,7 +8681,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T17:28:12+00:00",
+ "generated_at": "2026-12-09T18:28:14+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -10318,10 +10358,14 @@
    ]
   },
   "CVE-2026-142748": {
-   "name": "Code injection",
+   "name": "Microsoft .NET Framework Code Injection Vulnerability",
    "cvss": {
     "score": 9.8,
     "severity": "Critical"
+   },
+   "kev": {
+    "added": "2026-12-09",
+    "ransomware": false
    },
    "exploitation": "none",
    "latest": "2026-12-09T12:27:58+00:00",
@@ -10342,7 +10386,8 @@
     "Microsoft / Microsoft .NET Framework 3.5 AND 4.7.2",
     "Microsoft / Microsoft .NET Framework 3.5 AND 4.8",
     "Microsoft / Microsoft .NET Framework 3.5 AND 4.8.1",
-    "Microsoft / Microsoft .NET Framework 4.8"
+    "Microsoft / Microsoft .NET Framework 4.8",
+    "Microsoft / .NET Framework"
    ]
   },
   "CVE-2026-145693": {
@@ -10459,7 +10504,7 @@
    "sys": [
     "LiteLLM / LiteLLM",
     "Red Hat / Ansible Automation Platform",
-    "Red Hat / OpenShift Ai",
+    "Red Hat / OpenShift AI",
     "Red Hat / OpenShift Lightspeed"
    ],
    "poc": "2026-05-19"
