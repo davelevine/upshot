@@ -96,6 +96,12 @@ An edition opens in the reader at `/week/<monday>`, which the Worker names with 
 
 Display options apply as to an article, and Listen reads the edition. The reader's bar hides Read later and Mark as unread, as an edition is read whole rather than saved. The shared `edition.js` is also what audio.mjs times Listen by, so the block highlighted is the one being read.
 
+## Newcomers
+
+- **The welcome.** A first visit (nothing stored yet on this device, so no read-state cutoff) gets a welcome: what Upshot is, and rows for Essentials, the Weekly Upshot and Exploited, each opening its list. From 641px up it fills the empty reader pane in place of the mark. On a phone it's a full-screen sheet, a modal dialog with Start reading pinned at its foot; Start reading, `Esc` or a row closes it. It shows on every load until a story opens or the sheet is closed, then never again; the two share one flag (`welcome` in local storage), and a reader from before it never sees one. While it applies, it takes the pane over a list's line.
+- **A list's line.** With Essentials, Exploited or the Weekly Upshot showing and nothing open, the empty pane names the list and says in a line what it holds. Every other list keeps the mark. On a phone, an ⓘ beside the list's name in the header shows the same line as a card at the top of the list, and closes again on each list.
+- **About.** About Upshot, in the header menu, opens About in the reader at `/about`, as an edition opens: Back and history step through it, and the Worker names the page "About · Upshot", with its lede as the description. It says what Upshot does in three steps, has a tile per list (Essentials, the Weekly Upshot, Exploited, Tracked, Exposure and Read later) that opens it, and links the four feeds and the source on GitHub. The reader's bar hides Read later, Mark as unread, Share and Listen for it, and About is never marked read.
+
 ## Status
 
 What an action did ("Added Siemens to Exposure", "Saved to Read later", "Tracking CVE-…") goes to a status line screen readers announce, and shows for 2.5 seconds as a small toast at the bottom, centered under the list on a desktop and above the toolbar on a phone. A menu's own announcements and copies that confirm in place (the CVE's copy button, Copy link) aren't shown again, nor is "Opened" with the title of a story, CVE or edition, which tells a screen reader what the reader pane now holds without reading all of it.

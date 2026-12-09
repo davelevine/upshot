@@ -159,6 +159,8 @@ async function weekPage(request, env, res) {
   const { title, description } = weekText(e);
   return named(res, url, title, description, ed?.image?.src);
 }
+// About (/about) is named as app.js draws it: its lede is the description.
+const ABOUT_LEDE = 'Upshot reads a curated list of tech feeds every hour and keeps only the stories worth reading, each summed up in a line.';
 // A story, edition or CVE address the site doesn't have (it has left, or never was): the page still loads, and app.js says
 // so. It stays a 200, since browsers log a 404 page as a console error, but it's named as gone and kept out of search
 // engines, so link previews and crawlers don't take it for the home page.
@@ -246,7 +248,8 @@ export default {
     if (path === '/stack-feed') return stackFeed(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res)
-      : path.startsWith('/week/') ? await weekPage(request, env, res) : res);
+      : path.startsWith('/week/') ? await weekPage(request, env, res)
+      : path === '/about' ? named(res, new URL(request.url), 'About', ABOUT_LEDE) : res);
   },
   async scheduled(event, env) {
     await dispatchBuild(env);
