@@ -50,7 +50,6 @@
     <outline type="rss" text="NVIDIA Blog" xmlUrl="https://blogs.nvidia.com/feed/"/>
     <outline type="rss" text="OpenAI" xmlUrl="https://openai.com/news/rss.xml"/>
     <outline type="rss" text="OpenAI Alignment" xmlUrl="https://alignment.openai.com/rss.xml"/>
-    <outline type="rss" text="OWASP Gen AI Security Project" xmlUrl="https://genai.owasp.org/feed/"/>
     <outline type="rss" text="Railway" xmlUrl="https://blog.railway.com/rss.xml"/>
     <outline type="rss" text="Rapid7" xmlUrl="https://www.rapid7.com/rss.xml"/>
     <outline type="rss" text="Sansec" xmlUrl="https://sansec.io/atom.xml"/>
@@ -67,7 +66,6 @@
     <outline type="rss" text="Trail of Bits" xmlUrl="https://blog.trailofbits.com/index.xml"/>
     <outline type="rss" text="UK AISI" xmlUrl="https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_aisi.xml"/>
     <outline type="rss" text="Unit 42" xmlUrl="https://unit42.paloaltonetworks.com/feed/"/>
-    <outline type="rss" text="Volexity" xmlUrl="https://www.volexity.com/feed/"/>
     <outline type="rss" text="Warp" xmlUrl="https://www.warp.dev/blog/feed.xml"/>
     <outline type="rss" text="watchTowr Labs" xmlUrl="https://labs.watchtowr.com/rss/"/>
     <outline type="rss" text="Wiz" xmlUrl="https://www.wiz.io/feed/rss.xml"/>
