@@ -1,4 +1,5 @@
-// Cloudflare Workers with static assets. Workers Builds deploys main and builds every other branch as a Preview.
+// Cloudflare Workers with static assets. The Build workflow deploys it hourly with its data; Workers Builds deploys main
+// (build command: node data.mjs) and builds every other branch as a Preview.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "upshot",
