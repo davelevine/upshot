@@ -36,6 +36,8 @@ test('the paths are what the build writes, and the Build workflow commits to ref
   const add = workflow.match(/git add -f (site\/data\.json[^\n]*state\.json)\n\s*tree=/)?.[1];
   assert.ok(add, 'build.yml stages the data commit with one git add');
   assert.deepEqual(add.split(' ').sort(), [...PATHS].sort());
+  const ignored = readFileSync(new URL('../.gitignore', import.meta.url), 'utf8').split('\n').map(l => l.replace(/^\/|\/$/g, ''));
+  assert.deepEqual(PATHS.filter(p => !ignored.includes(p)), [], 'main ignores every path the ref holds');
 });
 
 test('the Build workflow deploys with the wrangler package.json pins', () => {
