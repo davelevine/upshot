@@ -50,6 +50,25 @@
   },
   {
    "date": "2026-12-09",
+   "published": "2026-12-09T17:00:00+00:00",
+   "title": "Deep dive Into Bigtable traffic: Troubleshoot latency and optimize queries",
+   "url": "https://cloud.google.com/blog/products/databases/understanding-your-bigtable-traffic-with-bigtable-access-patterns/",
+   "publisher": "Google Cloud Blog",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Google Cloud’s guide explains how to troubleshoot Bigtable p99 read latency and optimize queries across ReadRows and MutateRow traffic patterns.",
+   "relevance": 6,
+   "added": "2026-12-09T17:27:57+00:00",
+   "minutes": 9,
+   "tldr": [
+    "Bigtable access patterns is generally available in Enterprise and Enterprise Plus editions at no extra cost, classifying Data API traffic into 10 query types.",
+    "Engineers troubleshooting tail latency can break latency and QPS down by app profile or table and query type on the Access patterns page.",
+    "Check read efficiency by dividing sent cells by cells seen; low ratios often trace to unbounded versions, uncollected cells, or value filters.",
+    "Move batch scans to Data Boost app profiles and invert timestamps in row keys for reverse scans on latency-sensitive paths."
+   ]
+  },
+  {
+   "date": "2026-12-09",
    "published": "2026-12-09T09:44:22+00:00",
    "title": "Microsoft fixes boot issues caused by recent Windows updates",
    "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-fixes-boot-issues-caused-by-recent-windows-updates/",
@@ -8622,7 +8641,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T16:27:53+00:00",
+ "generated_at": "2026-12-09T17:28:12+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8749,16 +8768,16 @@
     "ransomware": true
    },
    "exploitation": "active",
-   "latest": "2026-12-01T11:22:16+00:00",
+   "latest": "2026-12-01T11:28:01+00:00",
    "last": [
-    "advisories",
-    "facebook.com advisory",
-    "2026-10-07T18:17:14.330+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-01T11:28:01+00:00"
    ],
    "status": [
-    "advisories",
-    "facebook.com advisory",
-    "2026-10-07T18:17:14.330+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-01T11:28:01+00:00"
    ],
    "sys": [
     "Facebook / React",
@@ -8848,16 +8867,16 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-19T14:00:00+00:00",
+   "latest": "2026-11-19T15:18:22+00:00",
    "last": [
-    "scores",
-    "NVD scored it CVSS 9.8 Critical",
-    "2026-10-16T19:10:55.057+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-11-19T15:18:22+00:00"
    ],
    "status": [
-    "scores",
-    "NVD scored it CVSS 9.8 Critical",
-    "2026-10-16T19:10:55.057+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-11-19T15:18:22+00:00"
    ],
    "sys": [
     "BeyondTrust / Remote Support"
@@ -8879,16 +8898,16 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-26T13:04:06+00:00",
+   "latest": "2026-11-26T13:28:02+00:00",
    "last": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-11-25T17:00:00.400+00:00"
+    "Reported exploited in the wild",
+    "2026-11-26T13:28:02+00:00"
    ],
    "status": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-11-25T17:00:00.400+00:00"
+    "Reported exploited in the wild",
+    "2026-11-26T13:28:02+00:00"
    ],
    "sys": [
     "Juniper / Session Smart Conductor"
@@ -9482,16 +9501,16 @@
     "percentile": 0.56922
    },
    "exploitation": "none",
-   "latest": "2026-11-20T10:57:43+00:00",
+   "latest": "2026-11-20T11:27:42+00:00",
    "last": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-11-18T17:17:29.697+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-11-20T11:27:42+00:00"
    ],
    "status": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-11-18T17:17:29.697+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-11-20T11:27:42+00:00"
    ]
   },
   "CVE-2026-120705": {
@@ -9563,16 +9582,16 @@
     "percentile": 0.56923
    },
    "exploitation": "none",
-   "latest": "2026-11-20T10:57:43+00:00",
+   "latest": "2026-11-20T11:27:42+00:00",
    "last": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-11-18T17:17:31.883+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-11-20T11:27:42+00:00"
    ],
    "status": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-11-18T17:17:31.883+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-11-20T11:27:42+00:00"
    ]
   },
   "CVE-2026-121810": {
@@ -10146,16 +10165,16 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-26T11:35:25+00:00",
+   "latest": "2026-11-26T12:28:02+00:00",
    "last": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-11-25T23:00:00.787+00:00"
+    "Reported exploited in the wild",
+    "2026-11-26T12:28:02+00:00"
    ],
    "status": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-11-25T23:00:00.787+00:00"
+    "Reported exploited in the wild",
+    "2026-11-26T12:28:02+00:00"
    ],
    "sys": [
     "Mitel / MiCollab"
@@ -10176,16 +10195,16 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-11-26T11:35:25+00:00",
+   "latest": "2026-11-26T12:28:02+00:00",
    "last": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-11-25T23:00:00.787+00:00"
+    "Reported exploited in the wild",
+    "2026-11-26T12:28:02+00:00"
    ],
    "status": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-11-25T23:00:00.787+00:00"
+    "Reported exploited in the wild",
+    "2026-11-26T12:28:02+00:00"
    ],
    "sys": [
     "Mitel / MiCollab"
@@ -10233,16 +10252,16 @@
     "percentile": 0.77596
    },
    "exploitation": "none",
-   "latest": "2026-12-04T10:51:24+00:00",
+   "latest": "2026-12-04T11:27:51+00:00",
    "last": [
-    "scores",
-    "JetBrains scored it CVSS 9.1 Critical",
-    "2026-12-02T22:18:30.427+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-04T11:27:51+00:00"
    ],
    "status": [
-    "scores",
-    "JetBrains scored it CVSS 9.1 Critical",
-    "2026-12-02T22:18:30.427+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-04T11:27:51+00:00"
    ]
   },
   "CVE-2026-139281": {
@@ -10290,8 +10309,8 @@
    ],
    "status": [
     "exploitation",
-    "CISA assessed it: exploited in the wild",
-    "2026-12-04T20:19:18.180+00:00"
+    "Reported exploited in the wild",
+    "2026-12-05T06:27:38+00:00"
    ],
    "trending": true,
    "sys": [
@@ -10305,16 +10324,16 @@
     "severity": "Critical"
    },
    "exploitation": "none",
-   "latest": "2026-12-09T11:41:47+00:00",
+   "latest": "2026-12-09T12:27:58+00:00",
    "last": [
-    "coverage",
-    "Also covered by SecurityWeek",
-    "2026-12-09T11:41:47+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-09T12:27:58+00:00"
    ],
    "status": [
-    "scores",
-    "CISA assessed it: no exploitation confirmed yet",
-    "2026-12-08T19:18:26.910+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-09T12:27:58+00:00"
    ],
    "trending": true,
    "sys": [
@@ -10396,16 +10415,16 @@
     "severity": "High"
    },
    "exploitation": "none",
-   "latest": "2026-12-08T19:18:52.747+00:00",
+   "latest": "2026-12-08T19:27:48+00:00",
    "last": [
-    "scores",
-    "CISA assessed it: no exploitation confirmed yet",
-    "2026-12-08T19:18:52.747+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-08T19:27:48+00:00"
    ],
    "status": [
-    "scores",
-    "CISA assessed it: no exploitation confirmed yet",
-    "2026-12-08T19:18:52.747+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-08T19:27:48+00:00"
    ],
    "sys": [
     "Microsoft / Microsoft Entra Connect"
@@ -10496,14 +10515,14 @@
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
    "last": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-08-04T18:16:53.837+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-04T11:27:51+00:00"
    ],
    "status": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-08-04T18:16:53.837+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-04T11:27:51+00:00"
    ],
    "trending": true
   },
@@ -10520,14 +10539,14 @@
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
    "last": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-08-04T18:16:53.950+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-04T11:27:51+00:00"
    ],
    "status": [
-    "scores",
-    "CISA assessed it: no known exploitation",
-    "2026-08-04T18:16:53.950+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-12-04T11:27:51+00:00"
    ],
    "trending": true
   },
@@ -10761,14 +10780,14 @@
    "exploitation": "active",
    "latest": "2026-11-17T06:29:27+00:00",
    "last": [
-    "coverage",
-    "Research published",
-    "2026-09-11T19:17:46.753+00:00"
+    "exploitation",
+    "Reported exploited in the wild",
+    "2026-11-16T23:18:07+00:00"
    ],
    "status": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-09-11T19:00:00.677+00:00"
+    "Reported exploited in the wild",
+    "2026-11-16T23:18:07+00:00"
    ],
    "sys": [
     "ConnectWise / ScreenConnect"
@@ -10789,16 +10808,16 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-12-04T07:37:14+00:00",
+   "latest": "2026-12-04T08:27:55+00:00",
    "last": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-12-03T20:00:00.527+00:00"
+    "Reported exploited in the wild",
+    "2026-12-04T08:27:55+00:00"
    ],
    "status": [
     "exploitation",
-    "Added to CISA’s exploited list",
-    "2026-12-03T20:00:00.527+00:00"
+    "Reported exploited in the wild",
+    "2026-12-04T08:27:55+00:00"
    ],
    "sys": [
     "Acronis / Acronis Backup"
