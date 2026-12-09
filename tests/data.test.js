@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PATHS, ogVersion, overlay, pointOg, repoName, stampOg } from '../data.mjs';
+import { PATHS, overlay, repoName } from '../data.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'data-test-'));
 const sh = (cwd, cmd, ...args) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
@@ -24,7 +24,7 @@ function checkout() {
   const root = tmp();
   writeData(root, 'old');
   writeFileSync(join(root, 'site/cves/CVE-2026-9.json'), 'gone');
-  writeFileSync(join(root, 'site/index.html'), '<meta property="og:image" content="https://upshot.me/og.png?v=old">');
+  writeFileSync(join(root, 'site/index.html'), '<p>code</p>');
   writeFileSync(join(root, 'site/app.js'), 'code');
   return root;
 }
@@ -43,17 +43,9 @@ test('the paths are what the build writes, and the Build workflow commits to ref
 test('the Build workflow deploys with the wrangler package.json pins', () => {
   const workflow = readFileSync(new URL('../.github/workflows/build.yml', import.meta.url), 'utf8');
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(workflow.match(/npx --yes wrangler@(\S+) deploy/)?.[1], pkg.devDependencies.wrangler);
-});
-
-test('og:image carries the first 10 hex of og.png\'s sha256 under SITE_URL', () => {
-  const html = '<head><meta property="og:image" content="https://upshot.me/og.png?v=old"><meta property="og:image:width" content="1200">';
-  assert.equal(ogVersion(Buffer.from('x')), '2d711642b7');
-  assert.equal(pointOg(html, '2d711642b7', 'https://news.example.com/'),
-    '<head><meta property="og:image" content="https://news.example.com/og.png?v=2d711642b7"><meta property="og:image:width" content="1200">');
-  const root = checkout();
-  stampOg(root, 'https://upshot.me');
-  assert.match(readFileSync(join(root, 'site/index.html'), 'utf8'), new RegExp(`og\\.png\\?v=${ogVersion(Buffer.from('png old'))}"`));
+  const pins = [...workflow.matchAll(/npx --yes wrangler@(\S+) versions (upload|deploy)/g)];
+  assert.deepEqual(pins.map(m => m[2]), ['upload', 'deploy']);
+  assert.deepEqual(pins.map(m => m[1]), [pkg.devDependencies.wrangler, pkg.devDependencies.wrangler]);
 });
 
 test('refs/data/latest comes through git when the checkout has it, replacing the data and nothing else', async () => {
@@ -75,6 +67,7 @@ test('refs/data/latest comes through git when the checkout has it, replacing the
   assert.ok(!existsSync(join(root, 'site/cves/CVE-2026-9.json')), 'a CVE the commit dropped is gone');
   assert.ok(!existsSync(join(root, 'unrelated.txt')), 'only the data paths are taken');
   assert.equal(readFileSync(join(root, 'site/app.js'), 'utf8'), 'code');
+  assert.equal(readFileSync(join(root, 'site/index.html'), 'utf8'), '<p>code</p>', 'tracked files are left alone');
 });
 
 test('without git, the ref\'s commit is asked of GitHub\'s API and its tarball downloaded, for GITHUB_REPOSITORY', async () => {
@@ -125,8 +118,6 @@ test('only a ref that doesn\'t exist counts as missing, not a network failure or
 test('the command: --fresh-ok carries on only when the ref doesn\'t exist; without a flag, it fails', () => {
   const root = tmp();
   writeFileSync(join(root, 'data.mjs'), readFileSync(new URL('../data.mjs', import.meta.url)));
-  mkdirSync(join(root, 'site'));
-  writeFileSync(join(root, 'site/index.html'), '<meta property="og:image" content="https://upshot.me/og.png?v=old">');
   const remote = tmp();
   sh(remote, 'git', 'init', '-q', '--bare');
   sh(root, 'git', 'init', '-q');
@@ -144,24 +135,6 @@ test('the command: --fresh-ok carries on only when the ref doesn\'t exist; witho
   sh(root, 'git', 'remote', 'set-url', 'origin', join(remote, 'nowhere'));
   assert.equal(run('--fresh-ok'), 1, 'any other failure fails the build');
   assert.equal(run('--optional'), 0);
-  writeFileSync(join(root, 'site/og.png'), 'png');
-  assert.equal(run('--stamp-only'), 0, 'stamping asks for no data');
-  assert.match(readFileSync(join(root, 'site/index.html'), 'utf8'), new RegExp(`v=${ogVersion(Buffer.from('png'))}"`));
-});
-
-test('stamping the real index.html changes og:image\'s address and not another byte', () => {
-  const root = tmp();
-  mkdirSync(join(root, 'site'));
-  const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
-  const tag = page.match(/<meta property="og:image" content="[^"]*">/)?.[0];
-  assert.ok(tag, 'index.html has an og:image tag');
-  writeFileSync(join(root, 'site/index.html'), page);
-  writeFileSync(join(root, 'site/og.png'), 'png');
-  stampOg(root, 'https://news.example.com/');
-  const want = page.replace(tag, `<meta property="og:image" content="https://news.example.com/og.png?v=${ogVersion(Buffer.from('png'))}">`);
-  assert.equal(readFileSync(join(root, 'site/index.html'), 'utf8'), want);
-  stampOg(root, 'https://news.example.com/');
-  assert.equal(readFileSync(join(root, 'site/index.html'), 'utf8'), want, 'a second stamp changes nothing');
 });
 
 test('the repository is GITHUB_REPOSITORY, else origin on GitHub, else DATA_REPO', () => {
