@@ -197,6 +197,12 @@ def test_csp_header_is_served(browser):
     assert pg.problems == []
 
 
+def test_og_image_carries_a_version():
+    """index.html names plain /og.png; the Worker adds og.png's version, so link previews refresh with the image."""
+    page = urllib.request.urlopen(URL + "/").read().decode()
+    assert re.search(r'<meta property="og:image" content="https://upshot\.me/og\.png\?v=\w+">', page)
+
+
 def test_feed_renders(browser):
     pg = open_site(browser, patch=lambda d: d["items"][-1].update(publisher="Hacker News 300+"))
     assert pg.locator("a.card").count() > 0

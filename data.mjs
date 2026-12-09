@@ -1,16 +1,14 @@
 // Puts the hourly build's output on a checkout of the code: the generated files from refs/data/latest, one commit that
-// each build replaces, then index.html's og:image pointed at og.png's hash. The ref isn't a branch, so Workers Builds
-// doesn't build it.
-// Usage: node data.mjs [--fresh-ok | --optional | --stamp-only]. Without a flag, any failure to get the ref exits 1, so
+// each build replaces. The ref isn't a branch, so Workers Builds doesn't build it. Tracked files are left alone.
+// Usage: node data.mjs [--fresh-ok | --optional]. Without a flag, any failure to get the ref exits 1, so
 // nothing deploys without data. With --fresh-ok, a ref that doesn't exist (a new copy's first build) is a warning and the
 // build starts from no data; any other failure (the network, a bad tarball) still exits 1. With --optional, any failure
-// is a warning and the checkout keeps its files. --stamp-only only points og:image at og.png, for a deploy after a build.
+// is a warning and the checkout keeps its files.
 // The ref comes from the checkout's origin with git, else as a tarball from GitHub, for a clone without .git. The
 // tarball's repository is GITHUB_REPOSITORY, else origin's address, else DATA_REPO (owner/name), which a copy of the
 // site sets where neither exists.
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,43 +93,21 @@ export async function overlay(root, env = process.env, fetchFn = fetch) {
   }
 }
 
-// og:image's address carries a hash of the image, because Slack and iMessage cache previews by URL for days. build.py
-// writes og.png; this is the only code that points index.html at it.
-export function ogVersion(png) {
-  return createHash('sha256').update(png).digest('hex').slice(0, 10);
-}
-
-export function pointOg(html, version, siteUrl = 'https://upshot.me') {
-  return html.replace(/(<meta property="og:image" content=")[^"]*(")/, (_, open, close) => `${open}${siteUrl.replace(/\/+$/, '')}/og.png?v=${version}${close}`);
-}
-
-export function stampOg(root, siteUrl = process.env.SITE_URL || 'https://upshot.me') {
-  const png = join(root, 'site/og.png');
-  if (!existsSync(png)) return;
-  const page = join(root, 'site/index.html');
-  const html = readFileSync(page, 'utf8');
-  const updated = pointOg(html, ogVersion(readFileSync(png)), siteUrl);
-  if (updated !== html) writeFileSync(page, updated);
-}
-
 async function main() {
   const root = fileURLToPath(new URL('.', import.meta.url));
   const flag = f => process.argv.includes(f);
-  if (!flag('--stamp-only')) {
-    try {
-      console.log(`data.mjs: ${REF} restored (${await overlay(root)})`);
-    } catch (e) {
-      if (e.missing && flag('--fresh-ok')) {
-        console.log(`::warning::data.mjs: ${REF} doesn't exist yet, so this build starts from no data (${e.message})`);
-      } else if (flag('--optional')) {
-        console.log(`::warning::data.mjs: no ${REF}, keeping the checkout's data (${e.message})`);
-      } else {
-        console.error(`data.mjs: couldn't get ${REF}: ${e.message}`);
-        process.exit(1);
-      }
+  try {
+    console.log(`data.mjs: ${REF} restored (${await overlay(root)})`);
+  } catch (e) {
+    if (e.missing && flag('--fresh-ok')) {
+      console.log(`::warning::data.mjs: ${REF} doesn't exist yet, so this build starts from no data (${e.message})`);
+    } else if (flag('--optional')) {
+      console.log(`::warning::data.mjs: no ${REF}, keeping the checkout's data (${e.message})`);
+    } else {
+      console.error(`data.mjs: couldn't get ${REF}: ${e.message}`);
+      process.exit(1);
     }
   }
-  stampOg(root);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

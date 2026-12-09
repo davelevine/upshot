@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
-import worker, { cveText, dispatchBuild, keyFor, siteData, storyFor, weekText } from '../worker.js';
+import worker, { cveText, dispatchBuild, keyFor, ogVersioned, siteData, storyFor, weekText } from '../worker.js';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -522,6 +522,44 @@ test('a story, edition or CVE address the site doesn\'t have is named as gone, w
     assert.equal(await get('/cve/CVE-2026-1234'), 'CVE-2026-1234 · Upshot|');
     assert.equal(await get('/week/2026-11-30'), 'H · The Weekly Upshot · Upshot|');
   } finally { globalThis.HTMLRewriter = real; }
+});
+
+test('a page\'s og:image gets a version from og.png\'s ETag, asked for once per ASSETS', async () => {
+  assert.equal(ogVersioned('https://upshot.me/og.png', '"abc"'), `https://upshot.me/og.png?v=${ogVersioned('x/og.png', '"abc"').split('?v=')[1]}`);
+  assert.notEqual(ogVersioned('https://upshot.me/og.png', '"abc"'), ogVersioned('https://upshot.me/og.png', '"abd"'));
+  assert.equal(ogVersioned('https://upshot.me/og.png', null), 'https://upshot.me/og.png', 'no ETag (no og.png yet): left plain');
+  assert.equal(ogVersioned('https://x.test/weeks/lead.jpg', '"abc"'), 'https://x.test/weeks/lead.jpg', 'an edition\'s own image is left alone');
+  // HTMLRewriter is the Workers runtime's; this stand-in runs the handler on each og:image tag.
+  const real = globalThis.HTMLRewriter;
+  globalThis.HTMLRewriter = class {
+    on(selector, handler) { assert.equal(selector, 'meta[property="og:image"]'); this.handler = handler; return this; }
+    async transform(res) {
+      const html = (await res.text()).replace(/(<meta property="og:image" content=")([^"]*)/g, (_, open, content) => {
+        let out = content;
+        this.handler.element({ getAttribute: () => content, setAttribute: (_, v) => { out = v; } });
+        return open + out;
+      });
+      return new Response(html, res);
+    }
+  };
+  try {
+    const heads = [];
+    const ASSETS = { fetch: async req => {
+      const path = new URL(req.url).pathname;
+      if (path === '/og.png') { heads.push(req.method); return new Response(null, { headers: { ETag: '"0123abcd"' } }); }
+      return path === '/data.json' ? Response.json({})
+        : new Response('<meta property="og:image" content="https://upshot.me/og.png">', { headers: { 'Content-Type': 'text/html' } });
+    } };
+    const env = { ASSETS };
+    const page = await (await worker.fetch(new Request('https://site.test/'), env)).text();
+    assert.equal(page, `<meta property="og:image" content="${ogVersioned('https://upshot.me/og.png', '"0123abcd"')}">`);
+    assert.match(page, /og\.png\?v=\w+"/);
+    await worker.fetch(new Request('https://site.test/settings'), env);
+    assert.deepEqual(await (await worker.fetch(new Request('https://site.test/data.json'), env)).json(), {}, 'a file is untouched');
+    assert.deepEqual(heads, ['HEAD'], 'one HEAD for og.png, then the ETag is kept');
+  } finally {
+    globalThis.HTMLRewriter = real;
+  }
 });
 
 test('the cron dispatches the Build workflow on main, skips without a token, and throws on a refusal', async () => {

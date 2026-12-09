@@ -170,6 +170,23 @@ const GONE = {
   cve: ['CVE not found', 'This address isn\u2019t a CVE ID.'],
 };
 const gone = (res, url, [title, description]) => named(res, url, title, description, null, true);
+// og:image's address carries a version, because Slack and iMessage cache link previews by URL for days. index.html names
+// plain /og.png; a page gets ?v= and a hash of og.png's ETag. Each env.ASSETS (an isolate's) asks once: a deploy, the only
+// thing that changes the image, starts new isolates.
+export const ogVersioned = (content, etag) => (etag && /\/og\.png$/.test(content) ? `${content}?v=${shortHash(etag)}` : content);
+const ogTags = new WeakMap();
+async function withOgVersion(res, env, url) {
+  if (!res.headers.get('Content-Type')?.startsWith('text/html')) return res;
+  if (!ogTags.has(env.ASSETS)) {
+    ogTags.set(env.ASSETS, env.ASSETS.fetch(new Request(new URL('/og.png', url), { method: 'HEAD' }))
+      .then(r => (r.ok && r.headers.get('ETag')) || null).catch(() => null));
+  }
+  const etag = await ogTags.get(env.ASSETS);
+  if (!etag) return res;
+  return new HTMLRewriter()
+    .on('meta[property="og:image"]', { element: el => el.setAttribute('content', ogVersioned(el.getAttribute('content'), etag)) })
+    .transform(res);
+}
 function named(res, url, title, description, image, noindex = false) {
   if (!res.headers.get('Content-Type')?.startsWith('text/html')) return res;
   const content = v => ({ element: el => el.setAttribute('content', v) });
@@ -246,7 +263,7 @@ export default {
     if (path === '/api/sync' || path.startsWith('/api/auth/')) return toSync(request, env);
     if (path.startsWith(FONT_PREFIX)) return font(request, path, env);
     if (path === '/stack-feed') return stackFeed(request, env, ctx);
-    const res = await env.ASSETS.fetch(request);
+    const res = await withOgVersion(await env.ASSETS.fetch(request), env, request.url);
     return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res)
       : path.startsWith('/week/') ? await weekPage(request, env, res)
       : path === '/about' ? named(res, new URL(request.url), 'About', ABOUT_LEDE) : res);
