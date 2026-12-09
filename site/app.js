@@ -407,11 +407,11 @@ const SAVED_MARK = '<span class="card-saved"><svg viewBox="0 0 24 24" aria-hidde
 const refreshRead = () => $('items').querySelectorAll('a.card').forEach(a => {
   a.classList.toggle('read', isRead(a.getAttribute('href')));
   a.classList.toggle('saved', isSaved(a.getAttribute('href')));
-  const i = items.find(x => x.url === a.getAttribute('href'));
+  const i = storyOf(a.getAttribute('href'));
   if (i) { a.classList.toggle('tracked', tracksStory(i)); a.classList.toggle('in-stack', marked(i)); }
 });
 const refreshAges = () => document.querySelectorAll('a.card').forEach(a => {
-  const i = items.find(x => x.url === a.getAttribute('href')), t = a.querySelector('.card-age');
+  const i = storyOf(a.getAttribute('href')), t = a.querySelector('.card-age');
   if (i && t) t.textContent = age(i);
 });
 
@@ -434,7 +434,7 @@ function renderFilters() {
   const unreadPicks = items.filter(i => picks.has(i.url) && isUnread(i)).length;
   const btn = (f, n, mark, note = '') => `<button class="filter-btn${filter === f ? ' active' : ''}" data-f="${f}" aria-pressed="${filter === f}">` +
     `<span class="f-mark" aria-hidden="true">${mark}</span><span class="f-name">${label(f)}</span>${note || (n ? `<span class="f-count">${n}<span class="sr-only"> unread</span></span>` : '')}</button>`;
-  const saved = items.filter(i => isSaved(i.url)).length;
+  const saved = items.filter(i => isSaved(i.url)).length + goneStories().length;
   const focused = $('filters').contains(document.activeElement) && document.activeElement.dataset.f;  // the buttons are redrawn: focus goes to the new one
   // Security's own lists sit under it, folded away or not as the reader left them, and open while one of them shows.
   const secLists = (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>') : '') +
@@ -491,8 +491,9 @@ function renderItems(keepLimit) {
   if (filter === 'tracked' && !query) return renderTracked();
   if (filter === 'weekly' && !query) return renderWeekly();
   const ql = query.toLowerCase();
-  shown = ql ? items.filter(i => inList(i, scoped ? filter : 'all') && searchHit(i, ql))
-    : items.filter(i => inList(i, filter) && (!hidesRead() || isUnread(i) || held.has(i.url) || i.url === readerFor));
+  const pool = filter === 'later' && (!ql || scoped) ? [...items, ...goneStories()] : items;  // saves that left the site: Read later only
+  shown = ql ? pool.filter(i => (i.gone || inList(i, scoped ? filter : 'all')) && searchHit(i, ql))
+    : pool.filter(i => i.gone || (inList(i, filter) && (!hidesRead() || isUnread(i) || held.has(i.url) || i.url === readerFor)));
   if (filter === 'stack' && !ql) shown = [...shown.filter(i => !viaOnly(i)), ...shown.filter(viaOnly)];  // direct matches lead
   renderPage();
 }
@@ -824,7 +825,11 @@ function pruneRead() {
   for (const u of kept) if (!urls.has(u)) kept.delete(u);
   // A synced mark for a story this tab hasn't loaded may be for one a newer build added; it's kept for a week.
   for (const u in marks) if (!urls.has(u) && marks[u][1] < weekAgo) { delete marks[u]; pending.delete(u); }
-  for (const u in later) if (!urls.has(u) && later[u][1] < weekAgo) { delete later[u]; laterPending.delete(u); }  // a save leaves with its story
+  // A save without a card leaves with its story; a removal not yet sent stays until it is, or the save would come back.
+  for (const u in later) if (!urls.has(u) && !later[u][2] && !laterPending.has(u) && later[u][1] < weekAgo) delete later[u];
+  // A save from before saves kept cards gets one while its story is here, at the save's own time, so it changes nothing
+  // else and a removal made since on another device still wins (sync/worker.js, merge).
+  for (const i of items) if (isSaved(i.url) && !later[i.url][2]) { later[i.url] = [1, later[i.url][1], cardOf(i)]; if (syncOn) laterPending.add(i.url); }
   if (syncOn) fromMarks();  // with sync on, the marks are the read list
   saveRead(); saveKept(); saveMarks(); saveLater();
 }
@@ -835,7 +840,7 @@ function pruneRead() {
 // that story changed again here since. The read list is rebuilt from the marks. The session is an HttpOnly cookie, out of
 // this script's reach; `upshot_sync=1` beside it says whether to ask at all, so a browser that cleared its storage (Safari
 // does after a week away) finds itself still syncing and gets its read list back, and other visitors cost no request.
-const SYNC_DELAY = 3000, SYNC_BATCH = 300;  // a batch stays well under the server's size limit
+const SYNC_DELAY = 3000, SYNC_BATCH = 300, SYNC_BYTES = 1e5;  // a batch stays under the server's size limit (MAX_BODY, 128 KB)
 let syncOn, marks, pending, cursor, takeSince, pushTimer, syncGen = 0, syncNotice = '';
 // Read later: stories set aside, {url: [saved, when]}, kept with or without sync, and leaving with the story itself. With
 // sync on, unsaving keeps [0, when] so it reaches the other devices; `laterPending` is what this device hasn't sent.
@@ -869,6 +874,21 @@ const saveMarks = () => { put('marks', marks); put('syncPending', pending); };
 const saveLater = () => { put('later', later); put('laterPending', laterPending); };
 const savePrefs = () => { put('prefAt', prefAt); put('prefsPending', prefsPending); };
 const isSaved = url => later[url]?.[0] === 1;
+// A save keeps the story's card, [saved, when, card], so it outlives the story on the site (90 days, build.py KEEP_DAYS):
+// title, publisher, summary, upshot, publish time and topic, at most 2 KB as JSON (MAX_CARD in sync/account.js).
+function cardOf(i) {
+  const c = { t: i.title.slice(0, 300), p: i.publisher, s: i.summary || '', u: [...(i.tldr || [])], d: i.published || i.date, c: i.category };
+  while (JSON.stringify(c).length > 2048 && c.u.length) c.u.pop();
+  if (JSON.stringify(c).length > 2048) c.s = '';
+  return c;
+}
+// A saved story that has left the site, drawn from its card.
+const fromCard = (url, c) => ({ url, title: c.t, publisher: c.p || domain(url), summary: c.s || '', tldr: c.u || [], category: c.c,
+  published: c.d?.length > 10 ? c.d : undefined, date: c.d?.length > 10 ? isoDay(new Date(c.d)) : c.d || isoDay(), gone: true });
+const goneStories = () => { const on = new Set(items.map(i => i.url));
+  return Object.entries(later).filter(([u, m]) => m[0] === 1 && m[2] && !on.has(u)).map(([u, m]) => fromCard(u, m[2])).sort((a, b) => storyDay(b).localeCompare(storyDay(a))); };
+// A story by its address: one on the site, or a saved one that has left it.
+const storyOf = url => items.find(x => x.url === url) ?? (isSaved(url) && later[url][2] ? fromCard(url, later[url][2]) : undefined);
 const maySync = () => syncOn || /(?:^|;\s*)upshot_sync=1/.test(document.cookie);
 // Another tab changed what's stored: take it up, so this tab never writes its older copy back over it.
 addEventListener('storage', e => {
@@ -998,7 +1018,15 @@ async function syncNow() {
   for (const u of pending) if (!sendable(marks, u)) pending.delete(u);
   for (const u of laterPending) if (!sendable(later, u)) laterPending.delete(u);
   const sent = Object.fromEntries([...pending].slice(0, SYNC_BATCH).map(u => [u, marks[u]]));
-  const sentLater = Object.fromEntries([...laterPending].slice(0, SYNC_BATCH - Object.keys(sent).length).map(u => [u, later[u]]));  // one batch between them
+  // One batch between them, and saves, which carry cards, only as many as fit in SYNC_BYTES.
+  const sentLater = {};
+  const bytes = v => new TextEncoder().encode(JSON.stringify(v)).length;  // UTF-8, as the server counts
+  let room = SYNC_BYTES - bytes(sent), cut = false;
+  for (const u of laterPending) {
+    const size = bytes(u) + bytes(later[u]) + 2;
+    if (Object.keys(sent).length + Object.keys(sentLater).length >= SYNC_BATCH || size > room) { cut = true; break; }
+    sentLater[u] = later[u]; room -= size;
+  }
   const sentPrefs = Object.fromEntries([...prefsPending].filter(k => Object.hasOwn(PREFS, k)).map(k => [k, [PREFS[k].get(), prefAt[k] ?? 1]]));
   const sentStack = stackPending ? [stack, stackAt || 1, { not: stackNot, signals: stackSignals }] : undefined;
   const payload = { marks: sent, later: sentLater, prefs: sentPrefs, stack: sentStack, cursor, since: takeSince ? null : since }, gen = syncGen;
@@ -1057,7 +1085,7 @@ async function syncNow() {
     if (readerFor) { syncUnread(); syncLater(); }
   }
   // What this browser had, or the next batch. Saves only count once the server takes them: one from before Read later never does.
-  const full = Object.keys(sent).length + (res.data.later ? Object.keys(sentLater).length : 0) === SYNC_BATCH;
+  const full = Object.keys(sent).length === SYNC_BATCH || (!!res.data.later && cut);
   if ((pending.size || laterPending.size) && (fresh || full)) syncNow();
 }
 // Live updates: while this device syncs and the tab is in view, a WebSocket to its sync's Durable Object, which says when
@@ -1293,7 +1321,7 @@ let titleUnread = 0;
 function setTitle(unreadAll = titleUnread) {
   titleUnread = unreadAll;
   const ed = readerFor && editions.find(x => x.url === readerFor);
-  const open = readerCve || (ed ? `${NAMES.weekly} \u00b7 ${edRange(ed)}` : readerFor && items.find(x => x.url === readerFor)?.title);
+  const open = readerCve || (ed ? `${NAMES.weekly} \u00b7 ${edRange(ed)}` : readerFor && storyOf(readerFor)?.title);
   document.title = (unreadAll ? `(${unreadAll}) ` : '') + (open ? `${open} \u00b7 Upshot` : filter === 'all' ? 'Upshot \u00b7 The week\u2019s tech news, minus the noise' : `${label(filter)} \u00b7 Upshot`);
 }
 // With a story open beside the list, the list's first stop (shown on focus) jumps to the story, so the keyboard needn't
@@ -1395,7 +1423,8 @@ function toggleLater() {
   if (!url || document.body.classList.contains('edition-open')) return;  // an edition isn't saved: Read later lists stories
   loadSync();  // another tab's saves first: see loadSync
   const on = isSaved(url) ? 0 : 1;
-  if (on || syncOn) later[url] = [on, Date.now()]; else delete later[url];
+  const story = readerStory?.url === url ? readerStory : storyOf(url);
+  if (on || syncOn) later[url] = on ? [1, Date.now(), ...(story ? [cardOf(story)] : [])] : [0, Date.now()]; else delete later[url];
   if (syncOn) { laterPending.add(url); queuePush(); }
   saveLater();
   cardFor(url)?.classList.toggle('saved', !!on);
@@ -2034,7 +2063,8 @@ function indexSlugs() {
     return [base && count.get(base) === 1 ? base : [base, shortHash(i.url)].filter(Boolean).join('-'), i.url];
   }));
 }
-const slugFor = url => [...slugs].find(([, u]) => u === url)?.[0];
+const hashSlug = i => [slugBase(i.title), shortHash(i.url)].filter(Boolean).join('-');
+const slugFor = url => [...slugs].find(([, u]) => u === url)?.[0] ?? (i => i && hashSlug(i))(storyOf(url));
 // A link keeps working as the stories around it change: one with a hash still finds its story after the clash has left,
 // and one with only the headline's words, once a later story shares them, finds the earliest, which had them alone.
 const storyBySlug = slug => items.find(i => [slugBase(i.title), shortHash(i.url)].filter(Boolean).join('-') === slug)
@@ -2062,8 +2092,10 @@ async function prefetchArticles() {
   }
 }
 let frameFor = null;  // whose article the reader's frame holds
+let readerStory = null;  // the story open, which a save takes its card from even once it has left the site
 function openReader(i, { fromHash = false } = {}) {
   if (!i.edition) edWanted = null;
+  readerStory = i;
   const fresh = !document.body.classList.contains('reading'), fromCve = !!readerCve;  // from a CVE page: its own entry, so Back returns to it
   const fromEdition = !i.edition && editions.some(e => e.url === readerFor);  // a source opened from an edition, likewise
   leaveCve();
@@ -2103,13 +2135,14 @@ function openReader(i, { fromHash = false } = {}) {
   else history.replaceState({ ...history.state, reader: true }, '', readPath(i.url) + location.search);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });  // no ring after a tap; docked, focus stays in the list
   if (articles.has(i.url)) return;  // read once already this visit: articles don't change once stored
-  let unreadable = 'The reader view isn\u2019t available right now.';
+  let unreadable = i.gone ? 'This story has left Upshot. Its summary and upshot stay with your save.' : 'The reader view isn\u2019t available right now.';
   fetchArticle(i.url).then(r => {
     if (readerFor !== i.url) { if (frameFor === i.url) frameFor = null; return; }  // another was opened meanwhile, or this one closed: its kept frame is still the loading card, so it's drawn afresh next time
     if (r.content) {
       const { minutes } = articles.get(i.url);
       showInReader(i, r.content, why, minutes, r.byline);
     } else {
+      if (i.gone) throw new Error(r.reason);  // its own message, whatever the reason
       if (['shell', 'short', 'not_html'].includes(r.reason)) unreadable = 'This page needs the original site to display.';
       if (r.reason === 'challenge') unreadable = 'This publisher doesn\u2019t allow a reader view.';
       if (r.reason === 'timeout') unreadable = 'This publisher took too long to respond.';
@@ -2529,7 +2562,7 @@ const EXPLOITED_NOTE = 'Flaws under attack';  // no count: the sidebar's is unre
 function laterEmpty() {
   const nEss = picks.size, nExp = items.filter(listed).length;
   const rows = [nEss && goRow('essentials', `${nEss} ${plural(nEss, 'pick', 'picks')}`), nExp && goRow('exploited', EXPLOITED_NOTE)].filter(Boolean).join('');
-  return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, while they’re on Upshot.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
+  return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, until you remove them.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
 $('items').addEventListener('click', e => {
   const go = e.target.closest('[data-go]');
@@ -2620,9 +2653,10 @@ function syncFromUrl() {
   }
   const path = location.pathname.match(/^\/read\/([^/]+)/);
   const decode = s => { try { return decodeURIComponent(s); } catch { return null; } };  // a mangled link (%E0) is just not a story
-  const url = path ? storyBySlug(decode(path[1]))?.url
+  const slug = path && decode(path[1]);
+  const url = path ? (storyBySlug(slug) ?? goneStories().find(i => hashSlug(i) === slug || slugBase(i.title) === slug))?.url  // a saved story that has left the site
     : location.hash.startsWith('#read=') ? decode(location.hash.slice(6)) : null;
-  const i = url && items.find(x => x.url === url);
+  const i = url && storyOf(url);
   if (i && readerFor !== url) openReader(i, { fromHash: true });
   else if (!i && document.body.classList.contains('reading')) closeReader();
   else if (!i && path) { history.replaceState(null, '', '/' + location.search); say('That story is no longer on Upshot'); }  // one that's since left the site
@@ -2815,7 +2849,7 @@ function onKey(key, mod, e) {
   const cve = readerCve || document.activeElement?.closest('a.cve-row')?.dataset.cve;
   const url = cve ? new URL(`/cve/${cve}`, location.href).href : readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href');
   if (key === 's' && cve && !e?.shiftKey) { e?.preventDefault(); return toggleTrack(cve); }
-  const story = !cve && items.find(o => o.url === (readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href')));
+  const story = !cve && storyOf(readerFor ?? document.activeElement?.closest('a.card')?.getAttribute('href'));
   if (key === 't' && (cve || story && storyCve(story))) { e?.preventDefault(); return toggleTrack(cve || storyCve(story)); }
   if (key === 'v' && cve) { e?.preventDefault(); return void window.open(nvdUrl(cve), '_blank', 'noopener'); }
   if (key === '?') { e?.preventDefault(); $('keys').showModal(); }
@@ -2839,7 +2873,7 @@ addEventListener('keydown', e => onKey(e.key.toLowerCase(), e.metaKey || e.ctrlK
 $('send-more').hidden = !navigator.share;
 const closeShare = () => { $('send-pop').hidden = true; $('reader-send').setAttribute('aria-expanded', 'false'); };
 // What Share sends: the open story, or an edition by its own address and headline.
-const shareable = () => items.find(x => x.url === readerFor) || (e => e && { url: e.url, title: `${e.headline} \u00b7 ${NAMES.weekly}` })(editions.find(x => x.url === readerFor));
+const shareable = () => (readerFor && storyOf(readerFor)) || (e => e && { url: e.url, title: `${e.headline} \u00b7 ${NAMES.weekly}` })(editions.find(x => x.url === readerFor));
 $('reader-send').onclick = async e => {
   e.stopPropagation();
   const i = shareable();
@@ -2953,7 +2987,7 @@ document.addEventListener('click', e => {
   if (a.dataset.week) { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); openEdition(a.dataset.week); } return; }
   if (a.dataset.cve) { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); openCve(a.dataset.cve); } return; }
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return markRead(a.getAttribute('href'));
-  const i = items.find(x => x.url === a.getAttribute('href'));
+  const i = storyOf(a.getAttribute('href'));
   if (!i) return;
   e.preventDefault();
   openReader(i);

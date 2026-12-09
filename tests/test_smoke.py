@@ -2690,6 +2690,60 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert pg.problems == []
 
 
+def test_a_save_outlives_its_story_on_the_site(browser):
+    """A save keeps the story's card, so when the build drops the story (90 days) Read later still lists it, the reader shows
+    its card with a word on why there's no article, and its address opens it. A save from before cards gets one at its own
+    time while its story is listed."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    url, title, kept = pg.evaluate("[items[2].url, items[2].title, items[5].url]")
+    pg.evaluate("openReader(items[2]); toggleLater()")
+    assert pg.evaluate("u => later[u][2].t", url) == title, "the save carries the card"
+    old = pg.evaluate("Date.now() - 30 * 864e5")  # a save from before cards, a month ago
+    pg.evaluate("""([k, t]) => { later[k] = [1, t]; later['https://gone.test/a'] = [1, t];
+                     later['https://gone.test/b'] = [0, t]; laterPending.add('https://gone.test/b'); saveLater(); }""", [kept, old])
+    pg.evaluate("([u, t]) => { later[u][1] = t; saveLater(); }", [url, old])  # saved long enough ago to be pruned without its card
+
+    def drop(route):
+        data = route.fetch().json()
+        data["items"] = [i for i in data["items"] if i["url"] != url]
+        route.fulfill(json=data)
+    pg.context.route("**/data.json*", drop)
+    pg.context.route("**/api/read?*", lambda route: route.fulfill(json={"reason": "missing"}))  # its text has expired too
+    pg.reload()
+    later = "#filters .filter-btn[data-f='later']"
+    pg.wait_for_selector(later)
+    assert pg.evaluate("u => items.some(i => i.url === u)", url) is False
+    assert pg.evaluate("u => later[u]?.[0]", url) == 1, "the carded save stays"
+    assert pg.evaluate("'https://gone.test/a' in later") is False, "a cardless save for a story that's gone leaves, as before"
+    assert pg.evaluate("'https://gone.test/b' in later") is True, "a removal not yet sent stays until it is"
+    assert pg.evaluate("([k, t]) => later[k][1] === t && later[k][2].t === items.find(i => i.url === k).title", [kept, old]), \
+        "a save from before cards gets one, at its own time"
+    assert pg.inner_text(f"{later} .f-count") == "2\nsaved"
+
+    pg.click(later)
+    wait_until_closed(pg)
+    rows = pg.evaluate("[...document.querySelectorAll('#items a.card')].map(a => a.getAttribute('href'))")
+    assert rows == [kept, url], "listed after the stories still here, which are newer"
+    card = pg.locator(f"#items a.card[href='{url}']")
+    assert card.locator(".card-title").inner_text() == title and card.locator(".card-saved").is_visible()
+    card.click()
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    assert "This story has left Upshot" in frame.locator("body").inner_text(), "the card, and why there's no article"
+    assert title in frame.locator("body").inner_text()
+    assert pg.locator("#reader-later").get_attribute("aria-pressed") == "true"
+    path = pg.evaluate("location.pathname")
+    assert path.startswith("/read/") and "undefined" not in path
+    pg.reload()  # its address opens it while it's saved here
+    assert until(pg, "u => readerFor === u", url)
+
+    pg.keyboard.press("s")
+    assert pg.evaluate("u => isSaved(u)", url) is False
+    pg.keyboard.press("Escape")
+    wait_until_closed(pg)
+    assert pg.evaluate("[...document.querySelectorAll('#items a.card')].map(a => a.getAttribute('href'))") == [kept], "unsaved, it's gone"
+    assert pg.problems == []
+
+
 def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     """Tracked is only the CVEs followed, by the day of their last event; empty, it points to Exploited. Read later links
     elsewhere too, and back returns."""
@@ -3562,6 +3616,42 @@ def test_sync_by_code_between_devices(browser):
     open_sync(a)
     a.wait_for_selector("#sync-devices li >> nth=1")
     assert "This device" in a.locator("#sync-devices li").first.inner_text(), "this device first"
+    assert a.problems == [] and b.problems == []
+
+
+def test_a_saves_card_syncs_and_big_batches_stay_under_the_limit(browser):
+    """A device whose site no longer lists a story still shows it saved, from the card another device synced. Saves with
+    cards go in batches the server's 128 KB takes."""
+    size = {"viewport": {"width": 1300, "height": 900}}
+    a = open_site(browser, url=SYNC_URL, **size)
+    code = turn_on(a)
+    a.keyboard.press("Escape")
+    url, title = a.evaluate("[items[3].url, items[3].title]")
+
+    b = open_site(browser, url=SYNC_URL, **size)
+    def drop(route):
+        data = route.fetch().json()
+        data["items"] = [i for i in data["items"] if i["url"] != url]
+        route.fulfill(json=data)
+    b.context.route("**/data.json*", drop)
+    b.reload()
+    enter_list(b)
+    join(b, code)
+
+    bodies = []
+    a.on("request", lambda r: bodies.append(len(r.post_data or "")) if r.url.endswith("/api/sync") and r.method == "POST" else None)
+    a.evaluate("openReader(items[3]); toggleLater()")
+    # 300 more saves, every one with its card: more than one request can carry.
+    a.evaluate("""() => { for (const i of items.slice(4, 304)) { later[i.url] = [1, Date.now(), cardOf(i)]; laterPending.add(i.url); }
+                          saveLater(); syncNow(); }""")
+    assert until(a, "!laterPending.size", timeout=15000), "every save went"
+    assert len([n for n in bodies if n > 10000]) > 1 and max(bodies) < 128 * 1024, bodies
+
+    b.evaluate("syncNow()")
+    assert until(b, "u => later[u]?.[2]?.t !== undefined", url, timeout=8000), "the card reached the other device"
+    b.click("#filters .filter-btn[data-f='later']")
+    wait_until_closed(b)
+    assert b.evaluate("u => shown.find(i => i.url === u)?.title", url) == title, "listed from its card, after the 300 still on the site"
     assert a.problems == [] and b.problems == []
 
 
