@@ -483,7 +483,8 @@ const hidesRead = () => hideRead && filter !== 'later';
 let query = '', scoped = false;
 // A search finds words that start with what's typed ("aws" finds AWS, not "flaws"); a CVE finds the stories that name it.
 const startsWord = (text, q) => { for (let k = text.indexOf(q); k >= 0; k = text.indexOf(q, k + 1)) if (k === 0 || !/[\p{L}\p{N}]/u.test(text[k - 1])) return true; return false; };
-const searchHit = (i, ql) => startsWord(`${i.title} ${i.summary} ${i.publisher} ${domain(i.url)} ${(i.cves || []).join(' ')}`.toLowerCase(), ql);
+const restText = i => `${i.summary} ${(i.tldr || []).join(' ')} ${i.publisher} ${domain(i.url)} ${(i.cves || []).join(' ')}`.toLowerCase();
+const searchHit = (i, ql) => startsWord(i.title.toLowerCase(), ql) || startsWord(restText(i), ql);
 // More of the list: the next rows are added under the ones showing.
 function showMore(to) { const from = limit; limit = to; renderPage(from); }
 function renderItems(keepLimit) {
@@ -2888,12 +2889,13 @@ function openPalette() {
 }
 function renderPalette() {
   const q = $('palette-q').value.trim(), ql = q.toLowerCase();
-  // Title matches rank above summary/publisher matches; within a rank, items stay newest first.
+  // Title matches rank above the rest (summary, upshot, publisher), by the rule searchHit matches with; within a rank,
+  // items stay newest first.
   const rank = i => {
     if (!ql) return 1;
     const t = i.title.toLowerCase();
-    if (t.includes(ql)) return t.startsWith(ql) ? 3 : 2;
-    return `${i.summary} ${i.publisher} ${domain(i.url)} ${(i.cves || []).join(' ')}`.toLowerCase().includes(ql) ? 1 : 0;
+    if (startsWord(t, ql)) return t.startsWith(ql) ? 3 : 2;
+    return startsWord(restText(i), ql) ? 1 : 0;
   };
   // Before typing: what you read last (or the newest few), not the whole feed again. Typing searches every story.
   let head = '';
