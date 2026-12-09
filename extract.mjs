@@ -19,7 +19,7 @@ const PAGE_TIMEOUT = 15000; // some pages take 10s; covers every redirect and th
 const MAX_REDIRECTS = 10;
 const CONCURRENCY = 6;
 const MAX_TEXT = 40000; // characters of article text handed to the build for its TL;DR
-export const MAX_WRITES = 100; // per build: free KV allows 1,000 writes a day, and builds run 6+ times; the rest wait for the next build
+export const MAX_WRITES = 40; // per build: free KV allows 1,000 writes a day, and builds run hourly (24 x 40 = 960); the rest wait for the next build
 const TTL = 100 * 86400; // past the build's KEEP_DAYS (90), so expired articles are already off the site
 const VERSION = 9; // bump when extraction changes, and the next build redoes every stored article
 const TRANSIENT = ['timeout', 'error']; // not a verdict on the article: try again next run
