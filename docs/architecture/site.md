@@ -114,7 +114,7 @@ The "Updated … ago" line at the foot of the list reads "Offline · updated 1h 
 
 The worker answers only GET requests to the site itself:
 
-- **Pages** (`/`, `/read/*`, `/cve/*`, `/week/*`) come from the network first. A page fetched becomes the shell, which any page address falls back to offline, once every `?v=` script it loads is in the cache; if a script can't be fetched, the shell before stays. Scripts the new shell doesn't load are deleted.
+- **Pages** (`/`, `/read/*`, `/cve/*`, `/week/*`) come from the network first. A page fetched becomes the shell, which any page address falls back to offline, once every `?v=` script it loads is in the cache; if a script can't be fetched, the shell before stays. The old versions of its scripts are then deleted.
 - **Hashed scripts** (`?v=`) and the fonts come from the cache first, since their contents never change at an address.
 - **`data.json`, `/cves/*.json`, `/weeks/*.json`, icons** and other files come from the network first, with the cache as the fallback. The data files are capped at the 200 most recently fetched, with `data.json` always kept, and icons separately at 200. A source icon that wasn't kept shows blank offline.
 - **Articles** (`/api/read`) come from the network first, and every answer that carries stored text is kept. The 300 most recently fetched are kept, plus every story in Read later, which is never evicted. The page sends the worker its saved addresses on load and with every change to Read later, and the worker fetches the text of any saved story still on the site that it doesn't have yet. An article that isn't kept gets the same answer as one without stored text, so the reader shows its card.

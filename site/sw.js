@@ -48,13 +48,15 @@ async function cacheFirst(req) {
 
 // A page becomes the offline shell (every page is the same page, site/_redirects, kept as /) only once each ?v= script it
 // asks for is cached, so the shell never names a script that isn't there. A fetch that fails keeps the shell before.
-// Scripts no shell asks for any more go then.
+// The old versions of its scripts go then.
 async function keepShell(res) {
   const cache = await caches.open(SHELL), html = await res.clone().text();
   const scripts = [...html.matchAll(/<script src="(\/[^"]+\?v=[^"]+)"/g)].map(m => new URL(m[1], location.origin).href);
   for (const s of scripts) if (!(await cacheFirst(new Request(s))).ok) return;
   await cache.put('/', res);
-  for (const k of await cache.keys()) if (new URL(k.url).searchParams.has('v') && !scripts.includes(k.url)) await cache.delete(k);
+  // Only the shell's own scripts: app.js loads readability.js?v= itself, and its version isn't in the page.
+  const names = new Set(scripts.map(s => new URL(s).pathname));
+  for (const k of await cache.keys()) if (names.has(new URL(k.url).pathname) && !scripts.includes(k.url)) await cache.delete(k);
 }
 async function page(req, wait) {
   try {
