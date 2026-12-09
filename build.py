@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import feedparser
 
 import editions
-from cves import get_json, kev_entry, update_cves
+from cves import get_json, kev_entry, typeset, update_cves
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent
@@ -102,11 +102,6 @@ def clean_text(s, limit=600, tags=True):
     """Plain text on one line. `tags`: whether `s` is HTML, whose tags go; in plain text a < or > is the text's own."""
     s = html.unescape(re.sub(r"<[^>]+>", " ", s or "") if tags else s or "")
     return re.sub(r"\s+", " ", s).strip()[:limit]
-
-
-def typeset(s):
-    """Written text in the site's typography: an apostrophe between letters curly ("don't" is "don’t")."""
-    return re.sub(r"(?<=\w)'(?=\w)", "\u2019", s or "")
 
 
 class PermanentRedirects(urllib.request.HTTPRedirectHandler):
@@ -482,7 +477,7 @@ def find_repeats(batch, recent):
 
 
 WEEKLY_PICKS, WEEKLY_PER_CATEGORY = 5, 3  # a heavy week in one topic still leads, without crowding out the rest
-WEEKLY_PROMPT = """From this week's tech news, pick the 8 items a busy senior engineer most needs to know about, most
+WEEKLY_PROMPT = """From this week's tech news, pick the 12 items a busy senior engineer most needs to know about, most
 important first. Prefer concrete releases, incidents and shifts over opinion. Avoid picking two items about the same story.
 For each give the item id and "why": what a reader should do or what the consequence is, in one sentence of at
 most 15 words. Don't restate the headline or describe the story; assume they've just read the title.
@@ -491,7 +486,7 @@ An item with a "remedy" is an exploited flaw: "why" must fit it. Say to patch on
 Return JSON: {"picks": [{"id", "why"}, ...]}."""
 REMEDY = {"patch": "patch", "mitigation": "mitigation only", "none": "no patch yet"}
 # "What to do" when the model's line tells a reader to patch a flaw that has no patch.
-NO_PATCH_WHY = {"mitigation": "No patch yet: apply the vendor's mitigation and check for compromise.",
+NO_PATCH_WHY = {"mitigation": "No patch yet: apply the vendor\u2019s mitigation and check for compromise.",
                 "none": "No patch yet: limit exposure to it and check for compromise."}
 SAYS_PATCH = re.compile(r"^(patch|update|upgrade|install)\b|\b(apply|install) (the |its |vendor'?s? )?(patch|update|hotfix|fix)", re.I)
 
@@ -513,7 +508,7 @@ def pick_weekly(items, today):
         i = week[p["id"]]
         if per_cat.get(i["category"], 0) < WEEKLY_PER_CATEGORY and len(picks) < WEEKLY_PICKS:
             per_cat[i["category"]] = per_cat.get(i["category"], 0) + 1
-            picks.append({"url": i["url"], "why": checked_why(p["why"], flaw_fix(i))})
+            picks.append({"url": i["url"], "why": typeset(checked_why(p["why"], flaw_fix(i)))})
     return {"window_start": start, "window_end": today.isoformat(), "items": picks}
 
 
