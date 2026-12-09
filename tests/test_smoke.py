@@ -5133,7 +5133,7 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     assert page.locator(".about-tile b").all_inner_texts() == ["Essentials", "The Weekly Upshot", "Exploited", "Tracked", "Exposure", "Read later"]
     assert [a.get_attribute("href") for a in page.locator(".about-foot a").all()] == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml", "https://github.com/davelevine/upshot"]
     assert page.locator(".welcome-mark").count() == 0
-    for b in ("#reader-later", "#reader-unread", "#reader-send", "#reader-listen"):
+    for b in ("#reader-later", "#reader-unread", "#reader-send", "#reader-listen", "#reader-format"):
         assert pg.locator(b).is_hidden(), b
     assert pg.inner_text("#reader-source") == "" and pg.locator("#reader-icon").is_hidden() and pg.locator("#reader-mono").is_hidden()
     assert not pg.evaluate("readSet.has('/about')"), "never marked read"

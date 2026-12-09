@@ -947,7 +947,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .about-tile span span { display: block; margin-top: 3px; color: var(--text-muted); font-size: 14px; line-height: 1.45; }
   .about-foot { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 14px; }
   .about-foot a { color: var(--accent); font-weight: 600; text-decoration: none; }
-  body.about-open :is(#reader-later, #reader-unread, #reader-send, #reader-listen) { display: none !important; }  /* nothing to save, mark, share or hear */
+  body.about-open :is(#reader-later, #reader-unread, #reader-send, #reader-listen, #reader-format) { display: none !important; }  /* nothing to save, mark, share, hear or restyle */
   @media (max-width: 600px) { .about-page { padding: 24px 18px; } .about-steps, .about-tiles { grid-template-columns: 1fr; } }  /* a phone: one column, as a CVE page's padding */
 </style>
 </head>
