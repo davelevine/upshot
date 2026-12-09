@@ -9,12 +9,13 @@ const DAY = 864e5;
 const KEEP = 120 * DAY;  // stories leave the site after 90 days (build.py KEEP_DAYS); a mark untouched this long is for one that's gone
 const MAX_MARKS = 2000;  // the site holds about 450 stories at once; this bounds what one reader can store
 const MAX_PREFS = 16;  // display preferences: the page has a handful, and this bounds the row whatever a client sends
-// Stories saved for later. A save with its card outlives the story on the site, so these add up; past the cap, unsaves and
-// saves without a card go first, then the oldest saves.
-const MAX_LATER = 500;
-// Which rows lapse after KEEP untouched, and which go first past the cap: a save with a card is kept until it's unsaved.
-// later_lapses indexes exactly these, so the alarm's oldest and the pruning never read the carded saves.
-const LAPSES = { marks: '1', later: '(saved = 0 OR card IS NULL)' };
+// Stories saved for later, and tracked CVEs. A save is never dropped: it stays until it's removed. Removals make room, and
+// at the cap with none left a new save is turned down (the page says so first: LATER_MAX in site/app.js). Anyone can start
+// a reader, so there is a cap; 5,000 saves of 2 KB is 10 MB.
+const MAX_LATER = 5000;
+// Which rows lapse after KEEP untouched, and which go first past the cap: only removals, which are just for the other
+// devices. later_lapses indexes exactly these, so the alarm's oldest and the pruning never read the saves.
+const LAPSES = { marks: '1', later: 'saved = 0' };
 const LATER_LAPSES = `CREATE INDEX IF NOT EXISTS later_lapses ON later (touched) WHERE ${LAPSES.later}`;
 const IDLE = 400 * DAY;  // as long as a session cookie lasts unused
 
@@ -62,14 +63,14 @@ export class Reader extends DurableObject {
     return this.#get(table === 'marks' ? 'n' : 'nl') ?? this.sql.exec(`SELECT COUNT(*) AS n FROM ${table}`).one().n;
   }
   #dropRows(table, where, ...args) { return this.sql.exec(`DELETE FROM ${table} WHERE ${where} RETURNING url`, ...args).toArray().length; }
-  // Rows that lapse go once untouched for as long as they're kept; past the cap, the oldest that lapse go, then the oldest.
-  // Rows this sync wrote are spared the first pass, so a new track or removal isn't dropped as it arrives. The new count is
-  // kept in meta.
+  // Rows that lapse go once untouched for as long as they're kept; past the cap, the oldest that lapse go, sparing those this
+  // sync wrote, so a removal isn't dropped as it arrives. Then, for marks only, the oldest: saves are never dropped (merge
+  // turns new ones down instead). The new count is kept in meta.
   #prune(table, n, max, now) {
     const lapses = LAPSES[table];
     n -= this.#dropRows(table, `touched <= ? AND ${lapses}`, now - KEEP);
     if (n > max) n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} WHERE ${lapses} AND touched < ? ORDER BY at LIMIT ?)`, now, n - max);
-    if (n > max) n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} ORDER BY at LIMIT ?)`, n - max);
+    if (n > max && table === 'marks') n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} ORDER BY at LIMIT ?)`, n - max);
     this.#set(table === 'marks' ? 'n' : 'nl', n);
   }
   // The alarm: when the reader's last device has gone unused as long as a cookie lasts (then the reader goes), or its
@@ -172,13 +173,18 @@ export class Reader extends DurableObject {
     let seq = was;
     // Keeps whichever is newer, the stored row or the device's; `write` stores the device's. Returns the urls turned down.
     // `fills`, given the stored row, says whether a change as old as it may still go in: it adds to it, changing nothing.
-    const merge = (table, rows, max, write, fills) => {
+    // `keeps`: rows here are never dropped for room, so at the cap a new one goes in only if an old removal can make way.
+    const merge = (table, rows, max, write, fills, keeps = false) => {
       const refused = [];
       let n = this.#rows(table);
       for (const [url, row] of Object.entries(rows)) {
         const t = Math.min(row[1], now);  // a clock running ahead can't win every future change
         const had = this.sql.exec(`SELECT ${fills ? 'at, saved, card IS NULL AS bare' : 'at'} FROM ${table} WHERE url = ?`, url).toArray()[0];
         if (had && had.at >= t && !(had.at === t && fills?.(had, row))) { refused.push(url); continue; }
+        if (!had && keeps && n >= max && row[0] === 1) {
+          n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} WHERE ${LAPSES[table]} AND touched < ? ORDER BY at LIMIT 1)`, now);
+          if (n >= max) { refused.push(url); continue; }  // full of saves: turned down, and none dropped
+        }
         if (!had) n++;
         write(url, row, t, ++seq);
       }
@@ -194,7 +200,7 @@ export class Reader extends DurableObject {
         card = CASE WHEN excluded.saved = 0 THEN NULL ELSE COALESCE(excluded.card, card) END`,
       url, saved, t, s, now, card ? JSON.stringify(card) : null),
       // A card for a save made before saves had them, sent with the save's own time: a removal made since still wins.
-      (had, [saved, , card]) => !!card && saved === 1 && had.saved === 1 && had.bare === 1);
+      (had, [saved, , card]) => !!card && saved === 1 && had.saved === 1 && had.bare === 1, true);
     const settings = JSON.parse(this.#get('prefs') ?? '{}');
     let prefsChanged = false;
     for (const [k, [v, at]] of Object.entries(prefs)) {
