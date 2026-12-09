@@ -187,38 +187,34 @@ test('a card for an older save goes in with the save\'s own time, unless the sav
   assert.deepEqual(r.sync('b', {}, 0, null, {}).later[u], [1, saved, card('A')], 'a card already here isn\'t replaced');
 });
 
-test('a save with a card outlives the 120 days; unsaves and cardless saves don\'t, and the alarm waits for them', async () => {
+test('a save is never dropped: only removals lapse, and the alarm waits for them alone', async () => {
   const r = reader(), kept = 'https://x.test/kept', bare = 'https://x.test/bare', gone = 'https://x.test/gone';
   r.addSession('a', 'A'); r.addSession('b', 'B', true);
   r.sync('a', {}, 0, null, { [kept]: [1, now, card('Kept')], [bare]: [1, now], [gone]: [0, now] });
-  assert.equal(r.ctx.alarm, now + 120 * DAY, 'the cardless rows come due');
+  assert.equal(r.ctx.alarm, now + 120 * DAY, 'the removal comes due');
   now = r.ctx.alarm;
   await r.alarm();
-  assert.deepEqual(Object.keys(r.sync('a', {}, 0, null).later), [kept]);
-  assert.equal(r.ctx.alarm, now + 400 * DAY, 'only carded saves left: the idle deadline, not a lapse that never comes');
+  assert.deepEqual(Object.keys(r.sync('a', {}, 0, null).later).sort(), [bare, kept], 'saves, with a card or without, stay');
+  assert.equal(r.ctx.alarm, now + 400 * DAY, 'only saves left: the idle deadline, not a lapse that never comes');
 });
 
-test('past 500 saves, unsaves and cardless saves go before carded ones, even older carded ones', () => {
-  const r = reader();
+test('at 5,000, a removal makes way for a new save; with none left a new save is turned down, and no save is dropped', () => {
+  const r = reader(), saves = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`https://x.test/${now}/${i}`, [1, now - n + i, card('c')]]));
   r.addSession('a', 'A'); r.addSession('b', 'B', true);
-  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`https://x.test/n${i}`, [1, now - 500 + i]])));
-  now += 1000;  // a later sync, saves older than those, with cards
-  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`https://x.test/c${i}`, [1, now - 5000 + i, card(`c${i}`)]])));
-  const later = Object.keys(r.sync('a', {}, 0, null).later);
-  assert.equal(later.length, 500);
-  assert.equal(later.filter(u => u.includes('/c')).length, 300, 'every carded save stays');
-  assert.ok(!later.includes('https://x.test/n0') && later.includes('https://x.test/n249'), 'the oldest cardless went');
-});
-
-test('at the cap, a new track or removal isn\'t dropped as it arrives: the oldest save goes', () => {
-  const r = reader(), nvd = 'https://nvd.nist.gov/vuln/detail/CVE-2026-0001';
-  r.addSession('a', 'A'); r.addSession('b', 'B', true);
-  for (const k of [0, 300]) r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: k ? 200 : 300 }, (_, i) => [`https://x.test/c${k + i}`, [1, now - 1000 + k + i, card('c')]])));
+  r.sync('a', {}, 0, null, { 'https://x.test/removed': [0, now - 1e6] });
+  for (let k = 0; k < 16; k++) { now += 1000; r.sync('a', {}, 0, null, saves(300)); }
+  now += 1000; r.sync('a', {}, 0, null, saves(199));  // 4,999 saves and a removal
+  const all = () => r.sync('b', {}, 0, null).later;
   now += 1000;
-  const later = r.sync('a', {}, 0, null, { [nvd]: [1, now] }).later;
-  assert.deepEqual(later[nvd], [1, now], 'the track stays');
-  assert.equal(Object.keys(r.sync('b', {}, 0, null).later).length, 500);
-  assert.ok(!('https://x.test/c0' in r.sync('b', {}, 0, null).later), 'the oldest save made room');
+  r.sync('a', {}, 0, null, { 'https://x.test/one': [1, now, card('One')] });
+  assert.ok('https://x.test/one' in all() && !('https://x.test/removed' in all()), 'the removal made way');
+  now += 1000;
+  const back = r.sync('a', {}, 0, null, { 'https://x.test/two': [1, now, card('Two')] }).later;
+  assert.ok(!('https://x.test/two' in all()) && !('https://x.test/two' in back), 'full of saves: turned down');
+  assert.equal(Object.values(all()).filter(m => m[0] === 1).length, 5000, 'every save stays');
+  now += 1000;
+  r.sync('a', {}, 0, null, { 'https://x.test/one': [0, now] });  // removing one is a change to a row here, so it always goes in
+  assert.deepEqual(all()['https://x.test/one'], [0, now]);
 });
 
 test('a reader stored before saves at all gets the whole table when it next wakes', () => {

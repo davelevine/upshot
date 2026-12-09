@@ -37,7 +37,7 @@ On the Free plan a limit makes calls fail until midnight UTC instead of adding t
 
 - Turning sync on and entering codes: 30 a minute per address. Everything else, including syncs and live connections: 120 a minute.
 - Requests that change something, and live connections, must come from the site's own origin. A sync carries at most 300 read-state changes and 300 saves, each card up to 2 KB, in a body up to 128 KB.
-- A reader keeps read state for at most 2,000 stories and saves for at most 500. Anything untouched for 120 days is dropped, except a save with a card, which stays until it's removed. Past 500 saves, removals and saves without a card go first, oldest first and never one just sent, then the oldest saves. A device keeps a save the server has dropped this way.
+- A reader keeps read state for at most 2,000 stories, the oldest going first, and up to 5,000 saves and tracked CVEs. A save is never dropped: it stays until it's removed. Read state and removals untouched for 120 days are dropped, and at 5,000 an old removal makes way for a new save; with none left, the new save is turned down. The page says so before sending one.
 - A socket that sends anything is closed.
 
 A determined script with a session can still use up the day's 100,000 row writes. A per-reader write budget would close that, and isn't worth it at this size.
