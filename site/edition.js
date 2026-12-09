@@ -8,7 +8,7 @@
 // label or '', image: whether to draw the lead image }. Section names are SECTIONS'.
 (() => {
   const SECTIONS = { security: 'Security', ai: 'AI', infrastructure: 'Infrastructure', engineering: 'Software engineering', regulation: 'Regulation' };
-  const sources = (p, h) => p.cites.map(h.cite).filter(Boolean).join('<span class="sep">, </span>');
+  const sources = (p, h) => p.cites.map(u => h.cite(u)).filter(Boolean).join('<span class="sep">, </span>');
   function body(ed, h) {
     const image = h.image && ed.image
       ? `<figure class="hero"><img src="${h.esc(ed.image.src)}" alt=""><figcaption class="unsaid">Image: ${h.cite(ed.image.story, true)}</figcaption></figure>` : '';

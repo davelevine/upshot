@@ -1267,7 +1267,7 @@ function markRead(url) {
   readSet.delete(url); readSet.add(url); saveRead();
   if (kept.delete(url)) saveKept();  // most recent last: the search panel's "Recently read" reads it backwards
   noteMark(url, 1, 1);
-  if (shown.some(i => i.url === url)) held.add(url);  // stays listed under Unread only
+  if (shown.some(i => i.url === url) || (filter === 'weekly' && editions.some(e => e.url === url))) held.add(url);  // stays listed under Unread only
   if (!was) renderFilters();
   const card = cardFor(url);
   card?.classList.add('read');
@@ -1719,9 +1719,12 @@ let place = null;
 addEventListener('scroll', () => requestAnimationFrame(() => { place = topBlock(); }), { passive: true });
 addEventListener('load', () => { place = topBlock(); });
 addEventListener('resize', () => holdFor(place, 300));
+// A key's message waits for its event to finish: the page may remove this frame on it, and Chrome, which gives the frame its
+// own process, then never hears the key was handled (a Playwright press hangs on that).
+const tell = m => setTimeout(() => parent.postMessage(m, '*'));
 // Space pages through the article; at its end, the page opens the next unread story.
 const page = up => {
-  if (!up && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) return parent.postMessage({ tw: 'next' }, '*');
+  if (!up && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) return tell({ tw: 'next' });
   scrollBy({ top: (up ? -1 : 1) * (innerHeight - 40), behavior: 'smooth' });
 };
 // Listen: the page plays the story's audio; this frame hands it the page's blocks (headings, paragraphs, list items,
@@ -1767,10 +1770,10 @@ addEventListener('keydown', e => {  // keys pressed while the article has focus 
   if (e.altKey) return;
   if (k === ' ' && !mod) { e.preventDefault(); return page(e.shiftKey); }
   // Letters only without ⌘/Ctrl, so the browser keeps ⌘L, ⌘A and the rest.
-  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x', 'w'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); parent.postMessage({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }, '*'); }
+  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x', 'w'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); tell({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }); }
 });
 // Esc's release too, which closes a linked page (see the link dialog's message listener).
-addEventListener('keyup', e => { if (e.key === 'Escape') parent.postMessage({ tw: 'keyup', key: 'escape' }, '*'); });`;
+addEventListener('keyup', e => { if (e.key === 'Escape') tell({ tw: 'keyup', key: 'escape' }); });`;
 
 // The article frame's fonts. The article is set in the reader's typeface (Display options; it syncs, PREFS.font), Domaine
 // by default, and the rest (the upshot, the date line) in Söhne, as on the page. Domaine and Söhne are licensed, Literata
@@ -1966,7 +1969,7 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 .hero figcaption { margin-top: .45em; color: var(--text-muted); font: 370 .72em/1.3 Sohne, system-ui, sans-serif; text-align: right; } .hero figcaption a { color: inherit; }
 @media (max-width: 600px) { .hero { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); } .hero img { border-radius: 0; } .hero figcaption { padding: 0 var(--pad); } }  /* edge to edge on a phone */
 .cites { font: 370 .78em/1.4 Sohne, system-ui, sans-serif; } .cites a { color: var(--accent); text-decoration: none; white-space: nowrap; } .cites a:hover { text-decoration: underline; }
-.cites a.was-read { color: var(--text-muted); } .cites .sep { color: var(--text-muted); } .tldr li .cites { font-size: .85em; }
+.cites a.was-read { color: var(--text); } .cites a.was-read .ci { filter: grayscale(1); opacity: .5; } .cites .sep { color: var(--text-muted); } .tldr li .cites { font-size: .85em; }
 .ci { width: 1.15em; height: 1.15em; margin-right: .3em; border-radius: 3px; vertical-align: -.22em; } .ci.mono { display: inline-grid; place-items: center; background: var(--border); color: var(--text-muted); font-size: .75em; font-weight: 700; }
 .ed-sec { display: flex; align-items: center; gap: .55em; margin: 2.4em 0 .9em; padding-bottom: .45em; border-bottom: 2px solid var(--c, var(--border-strong)); font: 700 .86em/1.5 Sohne, system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
 .ed-sec::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--c, var(--text-muted)); }
@@ -3049,13 +3052,15 @@ const edRange = (e, long) => new Intl.DateTimeFormat('en-US', { month: long ? 'l
 function renderWeekly() {
   shown = [];
   syncReadAll();  // nothing here to mark read
-  $('items').innerHTML = editions.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
+  // Hide read stories hides read editions too, keeping one opened from this list until it's drawn afresh, as renderItems does.
+  const list = editions.filter(e => !hidesRead() || !isRead(e.url) || held.has(e.url) || e.url === readerFor);
+  $('items').innerHTML = !list.length && editions.length ? '<p class="empty">No unread editions. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></p>' : list.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
       <div class="card-body"><div class="card-title">${edRange(e, true)}</div>
         <div class="card-meta"><span class="card-src">${plural(e.stories, '1 story', `${e.stories} stories`)} · ${e.minutes} min read</span></div>
         <div class="card-sum">${esc(e.lead)}</div></div></a>`).join('');
   $('items').removeAttribute('aria-busy');
-  $('end').hidden = true;
-  $('hidden-note').hidden = true;
+  $('end-msg').textContent = '';
+  $('hidden-note').hidden = $('end').hidden = !list.length || list.length === editions.length;  // said where the list ends, as for stories
   // The top few unread editions' files, fetched while idle, as the list does with its stories (PREFETCH).
   if (!navigator.connection?.saveData) (window.requestIdleCallback || (f => setTimeout(f, 1000)))(() =>
     editions.filter(e => !isRead(e.url)).slice(0, 3).forEach(e => edFile(e.week).catch(() => {})));

@@ -4648,8 +4648,8 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     assert rows.count() == 2 and rows.first.locator(".card-title").inner_text() == "November 30 – December 6"
     assert rows.first.locator(".card-meta").inner_text() == "5 stories · 2 min read" and rows.first.locator(".card-sum").inner_text() == "First bullet."
     assert pg.locator("#items a.ed-row.read").count() == 0
-    story = files["2098-11-30"]["upshot"][1]["cites"][0]
-    pg.evaluate("url => markRead(url)", story)  # one of its sources read already
+    story = files["2098-11-30"]["upshot"][1]["cites"][1]
+    pg.evaluate("url => markRead(url)", story)  # one of its sources read already: not a bullet's first, which once was the only one that could go gray
     rows.first.click()
     f = edition_frame(pg)
     assert f.locator(".mast").inner_text().replace("\n", " ").upper() == "THE WEEKLY UPSHOT NO. 2"
@@ -4660,6 +4660,9 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     assert [t.upper() for t in f.locator(".ed-sec").all_inner_texts()] == ["SECURITY", "AI"]
     assert f.locator(".lead").all_inner_texts() == ["A flaw under attack"]
     assert f.locator(f'.todo .cites a[href="{story}"]').get_attribute("class") == "was-read"
+    assert f.locator(f'.todo .cites a[href="{story}"] .ci').count() == 1, "with its icon, like the first"
+    fade = lambda a: a.locator(".ci").evaluate("i => getComputedStyle(i).opacity")
+    assert fade(f.locator(f'.todo .cites a[href="{story}"]')) == "0.5" and fade(f.locator(".todo .cites a").first) == "1", "read, its icon fades: more than a change of hue"
     gone = f.locator(".lp").last.locator(".cites a")  # a story since gone keeps its source's name, with a letter for its icon
     assert gone.locator(".ci.mono").inner_text() == "G" and gone.inner_text() == "GGone Daily"
     assert urllib.parse.urlsplit(pg.url).path == "/week/2098-11-30" and pg.title().endswith("The Weekly Upshot · Nov 30 – Dec 6 · Upshot")
@@ -4669,6 +4672,28 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     f.locator(".todo .cites a").first.click()  # a source opens its story in the reader
     assert until(pg, f"readerFor === {json.dumps(files['2098-11-30']['upshot'][0]['cites'][0])}")
     assert not pg.evaluate("document.body.classList.contains('edition-open')"), "a story's own buttons come back"
+    assert pg.problems == []
+
+
+def test_hide_read_stories_hides_read_editions(browser):
+    """Hide read stories applies to the Weekly list: a read edition goes, one opened from the list stays until it's drawn
+    afresh, and with none unread the list says so and offers them back."""
+    pg, files = with_editions(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate("markRead(editions[1].url)")
+    pg.locator("#filters [data-f='weekly']").click()
+    rows = pg.locator("#items a.ed-row")
+    assert rows.count() == 2
+    pg.evaluate("setHideRead(true)")
+    assert rows.count() == 1 and rows.first.get_attribute("data-week") == "2098-11-30"
+    assert pg.locator("#hidden-note").is_visible(), "said where the list ends"
+    rows.first.click()
+    edition_frame(pg)
+    pg.evaluate("renderItems(true)")
+    assert rows.count() == 1, "opened from the list, it stays while the list shows"
+    pg.evaluate("closeReader(); renderItems()")
+    assert rows.count() == 0 and pg.locator("#items .empty").inner_text().startswith("No unread editions")
+    pg.locator("#items .empty .show-read").click()
+    assert rows.count() == 2 and not pg.locator("#hidden-note").is_visible()
     assert pg.problems == []
 
 
