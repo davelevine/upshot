@@ -31,7 +31,10 @@ export class Reader extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     // A reader stored before saves had cards gets the column. The tables only exist once a device has joined (#made).
-    if (this.#made() && !this.sql.exec('PRAGMA table_info(later)').toArray().some(c => c.name === 'card')) {
+    // One stored before saves at all has no `later` table: it gets the whole schema.
+    const cols = this.#made() ? this.sql.exec('PRAGMA table_info(later)').toArray() : null;
+    if (cols && !cols.length) this.#schema();
+    else if (cols && !cols.some(c => c.name === 'card')) {
       this.sql.exec('ALTER TABLE later ADD COLUMN card TEXT');
       this.sql.exec(LATER_LAPSES);
     }
@@ -60,11 +63,12 @@ export class Reader extends DurableObject {
   }
   #dropRows(table, where, ...args) { return this.sql.exec(`DELETE FROM ${table} WHERE ${where} RETURNING url`, ...args).toArray().length; }
   // Rows that lapse go once untouched for as long as they're kept; past the cap, the oldest that lapse go, then the oldest.
-  // The new count is kept in meta.
+  // Rows this sync wrote are spared the first pass, so a new track or removal isn't dropped as it arrives. The new count is
+  // kept in meta.
   #prune(table, n, max, now) {
     const lapses = LAPSES[table];
     n -= this.#dropRows(table, `touched <= ? AND ${lapses}`, now - KEEP);
-    if (n > max) n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} WHERE ${lapses} ORDER BY at LIMIT ?)`, n - max);
+    if (n > max) n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} WHERE ${lapses} AND touched < ? ORDER BY at LIMIT ?)`, now, n - max);
     if (n > max) n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} ORDER BY at LIMIT ?)`, n - max);
     this.#set(table === 'marks' ? 'n' : 'nl', n);
   }

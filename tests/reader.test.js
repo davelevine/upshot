@@ -30,7 +30,7 @@ function reader() {
           queries.push([q, args]);
           if (!args.length && q.split(';').filter(x => x.trim()).length > 1) { db.exec(q); return cursor([]); }
           const st = db.prepare(q);
-          return /^\s*(SELECT|EXPLAIN)|RETURNING/i.test(q) ? cursor(st.all(...args).map(r => ({ ...r }))) : (st.run(...args), cursor([]));
+          return /^\s*(SELECT|EXPLAIN|PRAGMA)|RETURNING/i.test(q) ? cursor(st.all(...args).map(r => ({ ...r }))) : (st.run(...args), cursor([]));
         },
       },
       setAlarm: t => { ctx.alarm = t; },
@@ -201,12 +201,36 @@ test('a save with a card outlives the 120 days; unsaves and cardless saves don\'
 test('past 500 saves, unsaves and cardless saves go before carded ones, even older carded ones', () => {
   const r = reader();
   r.addSession('a', 'A'); r.addSession('b', 'B', true);
-  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`https://x.test/c${i}`, [1, now - 1000 + i, card(`c${i}`)]])));
   r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`https://x.test/n${i}`, [1, now - 500 + i]])));
+  now += 1000;  // a later sync, saves older than those, with cards
+  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`https://x.test/c${i}`, [1, now - 5000 + i, card(`c${i}`)]])));
   const later = Object.keys(r.sync('a', {}, 0, null).later);
   assert.equal(later.length, 500);
   assert.equal(later.filter(u => u.includes('/c')).length, 300, 'every carded save stays');
   assert.ok(!later.includes('https://x.test/n0') && later.includes('https://x.test/n249'), 'the oldest cardless went');
+});
+
+test('at the cap, a new track or removal isn\'t dropped as it arrives: the oldest save goes', () => {
+  const r = reader(), nvd = 'https://nvd.nist.gov/vuln/detail/CVE-2026-0001';
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  for (const k of [0, 300]) r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: k ? 200 : 300 }, (_, i) => [`https://x.test/c${k + i}`, [1, now - 1000 + k + i, card('c')]])));
+  now += 1000;
+  const later = r.sync('a', {}, 0, null, { [nvd]: [1, now] }).later;
+  assert.deepEqual(later[nvd], [1, now], 'the track stays');
+  assert.equal(Object.keys(r.sync('b', {}, 0, null).later).length, 500);
+  assert.ok(!('https://x.test/c0' in r.sync('b', {}, 0, null).later), 'the oldest save made room');
+});
+
+test('a reader stored before saves at all gets the whole table when it next wakes', () => {
+  const r = reader();
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  const sql = r.ctx.storage.sql;
+  sql.exec('DROP TABLE later');
+  const woken = new Reader(r.ctx, {});
+  assert.ok(woken.checkSession('a'));
+  now += 1000;
+  woken.sync('a', {}, 0, null, { 'https://x.test/a': [1, now, card('A')] });
+  assert.deepEqual(woken.sync('b', {}, 0, null).later['https://x.test/a'], [1, now, card('A')]);
 });
 
 test('the queries on saves never scan them, with many carded saves', async () => {
