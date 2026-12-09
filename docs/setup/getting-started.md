@@ -30,13 +30,13 @@ This guide sets up your own copy of Upshot: a fork that builds every hour on Git
 
 5. **Connect Cloudflare Workers.** In `wrangler.jsonc`, set `routes` to your domain, or delete it and set `workers_dev` to `true`.
 
-   The site's Worker binds to `upshot-sync`, so deploy that first: **Actions → Deploy sync → Run workflow**. Then, in Cloudflare, go to **Workers & Pages → Create → Import a repository**, pick your fork, and name the Worker `upshot` (it must match `name` in `wrangler.jsonc`). Set the build command to `node data.mjs` and leave the deploy commands at their defaults. `main` holds only code: the build keeps its data in your fork's `refs/data/latest`, and `node data.mjs` lays it over the clone ([Hosting](../architecture/hosting.md#the-data-ref)). Add the build variable `DATA_REPO` set to `<you>/upshot` (used when the clone has no git remote), and set `SITE_URL` there too so `og:image` points at your domain.
+   The site's Worker binds to `upshot-sync`, so deploy that first: **Actions → Deploy sync → Run workflow**. Then, in Cloudflare, go to **Workers & Pages → Create → Import a repository**, pick your fork, and name the Worker `upshot` (it must match `name` in `wrangler.jsonc`). Set the build command to `node data.mjs` and leave the deploy commands at their defaults. `main` holds only code: the build keeps its data in your fork's `refs/data/latest`, and `node data.mjs` lays it over the clone ([Hosting](../architecture/hosting.md#the-data-ref)). Add the build variable `DATA_REPO` set to `<you>/upshot` (used when the clone has no git remote).
 
    The ref doesn't exist until the first build in step 8 creates it, so until then this deploy fails at `node data.mjs`. That's expected.
 
 6. **Set `SITE_URL`** as a repository variable (**Settings → Secrets and variables → Actions → Variables**), for example `https://news.example.com`. The build uses it for the RSS feeds' links and the link-preview image.
 
-7. **Make it yours:** the GitHub links, `og:url` and the canonical link in `site/index.html`, the README badges, and [`feeds.opml`](../../feeds.opml).
+7. **Make it yours:** the GitHub links, `og:url`, `og:image` and the canonical link in `site/index.html`, the README badges, and [`feeds.opml`](../../feeds.opml).
 
 8. **Run the first build** from **Actions → Build → Run workflow** on `main`, with `backfill_days` set to `30` to fill in the last month (as far back as each feed still lists). The build creates `refs/data/latest` and deploys the site itself.
 

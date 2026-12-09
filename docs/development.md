@@ -10,7 +10,7 @@ npm ci
 node data.mjs
 ```
 
-`main` doesn't track the build's data files, so `node data.mjs` lays the latest from the data ref over the checkout ([Hosting](architecture/hosting.md#the-data-ref)). The site, the build and the tests all need it; run it again to pick up a newer build. It also points `og:image` in `index.html` at the data's `og.png`, a change not to commit.
+`main` doesn't track the build's data files, so `node data.mjs` lays the latest from the data ref over the checkout ([Hosting](architecture/hosting.md#the-data-ref)). The site, the build and the tests all need it; run it again to pick up a newer build.
 
 To run the build, install the Claude Code CLI (`npm i -g @anthropic-ai/claude-code`). It adds to the data files in your checkout, which git ignores, and neither pushes nor deploys them:
 
