@@ -978,6 +978,19 @@ def frame_scroll(pg):
     return pg.frames[-1].evaluate("scrollY")  # the article's frame, the page's last
 
 
+def scrolled_from(pg, start, timeout=5000):
+    """The article frame's scroll once a smooth scroll away from `start` has finished. Not a fixed wait: the scroll starts
+    when the frame's own process takes the page's message, which a loaded runner can hold up for half a second or more."""
+    last = start
+    for _ in range(timeout // 100):
+        pg.wait_for_timeout(100)
+        now = frame_scroll(pg)
+        if now == last != start:
+            return now
+        last = now
+    return last
+
+
 def test_space_pages_the_article_then_opens_the_next_unread(browser):
     """Space scrolls the open article a screen at a time, from the list or from inside the article; at its end it opens the
     next unread story, skipping read ones. Shift Space scrolls back. With nothing open, Space opens the next unread."""
@@ -989,12 +1002,10 @@ def test_space_pages_the_article_then_opens_the_next_unread(browser):
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     pg.locator("a.card").first.focus()  # docked, the keyboard stays in the list
     pg.keyboard.press(" ")
-    pg.wait_for_timeout(600)  # the smooth scroll
-    down = frame_scroll(pg)
+    down = scrolled_from(pg, 0)
     assert down > 300 and pg.evaluate("readerFor") == urls[0], "a screen down, in the frame, on the same story"
     pg.keyboard.press("Shift+ ")
-    pg.wait_for_timeout(600)
-    assert frame_scroll(pg) < down, "Shift Space goes back up"
+    assert scrolled_from(pg, down) < down, "Shift Space goes back up"
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
     frame.locator("main p").first.click()  # from inside the article too
     for _ in range(40):
