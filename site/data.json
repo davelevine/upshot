@@ -1,6 +1,25 @@
 {
  "items": [
   {
+   "date": "2026-12-09",
+   "published": "2026-12-09T09:44:22+00:00",
+   "title": "Microsoft fixes boot issues caused by recent Windows updates",
+   "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-fixes-boot-issues-caused-by-recent-windows-updates/",
+   "publisher": "BleepingComputer",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Microsoft resolved a known issue causing boot failures on Windows 11 systems with outdated PxHlpa64.sys drivers after updates released since October.",
+   "relevance": 6,
+   "added": "2026-12-09T10:28:00+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Microsoft fixed boot loops caused by outdated PxHlpa64.sys drivers after Windows 11 updates released since October 2026.",
+    "Affects Windows 11 24H2 and later with virtualization-based security enabled and PxHlpa64.sys version 3.1.16 or earlier.",
+    "Fixed for users who installed KB5135566. Unbootable devices can recover by installing the KB5143112 Quick machine recovery update.",
+    "Recovery installs automatically in Windows Recovery Environment if enabled, or manually via Troubleshoot > Advanced options > Quick machine recovery."
+   ]
+  },
+  {
    "date": "2026-12-08",
    "published": "2026-12-08T18:58:50+00:00",
    "title": "Patch Tuesday - December 2026",
@@ -207,6 +226,24 @@
     "It affects clusters that scale nodes with demand, where admitted jobs otherwise sit Pending while holding quota that other workloads could use.",
     "Requires Kueue v0.21 or later with alpha APIs and the CapacityBufferACC feature gate, plus Karpenter v1.14 or later with its CapacityBuffer gate.",
     "Create a CapacityBufferConfig listing managed resources such as nvidia.com/gpu, then an AdmissionCheck using kueue.x-k8s.io/capacity-buffer, added to the ClusterQueue."
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "published": "2026-12-09T03:30:24+00:00",
+   "title": "Anneal – Formal verification for Rust programs in Lean 4",
+   "url": "https://github.com/google/anneal",
+   "publisher": "Hacker News 300+",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Google published Anneal, a project for formally verifying Rust programs using the Lean 4 theorem prover.",
+   "relevance": 6,
+   "added": "2026-12-09T10:28:00+00:00",
+   "minutes": 8,
+   "tldr": [
+    "Anneal, an alpha-quality formal verifier for Rust, checks programs, specifications, and proofs in Lean 4, extending the compile-time guarantee to unsafe code.",
+    "Its receipt lists what is proven, assumed, or incorrect. It is not yet a trustworthy correctness oracle, but is useful for finding bugs.",
+    "Try the alpha via the alpha guide, or run cargo anneal skill to print the bundled SKILL.md without setting up the toolchain."
    ]
   },
   {
@@ -8458,7 +8495,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T09:28:00+00:00",
+ "generated_at": "2026-12-09T10:28:12+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
