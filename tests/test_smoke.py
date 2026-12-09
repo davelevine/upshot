@@ -74,9 +74,10 @@ def close_contexts(request):
 EXISTING_READER = "try { localStorage.getItem('since') || localStorage.setItem('since', '1970-01-01T00:00:00Z'); } catch {}"
 
 
-def open_site(browser, patch=None, url=None, init=None, audio=None, **context):
+def open_site(browser, patch=None, url=None, init=None, audio=None, lead=f'<img src="{PIXEL}" alt="">', **context):
     """The site in a fresh browser, on the All list. `patch` edits data.json on its way in; `url` replaces SMOKE_URL;
-    `init` is a script run before the page's own; `audio` gives stories Listen's audio (serve_audio)."""
+    `init` is a script run before the page's own; `audio` gives stories Listen's audio (serve_audio); `lead` opens every
+    stub article."""
     ctx = browser.new_context(**context)
     if init:
         ctx.add_init_script(init)
@@ -102,7 +103,7 @@ def open_site(browser, patch=None, url=None, init=None, audio=None, **context):
     def stub(route):
         url = urllib.parse.parse_qs(urllib.parse.urlsplit(route.request.url).query)["url"][0]
         route.fulfill(content_type="application/json",
-                      body=json.dumps({"url": url, "content": f'<img src="{PIXEL}" alt="">{BODY}'}))
+                      body=json.dumps({"url": url, "content": f'{lead}{BODY}'}))
     ctx.route("**/api/read?*", stub)
     pg.goto(url or URL)
     enter_list(pg)
@@ -5208,9 +5209,13 @@ KEPT_ARTICLES = f"async () => (await (await caches.open('{ARTICLE_CACHE}')).keys
 def test_offline_reading(browser):
     """The installed app offline (site/sw.js): after a visit that opened story A and saved story B, a reload with no network
     lists the stories and says it's offline; A and B open with their text, an unopened story C with its summary and upshot;
-    back online, the status line says "Updated" again."""
-    pg = open_site(browser, service_workers="allow", viewport={"width": 1280, "height": 800})
+    back online, the status line says "Updated" again. Offline, an article's pictures aren't asked for at all."""
+    # The articles lead with a figure whose picture is on the publisher's own site, as real ones do.
+    image = "https://images.example.org/lead.png"
+    pg = open_site(browser, service_workers="allow", viewport={"width": 1280, "height": 800},
+                   lead=f'<figure><img src="{image}" alt=""><figcaption>The lead image</figcaption></figure>')
     ctx = pg.context
+    ctx.route("https://images.example.org/**", lambda route: route.fulfill(body=PNG, content_type="image/png"))
     assert until(pg, "!!navigator.serviceWorker.controller"), "the worker takes the page over"
     cards = pg.locator("a.card")
     urls = {k: cards.nth(n).get_attribute("href") for k, n in (("a", 0), ("b", 1), ("c", 20))}  # C well below the six prefetched
@@ -5218,6 +5223,7 @@ def test_offline_reading(browser):
     for k in ("a", "b"):
         pg.locator(f"a.card[href='{urls[k]}']").click()
         pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    assert pg.frame_locator("#reader-body iframe:not(.loading)").locator(f"figure img[src='{image}']").count() == 1, "online, as ever"
     pg.click("#reader-later")
     assert pg.get_attribute("#reader-later", "aria-pressed") == "true"
     assert until(pg, f"({KEPT_ARTICLES})().then(k => k.includes({json.dumps(urls['a'])}) && k.includes({json.dumps(urls['b'])}))"), "A and B are kept"
@@ -5225,7 +5231,11 @@ def test_offline_reading(browser):
 
     ctx.set_offline(True)
     # Routes answer even offline, so the stubs, and anything else the worker would fetch, fail as the network would.
-    ctx.route("**/*", lambda route: route.abort("internetdisconnected"))
+    asked = []
+    def offline(route):
+        asked.append(route.request.url)
+        route.abort("internetdisconnected")
+    ctx.route("**/*", offline)
     pg.goto(URL)
     pg.wait_for_selector("a.card")
     assert re.fullmatch(r"Offline · updated (just now|\d+[mhd] ago)", pg.inner_text(".side-foot #updated"))
@@ -5237,7 +5247,10 @@ def test_offline_reading(browser):
         frame.locator("h1").filter(has_text=titles[k]).wait_for()
         return frame
     for k in ("a", "b"):
-        opened(k).locator("text=Paragraph 29 of the stub article").wait_for()
+        frame = opened(k)
+        frame.locator("text=Paragraph 29 of the stub article").wait_for()
+        assert frame.locator("img, figure").count() == 0, "the picture and its figure are left out"
+    assert image not in asked
     frame = opened("c")
     frame.locator("text=The reader view isn’t available right now.").wait_for()
     assert frame.locator("text=Paragraph 0 of the stub article").count() == 0

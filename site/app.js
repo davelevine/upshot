@@ -1886,7 +1886,8 @@ const frameFonts = {};
 const frameFont = f => (!f.byUrl && frameFonts[f.file]) || `${location.origin}/fonts/licensed/${f.file}`;
 const facesFor = k => [...SOHNE, ...TYPEFACES[k].faces];
 // The frame's @font-face rules and families for a typeface, as one stylesheet: the relay swaps it in place to change typeface.
-const facesCss = k => facesFor(k).map(f => `@font-face { font-family: ${f.family}; src: url("${frameFont(f)}") format("woff2"); font-weight: ${f.weight}; font-style: ${f.style};${f.range ? ` unicode-range: ${f.range};` : ''} ${f.css || ''} font-display: swap; }`).join('\n')
+// Offline, only faces already handed over as data: a URL would fail (latin-ext, or a font that never arrived).
+const facesCss = k => facesFor(k).filter(f => !isOffline() || (!f.byUrl && frameFonts[f.file])).map(f => `@font-face { font-family: ${f.family}; src: url("${frameFont(f)}") format("woff2"); font-weight: ${f.weight}; font-style: ${f.style};${f.range ? ` unicode-range: ${f.range};` : ''} ${f.css || ''} font-display: swap; }`).join('\n')
   + `\n:root { --face: ${TYPEFACES[k].text}; --face-head: ${TYPEFACES[k].head || 'var(--face)'}; }`;
 // Fetched when the first story opens, or a typeface is picked: a visit that opens nothing never downloads them, and only
 // the typeface in use is fetched. That story's frame waits for them (briefly; then it loads them by URL), so it doesn't draw
@@ -2051,6 +2052,26 @@ ${Object.keys(CATS).map(c => `.ed-sec[data-cat="${c}"] { --c: var(--cat-${c}); }
 // While loading, the body holds back a moment: most articles arrive before the panel has landed, and then just appear.
 const storyCard = (i, status, loading) => `<div${loading ? ' class="late"' : ''}>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}<p class="status">${status}</p>
 <a class="pill" href="${esc(i.url)}" target="_blank" rel="noopener">Read it on ${esc(domain(i.url))}</a></div>`;
+// Offline, the frame asks for no pictures, since each would fail: images, video, embeds and inline background images go,
+// and so does what held only them (a figure whose caption was all that was left, an emptied paragraph or link).
+const MEDIA = 'img:not([src^="data:"]), picture, video, audio, iframe, object, embed, svg image, svg use, input[type="image"], link';
+function withoutMedia(html) {
+  const doc = new DOMParser().parseFromString(`<body>${html}`, 'text/html');  // inert: nothing in it loads
+  const bare = el => !el.textContent.trim() && !el.querySelector('img, svg, hr');
+  for (const el of doc.body.querySelectorAll(MEDIA)) {
+    let up = el.parentElement;
+    el.remove();
+    while (up && up !== doc.body && bare(up)) { const next = up.parentElement; up.remove(); up = next; }
+  }
+  for (const f of doc.body.querySelectorAll('figure')) {
+    const rest = f.cloneNode(true);
+    rest.querySelectorAll('figcaption').forEach(c => c.remove());
+    if (bare(rest)) f.remove();
+  }
+  doc.body.querySelectorAll('[style*="url("]').forEach(el => el.removeAttribute('style'));
+  doc.body.querySelectorAll('[background], [poster]').forEach(el => { el.removeAttribute('background'); el.removeAttribute('poster'); });
+  return doc.body.innerHTML;
+}
 // Scripts run only by nonce (the swipe reporter); without allow-same-origin the frame can't touch this page.
 const FRAME_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
 const newNonce = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));  // not randomUUID: that needs HTTPS, which a dev server reached by address isn't
@@ -2061,7 +2082,8 @@ function showInReader(i, html, why, minutes, byline) {
   frame.sandbox = FRAME_SANDBOX;
   frame.title = i.title;
   const built = font;
-  frame.srcdoc = articleDoc(i, items.some(o => o.url === i.url) ? linkArticleCves(html) : html, newNonce(), why, minutes, byline);
+  const body = items.some(o => o.url === i.url) ? linkArticleCves(html) : html;
+  frame.srcdoc = articleDoc(i, isOffline() ? withoutMedia(body) : body, newNonce(), why, minutes, byline);
   // It loads behind whatever's showing and takes over once drawn, so the pane never blinks empty between frames. A story
   // waits for its images (load); an edition shows once parsed, since its one image, at the top, already has its box.
   frame.classList.add('loading');
