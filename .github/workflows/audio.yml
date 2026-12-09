@@ -17,7 +17,7 @@ on:
         description: "Minutes of voicing before no new story starts (a backfill: up to 300)"
         required: false
   pull_request:  # a dry run: voices two stories and uploads nothing
-    paths: [audio.py, audio.mjs, requirements-audio.txt, .github/workflows/audio.yml]
+    paths: [audio.py, audio.mjs, data.mjs, requirements-audio.txt, .github/workflows/audio.yml]
 
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}  # the latest data.json, not the build's commit
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}  # the latest code, not the build's commit
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"  # what the voicing was timed on; build.yml's 3.15 is untried with onnxruntime
@@ -57,6 +57,8 @@ jobs:
         with:
           node-version: 26
           cache: npm
+      # The latest data.json, from refs/data/latest. A PR's dry run carries on without it, with the checkout's own.
+      - run: node data.mjs ${{ github.event_name == 'pull_request' && '--optional' || '' }}
       - run: npm ci  # linkedom for audio.mjs, and wrangler for the bucket
       - run: pip install -r requirements-audio.txt
       - name: Download the voice

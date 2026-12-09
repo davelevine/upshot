@@ -30,7 +30,9 @@ This guide sets up your own copy of Upshot: a fork that builds every hour on Git
 
 5. **Connect Cloudflare Workers.** In `wrangler.jsonc`, set `routes` to your domain, or delete it and set `workers_dev` to `true`.
 
-   The site's Worker binds to `upshot-sync`, so deploy that first: **Actions → Deploy sync → Run workflow**. Then, in Cloudflare, go to **Workers & Pages → Create → Import a repository**, pick your fork, and name the Worker `upshot` (it must match `name` in `wrangler.jsonc`). Leave the build command empty and the deploy commands at their defaults.
+   The site's Worker binds to `upshot-sync`, so deploy that first: **Actions → Deploy sync → Run workflow**. Then, in Cloudflare, go to **Workers & Pages → Create → Import a repository**, pick your fork, and name the Worker `upshot` (it must match `name` in `wrangler.jsonc`). Leave the build command empty and the deploy commands at their defaults: the deploy uses the data the build commits to `main`.
+
+   The build also writes the data to your fork's `refs/data/latest` ([Hosting](../architecture/hosting.md#the-data-ref)). To deploy from there, set the build command to `node data.mjs`, add the build variable `DATA_REPO` set to `<you>/upshot` (used when the clone has no git remote), and set `SITE_URL` there too so `og:image` points at your domain.
 
 6. **Set `SITE_URL`** as a repository variable (**Settings → Secrets and variables → Actions → Variables**), for example `https://news.example.com`. The build uses it for the RSS feeds' links and the link-preview image.
 
@@ -40,7 +42,7 @@ This guide sets up your own copy of Upshot: a fork that builds every hour on Git
 
 ## Check that it worked
 
-- The Build run finishes and commits `site/data.json` and the RSS feeds (`site/rss.xml`, `site/essentials.xml`, `site/exploited.xml`, `site/weekly.xml`) to `main`.
+- The Build run finishes and commits `site/data.json` and the RSS feeds (`site/rss.xml`, `site/essentials.xml`, `site/exploited.xml`, `site/weekly.xml`) to `main`, and pushes the same files to `refs/data/latest`.
 - About a minute later, your site loads with the last month's stories.
 - Opening a story shows the article in the reader. If it shows only the summary, check the three `CF_` secrets from step 4.
 

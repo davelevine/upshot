@@ -17,6 +17,14 @@ CLAUDE_CODE_OAUTH_TOKEN=... .venv/bin/python build.py
 
 ## Serving the site
 
+The site needs the build's data files. To serve the latest, lay the data ref over the checkout first ([Hosting](architecture/hosting.md#the-data-ref)):
+
+```bash
+node data.mjs
+```
+
+`main` carries a copy of the data too, so the site also runs without this step, on the data of your last pull. The step changes the tracked data files in your working tree, so don't commit them.
+
 The reader needs the Workers runtime, so use Wrangler:
 
 ```bash
