@@ -1070,14 +1070,13 @@ def test_fluid_width_widens_the_docked_reader(browser, width):
     wherever the pane has room. (8% margins, as Feedbin's, left a 759px pane's column the same width.)"""
     pg = open_site(browser, viewport={"width": width, "height": 900})
     pg.evaluate("openReader(shown[0])")
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    pg.frame_locator("#reader-body iframe:not(.loading)").locator("p", has_text="Paragraph 29").wait_for()  # the article's frame
     main = lambda: pg.frames[-1].evaluate("(() => { const m = document.querySelector('main'), cs = getComputedStyle(m); return [innerWidth, m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; })()")
     pane, fixed = main()
     pg.evaluate("$('format-fluid').click()")
-    pg.wait_for_timeout(500)  # past the glide
-    _, fluid = main()
+    # Polled, not a fixed wait past the glide: the glide starts when the frame's own process takes the page's message.
+    assert any(main()[1] > fixed + 30 or pg.wait_for_timeout(100) for _ in range(50)), (width, pane, fixed, main())
     assert pane - 2 * 24 > fixed + 1, "the list leaves the reader more than its column, even at 1280 (a 320px list there)"
-    assert fluid > fixed + 30, (width, pane, fixed, fluid)
     assert pg.problems == []
 
 
@@ -1364,7 +1363,9 @@ def test_share_opens_the_share_sheet_on_a_phone(browser):
 
 
 def test_reader_links_are_short_and_survive_a_reload(browser):
-    pg = browser.new_context(viewport={"width": 1300, "height": 900}).new_page()
+    ctx = browser.new_context(viewport={"width": 1300, "height": 900})
+    ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": BODY}))
+    pg = ctx.new_page()
     pg.goto(URL)
     enter_list(pg)
     card = pg.locator("a.card").first
@@ -1377,8 +1378,9 @@ def test_reader_links_are_short_and_survive_a_reload(browser):
     pg.wait_for_function(f"location.pathname !== {path!r}")
     assert pg.evaluate("location.pathname").startswith("/read/")
     pg.goto(URL.rstrip("/") + path)  # a shared link opens that story
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
-    assert pg.frame_locator("#reader-body iframe:not(.loading)").locator("h1 a").get_attribute("href") == url
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    frame.locator("p", has_text="Paragraph 29").wait_for()  # the article's frame, not the loading card's, which goes mid-ask
+    assert frame.locator("h1 a").get_attribute("href") == url
     pg.keyboard.press("Escape")
     pg.wait_for_function("!document.body.classList.contains('reading')")
     assert pg.evaluate("location.pathname") == "/"
