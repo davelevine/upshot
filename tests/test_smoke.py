@@ -2602,13 +2602,17 @@ def test_a_storys_cves_are_links_in_its_upshot_and_article(browser):
 def test_a_cve_not_yet_published_says_so_and_takes_its_exploitation_from_the_story(browser):
     """A zero-day named before its CVE record is out: no CISA rating, no NVD details. The story's report of attacks is
     what the page has, so it says "Reported in the wild" and quotes the report, and the wait names the record."""
+    reported = []
     def unpublished(data):
         cve_stories(data)
         data["cves"][CVE_ID] = {"latest": "2099-01-01T00:00:00+00:00"}  # nothing from CISA or NVD
         newer = next(i for i in data["items"] if i["url"] == data["flagged"][0])
+        reported.append(newer["url"])
         newer["exploited"] = {"kev": [], "at": "t", "kind": "flaw", "fix": "mitigation", "quote": "Attackers are exploiting a previously unknown flaw"}
     pg = open_site(browser, patch=unpublished, viewport={"width": 1440, "height": 900})
-    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json={"id": CVE_ID, "checked": "2026-12-07T07:28:23+00:00", "reserved": "", "timeline": []}))
+    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json={"id": CVE_ID, "checked": "2026-12-07T07:28:23+00:00", "reserved": "", "timeline": [
+        {"at": "2026-01-05T15:30:00+00:00", "g": "exploitation", "t": "Reported exploited in the wild",
+         "d": "\u201cAttackers are exploiting a previously unknown flaw\u201d", "link": reported[0]}]}))  # cves.py records the report
     pg.evaluate(f"openCve('{CVE_ID}')")
     page = pg.locator(".cve-page")
     page.locator(".cve-facts").wait_for()
@@ -2616,6 +2620,11 @@ def test_a_cve_not_yet_published_says_so_and_takes_its_exploitation_from_the_sto
     assert facts["EXPLOITATION"] == "Reported in the wild" and facts["CISA KEV"] == "Not listed" and facts["FIX"] == "Mitigation only"
     assert "\u201cAttackers are exploiting a previously unknown flaw\u201d" in page.locator(".cve-sec .cve-line .cve-row").first.inner_text()
     assert page.locator(".cve-wait").inner_text().startswith("The CVE record isn\u2019t published yet")
+    # The report's event (the build's) opens its story here while the story is on the site.
+    ev = page.locator(".ev", has_text="Reported exploited in the wild")
+    assert ev.get_attribute("data-g") == "exploitation" and ev.locator(".ev-kind").inner_text().upper() == "EXPLOITATION"
+    assert ev.locator(".ev-d").inner_text() == "\u201cAttackers are exploiting a previously unknown flaw\u201d"
+    assert ev.locator("a[data-story]").get_attribute("href") == reported[0] and ev.locator(".ext").count() == 0 and ev.locator("time").inner_text() == "Jan 5, 2026 at 10:30 AM EST"
     assert pg.problems == []
 
 

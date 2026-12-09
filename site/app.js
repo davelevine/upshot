@@ -2406,6 +2406,7 @@ function cveHtml(id, p) {
   const ev = e => {
     const icon = e.story ? iconFor(e.publisher) : null;
     const title = e.story ? `<a href="${esc(e.story)}" data-story>${icon.has ? `<img class="ev-icon" src="${icon.src}" alt="" width="16" height="16">` : ''}${esc(e.t)}</a>`
+      : e.link && stories.some(o => o.url === e.link) ? `<a href="${esc(e.link)}" data-story>${esc(e.t)}</a>`  // a report by a story still on the site
       : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.t)}${EXT_MARK}</a>` : esc(e.t);
     return `<li class="ev${cveLit.has(e.g) ? ' lit' : ''}" data-g="${e.g}"><span class="ev-kind">${e.story ? 'Read in Upshot' : CVE_GROUPS[e.g]}</span><p class="ev-t">${title}</p>${e.d ? `<p class="ev-d">${esc(e.d)}</p>` : ''}<time>${cveWhen(e)}</time></li>`;
   };

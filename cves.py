@@ -376,9 +376,23 @@ def pct(x):
     return ">99.9%" if x >= .999 else f"{x:.0%}" if x >= .1 else f"{x:.1%}"
 
 
+def record_report(page, stories):
+    """The first story on the site that reports attacks on the flaw, kept on the page as `reported` ({at, quote, url}, `at`
+    when the site flagged it) so the timeline keeps it after the story is pruned. A report whose story is still on the
+    site but no longer flagged (not-exploited.txt) is dropped, and the next one, if any, takes its place."""
+    flagged = {i["url"]: i["exploited"] for i in stories if (i.get("exploited") or {}).get("quote")}
+    r = page.get("reported")
+    if r and r["url"] not in flagged and r["url"] in {i["url"] for i in stories}:
+        page.pop("reported")
+    if not page.get("reported") and flagged:
+        url, x = min(flagged.items(), key=lambda kv: utc(kv[1]["at"]))
+        page["reported"] = {"at": x["at"], "quote": x["quote"], "url": url}
+
+
 def timeline(page):
     """The page's whole timeline but the site's own stories (app.js adds those): the records' events, CISA's listing if
-    the history hasn't shown it yet, EPSS jumps, and outlets the repeat check folded into a story. Oldest first."""
+    the history hasn't shown it yet, EPSS jumps, the first story that reported attacks, and outlets the repeat check folded
+    into a story. Oldest first."""
     ev = [dict(e) for e in page.get("record_events", [])]
     kev = page.get("kev")
     if kev:
@@ -395,6 +409,9 @@ def timeline(page):
                    "d": f"From {pct(j['from'])} the day before", "notime": True})
     for title, points, comments, at, url in (page.get("hn") or [])[:2]:
         ev.append({"at": at, "g": "coverage", "t": "Discussed on Hacker News", "d": f"{title} \u00b7 {points} points \u00b7 {comments} comments", "link": url})
+    r = page.get("reported")
+    if r:
+        ev.append({"at": r["at"], "g": "exploitation", "t": "Reported exploited in the wild", "d": f"\u201c{r['quote']}\u201d", "link": r["url"]})
     for a in page.get("also", []):
         ev.append({"at": a["at"], "g": "coverage", "t": f"Also covered by {a['publisher']}", "d": a["title"], "link": a["url"]}
                   | ({"notime": True} if len(a["at"]) == 10 else {}))
@@ -763,6 +780,7 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
             print(f"::warning::EPSS couldn't be read: {e}")
     for c, p in pages.items():
         p["id"] = c
+        record_report(p, by_cve[c])
         if kev:  # an unread catalog leaves the last entry as it was
             if c in kev:
                 p["kev"] = kev[c]
