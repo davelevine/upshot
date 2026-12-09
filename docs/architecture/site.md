@@ -106,6 +106,22 @@ Display options apply as to an article, and Listen reads the edition. The reader
 
 What an action did ("Added Siemens to Exposure", "Saved to Read later", "Tracking CVE-…") goes to a status line screen readers announce, and shows for 2.5 seconds as a small toast at the bottom, centered under the list on a desktop and above the toolbar on a phone. A menu's own announcements and copies that confirm in place (the CVE's copy button, Copy link) aren't shown again, nor is "Opened" with the title of a story, CVE or edition, which tells a screen reader what the reader pane now holds without reading all of it.
 
+## Offline
+
+A service worker, [`site/sw.js`](../../site/sw.js), keeps the site readable without a network, in the installed app or a browser tab. Offline, the list works from the last `data.json` the device fetched, with its headlines, summaries and upshots. Two sets of stories open with their full text: every story opened on this device, and everything in Read later. Nothing else is downloaded ahead for offline use. Any other story opens with its summary and upshot, as when the article can't be fetched. Offline, an article or edition opens without its pictures: images, video, embeds and inline background images are left out before the frame is drawn, along with whatever held only them (a figure left with just its caption, an emptied paragraph or link), so the frame requests nothing that would fail. The frame's fonts are limited to those already handed over, and source icons in the edition's citations are left out too. Online, pictures load as usual.
+
+The "Updated … ago" line at the foot of the list reads "Offline · updated 1h ago" while the browser is offline, or when `data.json` came from the worker's cache because the network failed. The late-build bar stays hidden then, since the line already explains why nothing is new. Sync, Listen's audio index and the article prefetch wait, and the `online` event brings them back, along with a check for a new build.
+
+The worker answers only GET requests to the site itself:
+
+- **Pages** (`/`, `/read/*`, `/cve/*`, `/week/*`) come from the network first. A page fetched becomes the shell, which any page address falls back to offline, once every `?v=` script it loads is in the cache; if a script can't be fetched, the shell before stays. The old versions of its scripts are then deleted.
+- **Hashed scripts** (`?v=`) and the fonts come from the cache first, since their contents never change at an address.
+- **`data.json`, `/cves/*.json`, `/weeks/*.json`, icons** and other files come from the network first, with the cache as the fallback. The data files are capped at the 200 most recently fetched, with `data.json` always kept, and icons separately at 200. A source icon that wasn't kept shows blank offline.
+- **Articles** (`/api/read`) come from the network first, and every answer that carries stored text is kept. The 300 most recently fetched are kept, plus every story in Read later, which is never evicted. The page sends the worker its saved addresses on load and with every change to Read later, and the worker fetches the text of any saved story still on the site that it doesn't have yet. An article that isn't kept gets the same answer as one without stored text, so the reader shows its card.
+- **Never cached:** `/api/sync`, `/api/auth/*`, `/api/link`, `/stack-feed`, the audio bucket and anything that isn't a GET. The worker doesn't answer these.
+
+On the first visit, the page has loaded before the worker takes over, so the page hands the worker the list of files it loaded, and each story it opens, whose article may have been prefetched before then; the worker keeps them. The caches are named with the worker's version, and a new version deletes the old caches when it activates.
+
 ## Empty Read later
 
 Read later, empty, says how to save (the bookmark, or S on a keyboard) and links to Essentials and Exploited. Tracked's empty state is under [CVE pages](#cve-pages).
