@@ -39,6 +39,15 @@ test('every script index.html loads by hash is kept a year', () => {
   for (const n of names) assert.ok(headers.includes(`\n/${n}\n  Cache-Control: public, max-age=31536000, immutable\n`), `site/_headers must keep /${n} a year`);
 });
 
+// Readability, loaded by app.js on the first link opened from an article, likewise, and kept a year.
+test('app.js loads readability.js by the hash of its contents, and it is kept a year', () => {
+  const v = createHash('sha256').update(read('site/readability.js')).digest('hex').slice(0, 10);
+  const app = read('site/app.js').toString();
+  assert.ok(app.includes(`src: '/readability.js?v=${v}'`), `site/app.js must load /readability.js?v=${v}`);
+  assert.equal(app.match(/readability\.js/g).length, 1, 'readability.js is loaded in one place');
+  assert.ok(read('site/_headers').toString().includes('\n/readability.js\n  Cache-Control: public, max-age=31536000, immutable\n'), 'site/_headers must keep /readability.js a year');
+});
+
 // The sync server turns down a whole request over one URL it won't take, and the page then drops that batch, so the page
 // must hold back exactly what the server refuses.
 test('the page sends sync only URLs the server accepts', () => {
@@ -48,7 +57,8 @@ test('the page sends sync only URLs the server accepts', () => {
 });
 
 // The page loads Readability from site/ for pages opened from links (app.js, openLink); it must be the version the build
-// extracts with. After Renovate bumps @mozilla/readability, copy node_modules/@mozilla/readability/Readability.js over it.
+// extracts with. After Renovate bumps @mozilla/readability, copy node_modules/@mozilla/readability/Readability.js over it,
+// then app.js's ?v= (the test above names the value).
 test('site/readability.js is the installed Readability', () => {
   assert.ok(read('site/readability.js').equals(read('node_modules/@mozilla/readability/Readability.js')),
     'copy node_modules/@mozilla/readability/Readability.js to site/readability.js');

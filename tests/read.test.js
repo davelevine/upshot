@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
-import worker, { cveText, dispatchBuild, keyFor, storyFor, weekText } from '../worker.js';
+import worker, { cveText, dispatchBuild, keyFor, siteData, storyFor, weekText } from '../worker.js';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -472,6 +472,56 @@ test('pages get a fresh CSP nonce for Cloudflare\'s injected script; files and t
   assert.equal(await a.text(), '<p>page</p>');
   assert.equal((await get('/data.json')).headers.get('Content-Security-Policy'), CSP);
   assert.equal((await (await get('/api/read?url=x')).json()).reason, 'pending');
+});
+
+test('the Worker parses data.json again only when its ETag changes', async () => {
+  let etag = '"v1"', parses = 0, honors304 = true;
+  class Counted extends Response { json() { parses++; return super.json(); } }
+  const env = { ASSETS: { fetch: async req => (honors304 && req.headers.get('If-None-Match') === etag ? new Response(null, { status: 304, headers: { ETag: etag } })
+    : new Counted(JSON.stringify({ items: [], v: etag }), { headers: { ETag: etag, 'Content-Type': 'application/json' } })) } };
+  const url = new URL('https://site.test/read/x');
+  assert.equal((await siteData(env, url)).v, '"v1"');
+  assert.equal((await siteData(env, url)).v, '"v1"');
+  assert.equal(parses, 1, 'a 304 reuses the parsed copy');
+  honors304 = false;
+  assert.equal((await siteData(env, url)).v, '"v1"');
+  assert.equal(parses, 1, 'so does a 200 with the same ETag');
+  etag = '"v2"';
+  assert.equal((await siteData(env, url)).v, '"v2"');
+  assert.equal(parses, 2, 'a new build is parsed once');
+  assert.equal(await siteData({ ASSETS: { fetch: async () => new Response('', { status: 500 }) } }, url), null);
+});
+
+test('a story, edition or CVE address the site doesn\'t have is named as gone, with noindex, and stays a 200', async () => {
+  const real = globalThis.HTMLRewriter;
+  // Node has no HTMLRewriter: this one runs the title and head handlers on stand-ins, and writes the title and what's appended.
+  globalThis.HTMLRewriter = class {
+    handlers = [];
+    on(sel, h) { this.handlers.push([sel, h]); return this; }
+    transform(res) {
+      let title = '', added = '';
+      for (const [sel, h] of this.handlers) {
+        if (sel === 'title') h.element({ setInnerContent: t => { title = t; } });
+        if (sel === 'head') h.element({ append: html => { added += html; } });
+      }
+      return new Response(`${title}|${added}`, res);
+    }
+  };
+  const data = { items: [{ title: 'A story here', url: 'https://x.test/a', summary: 'S' }], cves: { 'CVE-2026-1234': {} }, editions: [{ week: '2026-11-30', headline: 'H', lead: 'L' }] };
+  const ASSETS = { fetch: async req => (new URL(req.url).pathname.endsWith('.json') ? Response.json(data)
+    : new Response('<p>page</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) };
+  const get = async path => { const res = await worker.fetch(new Request('https://site.test' + path), { ASSETS }); assert.equal(res.status, 200, path); return res.text(); };
+  const noindex = '<meta name="robots" content="noindex">';
+  try {
+    for (const path of ['/read/no-such-story', '/read/%E0%A4%A']) assert.equal(await get(path), `Story no longer on Upshot · Upshot|${noindex}`, path);
+    for (const path of ['/week/2025-01-06', '/week/nope']) assert.equal(await get(path), `Edition not found · Upshot|${noindex}`, path);
+    assert.equal(await get('/cve/not-a-cve'), `CVE not found · Upshot|${noindex}`);
+    // A well-formed ID no story names still opens (the page shows NVD's record), so it's named for the CVE and indexed.
+    assert.equal(await get('/cve/CVE-2099-0001'), 'CVE-2099-0001 · Upshot|');
+    assert.equal(await get('/read/a-story-here'), 'A story here · Upshot|');
+    assert.equal(await get('/cve/CVE-2026-1234'), 'CVE-2026-1234 · Upshot|');
+    assert.equal(await get('/week/2026-11-30'), 'H · The Weekly Upshot · Upshot|');
+  } finally { globalThis.HTMLRewriter = real; }
 });
 
 test('the cron dispatches the Build workflow on main, skips without a token, and throws on a refusal', async () => {
