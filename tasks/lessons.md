@@ -519,3 +519,24 @@ Asked to fix how "1 unpatched" looked in the sidebar, I guessed and restyled it 
 - Look at every composed image, not just its captures, and check that the phone covers nothing the picture is meant to show.
 - Don't rely on `route()` for a request the reader frame makes as it loads: it can leave before Playwright intercepts in the frame's process. Use something local that behaves the same whether or not the route catches it (a socket that never answers, a `data:` URL).
 - When the app removes a frame that may hold the keyboard, move focus to the page; never leave it with a removed frame. Test it with `document.hasFocus()`, which fails every run, rather than the hang, which shows up about once in 50.
+
+## 2026-12-08 — Reproduce before explaining, and before fixing
+
+Asked why some Weekly Upshot sources were gray, I said gray meant read, from the CSS alone. The user opened a teal one and it stayed teal. I then patched a stale-frame theory without reproducing it. A short Playwright repro found the real cause: `p.cites.map(h.cite)` passed each URL's array index as `cite`'s `plain` argument, so only a bullet's first source could go gray or show its icon. The screenshot showed it too: only the first source had an icon.
+
+**Rules:**
+- Before answering "why does X look like this", check the claim against the screenshot's details (which items differ, and how), and say when it comes from reading code alone.
+- Reproduce the user's exact steps before writing a fix; drop any fix the repro doesn't need.
+- Never pass a function reference to `map`/`forEach` unless it takes exactly one parameter; wrap it (`u => f(u)`).
+- Editing `SWIPE_REPORTER`, `app.js` or `edition.js` changes a hash (`site/_headers`, `index.html`); run `node --test 'tests/*.test.js'` before the smoke suite.
+- For read-state colors, show rendered options in both themes before picking one; the user rejected gray read text ("I shouldn't have to look hard to see text") and chose body text plus a faded icon.
+
+## 2026-12-08 — Triage CI flakes by group before fixing any
+
+"Every PR fails CI" turned out to be 7 failures in about 60 PR runs over two days, in five tests. Four groups were already fixed by `285d1f1` and `219b28e`; only the link dialog's Escape hang was still live. All three hangs had one shape: a key goes into the sandboxed frame (its own process in Chrome), the frame posts a message, and the page removes the frame before Chrome hears the key was handled, so Playwright's press never returns. Closing on keyup instead of keydown only moved the race.
+
+**Rules:**
+- List every failed run with its failing test (`gh run view <id> --log-failed`) and check each group against later commits before calling anything flaky or fixed.
+- A frame's message that can make the page remove that frame is sent after its event finishes (`tell`, a `setTimeout`), never from inside the handler.
+- The hang doesn't reproduce locally (0 in 240 runs); say the cause is inferred, and watch the next CI runs.
+- `npx wrangler dev` went into a multi-step Bash call again (fifth time). Its call contains nothing else.

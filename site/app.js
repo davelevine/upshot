@@ -1719,9 +1719,12 @@ let place = null;
 addEventListener('scroll', () => requestAnimationFrame(() => { place = topBlock(); }), { passive: true });
 addEventListener('load', () => { place = topBlock(); });
 addEventListener('resize', () => holdFor(place, 300));
+// A key's message waits for its event to finish: the page may remove this frame on it, and Chrome, which gives the frame its
+// own process, then never hears the key was handled (a Playwright press hangs on that).
+const tell = m => setTimeout(() => parent.postMessage(m, '*'));
 // Space pages through the article; at its end, the page opens the next unread story.
 const page = up => {
-  if (!up && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) return parent.postMessage({ tw: 'next' }, '*');
+  if (!up && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) return tell({ tw: 'next' });
   scrollBy({ top: (up ? -1 : 1) * (innerHeight - 40), behavior: 'smooth' });
 };
 // Listen: the page plays the story's audio; this frame hands it the page's blocks (headings, paragraphs, list items,
@@ -1767,10 +1770,10 @@ addEventListener('keydown', e => {  // keys pressed while the article has focus 
   if (e.altKey) return;
   if (k === ' ' && !mod) { e.preventDefault(); return page(e.shiftKey); }
   // Letters only without ⌘/Ctrl, so the browser keeps ⌘L, ⌘A and the rest.
-  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x', 'w'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); parent.postMessage({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }, '*'); }
+  if (['escape', 'k', '?', '/'].includes(k) || (!mod && (['j', 'm', 's', 'arrowleft', 'arrowright', 'v', 'g', 'e', 'l', 'a', 't', 'x', 'w'].includes(k) || (e.shiftKey && (k === 'c' || k === 'f'))))) { e.preventDefault(); tell({ tw: 'key', key: k, mod: mod, shift: e.shiftKey }); }
 });
 // Esc's release too, which closes a linked page (see the link dialog's message listener).
-addEventListener('keyup', e => { if (e.key === 'Escape') parent.postMessage({ tw: 'keyup', key: 'escape' }, '*'); });`;
+addEventListener('keyup', e => { if (e.key === 'Escape') tell({ tw: 'keyup', key: 'escape' }); });`;
 
 // The article frame's fonts. The article is set in the reader's typeface (Display options; it syncs, PREFS.font), Domaine
 // by default, and the rest (the upshot, the date line) in Söhne, as on the page. Domaine and Söhne are licensed, Literata
