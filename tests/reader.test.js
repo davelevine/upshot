@@ -30,7 +30,7 @@ function reader() {
           queries.push([q, args]);
           if (!args.length && q.split(';').filter(x => x.trim()).length > 1) { db.exec(q); return cursor([]); }
           const st = db.prepare(q);
-          return /^\s*(SELECT|EXPLAIN)|RETURNING/i.test(q) ? cursor(st.all(...args).map(r => ({ ...r }))) : (st.run(...args), cursor([]));
+          return /^\s*(SELECT|EXPLAIN|PRAGMA)|RETURNING/i.test(q) ? cursor(st.all(...args).map(r => ({ ...r }))) : (st.run(...args), cursor([]));
         },
       },
       setAlarm: t => { ctx.alarm = t; },
@@ -155,6 +155,108 @@ test('the queries a sync runs never scan every mark', async () => {
     const plan = r.ctx.storage.sql.exec(`EXPLAIN QUERY PLAN ${q}`, ...args).toArray().map(p => p.detail);
     assert.ok(!plan.some(d => /^SCAN marks$/.test(d)), `${q}: ${plan.join('; ')}`);
   }
+});
+
+const card = t => ({ t, p: 'Publisher', s: 'Summary', u: ['One'], d: '2026-09-01T00:00:00Z', c: 'security' });
+
+test('a save keeps its card: an older page\'s re-save keeps it, an unsave drops it', () => {
+  const r = reader(), u = 'https://x.test/a';
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [u]: [1, now, card('A')] });
+  assert.deepEqual(r.sync('b', {}, 0, null).later[u], [1, now, card('A')], 'the other device gets the card');
+  now += 1000;
+  r.sync('a', {}, 0, null, { [u]: [1, now] });
+  assert.deepEqual(r.sync('b', {}, 0, null).later[u], [1, now, card('A')], 'a save without a card keeps the one here');
+  now += 1000;
+  r.sync('a', {}, 0, null, { [u]: [0, now] });
+  assert.deepEqual(r.sync('b', {}, 0, null).later[u], [0, now], 'an unsave drops it');
+});
+
+test('a card for an older save goes in with the save\'s own time, unless the save changed since', () => {
+  const r = reader(), u = 'https://x.test/a', v = 'https://x.test/b', saved = now;
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [u]: [1, saved], [v]: [1, saved] });
+  now += 1000;
+  r.sync('b', {}, 0, null, { [v]: [0, now] });  // removed on the other device since
+  const back = r.sync('a', {}, 0, null, { [u]: [1, saved, card('A')], [v]: [1, saved, card('B')] }).later;
+  assert.deepEqual(back[u], [1, saved, card('A')], 'filled in, its time unchanged');
+  assert.deepEqual(back[v], [0, now], 'the removal stands, and comes back');
+  assert.deepEqual(r.sync('b', {}, 0, null, {}).later[u], [1, saved, card('A')], 'the other device gets the card');
+  now += 1000;
+  r.sync('a', {}, 0, null, { [u]: [1, saved, card('Again')] });
+  assert.deepEqual(r.sync('b', {}, 0, null, {}).later[u], [1, saved, card('A')], 'a card already here isn\'t replaced');
+});
+
+test('a save is never dropped: only removals lapse, and the alarm waits for them alone', async () => {
+  const r = reader(), kept = 'https://x.test/kept', bare = 'https://x.test/bare', gone = 'https://x.test/gone';
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [kept]: [1, now, card('Kept')], [bare]: [1, now], [gone]: [0, now] });
+  assert.equal(r.ctx.alarm, now + 120 * DAY, 'the removal comes due');
+  now = r.ctx.alarm;
+  await r.alarm();
+  assert.deepEqual(Object.keys(r.sync('a', {}, 0, null).later).sort(), [bare, kept], 'saves, with a card or without, stay');
+  assert.equal(r.ctx.alarm, now + 400 * DAY, 'only saves left: the idle deadline, not a lapse that never comes');
+});
+
+test('at 5,000, a removal makes way for a new save; with none left a new save is turned down, and no save is dropped', () => {
+  const r = reader(), saves = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`https://x.test/${now}/${i}`, [1, now - n + i, card('c')]]));
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { 'https://x.test/removed': [0, now - 1e6] });
+  for (let k = 0; k < 16; k++) { now += 1000; r.sync('a', {}, 0, null, saves(300)); }
+  now += 1000; r.sync('a', {}, 0, null, saves(199));  // 4,999 saves and a removal
+  const all = () => r.sync('b', {}, 0, null).later;
+  now += 1000;
+  r.sync('a', {}, 0, null, { 'https://x.test/one': [1, now, card('One')] });
+  assert.ok('https://x.test/one' in all() && !('https://x.test/removed' in all()), 'the removal made way');
+  now += 1000;
+  const back = r.sync('a', {}, 0, null, { 'https://x.test/two': [1, now, card('Two')] }).later;
+  assert.ok(!('https://x.test/two' in all()) && !('https://x.test/two' in back), 'full of saves: turned down');
+  assert.equal(Object.values(all()).filter(m => m[0] === 1).length, 5000, 'every save stays');
+  now += 1000;
+  r.sync('a', {}, 0, null, { 'https://x.test/one': [0, now] });  // removing one is a change to a row here, so it always goes in
+  assert.deepEqual(all()['https://x.test/one'], [0, now]);
+});
+
+test('a reader stored before saves at all gets the whole table when it next wakes', () => {
+  const r = reader();
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  const sql = r.ctx.storage.sql;
+  sql.exec('DROP TABLE later');
+  const woken = new Reader(r.ctx, {});
+  assert.ok(woken.checkSession('a'));
+  now += 1000;
+  woken.sync('a', {}, 0, null, { 'https://x.test/a': [1, now, card('A')] });
+  assert.deepEqual(woken.sync('b', {}, 0, null).later['https://x.test/a'], [1, now, card('A')]);
+});
+
+test('the queries on saves never scan them, with many carded saves', async () => {
+  const r = reader();
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`https://x.test/c${i}`, [1, now, card(`c${i}`)]])));
+  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`https://x.test/n${i}`, [1, now]])));
+  now += 121 * DAY;
+  r.sync('b', {}, 0, null, { 'https://x.test/new': [0, now] });
+  now = r.ctx.alarm;
+  await r.alarm();
+  const ran = new Map(r.queries.filter(([q]) => /^\s*(SELECT|DELETE|UPDATE)\b/i.test(q) && /\blater\b/.test(q) && !/COUNT\(\*\)/.test(q)).map(e => [e[0], e[1]]));
+  assert.ok(ran.size >= 4, [...ran.keys()].join('\n'));
+  for (const [q, args] of ran) {
+    const plan = r.ctx.storage.sql.exec(`EXPLAIN QUERY PLAN ${q}`, ...args).toArray().map(p => p.detail);
+    assert.ok(!plan.some(d => /^SCAN later$/.test(d)), `${q}: ${plan.join('; ')}`);
+  }
+});
+
+test('a reader stored before saves had cards gets the column and its index when it next wakes', () => {
+  const r = reader(), u = 'https://x.test/a';
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [u]: [1, now] });
+  const sql = r.ctx.storage.sql;
+  sql.exec('DROP INDEX later_lapses'); sql.exec('ALTER TABLE later DROP COLUMN card');  // as main's schema made it
+  const woken = new Reader(r.ctx, {});
+  assert.ok(sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'later_lapses'").toArray().length, 'the index');
+  now += 1000;
+  woken.sync('a', {}, 0, null, { [u]: [1, now, card('A')] });
+  assert.deepEqual(woken.sync('b', {}, 0, null).later[u], [1, now, card('A')]);
 });
 
 test('a socket that sends anything is closed: pages send nothing', () => {
