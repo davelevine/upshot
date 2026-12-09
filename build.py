@@ -482,7 +482,8 @@ important first. Prefer concrete releases, incidents and shifts over opinion. Av
 For each give the item id and "why": what a reader should do or what the consequence is, in one sentence of at
 most 15 words. Don't restate the headline or describe the story; assume they've just read the title.
 An item with a "remedy" is an exploited flaw: "why" must fit it. Say to patch only when the remedy is "patch"; for
-"mitigation only" or "no patch yet", say what to do until a patch exists.
+"mitigation only" or "no patch yet", say what to do until a patch exists. Never cite CISA's deadline for US federal
+agencies: it binds them, not the reader.
 Return JSON: {"picks": [{"id", "why"}, ...]}."""
 REMEDY = {"patch": "patch", "mitigation": "mitigation only", "none": "no patch yet"}
 # "What to do" when the model's line tells a reader to patch a flaw that has no patch.
