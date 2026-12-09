@@ -825,8 +825,9 @@ function pruneRead() {
   for (const u of kept) if (!urls.has(u)) kept.delete(u);
   // A synced mark for a story this tab hasn't loaded may be for one a newer build added; it's kept for a week.
   for (const u in marks) if (!urls.has(u) && marks[u][1] < weekAgo) { delete marks[u]; pending.delete(u); }
-  // A save without a card leaves with its story; a removal not yet sent stays until it is, or the save would come back.
-  for (const u in later) if (!urls.has(u) && !later[u][2] && !laterPending.has(u) && later[u][1] < weekAgo) delete later[u];
+  // A save is never dropped. A removal goes once its story has (when sent: unsent, the save would come back), and a tracked
+  // CVE once no story names it.
+  for (const u in later) if (!urls.has(u) && (!later[u][0] || NVD_CVE.test(u)) && !laterPending.has(u) && later[u][1] < weekAgo) delete later[u];
   // A save from before saves kept cards gets one while its story is here, at the save's own time, so it changes nothing
   // else and a removal made since on another device still wins (sync/worker.js, merge).
   for (const i of items) if (isSaved(i.url) && !later[i.url][2]) { later[i.url] = [1, later[i.url][1], cardOf(i)]; if (syncOn) laterPending.add(i.url); }
@@ -882,13 +883,21 @@ function cardOf(i) {
   if (JSON.stringify(c).length > 2048) c.s = '';
   return c;
 }
-// A saved story that has left the site, drawn from its card.
-const fromCard = (url, c) => ({ url, title: c.t, publisher: c.p || domain(url), summary: c.s || '', tldr: c.u || [], category: c.c,
-  published: c.d?.length > 10 ? c.d : undefined, date: c.d?.length > 10 ? isoDay(new Date(c.d)) : c.d || isoDay(), gone: true });
+// A saved story that isn't on the site, drawn from its card; one saved without a card (by a page from before them) goes by
+// its address, dated by when it was saved.
+const fromSave = (url, [, when, c = { t: url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') }]) => ({ url, title: c.t,
+  publisher: c.p || domain(url), summary: c.s || '', tldr: c.u || [], category: c.c, published: c.d?.length > 10 ? c.d : undefined,
+  date: c.d?.length > 10 ? isoDay(new Date(c.d)) : c.d || isoDay(new Date(when)), gone: true });
+const isStorySave = u => isSaved(u) && !NVD_CVE.test(u);  // a tracked CVE is saved under its NVD address
 const goneStories = () => { const on = new Set(items.map(i => i.url));
-  return Object.entries(later).filter(([u, m]) => m[0] === 1 && m[2] && !on.has(u)).map(([u, m]) => fromCard(u, m[2])).sort((a, b) => storyDay(b).localeCompare(storyDay(a))); };
-// A story by its address: one on the site, or a saved one that has left it.
-const storyOf = url => items.find(x => x.url === url) ?? (isSaved(url) && later[url][2] ? fromCard(url, later[url][2]) : undefined);
+  return Object.keys(later).filter(u => isStorySave(u) && !on.has(u)).map(u => fromSave(u, later[u])).sort((a, b) => storyDay(b).localeCompare(storyDay(a))); };
+// A story by its address: one on the site, or a saved one that isn't.
+const storyOf = url => items.find(x => x.url === url) ?? (isStorySave(url) ? fromSave(url, later[url]) : undefined);
+// Saves and tracked CVEs together, as many as sync keeps (MAX_LATER in sync/worker.js). Past it a save is turned down here,
+// with a word why, rather than any being dropped.
+const LATER_MAX = 5000;
+const laterFull = () => Object.values(later).filter(m => m[0] === 1).length >= LATER_MAX
+  && (say('Read later holds 5,000 stories and tracked CVEs. Remove some to save more.'), true);
 const maySync = () => syncOn || /(?:^|;\s*)upshot_sync=1/.test(document.cookie);
 // Another tab changed what's stored: take it up, so this tab never writes its older copy back over it.
 addEventListener('storage', e => {
@@ -1423,6 +1432,7 @@ function toggleLater() {
   if (!url || document.body.classList.contains('edition-open')) return;  // an edition isn't saved: Read later lists stories
   loadSync();  // another tab's saves first: see loadSync
   const on = isSaved(url) ? 0 : 1;
+  if (on && laterFull()) return;
   const story = readerStory?.url === url ? readerStory : storyOf(url);
   if (on || syncOn) later[url] = on ? [1, Date.now(), ...(story ? [cardOf(story)] : [])] : [0, Date.now()]; else delete later[url];
   if (syncOn) { laterPending.add(url); queuePush(); }
@@ -2483,13 +2493,15 @@ async function openCve(id, { fromHash = false } = {}) {
 }
 function setSaved(url, on) {
   loadSync();  // another tab's saves first: see loadSync
+  if (on && laterFull()) return false;
   if (on || syncOn) later[url] = [on, Date.now()]; else delete later[url];
   if (syncOn) { laterPending.add(url); queuePush(); }
   saveLater();
+  return true;
 }
 function toggleTrack(id) {
   const on = isTracked(id) ? 0 : 1;
-  setSaved(nvdUrl(id), on);
+  if (!setSaved(nvdUrl(id), on)) return;  // full: setSaved said so
   if (on) markRead(seenKey(id));  // nothing new yet: unread starts with the next event
   const b = $('reader-body').querySelector('.cve-track');
   if (b) { b.setAttribute('aria-pressed', String(!!on)); b.querySelector('span').textContent = on ? 'Tracking' : 'Track CVE'; }

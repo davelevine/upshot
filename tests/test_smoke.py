@@ -2691,15 +2691,16 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
 
 
 def test_a_save_outlives_its_story_on_the_site(browser):
-    """A save keeps the story's card, so when the build drops the story (90 days) Read later still lists it, the reader shows
-    its card with a word on why there's no article, and its address opens it. A save from before cards gets one at its own
-    time while its story is listed."""
+    """A save is never dropped. It keeps the story's card, so when the build drops the story (90 days) Read later still lists
+    it, the reader shows its card with a word on why there's no article, and its address opens it. A save from before cards
+    gets one at its own time while its story is listed; one whose story has gone goes by its address. Past 5,000, saving is
+    turned down."""
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
     url, title, kept = pg.evaluate("[items[2].url, items[2].title, items[5].url]")
     pg.evaluate("openReader(items[2]); toggleLater()")
     assert pg.evaluate("u => later[u][2].t", url) == title, "the save carries the card"
     old = pg.evaluate("Date.now() - 30 * 864e5")  # a save from before cards, a month ago
-    pg.evaluate("""([k, t]) => { later[k] = [1, t]; later['https://gone.test/a'] = [1, t];
+    pg.evaluate("""([k, t]) => { later[k] = [1, t]; later['https://gone.test/a/'] = [1, t]; later['https://gone.test/c'] = [0, t];
                      later['https://gone.test/b'] = [0, t]; laterPending.add('https://gone.test/b'); saveLater(); }""", [kept, old])
     pg.evaluate("([u, t]) => { later[u][1] = t; saveLater(); }", [url, old])  # saved long enough ago to be pruned without its card
 
@@ -2714,16 +2715,18 @@ def test_a_save_outlives_its_story_on_the_site(browser):
     pg.wait_for_selector(later)
     assert pg.evaluate("u => items.some(i => i.url === u)", url) is False
     assert pg.evaluate("u => later[u]?.[0]", url) == 1, "the carded save stays"
-    assert pg.evaluate("'https://gone.test/a' in later") is False, "a cardless save for a story that's gone leaves, as before"
+    assert pg.evaluate("'https://gone.test/a/' in later") is True, "a save is never dropped, even one without a card"
+    assert pg.evaluate("'https://gone.test/c' in later") is False, "a removal for a story that's gone leaves"
     assert pg.evaluate("'https://gone.test/b' in later") is True, "a removal not yet sent stays until it is"
     assert pg.evaluate("([k, t]) => later[k][1] === t && later[k][2].t === items.find(i => i.url === k).title", [kept, old]), \
         "a save from before cards gets one, at its own time"
-    assert pg.inner_text(f"{later} .f-count") == "2\nsaved"
+    assert pg.inner_text(f"{later} .f-count") == "3\nsaved"
 
     pg.click(later)
     wait_until_closed(pg)
     rows = pg.evaluate("[...document.querySelectorAll('#items a.card')].map(a => a.getAttribute('href'))")
-    assert rows == [kept, url], "listed after the stories still here, which are newer"
+    assert rows == [kept, url, "https://gone.test/a/"], "listed after the stories still here, which are newer, newest first"
+    assert pg.inner_text("#items a.card[href='https://gone.test/a/'] .card-title") == "gone.test/a", "one without a card by its address"
     card = pg.locator(f"#items a.card[href='{url}']")
     assert card.locator(".card-title").inner_text() == title and card.locator(".card-saved").is_visible()
     card.click()
@@ -2740,7 +2743,13 @@ def test_a_save_outlives_its_story_on_the_site(browser):
     assert pg.evaluate("u => isSaved(u)", url) is False
     pg.keyboard.press("Escape")
     wait_until_closed(pg)
-    assert pg.evaluate("[...document.querySelectorAll('#items a.card')].map(a => a.getAttribute('href'))") == [kept], "unsaved, it's gone"
+    assert pg.evaluate("[...document.querySelectorAll('#items a.card')].map(a => a.getAttribute('href'))") == [kept, "https://gone.test/a/"], "unsaved, it's gone"
+
+    # At 5,000 saves and tracks, saving is turned down with a word why, and nothing saved goes.
+    pg.evaluate("for (let n = Object.values(later).filter(m => m[0] === 1).length; n < 5000; n++) later['https://full.test/' + n] = [1, 1]; saveLater()")
+    pg.evaluate("openReader(items[7]); toggleLater()")
+    assert pg.evaluate("isSaved(items[7].url)") is False and "holds 5,000" in pg.inner_text("#status")
+    assert pg.evaluate("Object.values(later).filter(m => m[0] === 1).length") == 5000
     assert pg.problems == []
 
 
