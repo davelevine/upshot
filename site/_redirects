@@ -1,4 +1,5 @@
-# Reader links (/read/<slug>), CVE pages (/cve/<ID>) and editions (/week/<monday>) are the same page; app.js opens them.
+# Reader links (/read/<slug>), CVE pages (/cve/<ID>), editions (/week/<monday>) and About are the same page; app.js opens them.
+/about  /  200
 /read/*  /  200
 /cve/*  /  200
 /week/*  /  200

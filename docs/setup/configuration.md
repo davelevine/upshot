@@ -23,6 +23,8 @@ Constants at the top of [`build.py`](../../build.py); the defaults are what the 
 | `SITE_URL` | `https://upshot.me` | The site's address (env) |
 | `AUDIO_URL` | none | The audio bucket's address (env); see [Audio](#audio) |
 
+The site's About page (`aboutBody` in [`site/app.js`](../../site/app.js)) states the bars, the five essentials and the 90 days in its own words; change it with them.
+
 ## Schedule
 
 GitHub's scheduler runs late and skips slots, so a cron trigger in [`wrangler.jsonc`](../../wrangler.jsonc) dispatches the Build workflow instead. GitHub's schedule stays as a fallback and skips an hour the Worker already started (the `gate` job in `build.yml`).

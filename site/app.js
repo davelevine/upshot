@@ -561,8 +561,9 @@ function renderPage(from = 0) {
     return visitLine(at) + via + dayHead(i, at, !!via) + cardHtml(i); }).join('');
   // Day headings, no counts: each story still says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
+  const head = query ? '' : welcomeHtml() + (INTROS[filter] ? `<p class="list-intro">${INTROS[filter]}</p>` : '');
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
-  else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
+  else $('items').innerHTML = head + (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
     : `<p class="empty">${query ? `No stories match “${esc(query)}”${scoped ? ` in ${esc(label(filter))}. <button type="button" class="sync-link-btn search-all">Search all stories</button>` : '.'}`
       : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A filter such as Exploited narrows them.'
       : filter === 'stack' && !items.some(inStack) ? 'No stories match right now.'
@@ -804,6 +805,9 @@ document.addEventListener('visibilitychange', () => {
   if (leftAt && Date.now() - leftAt > AWAY_MS) { lastVisit = leftAt; if (items.length && filter !== 'tracked') renderItems(true); }
 });
 let since = localStorage.getItem('since');
+// A first visit (nothing stored yet) opens with a note saying why older stories start out read, kept until it's dismissed.
+// Set only here, so a reader from before the note never sees it.
+if (!since) localStorage.setItem('welcome', '1');
 const kept = new Set(storedList('kept'));
 // Stores a value as JSON, a Set as its list.
 const put = (k, v) => localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v));
@@ -1331,7 +1335,7 @@ let titleUnread = 0;
 function setTitle(unreadAll = titleUnread) {
   titleUnread = unreadAll;
   const ed = readerFor && editions.find(x => x.url === readerFor);
-  const open = readerCve || (ed ? `${NAMES.weekly} \u00b7 ${edRange(ed)}` : readerFor && storyOf(readerFor)?.title);
+  const open = readerCve || (ed ? `${NAMES.weekly} \u00b7 ${edRange(ed)}` : readerFor === ABOUT ? 'About' : readerFor && storyOf(readerFor)?.title);
   document.title = (unreadAll ? `(${unreadAll}) ` : '') + (open ? `${open} \u00b7 Upshot` : filter === 'all' ? 'Upshot \u00b7 The week\u2019s tech news, minus the noise' : `${label(filter)} \u00b7 Upshot`);
 }
 // With a story open beside the list, the list's first stop (shown on focus) jumps to the story, so the keyboard needn't
@@ -2017,7 +2021,9 @@ ${Object.keys(CATS).map(c => `.ed-sec[data-cat="${c}"] { --c: var(--cat-${c}); }
 .lead { margin: 1.5em 0 .2em; font: 700 .94em/1.35 Sohne, system-ui, sans-serif; } .ed-sec + .lead { margin-top: 0; } .lp { margin-top: 0; }
 .pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; margin-top: .45em; } .pfoot .cites { font-size: .76em; }
 .pflag { font: 370 .76em/1 Sohne, system-ui, sans-serif; } .pflag .exploited { gap: 4px; }
-</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main>${i.edition ? editionHead(i.edition) : `<h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${wholeCves(esc(i.title))}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}`}${html}</main></body></html>`;
+/* About's keys, as the Shortcuts sheet draws them */
+.about kbd { padding: .2em .45em; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--bg); color: var(--text); font: 600 .72em/1 Sohne, system-ui, sans-serif; white-space: nowrap; vertical-align: .1em; }
+</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main>${i.edition ? editionHead(i.edition) : i.about ? ABOUT_HEAD : `<h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${wholeCves(esc(i.title))}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}`}${html}</main></body></html>`;
 }
 // What we already know about a story, from data.json: shown at once, and all that's left if the article can't be fetched.
 // While loading, the body holds back a moment: most articles arrive before the panel has landed, and then just appear.
@@ -2080,7 +2086,8 @@ const slugFor = url => [...slugs].find(([, u]) => u === url)?.[0] ?? (i => i && 
 // and one with only the headline's words, once a later story shares them, finds the earliest, which had them alone.
 const storyBySlug = slug => items.find(i => [slugBase(i.title), shortHash(i.url)].filter(Boolean).join('-') === slug)
   ?? items.filter(i => slugBase(i.title) === slug).sort((a, b) => Date.parse(a.published || a.date) - Date.parse(b.published || b.date))[0];
-const readPath = url => { const e = editions.find(x => x.url === url); return e ? `/week/${e.week}` : '/read/' + slugFor(url); };
+const ABOUT = '/about';  // the About page's address, which is also its key in the reader
+const readPath = url => { if (url === ABOUT) return ABOUT; const e = editions.find(x => x.url === url); return e ? `/week/${e.week}` : '/read/' + slugFor(url); };
 // Articles fetched this visit, so reopening one is instant; only full articles, since a pending one may arrive later.
 const articles = new Map();
 // One request per article at a time: the reader and the prefetch below share it, so opening a story that's on its way
@@ -2115,18 +2122,19 @@ function openReader(i, { fromHash = false } = {}) {
   if (!$('format-pop').hidden) closeFormat();  // the menu was for the story before
   setTitle();
   findAudio(i.url);
-  markRead(i.url);
+  if (!i.about) markRead(i.url);  // About is never unread
   syncUnread();
   syncLater();
   const why = picks.get(i.url);
-  document.body.classList.toggle('edition-open', !!i.edition);
-  const icon = i.edition ? { has: true, src: '/icon-192.png', art: '', mono: 'U' } : iconFor(i.publisher);
-  $('reader-icon').hidden = !icon.has;
+  document.body.classList.toggle('edition-open', !!(i.edition || i.about));
+  document.body.classList.toggle('about-open', !!i.about);
+  const icon = i.edition || i.about ? { has: true, src: '/icon-192.png', art: '', mono: 'U' } : iconFor(i.publisher);
+  $('reader-icon').hidden = !icon.has || !!i.about;
   if (icon.has) $('reader-icon').src = icon.src;
   $('reader-icon').dataset.art = icon.art;
-  $('reader-mono').hidden = icon.has;
+  $('reader-mono').hidden = icon.has || !!i.about;
   $('reader-mono').textContent = icon.mono;
-  $('reader-source').textContent = source(i);
+  $('reader-source').textContent = i.about ? '' : source(i);  // About's heading names it
   const at = shown.findIndex(x => x.url === i.url);
   $('reader-prev').disabled = at <= 0;
   $('reader-next').disabled = at < 0 || at >= shown.length - 1;
@@ -2572,6 +2580,19 @@ function goList(f) {
   renderFilters(); renderItems(); toTop();
   syncHome();
 }
+// A line under the top of the lists the news fills, saying what each is; Read later and Tracked say so when empty (.lead).
+const INTROS = {
+  essentials: 'The five stories from the past week most worth knowing, each with what to do.',
+  exploited: 'Flaws under attack, and software compromised through its supply chain.',
+  weekly: 'Each Monday, the week before in a few minutes, every line linked to its stories.',
+};
+const welcomeHtml = () => (localStorage.getItem('welcome') === '1'
+  ? `<div class="welcome"><p>Upshot picks the notable tech news from a curated list of feeds; only the latest stories start out unread. <a href="/about">About Upshot</a></p><button class="icon-btn welcome-x" type="button" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>` : '');
+document.addEventListener('click', e => {
+  if (!e.target.closest('.welcome-x')) return;
+  localStorage.removeItem('welcome');
+  e.target.closest('.welcome').remove();
+});
 const EXPLOITED_NOTE = 'Flaws under attack';  // no count: the sidebar's is unread, so two numbers would disagree
 function laterEmpty() {
   const nEss = picks.size, nExp = items.filter(listed).length;
@@ -2627,7 +2648,7 @@ function closeReader() {
   lastClosed = url;
   readerFor = null;
   edWanted = null;
-  document.body.classList.remove('edition-open');
+  document.body.classList.remove('edition-open', 'about-open');
   setTitle();
   stopListening();
   document.body.classList.remove('reading');
@@ -2658,6 +2679,7 @@ function dismiss() {
 function syncFromUrl() {
   const cve = location.pathname.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/i)?.[1].toUpperCase();
   if (cve) return void (readerCve !== cve && openCve(cve, { fromHash: true }));
+  if (location.pathname === ABOUT) return void (readerFor !== ABOUT && openAbout({ fromHash: true }));
   const week = location.pathname.match(/^\/week\/(\d{4}-\d\d-\d\d)$/)?.[1];
   if (week) {
     const e = editions.find(x => x.week === week);
@@ -2753,6 +2775,7 @@ addEventListener('message', e => {
   else if (e.data.tw === 'next') nextUnread();  // Space at the article's end
   else if (e.data.tw === 'sayable' && e.source === frameNow()) heardBlocks(e.data.blocks);
   else if (e.data.tw === 'seek' && Number.isInteger(e.data.n)) seekBlock(e.data.n);  // a click on a block
+  else if (e.data.tw === 'link' && e.source === frameNow() && e.data.href === `${location.origin}/#keys`) $('keys').showModal();  // About's link to the shortcuts
   else if (e.data.tw === 'link' && e.source === frameNow() && /^https?:\/\//.test(e.data.href)) {
     const story = items.find(o => o.url === e.data.href);  // a story on the site (the CVE thread, or an article's link to one) opens as itself
     const cve = NVD_CVE.exec(e.data.href)?.[1];
@@ -3103,10 +3126,10 @@ function renderWeekly() {
   syncReadAll();  // nothing here to mark read
   // Hide read stories hides read editions too, keeping one opened from this list until it's drawn afresh, as renderItems does.
   const list = editions.filter(e => !hidesRead() || !isRead(e.url) || held.has(e.url) || e.url === readerFor);
-  $('items').innerHTML = !list.length && editions.length ? '<p class="empty">No unread editions. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></p>' : list.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
+  $('items').innerHTML = welcomeHtml() + `<p class="list-intro">${INTROS.weekly}</p>` + (!list.length && editions.length ? '<p class="empty">No unread editions. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></p>' : list.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
       <div class="card-body"><div class="card-title">${edRange(e, true)}</div>
         <div class="card-meta"><span class="card-src">${plural(e.stories, '1 story', `${e.stories} stories`)} · ${e.minutes} min read</span></div>
-        <div class="card-sum">${esc(e.lead)}</div></div></a>`).join('');
+        <div class="card-sum">${esc(e.lead)}</div></div></a>`).join(''));
   $('items').removeAttribute('aria-busy');
   $('end-msg').textContent = '';
   $('hidden-note').hidden = $('end').hidden = !list.length || list.length === editions.length;  // said where the list ends, as for stories
@@ -3147,3 +3170,39 @@ async function openEdition(week, opts) {
   if (frameFor !== e.url) frameFor = null;  // another edition's, or a story's: drawn afresh; this one's, kept as it was
   openReader({ url: e.url, title: ed.headline, publisher: NAMES.weekly, edition: ed }, opts);  // marks it read, and the sidebar's count
 }
+
+// About (/about): what Upshot is and what each list holds, drawn in the reader's frame as an edition is, so Back, history
+// and display options treat it the same. Its keyboard link opens the Shortcuts sheet rather than repeating it.
+const ABOUT_HEAD = '<h1>About Upshot</h1><div class="meta">The week’s tech news, minus the noise.</div>';
+const aboutBody = () => `<div class="about">
+<p>Every hour, Upshot reads a curated list of feeds: news sites, the blogs of AI labs, cloud providers and security researchers, and Hacker News stories past 300 points. Claude Haiku scores each new story from 1 to 10 within its topic, and a story is listed only if it clears that topic’s bar: 8 for Security, 7 for AI and Regulation, 6 for Infrastructure and Engineering. An exploited flaw with no patch yet may come in one point under. There are no quotas, so a big day shows as one and a slow day stays short. A story already listed from another outlet is dropped as a repeat.</p>
+<p>Each story has a one-line summary, and opens in the reader with its upshot: what happened, who’s affected and what to do. Stories stay for 90 days.</p>
+<h2>The lists</h2>
+<p><b>Essentials.</b> Once a day, the five stories from the last seven days a senior engineer most needs to know about, no more than three from one topic, each with a line on what to do. They stay unread until opened.</p>
+<p><b>The Weekly Upshot.</b> Each Monday morning, an edition of the week before: four or five points, then a short section per topic. Every line cites the stories it draws on, and a sentence with a figure those stories don’t contain is left out.</p>
+<p><b>Exploited.</b> The last seven days’ stories about a flaw under attack, either because the story says so or because CISA lists one of its CVEs as exploited, and about software compromised through its supply chain. Each says whether a patch is out. Every CVE a story names has a page with its scores, CISA’s listing and a timeline.</p>
+<p><b>Tracked.</b> The CVEs you follow, from a CVE’s page or a story’s <b>…</b> menu. One turns unread when an advisory, exploit code, a CISA listing or a new story about it appears.</p>
+<p><b>Exposure.</b> The vendors and products you run. Security stories about them collect here, narrowed by filters such as Exploited or CVSS 9+, with a feed link to follow them elsewhere.</p>
+<p><b>Read later.</b> The bookmark in the reader saves a story. A save stays until you remove it, even after the story leaves Upshot.</p>
+<h2>Read state</h2>
+<p>Unread titles are bold; read stories are dimmed, or hidden with Hide read stories in the menu. A first visit starts with only the last day’s stories unread (the newest five after a quiet stretch), as a feed reader does with a new subscription, so the back catalog doesn’t arrive as hundreds of unread stories. The essentials and the newest Weekly Upshot stay unread until opened. After that, everything new counts.</p>
+<h2>Sync</h2>
+<p>Sync your reading, in the menu, keeps read state, saves, Exposure and settings the same on each of your devices: one device generates a sync code, and the other enters it. There’s no account, email or password. Upshot keeps only what you’ve read and saved, and your settings.</p>
+<h2>Listen</h2>
+<p>The headphones in the reader’s bar play the story aloud: the headline, the upshot, then the article. Each story and edition is voiced by an open text-to-speech model after it’s published.</p>
+<h2>Keyboard</h2>
+<p><kbd>j</kbd> and <kbd>k</kbd> move through the list, <kbd>Space</kbd> pages through a story, and <kbd>⌘K</kbd> searches. <a href="${location.origin}/#keys">Keyboard shortcuts</a> lists the rest, as does <kbd>?</kbd>.</p>
+<h2>RSS feeds</h2>
+<p>Feeds for <a href="/rss.xml" data-out>every story</a>, <a href="/weekly.xml" data-out>the Weekly Upshot</a>, <a href="/essentials.xml" data-out>the essentials</a> and <a href="/exploited.xml" data-out>exploited flaws</a>, and one for Exposure from its list.</p></div>`;
+function openAbout(opts) {
+  articles.set(ABOUT, { content: aboutBody(), minutes: 3 });
+  if (frameFor !== ABOUT) frameFor = null;
+  openReader({ url: ABOUT, title: 'About Upshot', publisher: 'Upshot', about: true }, opts);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href="/about"]');
+  if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if ($('menu').matches(':popover-open')) $('menu').hidePopover();
+  openAbout();
+});

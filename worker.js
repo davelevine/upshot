@@ -219,7 +219,8 @@ export default {
     if (path === '/stack-feed') return stackFeed(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res)
-      : path.startsWith('/week/') ? await weekPage(request, env, res) : res);
+      : path.startsWith('/week/') ? await weekPage(request, env, res)
+      : path === '/about' ? named(res, new URL(request.url), 'About', 'How Upshot picks the week\u2019s tech news, and what each list holds.') : res);
   },
   async scheduled(event, env) {
     await dispatchBuild(env);

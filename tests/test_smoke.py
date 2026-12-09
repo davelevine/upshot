@@ -3335,6 +3335,82 @@ def test_a_first_visit_after_a_quiet_stretch_still_counts_the_newest_five(browse
     assert pg.problems == []
 
 
+def test_a_first_visit_shows_a_welcome_until_its_dismissed(browser):
+    pg = first_visit(browser, lambda now: now)
+    note = pg.locator("#items .welcome")
+    assert note.is_visible() and "only the latest stories start out unread" in note.inner_text()
+    assert note.locator("a[href='/about']").is_visible()
+    pg.reload()  # not dismissed yet: still there, though this load isn't the first
+    enter_list(pg)
+    assert pg.locator("#items .welcome").is_visible()
+    pg.click("#items .welcome-x")
+    assert pg.locator("#items .welcome").count() == 0
+    pg.reload()
+    enter_list(pg)
+    assert pg.locator("#items .welcome").count() == 0
+    assert pg.problems == []
+
+
+def test_a_reader_from_before_the_welcome_never_sees_it(browser):
+    pg = open_site(browser)  # 'since' already set, as for every reader before the note
+    assert pg.locator("#items .welcome").count() == 0
+    assert pg.problems == []
+
+
+def test_about_opens_from_the_menu_and_its_address_and_back_closes_it(browser):
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg.click("#menu-btn")
+    pg.click("#menu a[href='/about']")
+    f = edition_frame(pg)
+    assert f.locator("h1").inner_text() == "About Upshot"
+    assert until(pg, "location.pathname === '/about' && document.title.endsWith('About · Upshot')")
+    assert pg.locator("#reader-source").inner_text() == "" and pg.locator("#reader-icon").is_hidden() and pg.locator("#reader-mono").is_hidden()
+    assert pg.locator("#reader-later").is_hidden() and pg.locator("#reader-send").is_hidden()
+    assert pg.evaluate("!readSet.has('/about')"), "About is never marked read"
+    f.locator("a", has_text="Keyboard shortcuts").click()  # the Shortcuts sheet, not a copy of it
+    assert until(pg, "document.getElementById('keys').open")
+    pg.keyboard.press("Escape")
+    pg.go_back()
+    assert until(pg, "location.pathname === '/' && !document.body.classList.contains('reading')")
+    pg.go_forward()
+    assert until(pg, "location.pathname === '/about' && readerFor === '/about'")
+    pg.goto(URL.rstrip("/") + "/about")
+    assert edition_frame(pg).locator("h1").inner_text() == "About Upshot"
+    pg.click("#reader-close")
+    assert until(pg, "location.pathname === '/' && !document.body.classList.contains('reading')")
+    page = urllib.request.urlopen(URL.rstrip("/") + "/about").read().decode()  # named by the Worker, for a link's preview
+    assert "<title>About · Upshot</title>" in page
+    assert pg.problems == []
+
+
+def test_about_opens_from_a_phones_menu(browser):
+    pg = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    pg.tap("#menu-btn")
+    pg.tap("#menu a[href='/about']")
+    assert edition_frame(pg).locator("h1").inner_text() == "About Upshot"
+    assert until(pg, "location.pathname === '/about' && document.body.classList.contains('reading')")
+    pg.go_back()
+    assert until(pg, "location.pathname === '/' && !document.body.classList.contains('reading')")
+    assert pg.problems == []
+
+
+def test_essentials_exploited_and_the_weekly_upshot_open_with_an_intro(browser):
+    def patch(data):
+        s = data["items"]
+        s[0]["exploited"] = {"kev": [], "at": s[0].get("added") or s[0]["date"], "kind": "flaw", "fix": "patch"}
+        data["weekly"] = {"window_start": "2000-01-01", "window_end": "2099-01-01", "items": [{"url": s[1]["url"], "why": "Patch now."}]}
+        data["editions"] = [{"week": "2098-11-30", "end": "2098-12-06", "url": "https://upshot.me/week/2098-11-30", "headline": "H", "no": 1,
+                             "at": "2098-12-07T10:00:00+00:00", "stories": 5, "minutes": 2, "lead": "First bullet."}]
+    pg = open_site(browser, patch=patch, viewport={"width": 1440, "height": 900})
+    assert pg.locator("#items .list-intro").count() == 0, "All has none"
+    for f, words in (("essentials", "The five stories from the past week"), ("exploited", "Flaws under attack"), ("weekly", "Each Monday")):
+        pg.click(f"#filters [data-f='{f}']")
+        intro = pg.locator("#items > .list-intro")
+        assert intro.count() == 1 and intro.inner_text().startswith(words), f
+        assert pg.locator("#items > .list-intro + *").count() == 1, f"{f}: the rows follow it"
+    assert pg.problems == []
+
+
 def test_wide_screens_scroll_the_list_by_itself(browser):
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
     col = pg.locator("#col").bounding_box()

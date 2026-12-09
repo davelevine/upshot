@@ -418,6 +418,12 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card .cve-last { margin-top: 6px; }
   .lead-h span { margin-left: 8px; font-weight: 400; letter-spacing: 0; text-transform: none; }
   .lead ~ .later-note, .go-rows + .later-note { margin-top: 0; padding-top: 18px; }
+  /* What a list the news fills is, in one muted line over its rows (app.js INTROS), and a first visit's note above it. */
+  .list-intro { margin: 0; padding: 14px 8px 2px; color: var(--text-muted); font-size: .875rem; line-height: 1.5; text-wrap: pretty; }
+  .welcome { position: relative; margin: 8px 0 6px; padding: 12px 44px 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); font-size: .875rem; line-height: 1.5; text-wrap: pretty; }
+  .welcome p { margin: 0; } .welcome a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; } .welcome a:hover { text-decoration: underline; }
+  .welcome-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; } .welcome-x svg { width: 16px; height: 16px; }
+  .side-foot a { margin-left: auto; color: inherit; text-decoration: none; } .side-foot a:hover { color: var(--text); text-decoration: underline; }
   .later-note { padding: 16px 24px 0; color: var(--text-muted); font-size: .8125rem; text-align: center; }  /* Read later without sync: saves stay on this device */
   .empty + .later-note { padding-top: 0; margin-top: -44px; }  /* under the empty message, not 60px below it */
   .later-note .sync-link-btn { min-height: 0; font-size: inherit; }
@@ -781,6 +787,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   @font-face { font-family: "Domaine Display"; src: url("/fonts/licensed/Domaine-DisplayMedium") format("woff2"); font-weight: 600; ascent-override: 97%; font-display: swap; }  /* its heading, as an article's; fetched only once a CVE page shows */
   body.cve-open :is(#reader-listen, .send-wrap, #reader-send, #reader-later, #reader-unread) { display: none !important; }  /* the story's actions; Track is on the page */
   body.edition-open :is(#reader-later, #reader-unread) { display: none !important; }  /* an edition is listened to and shared, not saved or marked */
+  body.about-open .send-wrap { display: none !important; }  /* About is the site's own page: nothing to share or save */
   /* The reader's text sizes, as the article's steps (17, 18, 20, 22px): the whole page scales, gauge and all */
   .reader-body[data-size="0"] .cve-page > * { zoom: .944; } .reader-body[data-size="2"] .cve-page > * { zoom: 1.111; } .reader-body[data-size="3"] .cve-page > * { zoom: 1.222; }
   .reader-body[data-fluid="1"] .cve-page { padding-left: max(24px, 6% - 20px); padding-right: max(24px, 6% - 20px); }  /* fluid width, as an article's */
@@ -924,6 +931,10 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
       <svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.75c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
       <span class="menu-label">GitHub</span>
     </a>
+    <a class="icon-btn" href="/about">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <span class="menu-label">About Upshot</span>
+    </a>
     <button class="icon-btn" id="sync-btn" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
       <span class="menu-text"><span class="menu-label">Sync your reading</span><span class="menu-sub" id="sync-status" hidden></span></span>
@@ -949,7 +960,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     </div>
   </div>
   <nav class="filters" id="filters" aria-label="Topics"><span class="f-skel skeleton" aria-hidden="true"><span class="bone" style="width:16px;height:16px"></span><span class="bone" style="width:30%"></span></span><span class="f-skel skeleton" aria-hidden="true"><span class="bone" style="width:16px;height:16px"></span><span class="bone" style="width:55%"></span></span><span class="f-skel skeleton" aria-hidden="true"><span class="bone" style="width:16px;height:16px"></span><span class="bone" style="width:45%"></span></span><span class="f-skel skeleton" aria-hidden="true"><span class="bone" style="width:16px;height:16px"></span><span class="bone" style="width:35%"></span></span><span class="f-skel skeleton" aria-hidden="true"><span class="bone" style="width:16px;height:16px"></span><span class="bone" style="width:60%"></span></span><span class="f-skel skeleton" aria-hidden="true"><span class="bone" style="width:16px;height:16px"></span><span class="bone" style="width:50%"></span></span></nav>
-  <p class="side-foot"><time id="updated"></time></p>
+  <p class="side-foot"><time id="updated"></time><a href="/about">About</a></p>
 </aside>
 <div class="list-bar feed" id="list-bar"><button class="bar-btn" id="bar-top" type="button" aria-label="Scroll to the top" title="Scroll to the top" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Top</button><button class="bar-btn" id="bar-keys" type="button" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Shortcuts</button><time class="bar-status" id="bar-updated"></time><button class="bar-btn" id="read-all" type="button" title="Mark all as read"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>Mark read</button></div>
 <div class="col" id="col">
@@ -1122,7 +1133,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=9296bb62f0"></script>
+<script src="/app.js?v=4b56cd671a"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

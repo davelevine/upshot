@@ -18,6 +18,8 @@ The sidebar starts with All, the Weekly Upshot, Essentials and Read later, then 
 
 The list showing is in the address (`/?topic=security`), so it can be bookmarked or reloaded into; All and a phone's topics page have none. Lists run newest first, under day headings by publish day in the site's time zone (Today, Yesterday, a weekday within the week, then the date); stories of the same age keep the build's order, most relevant first. Search results have no headings. On a desktop, picking a list in the sidebar, or following a link in one, is a step in history, so back returns to the list before, scrolled where it was left; a list picked opens at its top, and a phone's list keeps its place when it's opened again from the topics. A "Your last visit" line marks where the stories that arrived since the visit before end, in lists in date order (not Exposure, nor Exploited while Exposure's stories lead it): a visit ends when the page is left, on this device, and a new one starts on opening it or coming back after half an hour. The tab's title starts with the unread count across all stories, as in `(3) Security · Upshot`, then names the story or CVE open, else the list, and an installed app's icon shows it as a badge where the system draws one (Chrome and Edge on a computer). Upshot doesn't ask for notification permission, which iOS requires for a badge, and Android and Firefox don't show one. The essentials are an entry in the topics, so no story is listed twice.
 
+Essentials, Exploited and the Weekly Upshot open with one muted line saying what the list is; Read later and Tracked say so when they're empty instead.
+
 A row carries at most one label, the same in every list:
 
 - **Exploited**, with its remedy: "No patch yet" in red (the only filled mark on a row), "Patch available" in the accent color, or "Mitigation only" with no color. The reader adds "confirmed by CISA" for a flaw on CISA's list and "used in ransomware" when CISA says so.
@@ -35,6 +37,8 @@ On a phone, the header's search icon opens a field under the header, and typing 
 ## Unread
 
 Unread titles are bold, and the sidebar counts unread stories. A first visit starts with the last day's stories unread (or the newest five after a quiet stretch). The week's essentials stay unread until opened.
+
+That first visit also puts a note at the top of the list, saying what Upshot is and that only the latest stories start out unread, with a link to About. It stays, through reloads, until its × is pressed; a reader whose first visit came before the note never sees it.
 
 A toolbar after Feedbin's holds **Read**, which marks the list showing as read after you confirm (`Shift A` too), beside **Shortcuts** on a desktop or **Top** on a phone. The `…` on the selected story marks everything above or below it, tracks the CVE it names (`T` too), and adds its vendor to Exposure.
 
@@ -95,6 +99,10 @@ An edition opens in the reader at `/week/<monday>`, which the Worker names with 
 - **Sources:** each bullet and paragraph ends with its publishers and their icons, linking to the stories, which open in the reader; a story already read is gray. Under a paragraph, a flagged story's label shows as on its row ("Exploited · Patch available").
 
 Display options apply as to an article, and Listen reads the edition. The reader's bar hides Read later and Mark as unread, as an edition is read whole rather than saved. The shared `edition.js` is also what audio.mjs times Listen by, so the block highlighted is the one being read.
+
+## About
+
+**About Upshot** in the header's menu, and **About** at the sidebar's foot on a desktop, open `/about` in the reader: how stories are picked, a paragraph on each list, then read state, sync, Listen, the keyboard and the RSS feeds. Its facts follow the build's settings (the topics' bars, the essentials' count, how long stories stay), so a change to those changes this page too. It's drawn in the article frame as an edition is, so Back, history and display options work the same; the bar shows only its controls, with no Share, Read later or Mark as unread, and opening it marks nothing read. Its keyboard link opens the Shortcuts sheet rather than repeating it. The Worker names the page for a link's preview.
 
 ## Status
 
