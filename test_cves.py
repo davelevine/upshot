@@ -191,6 +191,29 @@ def test_folded_repeats_are_kept_and_count_toward_trending(monkeypatch, tmp_path
     assert [e["t"] for e in page["timeline"] if e["g"] == "coverage" and e["t"].startswith("Also")] == ["Also covered by Outlet 1", "Also covered by Outlet 2"]
 
 
+def test_the_first_report_of_attacks_is_kept_in_the_timeline_after_its_story_goes(monkeypatch, tmp_path):
+    Sources(monkeypatch, tmp_path).epss = {}
+    flag = lambda at, q: {"kev": [], "at": at, "kind": "flaw", "quote": q}
+    first = story("2026-12-04") | {"url": "https://a.test/1", "exploited": flag("2026-12-04T12:00:00+00:00", "Attackers are exploiting it")}
+    later = story("2026-12-05") | {"url": "https://b.test/2", "exploited": flag("2026-12-05T08:00:00+00:00", "Exploited within hours")}
+    data = {"items": [later, first]}
+    cves.update_cves(data, {}, pause=0)
+    page = lambda: json.loads((tmp_path / f"{CVE}.json").read_text())
+    report = [e for e in page()["timeline"] if e["t"] == "Reported exploited in the wild"]
+    assert report == [{"at": "2026-12-04T12:00:00+00:00", "g": "exploitation", "t": "Reported exploited in the wild",
+                       "d": "\u201cAttackers are exploiting it\u201d", "link": "https://a.test/1"}]  # the first, once
+    assert data["cves"][CVE]["status"] == ["exploitation", "Reported exploited in the wild", "2026-12-04T12:00:00+00:00"]
+    data["items"] = [later]  # the first story is pruned: its report stays
+    cves.update_cves(data, {}, pause=0)
+    assert page()["reported"]["url"] == "https://a.test/1"
+    data["items"] = [later | {"exploited": None}, first | {"exploited": None}]  # both retracted while on the site
+    cves.update_cves(data, {}, pause=0)
+    assert "reported" not in page() and not any(e["t"] == "Reported exploited in the wild" for e in page()["timeline"])
+    data["items"] = [later, first | {"exploited": None}]  # the first retracted: the next report takes its place
+    cves.update_cves(data, {}, pause=0)
+    assert page()["reported"]["url"] == "https://b.test/2"
+
+
 @pytest.mark.parametrize("stories, jump, want", [
     (["2026-12-04", "2026-12-01"], None, True),          # two stories this week
     (["2026-12-04", "2026-11-20"], None, False),         # one this week
