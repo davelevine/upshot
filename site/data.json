@@ -19,7 +19,14 @@
     "Affects .NET Framework apps using ASP.NET runtime compilation; Microsoft says .NET 5+ and .NET Core are not affected.",
     "Install the applicable Microsoft .NET Framework security update, such as KB5137282 for Windows Server 2025, then restart and check internet-facing systems for compromise.",
     "Unable to patch now? Apply Microsoft’s Azure WAF custom rules for your gateway; they supplement patching and do not replace it."
-   ]
+   ],
+   "exploited": {
+    "kev": [],
+    "at": "2026-12-09T12:27:58+00:00",
+    "kind": "flaw",
+    "quote": "Exploited Within Hours of Disclosure",
+    "fix": "patch"
+   }
   },
   {
    "date": "2026-12-09",
@@ -38,6 +45,42 @@
     "Affects Windows 11 24H2 and later with virtualization-based security enabled and PxHlpa64.sys version 3.1.16 or earlier.",
     "Fixed for users who installed KB5135566. Unbootable devices can recover by installing the KB5143112 Quick machine recovery update.",
     "Recovery installs automatically in Windows Recovery Environment if enabled, or manually via Troubleshoot > Advanced options > Quick machine recovery."
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "published": "2026-12-09T11:56:28+00:00",
+   "title": "Microsoft resolves SQL Server issues caused by Windows updates",
+   "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-resolves-sql-server-issues-caused-by-windows-updates/",
+   "publisher": "BleepingComputer",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Microsoft has fixed a known issue causing SQL Server performance and stability problems after Windows updates released since the October 2026 Patch Tuesday.",
+   "relevance": 6,
+   "added": "2026-12-09T12:28:02+00:00",
+   "minutes": 1,
+   "tldr": [
+    "Microsoft fixed a SQL Server issue caused by Windows updates since October 2026 Patch Tuesday, leaving linked server connections open.",
+    "Affected are Windows Server 2012 and later, and Windows 10 and Windows 11 systems, including Oracle and PostgreSQL linked server connections.",
+    "Fix: install the December 2026 cumulative updates, KB5135566 (Windows 11), KB5134635 (Windows Server 2025), or KB5133464 (Windows Server 2022).",
+    "Without the update, restarting the SQL service is a temporary workaround that can kill active queries and may resurface."
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "published": "2026-12-09T11:40:00+00:00",
+   "title": "How Uber Tests Whether Agent Skills Improve Results",
+   "url": "https://www.infoq.com/news/2026/12/uber-agent-skills/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Uber Engineering described testing agent skills by running prompts with and without the skill, using a blind judge and ablation of skill parts as models change.",
+   "relevance": 6,
+   "added": "2026-12-09T12:28:02+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Uber tests agent skills by running the same prompts with and without the skill and having a blind judge pick the better output.",
+    "Uber’s aifx CLI merges six settings layers into each agent’s config, and teams can publish domain skills after one peer approval and a CI check."
    ]
   },
   {
@@ -8521,7 +8564,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T11:28:17+00:00",
+ "generated_at": "2026-12-09T12:28:14+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -10182,17 +10225,18 @@
     "severity": "Critical"
    },
    "exploitation": "none",
-   "latest": "2026-12-09T10:44:57+00:00",
+   "latest": "2026-12-09T11:41:47+00:00",
    "last": [
-    "scores",
-    "CISA assessed it: no exploitation confirmed yet",
-    "2026-12-08T19:18:26.910+00:00"
+    "coverage",
+    "Also covered by SecurityWeek",
+    "2026-12-09T11:41:47+00:00"
    ],
    "status": [
     "scores",
     "CISA assessed it: no exploitation confirmed yet",
     "2026-12-08T19:18:26.910+00:00"
    ],
+   "trending": true,
    "sys": [
     "Microsoft / Microsoft .NET Framework 3.5",
     "Microsoft / Microsoft .NET Framework 3.5 AND 4.6.2/4.7/4.7.1/4.7.2",
