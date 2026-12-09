@@ -4663,6 +4663,8 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     assert f.locator(f'.todo .cites a[href="{story}"] .ci').count() == 1, "with its icon, like the first"
     fade = lambda a: a.locator(".ci").evaluate("i => getComputedStyle(i).opacity")
     assert fade(f.locator(f'.todo .cites a[href="{story}"]')) == "0.5" and fade(f.locator(".todo .cites a").first) == "1", "read, its icon fades: more than a change of hue"
+    color = lambda a: a.evaluate("a => getComputedStyle(a).color")
+    assert color(f.locator(f'.todo .cites a[href="{story}"]')) == color(f.locator(".todo .cites a").first), "and it still looks like a link"
     gone = f.locator(".lp").last.locator(".cites a")  # a story since gone keeps its source's name, with a letter for its icon
     assert gone.locator(".ci.mono").inner_text() == "G" and gone.inner_text() == "GGone Daily"
     assert urllib.parse.urlsplit(pg.url).path == "/week/2098-11-30" and pg.title().endswith("The Weekly Upshot · Nov 30 – Dec 6 · Upshot")
