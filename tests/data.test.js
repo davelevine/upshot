@@ -33,9 +33,25 @@ test('the paths are what the build writes, and the Build workflow commits to ref
   assert.deepEqual([...PATHS].sort(), ['site/cves', 'site/data.json', 'site/essentials.xml', 'site/exploited.xml', 'site/icons',
     'site/og.png', 'site/rss.xml', 'site/stack-names.json', 'site/weekly.xml', 'site/weeks', 'state.json']);
   const workflow = readFileSync(new URL('../.github/workflows/build.yml', import.meta.url), 'utf8');
-  const add = workflow.match(/git add (site\/data\.json[^\n]*state\.json)\n\s*tree=/)?.[1];
+  const add = workflow.match(/git add -f (site\/data\.json[^\n]*state\.json)\n\s*tree=/)?.[1];
   assert.ok(add, 'build.yml stages the data commit with one git add');
   assert.deepEqual(add.split(' ').sort(), [...PATHS].sort());
+});
+
+test('the Build workflow deploys with the wrangler package.json pins', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/build.yml', import.meta.url), 'utf8');
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(workflow.match(/npx --yes wrangler@(\S+) deploy/)?.[1], pkg.devDependencies.wrangler);
+});
+
+test('og:image carries the first 10 hex of og.png\'s sha256 under SITE_URL', () => {
+  const html = '<head><meta property="og:image" content="https://upshot.me/og.png?v=old"><meta property="og:image:width" content="1200">';
+  assert.equal(ogVersion(Buffer.from('x')), '2d711642b7');
+  assert.equal(pointOg(html, '2d711642b7', 'https://news.example.com/'),
+    '<head><meta property="og:image" content="https://news.example.com/og.png?v=2d711642b7"><meta property="og:image:width" content="1200">');
+  const root = checkout();
+  stampOg(root, 'https://upshot.me');
+  assert.match(readFileSync(join(root, 'site/index.html'), 'utf8'), new RegExp(`og\\.png\\?v=${ogVersion(Buffer.from('png old'))}"`));
 });
 
 test('refs/data/latest comes through git when the checkout has it, replacing the data and nothing else', async () => {
