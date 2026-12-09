@@ -2745,7 +2745,7 @@ def test_a_save_outlives_its_story_on_the_site(browser):
     assert card.locator(".card-title").inner_text() == title and card.locator(".card-saved").is_visible()
     card.click()
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
-    assert "This story has left Upshot" in frame.locator("body").inner_text(), "the card, and why there's no article"
+    frame.locator("body", has_text="This story has left Upshot").wait_for()  # the card, and why there's no article, once /api/read answers
     assert title in frame.locator("body").inner_text()
     assert pg.locator("#reader-later").get_attribute("aria-pressed") == "true"
     path = pg.evaluate("location.pathname")
