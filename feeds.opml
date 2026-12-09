@@ -22,7 +22,7 @@
     <outline type="rss" text="ElevenLabs" xmlUrl="https://elevenlabs.io/blog/rss.xml"/>
     <outline type="rss" text="Epoch AI" xmlUrl="https://epoch.ai/atom.xml"/>
     <outline type="rss" text="Figma" xmlUrl="https://www.figma.com/blog/feed/atom.xml"/>
-    <outline type="rss" text="GitHub Changelog" xmlUrl="https://github.blog/changelog/feed/"/>
+    <outline type="rss" text="GitHub Changelog" xmlUrl="https://blog.github.com/changelog/feed/"/>
     <outline type="rss" text="GitLab Security Releases" xmlUrl="https://docs.gitlab.com/releases/patch-releases.xml"/>
     <outline type="rss" text="Google AI" xmlUrl="https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_google_ai.xml"/>
     <outline type="rss" text="Google Blog" xmlUrl="https://blog.google/rss/"/>
@@ -61,7 +61,7 @@
     <outline type="rss" text="Socket" xmlUrl="https://socket.dev/api/blog/feed.atom"/>
     <outline type="rss" text="Tailscale" xmlUrl="https://tailscale.com/blog/index.xml"/>
     <outline type="rss" text="Tech Policy Press" xmlUrl="https://www.techpolicy.press/rss/feed.xml"/>
-    <outline type="rss" text="The GitHub Blog" xmlUrl="https://github.blog/feed/"/>
+    <outline type="rss" text="The GitHub Blog" xmlUrl="https://blog.github.com/feed/"/>
     <outline type="rss" text="The Hacker News" xmlUrl="https://feeds.feedburner.com/TheHackersNews"/>
     <outline type="rss" text="The Record" xmlUrl="https://therecord.media/feed"/>
     <outline type="rss" text="Trail of Bits" xmlUrl="https://blog.trailofbits.com/index.xml"/>
