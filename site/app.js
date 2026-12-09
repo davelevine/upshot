@@ -2146,6 +2146,7 @@ function openReader(i, { fromHash = false } = {}) {
   findAudio(i.url);
   if (!i.about) markRead(i.url);  // About is never unread
   if (!i.about && localStorage.getItem('welcome')) { localStorage.removeItem('welcome'); syncIntro(); }  // a story opened: welcomed
+  if (!i.about && !controlled) keepOffline(false, [i.url]);  // kept for offline reading, though fetched before sw.js took over
   syncUnread();
   syncLater();
   const why = picks.get(i.url);
@@ -3129,13 +3130,14 @@ load().then(() => { keepOffline(!controlled); return document.hidden ? syncNow()
 }).catch(loadFailed);
 // Offline reading: sw.js keeps the page, the data and the articles opened, and the page tells it which stories are in
 // Read later, so their text is fetched if it isn't kept yet and is never evicted. On the first visit the page loaded
-// before the worker took over, so what it loaded (`warm`) is handed over to be kept too.
+// before the worker took over, so what it loaded (`warm`) is handed over to be kept too, and so is each story it opens
+// (`opened`), whose article may have been prefetched before then.
 const controlled = !!navigator.serviceWorker?.controller;  // as the page started
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
-function keepOffline(warm = false) {
+function keepOffline(warm = false, opened = []) {
   navigator.serviceWorker?.ready.then(r => {
     const saved = Object.keys(later).filter(isSaved), listed = new Set(items.map(i => i.url));
-    r.active?.postMessage({ saved, fetch: isOffline() ? [] : saved.filter(u => listed.has(u)),
+    r.active?.postMessage({ saved, fetch: isOffline() ? [] : [...saved.filter(u => listed.has(u)), ...opened],
       warm: warm ? performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin)) : [] });
   });
 }

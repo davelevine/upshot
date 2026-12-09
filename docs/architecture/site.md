@@ -114,13 +114,13 @@ The "Updated … ago" line at the foot of the list reads "Offline · updated 1h 
 
 The worker answers only GET requests to the site itself:
 
-- **Pages** (`/`, `/read/*`, `/cve/*`, `/week/*`) come from the network first. Each one is kept as the shell, which any page address falls back to offline.
-- **Hashed scripts** (`?v=`) and the fonts come from the cache first, since their contents never change at an address. A script's new version replaces its old one in the cache.
-- **`data.json`, `/cves/*.json`, `/weeks/*.json`, icons** and other files come from the network first, with the cache as the fallback. A source icon that was never kept shows blank offline.
+- **Pages** (`/`, `/read/*`, `/cve/*`, `/week/*`) come from the network first. A page fetched becomes the shell, which any page address falls back to offline, once every `?v=` script it loads is in the cache; if a script can't be fetched, the shell before stays. Scripts the new shell doesn't load are deleted.
+- **Hashed scripts** (`?v=`) and the fonts come from the cache first, since their contents never change at an address.
+- **`data.json`, `/cves/*.json`, `/weeks/*.json`, icons** and other files come from the network first, with the cache as the fallback. The data files are capped at the 200 most recently fetched, with `data.json` always kept, and icons separately at 200. A source icon that wasn't kept shows blank offline.
 - **Articles** (`/api/read`) come from the network first, and every answer that carries stored text is kept. The 300 most recently fetched are kept, plus every story in Read later, which is never evicted. The page sends the worker its saved addresses on load and with every change to Read later, and the worker fetches the text of any saved story still on the site that it doesn't have yet. An article that isn't kept gets the same answer as one without stored text, so the reader shows its card.
 - **Never cached:** `/api/sync`, `/api/auth/*`, `/api/link`, `/stack-feed`, the audio bucket and anything that isn't a GET. The worker doesn't answer these.
 
-On the first visit, the page has loaded before the worker takes over, so the page hands the worker the list of files it loaded, and the worker keeps them. The caches are named with the worker's version, and a new version deletes the old caches when it activates.
+On the first visit, the page has loaded before the worker takes over, so the page hands the worker the list of files it loaded, and each story it opens, whose article may have been prefetched before then; the worker keeps them. The caches are named with the worker's version, and a new version deletes the old caches when it activates.
 
 ## Empty Read later
 

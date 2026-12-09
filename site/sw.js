@@ -3,25 +3,34 @@
 // fails. Hashed scripts (?v=) and the fonts never change at an address, so they come from the cache first. Every article
 // the Worker answers with its stored text (/api/read) is kept: the stories opened, plus Read later's, which the page lists.
 const VERSION = 1;  // a change of what's cached, or how: the old caches go on activate
-const SHELL = `upshot-${VERSION}`, ARTICLES = `upshot-articles-${VERSION}`;
-const MAX_ARTICLES = 300;
+const SHELL = `upshot-${VERSION}`, ARTICLES = `upshot-articles-${VERSION}`, DATA = `upshot-data-${VERSION}`, ICONS = `upshot-icons-${VERSION}`;
+const MAX_ARTICLES = 300, MAX_DATA = 200, MAX_ICONS = 200;
 // Sync, sign-in, links opened from an article and Exposure's feed are live answers: never cached, never answered here.
 const NEVER = /^\/(?:api\/(?:sync|auth|link)|stack-feed)/;
 
-// The cached articles to delete: the oldest (keys come in the order cached) past `max`, never one in Read later.
-function evictable(keys, saved, max = MAX_ARTICLES) {
+// The cached entries to delete: the oldest (keys come in the order cached) past `max`, never one `keep` holds on to.
+function evictable(keys, keep, max) {
   let over = keys.length - max;
-  return keys.filter(k => over > 0 && !saved.has(new URL(k).searchParams.get('url')) && over--);
+  return keys.filter(k => over > 0 && !keep(k) && over--);
+}
+const storyOf = k => new URL(k).searchParams.get('url');  // an article's key, /api/read?url=…
+const isData = k => new URL(k).pathname === '/data.json';  // the list itself: one entry, never evicted
+async function trim(name, max, keep = () => false) {
+  const cache = await caches.open(name);
+  for (const k of evictable((await cache.keys()).map(r => r.url), keep, max)) await cache.delete(k);
 }
 
-async function networkFirst(req, name, key = req) {
+async function networkFirst(req, name, max) {
   try {
     const res = await fetch(req);
     // The Worker marks an answer that may be an article later (pending) no-store.
-    if (res.ok && res.type === 'basic' && !/no-store/.test(res.headers.get('Cache-Control') || '')) await (await caches.open(name)).put(key, res.clone());
+    if (res.ok && res.type === 'basic' && !/no-store/.test(res.headers.get('Cache-Control') || '')) {
+      await (await caches.open(name)).put(req, res.clone());
+      if (max) await trim(name, max, name === DATA ? isData : undefined);
+    }
     return res;
   } catch {
-    const hit = await (await caches.open(name)).match(key);
+    const hit = await (await caches.open(name)).match(req);
     if (!hit) return null;
     const headers = new Headers(hit.headers);
     headers.set('X-From-Cache', '1');  // the page says it's offline (app.js, load)
@@ -32,35 +41,51 @@ async function networkFirst(req, name, key = req) {
 async function cacheFirst(req) {
   const cache = await caches.open(SHELL), hit = await cache.match(req);
   if (hit) return hit;
-  const res = await fetch(req), url = new URL(req.url);
-  if (res.ok) {
-    // A new ?v= replaces the script's last version, which the cached page no longer asks for.
-    if (url.searchParams.has('v')) for (const k of await cache.keys()) if (new URL(k.url).pathname === url.pathname) await cache.delete(k);
-    await cache.put(req, res.clone());
-  }
+  const res = await fetch(req);
+  if (res.ok) await cache.put(req, res.clone());
   return res;
 }
 
-async function respond(req) {
+// A page becomes the offline shell (every page is the same page, site/_redirects, kept as /) only once each ?v= script it
+// asks for is cached, so the shell never names a script that isn't there. A fetch that fails keeps the shell before.
+// Scripts no shell asks for any more go then.
+async function keepShell(res) {
+  const cache = await caches.open(SHELL), html = await res.clone().text();
+  const scripts = [...html.matchAll(/<script src="(\/[^"]+\?v=[^"]+)"/g)].map(m => new URL(m[1], location.origin).href);
+  for (const s of scripts) if (!(await cacheFirst(new Request(s))).ok) return;
+  await cache.put('/', res);
+  for (const k of await cache.keys()) if (new URL(k.url).searchParams.has('v') && !scripts.includes(k.url)) await cache.delete(k);
+}
+async function page(req, wait) {
+  try {
+    const res = await fetch(req);
+    if (res.ok && res.type === 'basic') wait(keepShell(res.clone()).catch(() => {}));
+    return res;
+  } catch {
+    return (await (await caches.open(SHELL)).match('/')) || Response.error();
+  }
+}
+
+async function respond(req, wait = p => p) {
   const url = new URL(req.url);
-  // Every page is the same page (site/_redirects), kept as / whichever address it came from.
-  if (req.mode === 'navigate') return (await networkFirst(req, SHELL, '/')) || Response.error();
+  if (req.mode === 'navigate') return page(req, wait);
   if (url.searchParams.has('v') || url.pathname.startsWith('/fonts/licensed/')) return cacheFirst(req);
   // An article not kept: the answer the Worker gives one without text, so the reader shows its summary and upshot.
-  if (url.pathname === '/api/read') return (await networkFirst(req, ARTICLES)) || Response.json({ url: url.searchParams.get('url'), reason: 'offline' });
+  if (url.pathname === '/api/read') return (await networkFirst(req, ARTICLES)) || Response.json({ url: storyOf(req.url), reason: 'offline' });
   // A source's icon not kept, offline: a blank one, rather than a failed load in the console.
-  return (await networkFirst(req, SHELL)) || (req.destination === 'image' ? new Response(BLANK, { headers: { 'Content-Type': 'image/svg+xml' } }) : Response.error());
+  if (url.pathname.startsWith('/icons/')) return (await networkFirst(req, ICONS, MAX_ICONS)) || new Response(BLANK, { headers: { 'Content-Type': 'image/svg+xml' } });
+  return (await networkFirst(req, DATA, MAX_DATA)) || Response.error();
 }
 const BLANK = '<svg xmlns="http://www.w3.org/2000/svg"/>';
 
 const ours = url => url.origin === location.origin && !NEVER.test(url.pathname);
 
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.add('/'))); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(fetch('/').then(res => res.ok && keepShell(res)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  .then(keys => Promise.all(keys.filter(k => k.startsWith('upshot-') && k !== SHELL && k !== ARTICLES).map(k => caches.delete(k))))
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('upshot-') && ![SHELL, ARTICLES, DATA, ICONS].includes(k)).map(k => caches.delete(k))))
   .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  if (e.request.method === 'GET' && ours(new URL(e.request.url))) e.respondWith(respond(e.request));
+  if (e.request.method === 'GET' && ours(new URL(e.request.url))) e.respondWith(respond(e.request, p => e.waitUntil(p)));
 });
 
 // From the page (app.js, keepOffline): `saved`, every story in Read later, which is never evicted; `fetch`, those still on
@@ -73,5 +98,6 @@ self.addEventListener('message', e => e.waitUntil((async () => {
     const req = new Request(`/api/read?url=${encodeURIComponent(u)}`);
     if (!have.has(req.url)) await networkFirst(req, ARTICLES).catch(() => {});
   }
-  for (const k of evictable((await cache.keys()).map(k => k.url), new Set(saved))) await cache.delete(k);
+  const keep = new Set(saved);
+  await trim(ARTICLES, MAX_ARTICLES, k => keep.has(storyOf(k)));
 })()));
