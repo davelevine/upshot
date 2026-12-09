@@ -5210,12 +5210,13 @@ def test_offline_reading(browser):
     """The installed app offline (site/sw.js): after a visit that opened story A and saved story B, a reload with no network
     lists the stories and says it's offline; A and B open with their text, an unopened story C with its summary and upshot;
     back online, the status line says "Updated" again. Offline, an article's pictures aren't asked for at all."""
-    # The articles lead with a figure whose picture is on the publisher's own site, as real ones do.
-    image = "https://images.example.org/lead.png"
+    # The articles lead with a figure whose picture the frame fetches from the network, as a publisher's would. A real
+    # address rather than a routed made-up host: the frame's own process can request it before a route catches it, and
+    # the lookup fails (tasks/lessons.md, 2026-12-08).
+    image = f"{URL}/og.png"
     pg = open_site(browser, service_workers="allow", viewport={"width": 1280, "height": 800},
                    lead=f'<figure><img src="{image}" alt=""><figcaption>The lead image</figcaption></figure>')
     ctx = pg.context
-    ctx.route("https://images.example.org/**", lambda route: route.fulfill(body=PNG, content_type="image/png"))
     assert until(pg, "!!navigator.serviceWorker.controller"), "the worker takes the page over"
     cards = pg.locator("a.card")
     urls = {k: cards.nth(n).get_attribute("href") for k, n in (("a", 0), ("b", 1), ("c", 20))}  # C well below the six prefetched
@@ -5223,7 +5224,7 @@ def test_offline_reading(browser):
     for k in ("a", "b"):
         pg.locator(f"a.card[href='{urls[k]}']").click()
         pg.wait_for_selector("#reader-body iframe:not(.loading)")
-    assert pg.frame_locator("#reader-body iframe:not(.loading)").locator(f"figure img[src='{image}']").count() == 1, "online, as ever"
+    pg.frame_locator("#reader-body iframe:not(.loading)").locator(f"figure img[src='{image}']").wait_for()  # online, as ever; after the loading card
     pg.click("#reader-later")
     assert pg.get_attribute("#reader-later", "aria-pressed") == "true"
     assert until(pg, f"({KEPT_ARTICLES})().then(k => k.includes({json.dumps(urls['a'])}) && k.includes({json.dumps(urls['b'])}))"), "A and B are kept"
