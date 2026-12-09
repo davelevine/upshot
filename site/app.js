@@ -1966,7 +1966,7 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 .hero figcaption { margin-top: .45em; color: var(--text-muted); font: 370 .72em/1.3 Sohne, system-ui, sans-serif; text-align: right; } .hero figcaption a { color: inherit; }
 @media (max-width: 600px) { .hero { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); } .hero img { border-radius: 0; } .hero figcaption { padding: 0 var(--pad); } }  /* edge to edge on a phone */
 .cites { font: 370 .78em/1.4 Sohne, system-ui, sans-serif; } .cites a { color: var(--accent); text-decoration: none; white-space: nowrap; } .cites a:hover { text-decoration: underline; }
-.cites a.was-read { color: var(--text-muted); } .cites .sep { color: var(--text-muted); } .tldr li .cites { font-size: .85em; }
+.cites a.was-read { color: var(--text); } .cites a.was-read .ci { filter: grayscale(1); opacity: .5; } .cites .sep { color: var(--text-muted); } .tldr li .cites { font-size: .85em; }
 .ci { width: 1.15em; height: 1.15em; margin-right: .3em; border-radius: 3px; vertical-align: -.22em; } .ci.mono { display: inline-grid; place-items: center; background: var(--border); color: var(--text-muted); font-size: .75em; font-weight: 700; }
 .ed-sec { display: flex; align-items: center; gap: .55em; margin: 2.4em 0 .9em; padding-bottom: .45em; border-bottom: 2px solid var(--c, var(--border-strong)); font: 700 .86em/1.5 Sohne, system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
 .ed-sec::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--c, var(--text-muted)); }

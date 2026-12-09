@@ -4648,8 +4648,8 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     assert rows.count() == 2 and rows.first.locator(".card-title").inner_text() == "November 30 – December 6"
     assert rows.first.locator(".card-meta").inner_text() == "5 stories · 2 min read" and rows.first.locator(".card-sum").inner_text() == "First bullet."
     assert pg.locator("#items a.ed-row.read").count() == 0
-    story = files["2098-11-30"]["upshot"][1]["cites"][0]
-    pg.evaluate("url => markRead(url)", story)  # one of its sources read already
+    story = files["2098-11-30"]["upshot"][1]["cites"][1]
+    pg.evaluate("url => markRead(url)", story)  # one of its sources read already: not a bullet's first, which once was the only one that could go gray
     rows.first.click()
     f = edition_frame(pg)
     assert f.locator(".mast").inner_text().replace("\n", " ").upper() == "THE WEEKLY UPSHOT NO. 2"
@@ -4660,6 +4660,9 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     assert [t.upper() for t in f.locator(".ed-sec").all_inner_texts()] == ["SECURITY", "AI"]
     assert f.locator(".lead").all_inner_texts() == ["A flaw under attack"]
     assert f.locator(f'.todo .cites a[href="{story}"]').get_attribute("class") == "was-read"
+    assert f.locator(f'.todo .cites a[href="{story}"] .ci').count() == 1, "with its icon, like the first"
+    fade = lambda a: a.locator(".ci").evaluate("i => getComputedStyle(i).opacity")
+    assert fade(f.locator(f'.todo .cites a[href="{story}"]')) == "0.5" and fade(f.locator(".todo .cites a").first) == "1", "read, its icon fades: more than a change of hue"
     gone = f.locator(".lp").last.locator(".cites a")  # a story since gone keeps its source's name, with a letter for its icon
     assert gone.locator(".ci.mono").inner_text() == "G" and gone.inner_text() == "GGone Daily"
     assert urllib.parse.urlsplit(pg.url).path == "/week/2098-11-30" and pg.title().endswith("The Weekly Upshot · Nov 30 – Dec 6 · Upshot")
