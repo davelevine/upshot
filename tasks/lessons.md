@@ -549,6 +549,31 @@ The read-source color options were rendered with one source read out of three. I
 - Render a read-state style in the state real readers will see most: here, nearly everything read.
 - Ask whether a read link still has to look like a link before changing its color; a faded icon keeps it one.
 
+## 2026-12-09 — A save is the reader's; never drop it for room
+
+**Mistake:** #305's first design kept carded saves past 90 days but, at the 500 cap, dropped the oldest save. The user rejected it: losing anything saved is bad UX. Earlier, the site also pruned cardless saves once their story left.
+
+**Rules:**
+- Anything the reader chose to keep (Read later) is removed only by the reader. When storage needs a bound, refuse new items at the ceiling with a message; never evict existing ones.
+- When proposing a cap, say what happens to the user's data at it, and ask if that's acceptable, before building it.
+
+## 2026-12-09 — Run each git and gh command as its own call
+
+`git add … && git commit …` and `git commit … && git log` were blocked by auto mode twice, though `git commit *` was allowed: an allow rule covers a call only if every part of it matches. The same commands, unchained, went through, PR included.
+
+**Rules:**
+- One git or gh command per Bash call: no `&&`, `;` or follow-up `git log`.
+- Pass commit messages and PR bodies with `-F -` / `--body-file -` and a heredoc.
+- Commit, push and open the PR after a verified change without asking (standing rule, 2026-12-09).
+
+## 2026-12-09 — Never point a public repo at a private one
+
+**Mistake:** The gap analysis proposed a docs line in Upshot (a public repo) pointing at where the live Cloudflare config lives, a private repo. The user declined: a private repo's name and contents don't belong in a public one.
+
+**Rules:**
+- Before proposing a docs, comment, commit, issue or PR mention of another repo, check whether it's public. A private repo is never named or described in Upshot.
+- Say "a gap" only once the user's intent is known: same-event duplicates looked like noise but are kept on purpose for CVE timelines.
+
 ## 2026-12-09 — Force a flake by delaying one step, when load alone won't reproduce it
 
 None of issue #335's three live smoke flakes failed in 210 runs under CPU stress (4 pinned cores, up to 12 busy loops). Each was forced instead by delaying one step with an init script: the frame's message handling (Space's scroll, 18 of 20 failed), the article fetch (the text size test's detached frame, 3 of 240), or the slide's length (the phone topics test, 9 of 10). All three were test bugs: a fixed wait for a smooth scroll, an ask of the loading card's frame, and a check for an animation while it runs.
