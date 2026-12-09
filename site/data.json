@@ -185,6 +185,25 @@
   },
   {
    "date": "2026-12-08",
+   "published": "2026-12-08T18:00:00+00:00",
+   "title": "Kueue Now Works with Karpenter: Capacity-Aware Admission with CapacityBuffers",
+   "url": "https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/",
+   "publisher": "Kubernetes",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Kueue v0.21 adds an alpha CapacityBuffer admission check so workloads are admitted only after Karpenter reports capacity is ready.",
+   "relevance": 6,
+   "added": "2026-12-09T00:27:43+00:00",
+   "minutes": 4,
+   "tldr": [
+    "Kueue v0.21 adds an alpha CapacityBuffer admission check that makes Kueue wait for Karpenter to provision nodes before admitting workloads.",
+    "It affects clusters that scale nodes with demand, where admitted jobs otherwise sit Pending while holding quota that other workloads could use.",
+    "Requires Kueue v0.21 or later with alpha APIs and the CapacityBufferACC feature gate, plus Karpenter v1.14 or later with its CapacityBuffer gate.",
+    "Create a CapacityBufferConfig listing managed resources such as nvidia.com/gpu, then an AdmissionCheck using kueue.x-k8s.io/capacity-buffer, added to the ClusterQueue."
+   ]
+  },
+  {
+   "date": "2026-12-08",
    "published": "2026-12-08T12:00:00+00:00",
    "title": "OpenAI Builds AI-Powered Performance Factory to Keep ChatGPT Running Fast",
    "url": "https://www.infoq.com/news/2026/12/openai-performance-factory/",
@@ -8428,7 +8447,7 @@
    }
   ]
  },
- "generated_at": "2026-12-08T23:28:32+00:00",
+ "generated_at": "2026-12-09T00:27:53+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
