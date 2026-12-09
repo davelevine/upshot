@@ -33,26 +33,33 @@
   {
    "date": "2026-12-08",
    "published": "2026-12-08T19:03:53+00:00",
-   "title": "Microsoft December 2026 Patch Tuesday fixes 1,541 flaws, four zero days",
-   "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-december-2026-patch-tuesday-fixes-1-541-flaws-four-zero-days/",
-   "publisher": "BleepingComputer",
-   "cves": [],
+   "title": "Microsoft Patches 1,300+ Flaws, Warns of Exchange Zero-Day",
+   "url": "https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/",
+   "publisher": "Krebs on Security",
+   "cves": [
+    "CVE-2026-139934",
+    "CVE-2026-145693"
+   ],
    "category": "security",
-   "summary": "Microsoft’s December Patch Tuesday fixes a record 1,541 vulnerabilities, including two zero-days exploited in attacks.",
+   "summary": "Microsoft released fixes for more than 1,300 flaws in Windows and related software, the second-largest Patch Tuesday ever, and warned of an unpatched Outlook Web Access zero-day.",
    "relevance": 8,
    "added": "2026-12-08T19:27:55+00:00",
    "exploited": {
-    "kev": [],
+    "kev": [
+     "CVE-2026-139934",
+     "CVE-2026-145693"
+    ],
     "at": "2026-12-08T19:27:48+00:00",
     "kind": "flaw",
     "quote": "two zero-days exploited in attacks",
     "fix": "patch"
    },
-   "minutes": 111,
+   "minutes": 2,
    "tldr": [
-    "Microsoft’s December 2026 Patch Tuesday fixes 1,541 vulnerabilities, a record, including two zero-days exploited in attacks.",
-    "Of the 1,541 flaws, 736 are categorized under Windows products or components, and 105 are rated Critical.",
-    "Apply the December 2026 security updates. This month’s Patch Tuesday fixes two publicly disclosed and two zero-days exploited in attacks."
+    "Microsoft warned attackers are exploiting an unpatched cross-site scripting bug in Outlook Web Access, CVE-2026-145693, to read or send mail from Exchange mailboxes.",
+    "Microsoft re-enabled a temporary Exchange mitigation with known side effects and has given no date for a permanent fix. Check each server’s mitigation status first.",
+    "Exchange Server 2016 and 2019 won’t get a fix at all, and Microsoft advises treating them as permanently vulnerable.",
+    "Azure API Management flaw CVE-2026-139934 was actively exploited and is fixed, but stolen API credentials must be rotated."
    ]
   },
   {
@@ -8447,7 +8454,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T00:27:53+00:00",
+ "generated_at": "2026-12-09T01:28:15+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -10085,7 +10092,7 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-12-07T11:03:36+00:00",
+   "latest": "2026-12-08T19:03:53+00:00",
    "last": [
     "coverage",
     "Also covered by SecurityWeek",
@@ -10116,7 +10123,7 @@
     "ransomware": false
    },
    "exploitation": "active",
-   "latest": "2026-12-08T18:58:50+00:00",
+   "latest": "2026-12-08T19:03:53+00:00",
    "last": [
     "coverage",
     "Also covered by The Hacker News",
