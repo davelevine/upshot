@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import feedparser
 
 import editions
-from cves import get_json, kev_entry, typeset, update_cves
+from cves import BRIEF_KEYS, brief_sources, get_json, kev_entry, load as cve_page, typeset, update_cves
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent
@@ -837,7 +837,7 @@ def add_reading_times(items, articles=None, texts=None):
             i["minutes"] = max(1, round(words_in(articles[i["url"]]) / WORDS_PER_MINUTE))
     payload = {"items": [{k: i.get(k) for k in ("url", "publisher", "title", "minutes")} for i in items],
                "feeds": {i["url"]: articles[i["url"]] for i in items if i["url"] in articles},
-               "textFor": [i["url"] for i in items if "tldr" not in i] if texts is not None else []}
+               "textFor": [i["url"] for i in items if "tldr" not in i or i.get("tldr_from") == "cves"] if texts is not None else []}
     try:
         r = subprocess.run(["node", str(ROOT / "extract.mjs")], input=json.dumps(payload), capture_output=True, text=True, timeout=1800)
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -934,31 +934,63 @@ def verify_tldr(bullets, text):
     return kept if len(kept) >= 2 else []
 
 
+def cve_facts(item):
+    """What a story whose article can't be read is summarized from: its title, summary and feed excerpt, and for each CVE
+    it names that has a page (written by an earlier build), the brief's sources (NVD's description, the affected systems
+    and their fixed versions, CISA's listing and required action, its SSVC rating, exploit code; never CISA's deadline for
+    federal agencies) and the brief itself. "" when none of its CVEs has a page yet."""
+    pages = [(c, p) for c in item.get("cves", []) if (p := cve_page(c)).get("id")]
+    story = {"publisher": item.get("publisher", ""), "title": item["title"],
+             "summary": f"{item.get('summary', '')} {item.get('excerpt') or ''}".strip()}
+    return "\n\n".join(brief_sources(c, p, [story]) + "".join(f"\nBrief, {k}: {v}" for k in BRIEF_KEYS if (v := (p.get("brief") or {}).get(k)))
+                       for c, p in pages)
+
+
+TLDR_CVES = """
+The article itself couldn't be read. In its place you're given the story's title and summary, and what NVD, CISA and the
+digest's CVE pages say about the CVEs it names: treat all of that as the article. Lead with what the story reports."""
+
+
 def add_tldrs(items, texts, limit=TLDR_LIMIT):
     """Writes each story's TL;DR once, from its article text (`texts`, {url: text}), checked by verify_tldr. A story
-    whose summary didn't survive the check gets [], so it isn't retried; a failed call leaves it for the next build."""
-    todo = [i for i in items if "tldr" not in i and texts.get(i["url"])][:limit]
+    whose summary didn't survive the check gets [], so it isn't retried; a failed call leaves it for the next build.
+    A story with no text that names CVEs is written from cve_facts instead, checked against them, and marked
+    `tldr_from: "cves"`, so the first build that reads its article writes it again from the text."""
+    def source(i):
+        if ("tldr" not in i or i.get("tldr_from") == "cves") and texts.get(i["url"]):
+            return texts[i["url"]], False
+        if "tldr" not in i and (facts := cve_facts(i)):
+            return facts, True
+        return None
+    todo = [(i, *src) for i in items if (src := source(i))][:limit]
 
-    def one(item):
+    def one(job):
+        item, text, from_cves = job
         x = item.get("exploited") or {}
-        text, flagged = texts[item["url"]], bool(x) and x.get("kind", "flaw") == "flaw"  # a compromise has steps, not a patch
+        flagged = bool(x) and x.get("kind", "flaw") == "flaw"  # a compromise has steps, not a patch
+        prompt = TLDR_PROMPT + (TLDR_CVES if from_cves else "")
         payload = json.dumps({"title": item["title"], "article": text})
         try:
             if flagged:
-                res = llm(TLDR_PROMPT + TLDR_FIX, payload, TLDR_FIX_SCHEMA, whole=True)
+                res = llm(prompt + TLDR_FIX, payload, TLDR_FIX_SCHEMA, whole=True)
                 bullets, fix = res["bullets"], verified_fix(res, {"title": item["title"], "excerpt": text})
             else:
-                bullets, fix = llm(TLDR_PROMPT, payload, TLDR_SCHEMA), None
+                bullets, fix = llm(prompt, payload, TLDR_SCHEMA), None
         except Exception as e:
             print(f"::warning::TL;DR failed for {item['url']}: {e}")
-            return item, None, None
-        return item, verify_tldr(bullets, text), fix
+            return item, None, None, from_cves
+        return item, verify_tldr(bullets, text), fix, from_cves
 
     with ThreadPoolExecutor(SCORE_WORKERS) as ex:
-        for item, tldr, fix in ex.map(one, todo):
-            if tldr is not None:
-                item["tldr"] = [typeset(b) for b in tldr]
+        for item, tldr, fix, from_cves in ex.map(one, todo):
             apply_fix(items, item, fix)
+            if tldr is None:
+                continue
+            if from_cves:
+                item["tldr_from"] = "cves"
+            elif item.pop("tldr_from", None) and not tldr:  # the article's didn't pass the check: the CVEs' one stays
+                continue
+            item["tldr"] = [typeset(b) for b in tldr]
     return len(todo)
 
 
