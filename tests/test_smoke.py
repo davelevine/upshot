@@ -303,11 +303,12 @@ def test_phones_open_on_the_topics(browser):
             assert pg.evaluate("""([x, y, f]) => { const t = document.elementFromPoint(x, y);  // Security's fold sits in its row
               return (t?.closest('.filter-btn') || t?.closest('.f-parent')?.querySelector('.filter-btn'))?.dataset.f === f; }""",
                                [x, box["y"] + box["height"] / 2, row.get_attribute("data-f")]), x
+    # Noted as they start, not looked for while running: on a loaded runner the slide (0.28s) can be over before a check.
+    pg.evaluate("window.runs = []; addEventListener('transitionrun', e => runs.push(e.target.id + ' ' + e.propertyName))")
     pg.tap("#filters .filter-btn[data-f='security']")
-    # It slides in over the topics, the way a story slides over the list, rather than jumping.
-    pg.wait_for_function("() => document.getAnimations().some(a => a.transitionProperty === 'transform' && a.effect.target?.id === 'col')")
-    # The header crossfades with it: the wordmark out, the list's chevron and name in, together.
-    pg.wait_for_function("() => document.getAnimations().some(a => a.transitionProperty === 'opacity' && a.effect.target?.id === 'list-name')")
+    # It slides in over the topics, the way a story slides over the list, rather than jumping, and the header crossfades
+    # with it: the wordmark out, the list's chevron and name in, together.
+    assert until(pg, "runs.includes('col transform') && runs.includes('list-name opacity')"), pg.evaluate("runs")
     pg.wait_for_function("() => document.getElementById('col').getBoundingClientRect().left === 0")
     pg.wait_for_function("() => +getComputedStyle(document.querySelector('.logo-h')).opacity === 0 && document.querySelector('.logo-h').inert")
     assert pg.evaluate(shown_, "#search-btn") == 1 and not pg.evaluate("document.getElementById('search-btn').inert")
