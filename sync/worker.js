@@ -167,13 +167,14 @@ export class Reader extends DurableObject {
     if (cursor > was) cursor = 0;  // a cursor from before the reader's data was deleted: start over
     let seq = was;
     // Keeps whichever is newer, the stored row or the device's; `write` stores the device's. Returns the urls turned down.
-    const merge = (table, rows, max, write) => {
+    // `fills`, given the stored row, says whether a change as old as it may still go in: it adds to it, changing nothing.
+    const merge = (table, rows, max, write, fills) => {
       const refused = [];
       let n = this.#rows(table);
       for (const [url, row] of Object.entries(rows)) {
         const t = Math.min(row[1], now);  // a clock running ahead can't win every future change
-        const had = this.sql.exec(`SELECT at FROM ${table} WHERE url = ?`, url).toArray()[0];
-        if (had && had.at >= t) { refused.push(url); continue; }
+        const had = this.sql.exec(`SELECT ${fills ? 'at, saved, card IS NULL AS bare' : 'at'} FROM ${table} WHERE url = ?`, url).toArray()[0];
+        if (had && had.at >= t && !(had.at === t && fills?.(had, row))) { refused.push(url); continue; }
         if (!had) n++;
         write(url, row, t, ++seq);
       }
@@ -187,7 +188,9 @@ export class Reader extends DurableObject {
     const refusedLater = merge('later', later, MAX_LATER, (url, [saved, , card], t, s) => this.sql.exec(`INSERT INTO later VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT (url) DO UPDATE SET saved = excluded.saved, at = excluded.at, seq = excluded.seq, touched = excluded.touched,
         card = CASE WHEN excluded.saved = 0 THEN NULL ELSE COALESCE(excluded.card, card) END`,
-      url, saved, t, s, now, card ? JSON.stringify(card) : null));
+      url, saved, t, s, now, card ? JSON.stringify(card) : null),
+      // A card for a save made before saves had them, sent with the save's own time: a removal made since still wins.
+      (had, [saved, , card]) => !!card && saved === 1 && had.saved === 1 && had.bare === 1);
     const settings = JSON.parse(this.#get('prefs') ?? '{}');
     let prefsChanged = false;
     for (const [k, [v, at]] of Object.entries(prefs)) {

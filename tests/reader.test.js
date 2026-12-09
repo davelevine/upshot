@@ -172,6 +172,21 @@ test('a save keeps its card: an older page\'s re-save keeps it, an unsave drops 
   assert.deepEqual(r.sync('b', {}, 0, null).later[u], [0, now], 'an unsave drops it');
 });
 
+test('a card for an older save goes in with the save\'s own time, unless the save changed since', () => {
+  const r = reader(), u = 'https://x.test/a', v = 'https://x.test/b', saved = now;
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [u]: [1, saved], [v]: [1, saved] });
+  now += 1000;
+  r.sync('b', {}, 0, null, { [v]: [0, now] });  // removed on the other device since
+  const back = r.sync('a', {}, 0, null, { [u]: [1, saved, card('A')], [v]: [1, saved, card('B')] }).later;
+  assert.deepEqual(back[u], [1, saved, card('A')], 'filled in, its time unchanged');
+  assert.deepEqual(back[v], [0, now], 'the removal stands, and comes back');
+  assert.deepEqual(r.sync('b', {}, 0, null, {}).later[u], [1, saved, card('A')], 'the other device gets the card');
+  now += 1000;
+  r.sync('a', {}, 0, null, { [u]: [1, saved, card('Again')] });
+  assert.deepEqual(r.sync('b', {}, 0, null, {}).later[u], [1, saved, card('A')], 'a card already here isn\'t replaced');
+});
+
 test('a save with a card outlives the 120 days; unsaves and cardless saves don\'t, and the alarm waits for them', async () => {
   const r = reader(), kept = 'https://x.test/kept', bare = 'https://x.test/bare', gone = 'https://x.test/gone';
   r.addSession('a', 'A'); r.addSession('b', 'B', true);
