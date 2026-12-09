@@ -71,6 +71,24 @@
   },
   {
    "date": "2026-12-09",
+   "published": "2026-12-09T21:32:00+00:00",
+   "title": "1988 VHS rental privacy law can apply to online video consumers, high court rules",
+   "url": "https://therecord.media/supreme-court-1988-vppa-online-video-ruling",
+   "publisher": "The Record",
+   "cves": [],
+   "category": "regulation",
+   "summary": "The Supreme Court ruled that the 1988 Video Privacy Protection Act can apply to online video consumers, with implications for targeted advertising and data brokers.",
+   "relevance": 7,
+   "added": "2026-12-09T22:27:47+00:00",
+   "minutes": 4,
+   "tldr": [
+    "The Supreme Court unanimously ruled the 1988 Video Privacy Protection Act can apply to online video viewing, ruling against Paramount Global.",
+    "Video providers that share viewing data with third parties without consent are exposed, and people who subscribe to free newsletters count as protected consumers.",
+    "Per the opinion, companies can avoid penalties by limiting the data they share or obtaining user consent. The case returns to the Sixth Circuit."
+   ]
+  },
+  {
+   "date": "2026-12-09",
    "published": "2026-12-09T17:00:00+00:00",
    "title": "Deep dive Into Bigtable traffic: Troubleshoot latency and optimize queries",
    "url": "https://cloud.google.com/blog/products/databases/understanding-your-bigtable-traffic-with-bigtable-access-patterns/",
@@ -4625,7 +4643,13 @@
     "quote": "Exploited to Run Malicious Files",
     "fix": "patch"
    },
-   "minutes": 0
+   "minutes": 0,
+   "tldr_from": "cves",
+   "tldr": [
+    "Huntress confirmed exploitation of CVE-2026-84869 in ConnectWise ScreenConnect, used to run malicious files on MSP technician accounts.",
+    "The client flaw allows file transfer and execution in active sessions without authorization or Host confirmation; servers are not affected.",
+    "Update to 26.6.5 or later (fixed in 26.6.5.9742) and disable third-party extensions until further guidance."
+   ]
   },
   {
    "date": "2026-11-16",
@@ -7855,7 +7879,13 @@
      "CVE-2026-109619"
     ],
     "fix": "patch"
-   }
+   },
+   "tldr_from": "cves",
+   "tldr": [
+    "Two unauthenticated PHP remote code execution flaws, CVE-2026-109618 and CVE-2026-109619, leaked before patches were available and are being exploited.",
+    "Affects PHP servers before 8.2.35, 8.3.36, 8.4.27 and 8.5.12, plus PAN-OS, Panorama and Siemens products; one actor reportedly gained root on 25 systems.",
+    "Upgrade PHP to 8.2.35, 8.3.36, 8.4.27 or 8.5.12 and restart every PHP worker; remove internet access to PAN-OS management interfaces."
+   ]
   },
   {
    "date": "2026-10-21",
@@ -8644,8 +8674,15 @@
     "kev": [
      "CVE-2026-105133",
      "CVE-2026-105134"
-    ]
-   }
+    ],
+    "fix": "patch"
+   },
+   "tldr_from": "cves",
+   "tldr": [
+    "Threat actors are exploiting critical AhsayCBS flaws CVE-2026-105133 and CVE-2026-105134 to deploy webshells and XMRig cryptominers.",
+    "Remote attackers can bypass authentication or run OS commands, and internet-facing AhsayCBS servers face the greatest exposure.",
+    "The initial patch did not fully fix the flaws, so upgrade to 9.15.2.70 or 10.3.4.45, starting with internet-facing servers."
+   ]
   },
   {
    "date": "2026-10-08",
@@ -8719,7 +8756,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T21:28:11+00:00",
+ "generated_at": "2026-12-09T22:31:26+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
