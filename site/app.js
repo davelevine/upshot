@@ -9,6 +9,10 @@ const domain = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 const source = i => (/^Hacker News\b/.test(i.publisher) && domain(i.url)) || i.publisher;
 const PAGE = 40;
 const STALE_MINUTES = 105;  // builds land every hour (the Worker's cron starts them on time): this is one running 45+ minutes late
+// Offline: the browser says so, or data.json came from sw.js's cache because the network failed. Sync, audio and
+// prefetches wait for the 'online' event, so nothing fails in the console meanwhile.
+let fromCache = false;
+const isOffline = () => !navigator.onLine || fromCache;
 // Past phone widths the reader is docked beside the list, as Feedbin does, and the list scrolls on its own; on phones the window scrolls it.
 const docked = matchMedia('(min-width: 641px)');
 // Below three columns, the topics and the list are two pages of one left pane, scrolled sideways (index.html).
@@ -889,7 +893,7 @@ const loadSync = () => {
 };
 loadSync();
 const saveMarks = () => { put('marks', marks); put('syncPending', pending); };
-const saveLater = () => { put('later', later); put('laterPending', laterPending); };
+const saveLater = () => { put('later', later); put('laterPending', laterPending); keepOffline(); };
 const savePrefs = () => { put('prefAt', prefAt); put('prefsPending', prefsPending); };
 const isSaved = url => later[url]?.[0] === 1;
 // A save keeps the story's card, [saved, when, card], so it outlives the story on the site (90 days, build.py KEEP_DAYS):
@@ -1037,7 +1041,7 @@ const STOPPED = 'Sync is off on this device. It keeps what it has read.';
 let syncing = null;
 async function syncNow() {
   clearTimeout(pushTimer); pushTimer = null;
-  if (!items.length || !maySync()) return;
+  if (!items.length || !maySync() || isOffline()) return;  // offline: the marks stay pending, sent when it's back
   if (syncing) return syncing.then(syncNow);  // one at a time, so each picks up where the last left off
   const sendable = (map, u) => map[u] && u.length <= 256 && /^https?:\/\//.test(u);  // what the server accepts (MAX_URL in sync/account.js)
   loadSync();
@@ -1123,7 +1127,7 @@ async function syncNow() {
 let live = null, liveWait = 1, liveTimer, liveTry = 0;
 async function connectLive() {
   clearTimeout(liveTimer);
-  if (live || document.hidden || !maySync()) return;
+  if (live || document.hidden || !maySync() || isOffline()) return;
   const attempt = ++liveTry;
   await syncNow();
   if (attempt !== liveTry || live || !syncOn || document.hidden) return;  // superseded, or no longer syncing
@@ -1160,7 +1164,14 @@ document.addEventListener('visibilitychange', () => {
   disconnectLive();
   if (pending.size || laterPending.size || prefsPending.size || stackPending) syncNow();
 });
-addEventListener('online', () => (document.hidden ? syncNow() : connectLive()));
+addEventListener('online', () => {
+  fromCache = false;
+  if (generatedAt) showUpdated();
+  loadVoiced(audioBase);
+  load().catch(() => {});
+  document.hidden ? syncNow() : connectLive();
+});
+addEventListener('offline', () => { if (generatedAt) showUpdated(); });
 
 // The sheet: Menu \u203a Sync your reading (Sync settings once syncing, nameSheet), one view at a time.
 // News (ok) goes under the title, failures under the buttons; each view starts with neither.
@@ -1479,7 +1490,7 @@ const frameNow = () => $('reader-body').querySelector('iframe[srcdoc]:not(.loadi
 // Which stories have audio: the bucket's index, read on load and with each build (kept five minutes), so the page never asks for one that isn't there.
 function loadVoiced(base) {
   audioBase = base || null;
-  if (!audioBase) return;
+  if (!audioBase || isOffline()) return;  // read again when the page is back online
   fetch(`${audioBase}/_index.json`).then(r => r.ok ? r.json() : {}).then(index => {
     voiced = new Map(Object.entries(index).filter(([, e]) => e?.v === AUDIO_VERSION));
     if (readerFor) findAudio(readerFor);
@@ -1492,7 +1503,7 @@ async function findAudio(url) {
   const show = on => { if (readerFor === url) $('reader-listen').hidden = !on; };
   if (heard?.url === url) return show(true);
   heard = null;
-  if (!audioBase || !voiced.size) return show(false);
+  if (!audioBase || !voiced.size || isOffline()) return show(false);
   const key = await audioKey(url), entry = voiced.get(key);
   if (!entry) return show(false);
   if (readerFor !== url) return;
@@ -1630,11 +1641,11 @@ const agoText = mins => (mins < 1 ? 'just now' : mins < 60 ? `${Math.floor(mins)
   : mins < 48 * 60 ? `${Math.floor(mins / 60)}h ago` : `${Math.floor(mins / 1440)}d ago`);
 function showUpdated() {
   const mins = Math.max(0, (Date.now() - Date.parse(generatedAt)) / 60e3), ago = agoText(mins);  // none on an empty feed
-  $('stale').hidden = mins < STALE_MINUTES;
+  $('stale').hidden = mins < STALE_MINUTES || isOffline();  // offline, the status line says why nothing's new
   for (const el of [$('updated'), $('bar-updated')]) {  // the sidebar's foot, or a phone's bottom bar
     el.dateTime = generatedAt;
     el.title = new Date(generatedAt).toLocaleString();
-    el.innerHTML = `<span>Updated </span>${ago}`;
+    el.innerHTML = `${isOffline() ? 'Offline · <span>updated </span>' : '<span>Updated </span>'}${ago}`;
     el.hidden = !$('stale').hidden;  // one slot, two states: the late bar says the same thing, where it can be acted on
   }
   if (!checking) $('stale-msg').textContent = `Last updated ${ago}`;
@@ -1656,7 +1667,7 @@ function load() {
   // is max-age=0, so that one revalidates too); later loads ask afresh.
   const res = window.firstData || fetch('/data.json', { cache: 'no-cache' });  // absolute: the page is also served at /read/…
   window.firstData = null;
-  return res.then(r => r.json()).then(data => {
+  return res.then(r => { fromCache = r.headers.has('X-From-Cache'); return r.json(); }).then(data => {
     if (generatedAt !== null && !(Date.parse(data.generated_at) > Date.parse(generatedAt))) return;  // the same build, or an older one answering late
     const refresh = generatedAt !== null;
     generatedAt = data.generated_at;
@@ -2114,7 +2125,7 @@ function fetchArticle(url) {
 // when the browser asks to save data.
 const PREFETCH = 6;
 async function prefetchArticles() {
-  if (navigator.connection?.saveData) return;
+  if (navigator.connection?.saveData || isOffline()) return;
   for (const i of shown.filter(isUnread).slice(0, PREFETCH)) {
     if (!articles.has(i.url)) await fetchArticle(i.url).catch(() => {});  // the reader asks again when it's opened
   }
@@ -3105,7 +3116,7 @@ document.addEventListener('click', e => {
 // which tells a device already syncing that it would move to that sync.
 const scanned = location.hash.match(/^#sync=([0-9A-Za-z]{4}-?[0-9A-Za-z]{4})$/)?.[1];
 if (scanned) history.replaceState(history.state, '', location.pathname + location.search);
-load().then(() => (document.hidden ? syncNow() : connectLive())).then(() => {  // connectLive syncs first
+load().then(() => { keepOffline(!controlled); return document.hidden ? syncNow() : connectLive(); }).then(() => {  // connectLive syncs first
   if (!scanned) return;
   $('sync').showModal(); syncView('code');
   $('sync-code').value = scanned.toUpperCase().replace(/^(.{4})-?/, '$1-');
@@ -3116,6 +3127,18 @@ load().then(() => (document.hidden ? syncNow() : connectLive())).then(() => {  /
   // them this device's reading. Continue is the choice.
   $('sync-code-go').focus();
 }).catch(loadFailed);
+// Offline reading: sw.js keeps the page, the data and the articles opened, and the page tells it which stories are in
+// Read later, so their text is fetched if it isn't kept yet and is never evicted. On the first visit the page loaded
+// before the worker took over, so what it loaded (`warm`) is handed over to be kept too.
+const controlled = !!navigator.serviceWorker?.controller;  // as the page started
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
+function keepOffline(warm = false) {
+  navigator.serviceWorker?.ready.then(r => {
+    const saved = Object.keys(later).filter(isSaved), listed = new Set(items.map(i => i.url));
+    r.active?.postMessage({ saved, fetch: isOffline() ? [] : saved.filter(u => listed.has(u)),
+      warm: warm ? performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin)) : [] });
+  });
+}
 // Builds land every hour: check every 15 min while visible, and when the tab comes back into view.
 const check = () => { if (!document.hidden) return load().catch(() => {}); };
 setInterval(check, 15 * 60e3);
