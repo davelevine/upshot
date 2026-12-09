@@ -2114,6 +2114,7 @@ function openReader(i, { fromHash = false } = {}) {
   readerFor = i.url;
   if (!$('format-pop').hidden) closeFormat();  // the menu was for the story before
   setTitle();
+  sayQuietly(`Opened ${i.title}`);  // to screen readers only: the reader's body isn't a live region, or it would read the whole story
   findAudio(i.url);
   markRead(i.url);
   syncUnread();
@@ -2170,7 +2171,7 @@ function openReader(i, { fromHash = false } = {}) {
 // than the Worker gets. What it can't show (not an article, a blocked or failed fetch) leaves a card with a way to the site.
 let readability = null;
 const loadReadability = () => readability ||= new Promise((done, fail) => document.head.append(Object.assign(document.createElement('script'),
-  { src: '/readability.js', onload: done, onerror: () => { readability = null; fail(); } })));
+  { src: '/readability.js?v=34dcab3d08', onload: done, onerror: () => { readability = null; fail(); } })));
 let linkFor = null;  // the link the dialog is showing, so a fetch that lands after it closed or moved on is dropped
 async function openLink(href, text) {
   const page = { url: href, title: text || domain(href), extracted: true };
@@ -2428,8 +2429,8 @@ ${cvss ? `<div class="cve-score">${cveGauge(cvss.score)}<p class="cvss"><b>${Num
 <p class="sub">${cvss.version ? `CVSS ${esc(cvss.version)}` : 'CVSS'}${epss ? `${SEP}<span title="EPSS: the chance of exploitation in the next 30 days, higher than ${(epss.percentile * 100).toFixed(1)}% of CVEs">EPSS ${pct(epss.score)}</span>` : ''}</p></div>` : ''}
 </div>
 <dl class="cve-facts${facts.length === 4 ? ' four' : ''}">${facts.map(([k, v, cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="${cl}"` : ''}>${v}</dd></div>`).join('')}</dl>
-${brief.length ? `<section class="cve-brief">${brief.map(([h, t]) => `<h3>${h}</h3><p>${esc(t)}</p>`).join('')}</section>` : ''}
-${desc.length ? `<section class="cve-nvd"><h3>NVD description</h3><div class="cve-desc clamp">${desc.map(d => `<p>${esc(d)}</p>`).join('')}</div><button type="button" class="show-more" hidden>Show more</button>${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</section>`
+${brief.length ? `<section class="cve-brief">${brief.map(([h, t]) => `<h2>${h}</h2><p>${esc(t)}</p>`).join('')}</section>` : ''}
+${desc.length ? `<section class="cve-nvd"><h2>NVD description</h2><div class="cve-desc clamp">${desc.map(d => `<p>${esc(d)}</p>`).join('')}</div><button type="button" class="show-more" hidden>Show more</button>${cvss?.vector ? `<p class="vector">${esc(cvss.vector)}</p>` : ''}</section>`
   : `<p class="cve-wait">${/* checked: looked up, and NVD had nothing */ p?.checked ? (p.published ? 'NVD hasn’t published its details yet.' : 'The CVE record isn’t published yet; the details arrive with it.') : cveInfo[id] ? 'Its details arrive with the next builds.' : 'No story on Upshot names this CVE, so it has no details here; NVD has what\u2019s known.'}</p>`}
 ${affectedHtml(id, p)}${proofHtml(id, p, stories)}
 <section class="cve-timeline" aria-labelledby="cve-tl"><div class="tl-head"><h2 id="cve-tl">Timeline</h2><span class="rule"></span>
@@ -2461,6 +2462,7 @@ async function openCve(id, { fromHash = false } = {}) {
   if (!cveFrom) frameFor = null;
   readerFor = null; readerCve = id;
   setTitle();
+  sayQuietly(`Opened ${id}`);
   document.body.classList.add('reading', 'cve-open');
   $('reader-icon').hidden = true; $('reader-mono').hidden = true;
   $('reader-source').textContent = 'Vulnerability';

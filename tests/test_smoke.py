@@ -2650,7 +2650,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert facts["CISA KEV"].startswith("Listed Jan 3") and facts["EXPLOITATION"] == "In the wild" and facts["FIX"] == "Patch available" and facts["WEAKNESS"] == "Use after free"
     assert page.locator(".cve-facts dd a").get_attribute("href") == "https://cwe.mitre.org/data/definitions/416.html"
     assert page.locator(".cve-facts > div").last.evaluate("e => getComputedStyle(e).gridColumnStart") == "span 2"  # the odd one out
-    assert [h.upper() for h in page.locator(".cve-brief h3").all_inner_texts()] == ["SUMMARY", "IMPACT", "PATCH", "MITIGATION"]  # an empty section isn't shown
+    assert [h.upper() for h in page.locator(".cve-brief h2").all_inner_texts()] == ["SUMMARY", "IMPACT", "PATCH", "MITIGATION"]  # an empty section isn't shown
     assert page.locator(".cve-nvd .cve-desc").inner_text() == "A flaw in Widget."
     assert "//" not in page.inner_text()  # no source comment leaks into the page's text
     # Affected systems and Proof of exploitation: one row each, opening to a card.
