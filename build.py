@@ -289,8 +289,11 @@ For each item return:
        widely used software, a major outage or postmortem with real lessons, a substantive research result;
   6-7 = solid but routine: product updates, typical CVE advisories, vendor how-tos, narrow research;
   4-5 = minor, incremental or niche: roundups and link posts ("What's new in … in November", "Fragments: …"),
-        a vendor's GA or launch post for one product or feature, corporate PR (investments, partnerships,
-        facilities, executive essays), routine OS known-issue or end-of-support notices, status pages;
+        a cloud or SaaS vendor announcing a feature of its own service on its own blog or changelog (an AWS,
+        Google Cloud or Azure feature going GA, a GitHub Changelog preview), corporate PR (investments,
+        partnerships, facilities, executive essays), routine OS known-issue or end-of-support notices, status
+        pages. A new version of a widely used open-source tool, framework, language or runtime (Next.js,
+        .NET MAUI, Rust, a major library) stays 6-7;
   1-3 = marketing, hiring, events, webinars, customer stories, off-topic.
   Most items are 4-7; reserve 8+ for roughly the top tenth of a day's news.
 - summary: one plain factual sentence (max 30 words) saying what happened. No hype, no "this article". Dates
