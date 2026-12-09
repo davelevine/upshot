@@ -540,3 +540,11 @@ Asked why some Weekly Upshot sources were gray, I said gray meant read, from the
 - A frame's message that can make the page remove that frame is sent after its event finishes (`tell`, a `setTimeout`), never from inside the handler.
 - The hang doesn't reproduce locally (0 in 240 runs); say the cause is inferred, and watch the next CI runs.
 - `npx wrangler dev` went into a multi-step Bash call again (fifth time). Its call contains nothing else.
+
+## 2026-12-08 — Mock up read state with realistic read history
+
+The read-source color options were rendered with one source read out of three. In production most of a weekly digest's sources are already read, so "body text color" turned nearly every source into plain-looking text and the user saw no links at all.
+
+**Rules:**
+- Render a read-state style in the state real readers will see most: here, nearly everything read.
+- Ask whether a read link still has to look like a link before changing its color; a faded icon keeps it one.
