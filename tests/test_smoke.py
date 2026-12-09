@@ -1455,12 +1455,14 @@ def test_reader_bar_after_feedbin(browser):
 
 def test_text_size_steps_and_is_remembered(browser):
     ctx = browser.new_context(viewport={"width": 412, "height": 800}, is_mobile=True, has_touch=True)
+    ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": BODY}))
     pg = ctx.new_page()
     pg.goto(URL)
     enter_list(pg)
     pg.locator("a.card").first.tap()
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
-    frame.locator("h1").wait_for()
+    # The article's own frame, not the card shown while it loads: that one goes when the fetch lands (detached mid-ask).
+    frame.locator("p", has_text="Paragraph 29").wait_for()
     size = lambda: frame.locator("body").evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
     start = size()
     pg.locator("#reader-format").tap()
@@ -1475,8 +1477,8 @@ def test_text_size_steps_and_is_remembered(browser):
     pg.keyboard.press("Escape")  # closes the panel, not the reader
     assert not pg.locator("#format-pop").is_visible() and pg.evaluate("document.body.classList.contains('reading')")
     pg.reload()
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
-    assert pg.frame_locator("#reader-body iframe:not(.loading)").locator("html").get_attribute("data-size") == "2"
+    frame.locator("p", has_text="Paragraph 29").wait_for()
+    assert frame.locator("html").get_attribute("data-size") == "2"
     pg.locator("#reader-format").tap()
     pg.mouse.click(200, 600)  # a tap on the article closes the panel
     pg.wait_for_function("() => document.getElementById('format-pop').hidden")
