@@ -5067,7 +5067,7 @@ def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
     sheet.wait_for()
     pg.keyboard.press("Escape")
     sheet.wait_for(state="hidden")
-    assert pg.evaluate("localStorage.getItem('welcome')") is None
+    assert until(pg, "localStorage.getItem('welcome') === null")  # the dialog's close event clears it, a beat after it hides
     pg.reload()
     pg.wait_for_selector("#filters .filter-btn")
     pg.wait_for_timeout(500)
@@ -5077,8 +5077,9 @@ def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
     pg2.locator("#welcome-sheet").wait_for()
     pg2.tap("#start-reading")
     pg2.locator("#welcome-sheet").wait_for(state="hidden")
+    assert until(pg2, "localStorage.getItem('welcome') === null")
     pg2.set_viewport_size({"width": 1440, "height": 900})
-    assert pg2.evaluate("localStorage.getItem('welcome')") is None and pane(pg2) == "mark"
+    assert pane(pg2) == "mark"
     pg2.reload()
     pg2.wait_for_selector("a.card")
     assert not pg2.locator("#welcome-sheet").is_visible()
