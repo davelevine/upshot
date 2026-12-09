@@ -34,6 +34,7 @@ Listen's audio, which the Audio workflow makes ([The pipeline](pipeline.md#audio
 | Build › smoke | PRs | Read-only. The Python and JavaScript tests, then the browser smoke test against `wrangler dev` ([Development](../development.md)). |
 | [Deploy sync](../../.github/workflows/deploy-sync.yml) | Push to `main`, manual | Runs sync's unit tests, then `wrangler deploy -c sync/wrangler.jsonc`. |
 | [Audio](../../.github/workflows/audio.yml) | After each build, manual, PRs | Voices editions, then stories, without audio and uploads them to the audio bucket. Manual runs take an optional `budget_minutes`, for a backfill. On PRs that change it, a dry run voices two stories and uploads nothing. Outside PRs, runs only when `AUDIO_URL` is set. |
+| [Watch](../../.github/workflows/watch.yml) | Every 30 minutes, manual | Fails when the live site's `data.json` (at `SITE_URL`) is more than two hours old, so GitHub emails you. Needs no secrets. Manual runs take an optional `max_minutes`. |
 
 ## Secrets
 
@@ -51,4 +52,5 @@ Workers Builds deploys the site with a Cloudflare token of its own, set in the W
 - **Every LLM call fails:** the run exits with an error, so GitHub emails you.
 - **KV is down:** stories still publish (the reader shows a fallback until a later build stores their text), and the run is marked failed after committing.
 - **The Audio workflow fails:** the site is unaffected, and stories without audio have no Listen button until a later run voices them. A run cut short keeps the audio it finished.
+- **The live site stops updating** (a failed Workers Builds deploy, a cron dispatch that never arrives, builds that stop): the Watch workflow fails once the live data is over two hours old, so GitHub emails you. Workers Builds itself sends no email.
 - **The build is late:** when the data is over 105 minutes old, a bar at the foot of the list says when it last updated, with **Check again**.
