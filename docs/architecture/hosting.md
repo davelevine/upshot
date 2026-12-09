@@ -23,22 +23,30 @@ Listen's audio, which the Audio workflow makes ([The pipeline](pipeline.md#audio
 
 ## Deploys
 
-- **The site.** Cloudflare Workers Builds deploys every push to `main`, including the build's data commits, and builds a preview for every other branch, with its URL on the PR.
+- **The site.** Cloudflare Workers Builds deploys every push to `main`, including the build's data commits, and builds a preview for every other branch, with its URL on the PR. The deploy reads the data files from `main`, not from the data branch.
 - **`upshot-sync`.** Deployed by GitHub Actions when a push to `main` changes `sync/` or the npm packages, after sync's unit tests pass. Cloudflare makes no previews for a Worker with a Durable Object, which is why sync is a separate Worker. Previews share the live `upshot-sync`, but session cookies belong to the host that set them, so a preview's syncs stay apart from the live site's.
+
+### The data branch
+
+Each hourly build writes its output twice: as a commit on `main`, and as the single commit of the `data` branch. That commit has no parent and holds only the generated files: `site/data.json`, `site/cves/`, `site/weeks/`, `site/icons/`, `site/stack-names.json`, the four RSS feeds, `site/og.png` and `state.json`. The build makes it from an index of its own, skips the push when the branch already holds the same files, and force-pushes it with the deploy key, so the branch's history stays at one commit. The ruleset covers only `main`, so the force-push is allowed.
+
+[`data.mjs`](../../data.mjs) lays the data branch over a checkout of the code. It fetches the branch with `git fetch --depth 1 origin data` and replaces those paths with the branch's copies, removing any the branch doesn't have. Without git, or when the fetch fails, it downloads the branch's tarball from `codeload.github.com` instead, for the repository in `GITHUB_REPOSITORY`, else the `origin` remote, else the `DATA_REPO` variable (`owner/name`). It then points `og:image` in `index.html` at the hash of `og.png`, as the build does. If it can't get the branch, it exits with an error; with `--optional`, it warns and leaves the checkout's own files. The smoke job and the Audio workflow run it with `--optional` on pull requests, so a fork's PR, or one opened before the branch exists, still passes.
 
 ## Workflows
 
 | Workflow | Runs on | What it does |
 | -------- | ------- | ------------ |
-| [Build](../../.github/workflows/build.yml) | Hourly, manual, PRs | Fetches, scores and publishes. Not on PRs: its token can write to the repo, and a PR runs the PR's code. Manual runs take an optional `backfill_days`, and `edition_weeks` for older Weekly Upshot editions. |
-| Build › smoke | PRs | Read-only. The Python and JavaScript tests, then the browser smoke test against `wrangler dev` ([Development](../development.md)). |
+| [Build](../../.github/workflows/build.yml) | Hourly, manual, PRs | Fetches, scores and publishes to `main` and the data branch. Not on PRs: its token can write to the repo, and a PR runs the PR's code. Manual runs take an optional `backfill_days`, and `edition_weeks` for older Weekly Upshot editions. |
+| Build › smoke | PRs | Read-only. Lays the data branch over the PR's checkout with `node data.mjs --optional`, then runs the Python and JavaScript tests and the browser smoke test against `wrangler dev` ([Development](../development.md)). |
 | [Deploy sync](../../.github/workflows/deploy-sync.yml) | Push to `main`, manual | Runs sync's unit tests, then `wrangler deploy -c sync/wrangler.jsonc`. |
-| [Audio](../../.github/workflows/audio.yml) | After each build, manual, PRs | Voices editions, then stories, without audio and uploads them to the audio bucket. Manual runs take an optional `budget_minutes`, for a backfill. On PRs that change it, a dry run voices two stories and uploads nothing. Outside PRs, runs only when `AUDIO_URL` is set. |
+| [Audio](../../.github/workflows/audio.yml) | After each build, manual, PRs | Checks out `main`, takes its data from the data branch (`node data.mjs`), voices editions, then stories, without audio and uploads them to the audio bucket. Manual runs take an optional `budget_minutes`, for a backfill. On PRs that change it, a dry run voices two stories and uploads nothing. Outside PRs, runs only when `AUDIO_URL` is set. |
 | [Watch](../../.github/workflows/watch.yml) | Every 30 minutes, manual | Fails when the live site's `data.json` (at `SITE_URL`) is more than two hours old, so GitHub emails you. Needs no secrets. Manual runs take an optional `max_minutes`. |
+
+GitHub disables a public repository's scheduled workflows after 60 days without activity. The data commits to `main` count as activity, and so do Renovate's pull requests, which keep the repository active without them.
 
 ## Secrets
 
-Secrets in the `production` environment, which only `main` may use: `CLAUDE_CODE_OAUTH_TOKEN` for scoring with Claude, `CF_API_TOKEN` for storing articles, deploying sync and uploading audio, and `DATA_PUSH_KEY`, the deploy key that pushes the data commit past the ruleset on `main`. The jobs that run on `main` name the environment with `deployment: false`, so they get its secrets without recording a deployment. A branch can't get them even by editing a workflow, and a pull request's run, which runs the PR's code, names no environment.
+Secrets in the `production` environment, which only `main` may use: `CLAUDE_CODE_OAUTH_TOKEN` for scoring with Claude, `CF_API_TOKEN` for storing articles, deploying sync and uploading audio, and `DATA_PUSH_KEY`, the deploy key that pushes the data commit past the ruleset on `main`, and the data branch. The jobs that run on `main` name the environment with `deployment: false`, so they get its secrets without recording a deployment. A branch can't get them even by editing a workflow, and a pull request's run, which runs the PR's code, names no environment.
 
 Repository secrets: `CF_ACCOUNT_ID` and `CF_KV_NAMESPACE_ID`, which name the account and the article store. The Audio workflow's dry run on pull requests needs no token: it reads articles from the site's public reader. A pull request from a fork gets no secrets at all.
 
