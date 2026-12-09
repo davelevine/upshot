@@ -66,12 +66,6 @@ def close_contexts(request):
             ctx.close()
 
 
-# A story, CVE or edition the build's data.json doesn't have (the tests' own, patched in) loads as a 404 (worker.js,
-# notFound), and Chrome reports a page's 404 in its console. Only that report, for the page's own address, is let through.
-def own_404(m):
-    return "status of 404" in m.text and re.match(r"/(read|cve|week)/", urllib.parse.urlsplit(m.location.get("url", "")).path) is not None
-
-
 def open_site(browser, patch=None, url=None, init=None, audio=None, **context):
     """The site in a fresh browser, on the All list. `patch` edits data.json on its way in; `url` replaces SMOKE_URL;
     `init` is a script run before the page's own; `audio` gives stories Listen's audio (serve_audio)."""
@@ -94,7 +88,7 @@ def open_site(browser, patch=None, url=None, init=None, audio=None, **context):
     pg = ctx.new_page()
     pg.problems = []
     pg.on("pageerror", lambda e: pg.problems.append(f"page error: {e}"))
-    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}") if m.type == "error" and not own_404(m) else None)
+    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}") if m.type == "error" else None)
 
     def stub(route):
         url = urllib.parse.parse_qs(urllib.parse.urlsplit(route.request.url).query)["url"][0]

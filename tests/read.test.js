@@ -492,28 +492,35 @@ test('the Worker parses data.json again only when its ETag changes', async () =>
   assert.equal(await siteData({ ASSETS: { fetch: async () => new Response('', { status: 500 }) } }, url), null);
 });
 
-test('a story, CVE or edition the site doesn\'t have is a 404 page with noindex; one it has is not', async () => {
+test('a story, edition or CVE address the site doesn\'t have is named as gone, with noindex, and stays a 200', async () => {
   const real = globalThis.HTMLRewriter;
-  // Node has no HTMLRewriter: this one runs only the head handler, which is all notFound uses, and writes what it appends.
+  // Node has no HTMLRewriter: this one runs the title and head handlers on stand-ins, and writes the title and what's appended.
   globalThis.HTMLRewriter = class {
     handlers = [];
     on(sel, h) { this.handlers.push([sel, h]); return this; }
-    transform(res) { const out = []; for (const [sel, h] of this.handlers) if (sel === 'head') h.element({ append: html => out.push(html) }); return new Response(out.join(''), res); }
+    transform(res) {
+      let title = '', added = '';
+      for (const [sel, h] of this.handlers) {
+        if (sel === 'title') h.element({ setInnerContent: t => { title = t; } });
+        if (sel === 'head') h.element({ append: html => { added += html; } });
+      }
+      return new Response(`${title}|${added}`, res);
+    }
   };
-  const data = { items: [{ title: 'A story here', url: 'https://x.test/a', summary: 'S' }], cves: { 'CVE-2026-1': {} }, editions: [{ week: '2026-11-30', headline: 'H', lead: 'L' }] };
+  const data = { items: [{ title: 'A story here', url: 'https://x.test/a', summary: 'S' }], cves: { 'CVE-2026-1234': {} }, editions: [{ week: '2026-11-30', headline: 'H', lead: 'L' }] };
   const ASSETS = { fetch: async req => (new URL(req.url).pathname.endsWith('.json') ? Response.json(data)
     : new Response('<p>page</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) };
+  const get = async path => { const res = await worker.fetch(new Request('https://site.test' + path), { ASSETS }); assert.equal(res.status, 200, path); return res.text(); };
+  const noindex = '<meta name="robots" content="noindex">';
   try {
-    for (const path of ['/read/no-such-story', '/read/%E0%A4%A', '/cve/CVE-2099-0001', '/week/2025-01-06', '/week/nope']) {
-      const res = await worker.fetch(new Request('https://site.test' + path), { ASSETS });
-      assert.equal(res.status, 404, path);
-      assert.equal(await res.text(), '<meta name="robots" content="noindex">', path);
-    }
-    for (const path of ['/read/a-story-here', '/cve/CVE-2026-1', '/week/2026-11-30']) {
-      const res = await worker.fetch(new Request('https://site.test' + path), { ASSETS });
-      assert.equal(res.status, 200, path);
-      assert.doesNotMatch(await res.text(), /noindex/, path);
-    }
+    for (const path of ['/read/no-such-story', '/read/%E0%A4%A']) assert.equal(await get(path), `Story no longer on Upshot · Upshot|${noindex}`, path);
+    for (const path of ['/week/2025-01-06', '/week/nope']) assert.equal(await get(path), `Edition not found · Upshot|${noindex}`, path);
+    assert.equal(await get('/cve/not-a-cve'), `CVE not found · Upshot|${noindex}`);
+    // A well-formed ID no story names still opens (the page shows NVD's record), so it's named for the CVE and indexed.
+    assert.equal(await get('/cve/CVE-2099-0001'), 'CVE-2099-0001 · Upshot|');
+    assert.equal(await get('/read/a-story-here'), 'A story here · Upshot|');
+    assert.equal(await get('/cve/CVE-2026-1234'), 'CVE-2026-1234 · Upshot|');
+    assert.equal(await get('/week/2026-11-30'), 'H · The Weekly Upshot · Upshot|');
   } finally { globalThis.HTMLRewriter = real; }
 });
 

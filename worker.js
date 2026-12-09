@@ -122,11 +122,11 @@ export const storyFor = (items, slug) => items.find(i => [slugBase(i.title), sho
 async function storyPage(request, env, res) {
   const url = new URL(request.url);
   let slug;
-  try { slug = decodeURIComponent(url.pathname.slice('/read/'.length)); } catch { return notFound(res); }
+  try { slug = decodeURIComponent(url.pathname.slice('/read/'.length)); } catch { return gone(res, url, GONE.story); }
   const data = await siteData(env, url);
   if (!data) return res;
   const item = storyFor(data.items || [], slug);
-  return item ? named(res, url, item.title, item.summary) : notFound(res);
+  return item ? named(res, url, item.title, item.summary) : gone(res, url, GONE.story);
 }
 // CVE pages (/cve/<ID>) likewise: the CVE and its name, with its scores as the description.
 export const cveText = (id, c) => ({
@@ -134,12 +134,14 @@ export const cveText = (id, c) => ({
   description: [c.cvss && `CVSS ${Number(c.cvss.score).toFixed(1)} ${c.cvss.severity}`, c.kev && 'On CISA\u2019s KEV list', c.epss && `EPSS ${(c.epss.score * 100).toFixed(c.epss.score >= .1 ? 0 : 1)}%`]
     .filter(Boolean).join(' · ') || 'A vulnerability in the week\u2019s tech news',
 });
+// One no story names still opens, with NVD's record, so it's named too; only an address that isn't a CVE ID is gone.
 async function cvePage(request, env, res) {
   const url = new URL(request.url), id = url.pathname.slice('/cve/'.length).toUpperCase();
+  if (!/^CVE-\d{4}-\d{4,}$/.test(id)) return gone(res, url, GONE.cve);
   const data = await siteData(env, url);
   if (!data) return res;
   const c = data.cves?.[id];
-  if (!c) return notFound(res);
+  if (!c) return named(res, url, id, 'No story on Upshot names this CVE.');
   const { title, description } = cveText(id, c);
   return named(res, url, title, description);
 }
@@ -148,27 +150,30 @@ async function cvePage(request, env, res) {
 export const weekText = e => ({ title: `${e.headline} \u00b7 The Weekly Upshot`, description: e.lead });
 async function weekPage(request, env, res) {
   const url = new URL(request.url), week = url.pathname.slice('/week/'.length);
-  if (!/^\d{4}-\d\d-\d\d$/.test(week)) return notFound(res);
+  if (!/^\d{4}-\d\d-\d\d$/.test(week)) return gone(res, url, GONE.week);
   const data = await siteData(env, url);
   if (!data) return res;
   const e = data.editions?.find(x => x.week === week);
-  if (!e) return notFound(res);
+  if (!e) return gone(res, url, GONE.week);
   const ed = await env.ASSETS.fetch(new URL(`/weeks/${week}.json`, url)).then(r => r.json()).catch(() => null);
   const { title, description } = weekText(e);
   return named(res, url, title, description, ed?.image?.src);
 }
-// A story, CVE or edition the site doesn't have (it has left, or never was): the page still loads, and app.js says so, but
-// as a 404 that link previews and search engines don't take for the home page. Only a full page: a 304 passes as it is.
-function notFound(res) {
-  if (res.status !== 200 || !res.headers.get('Content-Type')?.startsWith('text/html')) return res;
-  return new HTMLRewriter().on('head', { element: el => el.append('<meta name="robots" content="noindex">', { html: true }) })
-    .transform(new Response(res.body, { status: 404, headers: res.headers }));
-}
-function named(res, url, title, description, image) {
+// A story, edition or CVE address the site doesn't have (it has left, or never was): the page still loads, and app.js says
+// so. It stays a 200, since browsers log a 404 page as a console error, but it's named as gone and kept out of search
+// engines, so link previews and crawlers don't take it for the home page.
+const GONE = {
+  story: ['Story no longer on Upshot', 'This story has left Upshot, which keeps stories for 90 days.'],
+  week: ['Edition not found', 'This edition isn\u2019t on Upshot, which keeps editions for 90 days.'],
+  cve: ['CVE not found', 'This address isn\u2019t a CVE ID.'],
+};
+const gone = (res, url, [title, description]) => named(res, url, title, description, null, true);
+function named(res, url, title, description, image, noindex = false) {
   if (!res.headers.get('Content-Type')?.startsWith('text/html')) return res;
   const content = v => ({ element: el => el.setAttribute('content', v) });
   const here = attr => ({ element: el => el.setAttribute(attr, new URL(url.pathname, el.getAttribute(attr)).href) });  // the site's own address, read from the page
   return new HTMLRewriter()
+    .on('head', { element: el => noindex && el.append('<meta name="robots" content="noindex">', { html: true }) })
     .on('title', { element: el => el.setInnerContent(`${title} · Upshot`) })
     .on('meta[name="description"]', content(description))
     .on('meta[property="og:type"]', content('article'))
