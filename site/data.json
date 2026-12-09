@@ -52,6 +52,25 @@
   },
   {
    "date": "2026-12-09",
+   "published": "2026-12-09T20:57:15+00:00",
+   "title": "Bare metal host Latitude.sh breach led to customer server hacks",
+   "url": "https://www.bleepingcomputer.com/news/security/bare-metal-host-latitudesh-breach-led-to-customer-server-hacks/",
+   "publisher": "BleepingComputer",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "Bare metal cloud provider Latitude.sh suffered a cyberattack that disrupted its management platform and virtual machines, and customer servers were hacked.",
+   "relevance": 7,
+   "added": "2026-12-09T21:27:57+00:00",
+   "minutes": 2,
+   "tldr": [
+    "Latitude.sh, a Megaport-owned bare-metal cloud provider, confirmed a breach of a back-office customer database; five of 13,000 examined servers were compromised.",
+    "Unauthorized access was found on 20 physical servers, and analysis of about 3,000 more customer servers is pending, so more affected customers may emerge.",
+    "Customers should change root passwords, review SSH keys for rogue additions, rotate server-stored secrets, and monitor for suspicious activity.",
+    "As of December 9, the API and customer portal were back with limited functionality, but virtual machines had not yet been restored."
+   ]
+  },
+  {
+   "date": "2026-12-09",
    "published": "2026-12-09T17:00:00+00:00",
    "title": "Deep dive Into Bigtable traffic: Troubleshoot latency and optimize queries",
    "url": "https://cloud.google.com/blog/products/databases/understanding-your-bigtable-traffic-with-bigtable-access-patterns/",
@@ -67,6 +86,25 @@
     "Engineers troubleshooting tail latency can break latency and QPS down by app profile or table and query type on the Access patterns page.",
     "Check read efficiency by dividing sent cells by cells seen; low ratios often trace to unbounded versions, uncollected cells, or value filters.",
     "Move batch scans to Data Boost app profiles and invert timestamps in row keys for reverse scans on latency-sensitive paths."
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "published": "2026-12-09T17:40:49+00:00",
+   "title": "npm Adds Batch Approval for Staged Packages, but Large Monorepos Hit Limits",
+   "url": "https://socket.dev/blog/npm-batch-approval",
+   "publisher": "Socket",
+   "cves": [],
+   "category": "engineering",
+   "summary": "Babel and thi.ng maintainers report release problems with npm’s new batch approval workflow for staged packages, citing package limits and non-atomic publishing.",
+   "relevance": 6,
+   "added": "2026-12-09T21:27:57+00:00",
+   "minutes": 3,
+   "tldr": [
+    "GitHub began rolling out batch approvals for npm staged publishing, letting maintainers approve up to 100 package versions per 2FA challenge.",
+    "Publication is not atomic: a failed batch does not roll back packages already released, which can leave consumers with mismatched dependency versions.",
+    "Babel and thi.ng/umbrella maintainers report hitting the 100-package limit, a stalled approval at 96 of 100, and manual package selection.",
+    "Projects using granular access tokens that bypass 2FA will need to migrate to Trusted Publishing or stage-only tokens; GitHub targets January 2027."
    ]
   },
   {
@@ -8681,7 +8719,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T20:27:55+00:00",
+ "generated_at": "2026-12-09T21:28:11+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
