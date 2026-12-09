@@ -55,6 +55,16 @@ test('validLater takes saves and unsaves, and a body without any', () => {
     Object.fromEntries(Array.from({ length: 301 }, (_, i) => [`https://x.test/${i}`, [1, 1]]))]) assert.equal(validLater(bad), false);
 });
 
+test('validLater takes a save\'s card, bounded, and only with a save', () => {
+  const card = { t: 'Title', p: 'Publisher', s: 'Summary', u: ['One', 'Two'], d: '2026-12-08T12:00:00Z', c: 'security' };
+  assert.ok(validLater({ 'https://x.test/a': [1, 5, card] }));
+  assert.ok(validLater({ 'https://x.test/a': [1, 5, { t: 'Title only' }] }));
+  assert.ok(validLater({ 'https://x.test/a': [1, 5, { t: 'x'.repeat(2000) }] }), 'up to 2 KB');
+  for (const bad of [[0, 5, card], [1, 5, null], [1, 5, []], [1, 5, { p: 'No title' }], [1, 5, { t: '' }], [1, 5, { t: 1 }],
+    [1, 5, { t: 'T', u: 'not a list' }], [1, 5, { t: 'T', u: [1] }], [1, 5, { t: 'T', x: 'unknown key' }], [1, 5, { t: 'x'.repeat(2048) }],
+    [1, 5, card, 1]]) assert.equal(validLater({ 'https://x.test/a': bad }), false, JSON.stringify(bad).slice(0, 80));
+});
+
 test('validPrefs takes short keys and values, each with when, and a body without any', () => {
   assert.ok(validPrefs(undefined), 'a page from before preferences');
   assert.ok(validPrefs({}));

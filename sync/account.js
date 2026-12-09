@@ -92,8 +92,13 @@ async function body(request) {
 const bit = v => v === 0 || v === 1, when = v => Number.isSafeInteger(v) && v >= 0;
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const isMark = m => Array.isArray(m) && m.length === 3 && bit(m[0]) && when(m[1]) && bit(m[2]);
-// A story saved for later: [saved, when]. Unsaving is sent too, as [0, when], so it reaches the other devices.
-const isSave = m => Array.isArray(m) && m.length === 2 && bit(m[0]) && when(m[1]);
+// A story saved for later: [saved, when, card?]. Unsaving is sent too, as [0, when], so it reaches the other devices. The
+// card is what the reader needs once the story has left the site: title, publisher, summary, upshot, published and topic.
+// The page escapes it like any story; this only bounds its shape and size.
+const MAX_CARD = 2048, CARD = { t: 'string', p: 'string', s: 'string', d: 'string', c: 'string', u: 'list' };
+const isCard = c => isObj(c) && typeof c.t === 'string' && c.t.length > 0 && JSON.stringify(c).length <= MAX_CARD
+  && Object.entries(c).every(([k, v]) => CARD[k] === 'string' ? typeof v === 'string' : CARD[k] === 'list' && Array.isArray(v) && v.every(x => typeof x === 'string'));
+const isSave = m => Array.isArray(m) && bit(m[0]) && when(m[1]) && (m.length === 2 || (m.length === 3 && m[0] === 1 && isCard(m[2])));
 const validMap = ok => map => isObj(map) && Object.keys(map).length <= MAX_BATCH
   && Object.entries(map).every(([u, m]) => u.length <= MAX_URL && /^https?:\/\//.test(u) && ok(m));
 export const validMarks = validMap(isMark);

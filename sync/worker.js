@@ -9,7 +9,13 @@ const DAY = 864e5;
 const KEEP = 120 * DAY;  // stories leave the site after 90 days (build.py KEEP_DAYS); a mark untouched this long is for one that's gone
 const MAX_MARKS = 2000;  // the site holds about 450 stories at once; this bounds what one reader can store
 const MAX_PREFS = 16;  // display preferences: the page has a handful, and this bounds the row whatever a client sends
-const MAX_LATER = 500;  // stories saved for later: a story leaves with the site's, so a reader never needs more
+// Stories saved for later. A save with its card outlives the story on the site, so these add up; past the cap, unsaves and
+// saves without a card go first, then the oldest saves.
+const MAX_LATER = 500;
+// Which rows lapse after KEEP untouched, and which go first past the cap: a save with a card is kept until it's unsaved.
+// later_lapses indexes exactly these, so the alarm's oldest and the pruning never read the carded saves.
+const LAPSES = { marks: '1', later: '(saved = 0 OR card IS NULL)' };
+const LATER_LAPSES = `CREATE INDEX IF NOT EXISTS later_lapses ON later (touched) WHERE ${LAPSES.later}`;
 const IDLE = 400 * DAY;  // as long as a session cookie lasts unused
 
 // One reader: their devices and their marks. A Durable Object handles one call at a time, so
@@ -24,6 +30,11 @@ export class Reader extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    // A reader stored before saves had cards gets the column. The tables only exist once a device has joined (#made).
+    if (this.#made() && !this.sql.exec('PRAGMA table_info(later)').toArray().some(c => c.name === 'card')) {
+      this.sql.exec('ALTER TABLE later ADD COLUMN card TEXT');
+      this.sql.exec(LATER_LAPSES);
+    }
   }
   // The tables are made when the reader's first device joins, not when the object is: any request with a well-formed
   // cookie reaches an object (account.js), and one for a reader that doesn't exist must store nothing.
@@ -32,14 +43,15 @@ export class Reader extends DurableObject {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, label TEXT NOT NULL, seen INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS marks (url TEXT PRIMARY KEY, read INTEGER NOT NULL, at INTEGER NOT NULL, opened INTEGER NOT NULL, seq INTEGER NOT NULL, touched INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS later (url TEXT PRIMARY KEY, saved INTEGER NOT NULL, at INTEGER NOT NULL, seq INTEGER NOT NULL, touched INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS later (url TEXT PRIMARY KEY, saved INTEGER NOT NULL, at INTEGER NOT NULL, seq INTEGER NOT NULL, touched INTEGER NOT NULL, card TEXT);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v);
       CREATE INDEX IF NOT EXISTS marks_seq ON marks (seq);
       CREATE INDEX IF NOT EXISTS marks_touched ON marks (touched);
       CREATE INDEX IF NOT EXISTS marks_at ON marks (at);
       CREATE INDEX IF NOT EXISTS later_seq ON later (seq);
       CREATE INDEX IF NOT EXISTS later_touched ON later (touched);
-      CREATE INDEX IF NOT EXISTS later_at ON later (at);`);
+      CREATE INDEX IF NOT EXISTS later_at ON later (at);
+      ${LATER_LAPSES};`);
   }
   // Each sync reads only the rows it needs: the indexes spare it a scan of every mark (billed per row read), and the mark
   // count is kept here rather than counted. Set once for a reader stored before it was kept.
@@ -47,19 +59,22 @@ export class Reader extends DurableObject {
     return this.#get(table === 'marks' ? 'n' : 'nl') ?? this.sql.exec(`SELECT COUNT(*) AS n FROM ${table}`).one().n;
   }
   #dropRows(table, where, ...args) { return this.sql.exec(`DELETE FROM ${table} WHERE ${where} RETURNING url`, ...args).toArray().length; }
-  // Rows untouched for as long as they're kept go, then the oldest past the cap; the new count is kept in meta.
+  // Rows that lapse go once untouched for as long as they're kept; past the cap, the oldest that lapse go, then the oldest.
+  // The new count is kept in meta.
   #prune(table, n, max, now) {
-    n -= this.#dropRows(table, 'touched <= ?', now - KEEP);
+    const lapses = LAPSES[table];
+    n -= this.#dropRows(table, `touched <= ? AND ${lapses}`, now - KEEP);
+    if (n > max) n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} WHERE ${lapses} ORDER BY at LIMIT ?)`, n - max);
     if (n > max) n -= this.#dropRows(table, `url IN (SELECT url FROM ${table} ORDER BY at LIMIT ?)`, n - max);
     this.#set(table === 'marks' ? 'n' : 'nl', n);
   }
   // The alarm: when the reader's last device has gone unused as long as a cookie lasts (then the reader goes), or its
-  // oldest mark has gone untouched as long as marks are kept (then those go), whichever comes first. So a reader nobody
+  // oldest row that lapses has gone untouched as long as rows are kept (then those go), whichever comes first. So a reader nobody
   // syncs any more doesn't hold its marks for 400 days.
   #arm() {
     const seen = this.sql.exec('SELECT MAX(seen) AS t FROM sessions').one().t;
     if (seen == null) return;
-    const oldest = this.sql.exec('SELECT MIN(t) AS t FROM (SELECT MIN(touched) AS t FROM marks UNION ALL SELECT MIN(touched) FROM later)').one().t;
+    const oldest = this.sql.exec(`SELECT MIN(t) AS t FROM (SELECT MIN(touched) AS t FROM marks UNION ALL SELECT MIN(touched) FROM later WHERE ${LAPSES.later})`).one().t;
     this.ctx.storage.setAlarm(Math.min(seen + IDLE, oldest == null ? Infinity : oldest + KEEP));
   }
   #get(k) { return this.sql.exec('SELECT v FROM meta WHERE k = ?', k).toArray()[0]?.v ?? null; }
@@ -168,9 +183,11 @@ export class Reader extends DurableObject {
     const refusedMarks = merge('marks', changes, MAX_MARKS, (url, [read, , opened], t, s) => this.sql.exec(`INSERT INTO marks VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT (url) DO UPDATE SET read = excluded.read, at = excluded.at, opened = excluded.opened, seq = excluded.seq, touched = excluded.touched`,
       url, read, t, opened, s, now));
-    const refusedLater = merge('later', later, MAX_LATER, (url, [saved], t, s) => this.sql.exec(`INSERT INTO later VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT (url) DO UPDATE SET saved = excluded.saved, at = excluded.at, seq = excluded.seq, touched = excluded.touched`,
-      url, saved, t, s, now));
+    // A save without a card (from an older page) keeps the card already here; an unsave drops it.
+    const refusedLater = merge('later', later, MAX_LATER, (url, [saved, , card], t, s) => this.sql.exec(`INSERT INTO later VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (url) DO UPDATE SET saved = excluded.saved, at = excluded.at, seq = excluded.seq, touched = excluded.touched,
+        card = CASE WHEN excluded.saved = 0 THEN NULL ELSE COALESCE(excluded.card, card) END`,
+      url, saved, t, s, now, card ? JSON.stringify(card) : null));
     const settings = JSON.parse(this.#get('prefs') ?? '{}');
     let prefsChanged = false;
     for (const [k, [v, at]] of Object.entries(prefs)) {
@@ -197,7 +214,7 @@ export class Reader extends DurableObject {
     };
     return {
       marks: Object.fromEntries(unseen('url, read, at, opened', 'marks', refusedMarks).map(r => [r.url, [r.read, r.at, r.opened]])),
-      later: Object.fromEntries(unseen('url, saved, at', 'later', refusedLater).map(r => [r.url, [r.saved, r.at]])),
+      later: Object.fromEntries(unseen('url, saved, at, card', 'later', refusedLater).map(r => [r.url, r.card ? [r.saved, r.at, JSON.parse(r.card)] : [r.saved, r.at]])),
       cursor: seq, since: this.#get('since'), prefs: settings, stack: mine,
     };
   }

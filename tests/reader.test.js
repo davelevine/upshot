@@ -157,6 +157,73 @@ test('the queries a sync runs never scan every mark', async () => {
   }
 });
 
+const card = t => ({ t, p: 'Publisher', s: 'Summary', u: ['One'], d: '2026-09-01T00:00:00Z', c: 'security' });
+
+test('a save keeps its card: an older page\'s re-save keeps it, an unsave drops it', () => {
+  const r = reader(), u = 'https://x.test/a';
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [u]: [1, now, card('A')] });
+  assert.deepEqual(r.sync('b', {}, 0, null).later[u], [1, now, card('A')], 'the other device gets the card');
+  now += 1000;
+  r.sync('a', {}, 0, null, { [u]: [1, now] });
+  assert.deepEqual(r.sync('b', {}, 0, null).later[u], [1, now, card('A')], 'a save without a card keeps the one here');
+  now += 1000;
+  r.sync('a', {}, 0, null, { [u]: [0, now] });
+  assert.deepEqual(r.sync('b', {}, 0, null).later[u], [0, now], 'an unsave drops it');
+});
+
+test('a save with a card outlives the 120 days; unsaves and cardless saves don\'t, and the alarm waits for them', async () => {
+  const r = reader(), kept = 'https://x.test/kept', bare = 'https://x.test/bare', gone = 'https://x.test/gone';
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [kept]: [1, now, card('Kept')], [bare]: [1, now], [gone]: [0, now] });
+  assert.equal(r.ctx.alarm, now + 120 * DAY, 'the cardless rows come due');
+  now = r.ctx.alarm;
+  await r.alarm();
+  assert.deepEqual(Object.keys(r.sync('a', {}, 0, null).later), [kept]);
+  assert.equal(r.ctx.alarm, now + 400 * DAY, 'only carded saves left: the idle deadline, not a lapse that never comes');
+});
+
+test('past 500 saves, unsaves and cardless saves go before carded ones, even older carded ones', () => {
+  const r = reader();
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`https://x.test/c${i}`, [1, now - 1000 + i, card(`c${i}`)]])));
+  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`https://x.test/n${i}`, [1, now - 500 + i]])));
+  const later = Object.keys(r.sync('a', {}, 0, null).later);
+  assert.equal(later.length, 500);
+  assert.equal(later.filter(u => u.includes('/c')).length, 300, 'every carded save stays');
+  assert.ok(!later.includes('https://x.test/n0') && later.includes('https://x.test/n249'), 'the oldest cardless went');
+});
+
+test('the queries on saves never scan them, with many carded saves', async () => {
+  const r = reader();
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`https://x.test/c${i}`, [1, now, card(`c${i}`)]])));
+  r.sync('a', {}, 0, null, Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`https://x.test/n${i}`, [1, now]])));
+  now += 121 * DAY;
+  r.sync('b', {}, 0, null, { 'https://x.test/new': [0, now] });
+  now = r.ctx.alarm;
+  await r.alarm();
+  const ran = new Map(r.queries.filter(([q]) => /^\s*(SELECT|DELETE|UPDATE)\b/i.test(q) && /\blater\b/.test(q) && !/COUNT\(\*\)/.test(q)).map(e => [e[0], e[1]]));
+  assert.ok(ran.size >= 4, [...ran.keys()].join('\n'));
+  for (const [q, args] of ran) {
+    const plan = r.ctx.storage.sql.exec(`EXPLAIN QUERY PLAN ${q}`, ...args).toArray().map(p => p.detail);
+    assert.ok(!plan.some(d => /^SCAN later$/.test(d)), `${q}: ${plan.join('; ')}`);
+  }
+});
+
+test('a reader stored before saves had cards gets the column and its index when it next wakes', () => {
+  const r = reader(), u = 'https://x.test/a';
+  r.addSession('a', 'A'); r.addSession('b', 'B', true);
+  r.sync('a', {}, 0, null, { [u]: [1, now] });
+  const sql = r.ctx.storage.sql;
+  sql.exec('DROP INDEX later_lapses'); sql.exec('ALTER TABLE later DROP COLUMN card');  // as main's schema made it
+  const woken = new Reader(r.ctx, {});
+  assert.ok(sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'later_lapses'").toArray().length, 'the index');
+  now += 1000;
+  woken.sync('a', {}, 0, null, { [u]: [1, now, card('A')] });
+  assert.deepEqual(woken.sync('b', {}, 0, null).later[u], [1, now, card('A')]);
+});
+
 test('a socket that sends anything is closed: pages send nothing', () => {
   const r = reader(), s = r.socket('a');
   r.webSocketMessage(s, 'x');
