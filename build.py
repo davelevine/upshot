@@ -942,13 +942,24 @@ def cve_facts(item):
     pages = [(c, p) for c in item.get("cves", []) if (p := cve_page(c)).get("id")]
     story = {"publisher": item.get("publisher", ""), "title": item["title"],
              "summary": f"{item.get('summary', '')} {item.get('excerpt') or ''}".strip()}
-    return "\n\n".join(brief_sources(c, p, [story]) + "".join(f"\nBrief, {k}: {v}" for k in BRIEF_KEYS if (v := (p.get("brief") or {}).get(k)))
-                       for c, p in pages)
+    out = []
+    for c, p in pages:
+        if (kev := p.get("kev")) and CISA_STOCK.search(kev.get("action", "")):
+            p = p | {"kev": kev | {"action": ""}}  # CISA's standard wording, which an upshot mustn't repeat
+        brief = {k: " ".join(s for s in re.split(r"(?<=[.!?])\s+", v) if not CISA_STOCK.search(s))
+                 for k, v in (p.get("brief") or {}).items()}
+        out.append(brief_sources(c, p, [story]) + "".join(f"\nBrief, {k}: {v}" for k in BRIEF_KEYS if (v := brief.get(k))))
+    return "\n\n".join(out)
 
 
+# Phrases of CISA's standard required action ("Apply mitigations per vendor instructions… or discontinue use of the
+# product…"), the same for every listing, so they say nothing about this flaw.
+CISA_STOCK = re.compile(r"vendor instructions|discontinue use|\bBOD \d|Forensics Triage|internet exposure|Stakeholders are responsible", re.I)
 TLDR_CVES = """
 The article itself couldn't be read. In its place you're given the story's title and summary, and what NVD, CISA and the
-digest's CVE pages say about the CVEs it names: treat all of that as the article. Lead with what the story reports."""
+digest's CVE pages say about the CVEs it names: treat all of that as the article. Lead with what the story reports. For
+the action, name the step specific to this product (the fixed version, the setting or workaround), never CISA's standard
+required action ("apply mitigations per vendor instructions… or discontinue use"), and never a deadline."""
 
 
 def add_tldrs(items, texts, limit=TLDR_LIMIT):
@@ -979,6 +990,8 @@ def add_tldrs(items, texts, limit=TLDR_LIMIT):
         except Exception as e:
             print(f"::warning::TL;DR failed for {item['url']}: {e}")
             return item, None, None, from_cves
+        if from_cves:  # CISA's standard wording, should the model repeat it anyway
+            bullets = [b for b in bullets if not CISA_STOCK.search(b)]
         return item, verify_tldr(bullets, text), fix, from_cves
 
     with ThreadPoolExecutor(SCORE_WORKERS) as ex:

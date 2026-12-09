@@ -168,14 +168,17 @@ def test_a_story_whose_article_cant_be_read_is_summarized_from_its_cves(monkeypa
     monkeypatch.setattr(cves, "DIR", tmp_path)
     page = {"id": "CVE-2026-84869", "description": "Files may be executed through an active remote session.",
             "systems": [{"vendor": "connectwise", "product": "screenconnect", "fixed": ["26.6.5.9742"]}],
-            "kev": {"added": "2026-09-11", "due": "2026-09-14", "name": "ScreenConnect Missing Authorization", "action": "Apply mitigations.",
+            "kev": {"added": "2026-09-11", "due": "2026-09-14", "name": "ScreenConnect Missing Authorization",
+                    "action": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
                     "ransomware": False},
-            "brief": {"patch": "Fixed in 26.6.5.9742.", "summary": ""}}
+            "brief": {"patch": "Fixed in 26.6.5.9742.", "summary": "",
+                      "mitigation": "Disable third-party extensions. Follow CISA's Forensics Triage Requirements and evaluate each asset's internet exposure."}}
     (tmp_path / "CVE-2026-84869.json").write_text(json.dumps(page))
     seen = []
     def fake(system, user, schema):
         seen.append((system, json.loads(user)["article"]))
-        return ["Attackers exploit CVE-2026-84869 in ScreenConnect.", "Update to 26.6.5.9742.", "Do it by 2026-09-14.", "Affects 500 MSPs."]
+        return ["Attackers exploit CVE-2026-84869 in ScreenConnect.", "Update to 26.6.5.9742.", "Do it by 2026-09-14.", "Affects 500 MSPs.",
+                "Apply mitigations per vendor instructions or discontinue use."]
     monkeypatch.setattr(build, "llm", fake)
     blocked = {"url": "a", "title": "CVE-2026-84869 in ScreenConnect exploited", "summary": "Huntress saw it exploited.", "cves": ["CVE-2026-84869"]}
     no_cves = {"url": "b", "title": "Vendor credentials abused", "cves": []}
@@ -184,7 +187,11 @@ def test_a_story_whose_article_cant_be_read_is_summarized_from_its_cves(monkeypa
     system, facts = seen[0]
     assert build.TLDR_CVES in system and "26.6.5.9742" in facts and "Huntress saw it exploited." in facts
     assert "2026-09-14" not in facts  # CISA's federal deadline isn't a fact the upshot may use
-    assert blocked["tldr"] == ["Attackers exploit CVE-2026-84869 in ScreenConnect.", "Update to 26.6.5.9742."]  # invented figures dropped
+    assert "Disable third-party extensions." in facts  # the brief's product step stays; CISA's standard wording doesn't
+    assert not any(p in facts for p in ("vendor instructions", "discontinue use", "Forensics Triage", "internet exposure"))
+    assert "never CISA's standard" in system
+    # Invented figures are dropped, and so is CISA's standard wording if the model repeats it.
+    assert blocked["tldr"] == ["Attackers exploit CVE-2026-84869 in ScreenConnect.", "Update to 26.6.5.9742."]
     assert blocked["tldr_from"] == "cves"
     assert "tldr" not in no_cves and "tldr" not in no_page
     # Once the article can be read, its upshot replaces the CVEs' one; one that fails the check doesn't.
