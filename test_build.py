@@ -28,6 +28,25 @@ def test_a_trailing_slash_is_the_same_story_but_stays_in_its_link():
     assert [c["url"] for c in out] == ["https://e.com/new/"]
 
 
+def test_candidates_skip_links_with_nothing_to_read():
+    now = datetime.now(timezone.utc)
+    links = [
+        "https://news.ycombinator.com/item?id=50471668",  # Ask HN
+        "https://status.cloud.microsoft/",
+        "https://developer.apple.com/system-status/",
+        "https://www.githubstatus.com/status/incidents",
+        "https://github.com/openai/math/blob/main/paper.PDF",
+        "https://www.youtube.com/watch?v=IRK8h67ol7Q",
+        "https://youtu.be/IRK8h67ol7Q",
+        "https://vimeo.com/123",
+        "https://blog.e.com/status-of-rust",  # a word in a slug, not a status page
+        "https://e.com/article",
+    ]
+    entries = [{"link": u, "title": "T", "published_parsed": now.timetuple()} for u in links]
+    out = build.candidates("P", entries, {}, now - timedelta(days=3))
+    assert sorted(c["url"] for c in out) == ["https://blog.e.com/status-of-rust", "https://e.com/article"]
+
+
 def test_opml_parses():
     feeds = build.read_opml(build.ROOT / "feeds.opml")
     assert feeds and all(url.startswith("https://") for _, url in feeds)
