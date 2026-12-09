@@ -548,3 +548,12 @@ The read-source color options were rendered with one source read out of three. I
 **Rules:**
 - Render a read-state style in the state real readers will see most: here, nearly everything read.
 - Ask whether a read link still has to look like a link before changing its color; a faded icon keeps it one.
+
+## 2026-12-09 — Force a flake by delaying one step, when load alone won't reproduce it
+
+None of issue #335's three live smoke flakes failed in 210 runs under CPU stress (4 pinned cores, up to 12 busy loops). Each was forced instead by delaying one step with an init script: the frame's message handling (Space's scroll, 18 of 20 failed), the article fetch (the text size test's detached frame, 3 of 240), or the slide's length (the phone topics test, 9 of 10). All three were test bugs: a fixed wait for a smooth scroll, an ask of the loading card's frame, and a check for an animation while it runs.
+
+**Rules:**
+- When load doesn't reproduce a flake, find the step whose timing it depends on and delay that step alone, then run the old and fixed tests against the same delay.
+- Never wait a fixed time for an animation or scroll, or look for one among running animations: wait for its end state, or record its `transitionrun` from before the action.
+- Before asking the reader's frame anything, wait for content only its final frame holds; the loading card's frame goes when the fetch lands.

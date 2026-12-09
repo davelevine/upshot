@@ -303,11 +303,12 @@ def test_phones_open_on_the_topics(browser):
             assert pg.evaluate("""([x, y, f]) => { const t = document.elementFromPoint(x, y);  // Security's fold sits in its row
               return (t?.closest('.filter-btn') || t?.closest('.f-parent')?.querySelector('.filter-btn'))?.dataset.f === f; }""",
                                [x, box["y"] + box["height"] / 2, row.get_attribute("data-f")]), x
+    # Noted as they start, not looked for while running: on a loaded runner the slide (0.28s) can be over before a check.
+    pg.evaluate("window.runs = []; addEventListener('transitionrun', e => runs.push(e.target.id + ' ' + e.propertyName))")
     pg.tap("#filters .filter-btn[data-f='security']")
-    # It slides in over the topics, the way a story slides over the list, rather than jumping.
-    pg.wait_for_function("() => document.getAnimations().some(a => a.transitionProperty === 'transform' && a.effect.target?.id === 'col')")
-    # The header crossfades with it: the wordmark out, the list's chevron and name in, together.
-    pg.wait_for_function("() => document.getAnimations().some(a => a.transitionProperty === 'opacity' && a.effect.target?.id === 'list-name')")
+    # It slides in over the topics, the way a story slides over the list, rather than jumping, and the header crossfades
+    # with it: the wordmark out, the list's chevron and name in, together.
+    assert until(pg, "runs.includes('col transform') && runs.includes('list-name opacity')"), pg.evaluate("runs")
     pg.wait_for_function("() => document.getElementById('col').getBoundingClientRect().left === 0")
     pg.wait_for_function("() => +getComputedStyle(document.querySelector('.logo-h')).opacity === 0 && document.querySelector('.logo-h').inert")
     assert pg.evaluate(shown_, "#search-btn") == 1 and not pg.evaluate("document.getElementById('search-btn').inert")
@@ -978,6 +979,19 @@ def frame_scroll(pg):
     return pg.frames[-1].evaluate("scrollY")  # the article's frame, the page's last
 
 
+def scrolled_from(pg, start, timeout=5000):
+    """The article frame's scroll once a smooth scroll away from `start` has finished. Not a fixed wait: the scroll starts
+    when the frame's own process takes the page's message, which a loaded runner can hold up for half a second or more."""
+    last = start
+    for _ in range(timeout // 100):
+        pg.wait_for_timeout(100)
+        now = frame_scroll(pg)
+        if now == last != start:
+            return now
+        last = now
+    return last
+
+
 def test_space_pages_the_article_then_opens_the_next_unread(browser):
     """Space scrolls the open article a screen at a time, from the list or from inside the article; at its end it opens the
     next unread story, skipping read ones. Shift Space scrolls back. With nothing open, Space opens the next unread."""
@@ -989,12 +1003,10 @@ def test_space_pages_the_article_then_opens_the_next_unread(browser):
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     pg.locator("a.card").first.focus()  # docked, the keyboard stays in the list
     pg.keyboard.press(" ")
-    pg.wait_for_timeout(600)  # the smooth scroll
-    down = frame_scroll(pg)
+    down = scrolled_from(pg, 0)
     assert down > 300 and pg.evaluate("readerFor") == urls[0], "a screen down, in the frame, on the same story"
     pg.keyboard.press("Shift+ ")
-    pg.wait_for_timeout(600)
-    assert frame_scroll(pg) < down, "Shift Space goes back up"
+    assert scrolled_from(pg, down) < down, "Shift Space goes back up"
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
     frame.locator("main p").first.click()  # from inside the article too
     for _ in range(40):
@@ -1058,14 +1070,13 @@ def test_fluid_width_widens_the_docked_reader(browser, width):
     wherever the pane has room. (8% margins, as Feedbin's, left a 759px pane's column the same width.)"""
     pg = open_site(browser, viewport={"width": width, "height": 900})
     pg.evaluate("openReader(shown[0])")
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    pg.frame_locator("#reader-body iframe:not(.loading)").locator("p", has_text="Paragraph 29").wait_for()  # the article's frame
     main = lambda: pg.frames[-1].evaluate("(() => { const m = document.querySelector('main'), cs = getComputedStyle(m); return [innerWidth, m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; })()")
     pane, fixed = main()
     pg.evaluate("$('format-fluid').click()")
-    pg.wait_for_timeout(500)  # past the glide
-    _, fluid = main()
+    # Polled, not a fixed wait past the glide: the glide starts when the frame's own process takes the page's message.
+    assert any(main()[1] > fixed + 30 or pg.wait_for_timeout(100) for _ in range(50)), (width, pane, fixed, main())
     assert pane - 2 * 24 > fixed + 1, "the list leaves the reader more than its column, even at 1280 (a 320px list there)"
-    assert fluid > fixed + 30, (width, pane, fixed, fluid)
     assert pg.problems == []
 
 
@@ -1352,7 +1363,9 @@ def test_share_opens_the_share_sheet_on_a_phone(browser):
 
 
 def test_reader_links_are_short_and_survive_a_reload(browser):
-    pg = browser.new_context(viewport={"width": 1300, "height": 900}).new_page()
+    ctx = browser.new_context(viewport={"width": 1300, "height": 900})
+    ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": BODY}))
+    pg = ctx.new_page()
     pg.goto(URL)
     enter_list(pg)
     card = pg.locator("a.card").first
@@ -1365,8 +1378,9 @@ def test_reader_links_are_short_and_survive_a_reload(browser):
     pg.wait_for_function(f"location.pathname !== {path!r}")
     assert pg.evaluate("location.pathname").startswith("/read/")
     pg.goto(URL.rstrip("/") + path)  # a shared link opens that story
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
-    assert pg.frame_locator("#reader-body iframe:not(.loading)").locator("h1 a").get_attribute("href") == url
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    frame.locator("p", has_text="Paragraph 29").wait_for()  # the article's frame, not the loading card's, which goes mid-ask
+    assert frame.locator("h1 a").get_attribute("href") == url
     pg.keyboard.press("Escape")
     pg.wait_for_function("!document.body.classList.contains('reading')")
     assert pg.evaluate("location.pathname") == "/"
@@ -1444,12 +1458,14 @@ def test_reader_bar_after_feedbin(browser):
 
 def test_text_size_steps_and_is_remembered(browser):
     ctx = browser.new_context(viewport={"width": 412, "height": 800}, is_mobile=True, has_touch=True)
+    ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": BODY}))
     pg = ctx.new_page()
     pg.goto(URL)
     enter_list(pg)
     pg.locator("a.card").first.tap()
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
-    frame.locator("h1").wait_for()
+    # The article's own frame, not the card shown while it loads: that one goes when the fetch lands (detached mid-ask).
+    frame.locator("p", has_text="Paragraph 29").wait_for()
     size = lambda: frame.locator("body").evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
     start = size()
     pg.locator("#reader-format").tap()
@@ -1464,8 +1480,8 @@ def test_text_size_steps_and_is_remembered(browser):
     pg.keyboard.press("Escape")  # closes the panel, not the reader
     assert not pg.locator("#format-pop").is_visible() and pg.evaluate("document.body.classList.contains('reading')")
     pg.reload()
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
-    assert pg.frame_locator("#reader-body iframe:not(.loading)").locator("html").get_attribute("data-size") == "2"
+    frame.locator("p", has_text="Paragraph 29").wait_for()
+    assert frame.locator("html").get_attribute("data-size") == "2"
     pg.locator("#reader-format").tap()
     pg.mouse.click(200, 600)  # a tap on the article closes the panel
     pg.wait_for_function("() => document.getElementById('format-pop').hidden")
