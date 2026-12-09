@@ -30,6 +30,26 @@
   },
   {
    "date": "2026-12-09",
+   "published": "2026-12-09T14:23:45+00:00",
+   "title": "Hackers Target Ivanti ITSM a Day After Max-Severity Flaw Comes to Light",
+   "url": "https://www.securityweek.com/hackers-target-ivanti-itsm-a-day-after-max-severity-flaw-comes-to-light/",
+   "publisher": "SecurityWeek",
+   "cves": [
+    "CVE-2026-126124"
+   ],
+   "category": "security",
+   "summary": "A honeypot captured an exploit attempt against Ivanti ITSM a day after a CVSS 10 flaw was disclosed; the targeted bug remains unclear.",
+   "relevance": 8,
+   "added": "2026-12-09T14:27:43+00:00",
+   "minutes": 1,
+   "tldr": [
+    "Previdian reported an exploitation attempt against Ivanti ITSM, a day after CVE-2026-126124, a CVSS 10 flaw, was disclosed.",
+    "The unauthenticated remote code execution flaw, caused by insecure deserialization, affects ITSM, including on-premises deployments.",
+    "Patch with ITSM version 2026.3.1.3 or the November 2026 security update for on-premises versions 2025.3, 2025.4, 2026.1 and 2026.2."
+   ]
+  },
+  {
+   "date": "2026-12-09",
    "published": "2026-12-09T09:44:22+00:00",
    "title": "Microsoft fixes boot issues caused by recent Windows updates",
    "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-fixes-boot-issues-caused-by-recent-windows-updates/",
@@ -81,6 +101,25 @@
    "tldr": [
     "Uber tests agent skills by running the same prompts with and without the skill and having a blind judge pick the better output.",
     "Uber’s aifx CLI merges six settings layers into each agent’s config, and teams can publish domain skills after one peer approval and a CI check."
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "published": "2026-12-09T14:08:00+00:00",
+   "title": "PayPal MCP Gateway Handles 3.6M Tool Calls Across Nearly 200 Servers",
+   "url": "https://www.infoq.com/news/2026/12/paypal-mcp-gateway-tool/",
+   "publisher": "InfoQ",
+   "cves": [],
+   "category": "infrastructure",
+   "summary": "PayPal built an enterprise MCP gateway that centralizes connectivity, identity, authorization and discovery for nearly 200 servers and 3,318 tools.",
+   "relevance": 6,
+   "added": "2026-12-09T14:27:43+00:00",
+   "minutes": 2,
+   "tldr": [
+    "PayPal’s enterprise MCP gateway connects nearly 200 active MCP servers and 3,318 callable tools, handling more than 3.6 million tool calls.",
+    "The gateway centralizes identity, authorization, and discovery for employees, internal agents, and approved external clients, revalidating access before execution.",
+    "Teams onboard servers as Docker images or API contracts, with source checks, metadata inspection, and manual review for sensitive servers.",
+    "Instead of loading thousands of tool schemas, the gateway exposes tool_search and execute_tool meta-tools to address context overhead."
    ]
   },
   {
@@ -8564,7 +8603,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T13:27:58+00:00",
+ "generated_at": "2026-12-09T14:28:11+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -9854,6 +9893,28 @@
    ],
    "trending": true,
    "poc": "2026-11-25"
+  },
+  "CVE-2026-126124": {
+   "name": "Deserialization of untrusted data",
+   "cvss": {
+    "score": 10.0,
+    "severity": "Critical"
+   },
+   "latest": "2026-12-09T14:23:45+00:00",
+   "last": [
+    "scores",
+    "Ivanti scored it CVSS 10.0 Critical",
+    "2026-12-08T16:17:56.407+00:00"
+   ],
+   "status": [
+    "scores",
+    "Ivanti scored it CVSS 10.0 Critical",
+    "2026-12-08T16:17:56.407+00:00"
+   ],
+   "sys": [
+    "Ivanti / IT Service Management",
+    "Ivanti / Ivanti IT Service Management (On-Prem)"
+   ]
   },
   "CVE-2026-127148": {
    "name": "Out-of-bounds write",
