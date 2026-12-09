@@ -98,6 +98,18 @@ function withNonce(res) {
   return out;
 }
 
+// data.json, parsed once per isolate and again only when a build changes it (its ETag), so a page doesn't parse megabytes
+// of JSON on every request. Asked with If-None-Match, the asset comes back as an empty 304 while it's unchanged.
+let parsed = { etag: null, data: null };
+export async function siteData(env, url) {
+  const res = await env.ASSETS.fetch(new Request(new URL('/data.json', url), { headers: parsed.etag ? { 'If-None-Match': parsed.etag } : {} })).catch(() => null);
+  const etag = res?.headers.get('ETag');
+  if (res?.status === 304 || (etag && etag === parsed.etag)) { res.body?.cancel(); return parsed.data; }
+  const data = res?.ok ? await res.json().catch(() => null) : null;
+  if (data) parsed = { etag, data };
+  return data;
+}
+
 // Reader links (/read/<slug>) serve the home page (site/_redirects), so a shared link would unfurl as the site. This names
 // the story instead: its headline and summary in the title, description and link-preview tags. The slug rules are
 // app.js's; tests/read.test.js keeps the two in step.
@@ -110,10 +122,11 @@ export const storyFor = (items, slug) => items.find(i => [slugBase(i.title), sho
 async function storyPage(request, env, res) {
   const url = new URL(request.url);
   let slug;
-  try { slug = decodeURIComponent(url.pathname.slice('/read/'.length)); } catch { return res; }
-  const data = await env.ASSETS.fetch(new URL('/data.json', url)).then(r => r.json()).catch(() => null);
-  const item = data && storyFor(data.items || [], slug);
-  return item ? named(res, url, item.title, item.summary) : res;
+  try { slug = decodeURIComponent(url.pathname.slice('/read/'.length)); } catch { return notFound(res); }
+  const data = await siteData(env, url);
+  if (!data) return res;
+  const item = storyFor(data.items || [], slug);
+  return item ? named(res, url, item.title, item.summary) : notFound(res);
 }
 // CVE pages (/cve/<ID>) likewise: the CVE and its name, with its scores as the description.
 export const cveText = (id, c) => ({
@@ -123,9 +136,10 @@ export const cveText = (id, c) => ({
 });
 async function cvePage(request, env, res) {
   const url = new URL(request.url), id = url.pathname.slice('/cve/'.length).toUpperCase();
-  const data = await env.ASSETS.fetch(new URL('/data.json', url)).then(r => r.json()).catch(() => null);
-  const c = data?.cves?.[id];
-  if (!c) return res;
+  const data = await siteData(env, url);
+  if (!data) return res;
+  const c = data.cves?.[id];
+  if (!c) return notFound(res);
   const { title, description } = cveText(id, c);
   return named(res, url, title, description);
 }
@@ -134,13 +148,21 @@ async function cvePage(request, env, res) {
 export const weekText = e => ({ title: `${e.headline} \u00b7 The Weekly Upshot`, description: e.lead });
 async function weekPage(request, env, res) {
   const url = new URL(request.url), week = url.pathname.slice('/week/'.length);
-  if (!/^\d{4}-\d\d-\d\d$/.test(week)) return res;
-  const data = await env.ASSETS.fetch(new URL('/data.json', url)).then(r => r.json()).catch(() => null);
-  const e = data?.editions?.find(x => x.week === week);
-  if (!e) return res;
+  if (!/^\d{4}-\d\d-\d\d$/.test(week)) return notFound(res);
+  const data = await siteData(env, url);
+  if (!data) return res;
+  const e = data.editions?.find(x => x.week === week);
+  if (!e) return notFound(res);
   const ed = await env.ASSETS.fetch(new URL(`/weeks/${week}.json`, url)).then(r => r.json()).catch(() => null);
   const { title, description } = weekText(e);
   return named(res, url, title, description, ed?.image?.src);
+}
+// A story, CVE or edition the site doesn't have (it has left, or never was): the page still loads, and app.js says so, but
+// as a 404 that link previews and search engines don't take for the home page. Only a full page: a 304 passes as it is.
+function notFound(res) {
+  if (res.status !== 200 || !res.headers.get('Content-Type')?.startsWith('text/html')) return res;
+  return new HTMLRewriter().on('head', { element: el => el.append('<meta name="robots" content="noindex">', { html: true }) })
+    .transform(new Response(res.body, { status: 404, headers: res.headers }));
 }
 function named(res, url, title, description, image) {
   if (!res.headers.get('Content-Type')?.startsWith('text/html')) return res;
@@ -190,7 +212,7 @@ async function stackFeed(request, env, ctx) {
   const key = new Request(`${url.origin}/stack-feed?${Stack.toQuery(st)}`);
   const hit = edge && await edge.match(key);
   if (hit) return hit;
-  const [data, names] = await Promise.all(['/data.json', '/stack-names.json'].map(p => env.ASSETS.fetch(new URL(p, url)).then(r => (r.ok ? r.json() : null)).catch(() => null)));
+  const [data, names] = await Promise.all([siteData(env, url), env.ASSETS.fetch(new URL('/stack-names.json', url)).then(r => (r.ok ? r.json() : null)).catch(() => null)]);
   if (!data) return new Response('The stories are unavailable right now.', { status: 503 });
   const ix = Stack.aliasIndex(names?.aliases), cves = data.cves || {}, csOf = i => (i.cves || []).map(c => cves[c]).filter(Boolean);
   const set = st.terms.length + st.not.length + st.signals.length > 0;

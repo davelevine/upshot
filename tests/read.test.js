@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
-import worker, { cveText, dispatchBuild, keyFor, storyFor, weekText } from '../worker.js';
+import worker, { cveText, dispatchBuild, keyFor, siteData, storyFor, weekText } from '../worker.js';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -472,6 +472,49 @@ test('pages get a fresh CSP nonce for Cloudflare\'s injected script; files and t
   assert.equal(await a.text(), '<p>page</p>');
   assert.equal((await get('/data.json')).headers.get('Content-Security-Policy'), CSP);
   assert.equal((await (await get('/api/read?url=x')).json()).reason, 'pending');
+});
+
+test('the Worker parses data.json again only when its ETag changes', async () => {
+  let etag = '"v1"', parses = 0, honors304 = true;
+  class Counted extends Response { json() { parses++; return super.json(); } }
+  const env = { ASSETS: { fetch: async req => (honors304 && req.headers.get('If-None-Match') === etag ? new Response(null, { status: 304, headers: { ETag: etag } })
+    : new Counted(JSON.stringify({ items: [], v: etag }), { headers: { ETag: etag, 'Content-Type': 'application/json' } })) } };
+  const url = new URL('https://site.test/read/x');
+  assert.equal((await siteData(env, url)).v, '"v1"');
+  assert.equal((await siteData(env, url)).v, '"v1"');
+  assert.equal(parses, 1, 'a 304 reuses the parsed copy');
+  honors304 = false;
+  assert.equal((await siteData(env, url)).v, '"v1"');
+  assert.equal(parses, 1, 'so does a 200 with the same ETag');
+  etag = '"v2"';
+  assert.equal((await siteData(env, url)).v, '"v2"');
+  assert.equal(parses, 2, 'a new build is parsed once');
+  assert.equal(await siteData({ ASSETS: { fetch: async () => new Response('', { status: 500 }) } }, url), null);
+});
+
+test('a story, CVE or edition the site doesn\'t have is a 404 page with noindex; one it has is not', async () => {
+  const real = globalThis.HTMLRewriter;
+  // Node has no HTMLRewriter: this one runs only the head handler, which is all notFound uses, and writes what it appends.
+  globalThis.HTMLRewriter = class {
+    handlers = [];
+    on(sel, h) { this.handlers.push([sel, h]); return this; }
+    transform(res) { const out = []; for (const [sel, h] of this.handlers) if (sel === 'head') h.element({ append: html => out.push(html) }); return new Response(out.join(''), res); }
+  };
+  const data = { items: [{ title: 'A story here', url: 'https://x.test/a', summary: 'S' }], cves: { 'CVE-2026-1': {} }, editions: [{ week: '2026-11-30', headline: 'H', lead: 'L' }] };
+  const ASSETS = { fetch: async req => (new URL(req.url).pathname.endsWith('.json') ? Response.json(data)
+    : new Response('<p>page</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) };
+  try {
+    for (const path of ['/read/no-such-story', '/read/%E0%A4%A', '/cve/CVE-2099-0001', '/week/2025-01-06', '/week/nope']) {
+      const res = await worker.fetch(new Request('https://site.test' + path), { ASSETS });
+      assert.equal(res.status, 404, path);
+      assert.equal(await res.text(), '<meta name="robots" content="noindex">', path);
+    }
+    for (const path of ['/read/a-story-here', '/cve/CVE-2026-1', '/week/2026-11-30']) {
+      const res = await worker.fetch(new Request('https://site.test' + path), { ASSETS });
+      assert.equal(res.status, 200, path);
+      assert.doesNotMatch(await res.text(), /noindex/, path);
+    }
+  } finally { globalThis.HTMLRewriter = real; }
 });
 
 test('the cron dispatches the Build workflow on main, skips without a token, and throws on a refusal', async () => {
