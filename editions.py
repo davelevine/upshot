@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 
 from PIL import Image
 
-from cves import grounded
+from cves import grounded, typeset
 
 DUE_HOUR = 5        # Monday, in the site's time zone: by then Sunday's late stories have landed, and it's out by 6 AM
 CATCH_UP = int(os.environ.get("EDITION_WEEKS") or 2)  # complete weeks written when missing; a one-off run reaches further back
@@ -156,7 +156,9 @@ def write(start, items, cve_info, essentials, remedy, llm, site_url):
     cited = list(dict.fromkeys(u for p in upshot + [q for s in sections for q in s["paragraphs"]] for u in p["cites"]))
     by_url = {i["url"]: i for i in week}
     words = sum(len(p["text"].split()) for p in upshot) + sum(len((q.get("lead", "") + " " + q["text"]).split()) for s in sections for q in s["paragraphs"])
-    return {"week": start, "end": end, "url": f"{site_url}/week/{start}", "headline": headline, "upshot": upshot, "sections": sections,
+    for p in upshot + [q for s in sections for q in s["paragraphs"]]:  # after every check against the stories' wording
+        p.update({k: typeset(p[k]) for k in ("lead", "text") if k in p})
+    return {"week": start, "end": end, "url": f"{site_url}/week/{start}", "headline": typeset(headline), "upshot": upshot, "sections": sections,
             "refs": {u: [by_url[u]["publisher"], by_url[u]["title"]] for u in cited}, "words": words}
 
 

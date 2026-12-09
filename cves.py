@@ -241,7 +241,9 @@ five sections, each at most 2 plain sentences and 45 words:
 - impact: what an attacker gains, and who is exposed.
 - exploitation: who is exploiting it and since when, or that public exploit code exists.
 - patch: the fixed versions, or that there is no fix or the product is end of life.
-- mitigation: what to do now, in plain words; for a flaw on CISA's list, its required action, without the directive's name.
+- mitigation: what to do now for this product, in plain words: the setting, workaround or check that applies to it.
+  CISA's required action is generic ("apply mitigations per vendor instructions… or discontinue use"): use it only for a
+  step specific to the product, never its standard wording, and never name a deadline.
 Use only facts in the sources: never add a version, number, date or name that isn't there, and copy any you use exactly.
 Where the sources don't cover a section, return "" for it: never write that the sources don't say. Don't refer to "the
 sources", NVD or CISA as speakers unless attributing a claim matters. No hype, no markdown, no URLs."""
@@ -260,7 +262,7 @@ def brief_sources(cve, page, stories):
              cvss and f"CVSS {cvss['score']} {cvss['severity']}: {cvss['vector']}",
              page.get("systems") and "Affected: " + "; ".join(f"{s['vendor']} {s['product']}".replace("_", " ") + (f" (fixed in {', '.join(s['fixed'])})" if s["fixed"] else "")
                                                                for s in page["systems"][:12]),
-             kev and f"CISA catalog: listed {kev['added']} as \"{kev['name']}\"; required action: {kev.get('action', '')}; due {kev['due']}; "
+             kev and f"CISA catalog: listed {kev['added']} as \"{kev['name']}\"; required action: {kev.get('action', '')}; "
                      f"known ransomware use: {'yes' if kev['ransomware'] else 'unknown'}",
              ssvc and f"CISA SSVC rating: exploitation {ssvc['exploitation']}, automatable {ssvc['automatable']}, technical impact {ssvc['impact']}",
              code and f"Public exploit code exists {' and '.join(code)}",
@@ -278,11 +280,41 @@ def grounded(text, sources):
     return " ".join(keep)
 
 
+MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+DAY_FIRST = re.compile(rf"\b(\d{{1,2}}) ({MONTHS})(?: (\d{{4}}))?\b")
+# British spellings the model copies from its sources, as whole words. -ise stems take -ize's endings; a general -ise
+# rule would also catch "advise", "raised" and "enterprise".
+IZE_STEMS = ("organ recogn real priorit optim initial author util standard custom minim maxim modern summar emphas critic "
+             "categor visual serial deserial virtual container normal synchron token local parallel annual capital character "
+             "monet subsid central decentral general special stabil legal final neutral formal personal commercial industrial "
+             "mobil polar sanit apolog memor jeopard weapon").split()
+SPELLINGS = {f"{s}is{e}": f"{s}iz{e}" for s in IZE_STEMS for e in ("e", "ed", "es", "ing", "er", "ers", "ation", "ations")}
+# Not "centre", "defence", "licence" or "labour": British names keep them (National Cyber Security Centre, Ministry of
+# Defence, the Labour Party). Not "analyses", which is also the plural of "analysis".
+SPELLINGS |= {f"{w}our{e}": f"{w}or{e}" for w in ("behavi", "col", "fav", "hon", "neighb", "rum", "flav") for e in ("", "s", "ed", "ing")}
+SPELLINGS |= {f"{w}{e}": f"{u}{e}" for w, u in (("analys", "analyz"), ("paralys", "paralyz"), ("practis", "practic"))
+              for e in ("e", "ed", "ing")} | {"practises": "practices"}
+SPELLINGS |= {f"{w}ll{e}": f"{w}l{e}" for w in ("mode", "labe", "signa", "trave", "fue") for e in ("ed", "ing")}
+SPELLINGS |= {"favourite": "favorite", "favourites": "favorites", "offence": "offense", "catalogue": "catalog", "catalogues": "catalogs", "programme": "program",
+              "programmes": "programs", "whilst": "while"}
+SPELLING = re.compile(r"\b(" + "|".join(sorted(SPELLINGS, key=len, reverse=True)) + r")\b", re.I)
+
+
+def typeset(s):
+    """Written text in the site's typography and American English: an apostrophe between letters curly ("don't" is
+    "don’t"), dates month first ("5 December 2026" is "December 5, 2026"), and British spellings American. Runs after
+    any check against sources, which hold the original wording."""
+    s = re.sub(r"(?<=\w)'(?=\w)", "’", s or "")
+    s = DAY_FIRST.sub(lambda m: f"{m[2]} {m[1]}" + (f", {m[3]}" if m[3] else ""), s)
+    american = lambda m: SPELLINGS[m[1].lower()].capitalize() if m[1][0].isupper() else SPELLINGS[m[1].lower()]
+    return SPELLING.sub(american, s)
+
+
 def write_brief(llm, cve, page, stories):
     """The brief, checked: a sentence with a figure not in its sources is dropped, and a section left empty is ""."""
     src = brief_sources(cve, page, stories)
     out = llm(BRIEF_PROMPT, src, BRIEF_SCHEMA, whole=True)
-    page["brief"] = {k: grounded(out.get(k, ""), src) for k in BRIEF_KEYS}
+    page["brief"] = {k: typeset(grounded(out.get(k, ""), src)) for k in BRIEF_KEYS}
     page["brief_of"] = hashlib.sha1(src.encode()).hexdigest()
 
 

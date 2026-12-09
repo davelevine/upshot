@@ -153,7 +153,7 @@ def test_add_tldrs_writes_once_and_retries_failures(monkeypatch):
     items = [{"url": "a", "title": "A"}, {"url": "b", "title": "fail"}, {"url": "c", "title": "C", "tldr": ["old"]}, {"url": "d", "title": "D"}]
     texts = {"a": "Released 5 May; upgrade to 2.1.", "b": "fail", "c": "x", "d": "nothing numeric here"}
     build.add_tldrs(items, texts)
-    assert items[0]["tldr"] == ["It happened on 5 May.", "Patch to 2.1 now."]
+    assert items[0]["tldr"] == ["It happened on May 5.", "Patch to 2.1 now."]  # checked against "5 May", then set month first
     assert "tldr" not in items[1]           # failed: tried again next build
     assert items[2]["tldr"] == ["old"]      # written once, never redone
     assert items[3]["tldr"] == []           # figures not in the article: kept out, and not retried
@@ -833,3 +833,14 @@ def test_rss_items_carry_the_upshot_and_what_to_do():
 def test_written_text_gets_curly_apostrophes_and_leaves_quotes_alone():
     assert build.typeset("Don't patch the server's core") == "Don’t patch the server’s core"
     assert build.typeset("'quoted' 90's") == "'quoted' 90’s"  # between letters or digits only
+
+
+def test_written_text_gets_month_first_dates_and_american_spellings():
+    t = build.typeset
+    assert t("On 5 December, and 16 November 2026") == "On December 5, and November 16, 2026"
+    assert t("Initialisation, annualised, practising, behaviour") == "Initialization, annualized, practicing, behavior"
+    assert t("Modelled signalling at 178 organisations") == "Modeled signaling at 178 organizations"
+    # left alone: British names, the plural of "analysis", and -ise words that are American too
+    keep = "the National Cyber Security Centre, the Ministry of Defence, Labour, analyses, advised, raised, enterprise"
+    assert t(keep) == keep
+

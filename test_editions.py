@@ -202,3 +202,14 @@ def test_an_edition_whose_headline_strays_waits_for_the_next_build():
     assert editions.write("2026-11-30", WEEK, {}, set(), {}, llm, "s") is None
     out["headline"] = "Story 0 ships 3.2.1"
     assert editions.write("2026-11-30", WEEK, {}, set(), {}, llm, "s")["headline"] == "Story 0 ships 3.2.1"
+
+
+def test_edition_text_is_typeset_after_its_checks():
+    week = [story(0, "2026-11-30", title="Rust 1.100 stabilises the never type", summary="Rust 1.100 stabilises it on 1 December.")]
+    out = {"headline": "Rust 1.100 stabilises the never type",
+           "upshot": [{"text": "Rust 1.100 stabilises it on 1 December.", "cites": [0]}, {"text": "Teams' code changes little.", "cites": [0]}],
+           "sections": [{"key": "security", "paragraphs": [{"lead": "Rust's behaviour", "text": "Out on 1 December.", "cites": [0]}]}]}
+    ed = editions.write("2026-11-30", week, {}, set(), {}, fake_llm(out)[0], "https://site.test")
+    assert ed["headline"] == "Rust 1.100 stabilizes the never type"
+    assert [p["text"] for p in ed["upshot"]] == ["Rust 1.100 stabilizes it on December 1.", "Teams' code changes little."]  # after an s: left straight
+    assert ed["sections"][0]["paragraphs"][0] == {"lead": "Rust’s behavior", "text": "Out on December 1.", "cites": ["https://x.test/0"]}
