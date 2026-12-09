@@ -5199,7 +5199,10 @@ def test_wcag_newcomers(browser, scheme):
     assert desk.problems == [] and ph.problems == []
 
 
-KEPT_ARTICLES = "async () => (await (await caches.open('upshot-articles-1')).keys()).map(k => new URL(k.url).searchParams.get('url'))"
+SW = open(os.path.join(os.path.dirname(__file__), "..", "site", "sw.js")).read()
+ARTICLE_CACHE = "upshot-articles-" + re.search(r"^const VERSION = (\d+);", SW, re.M)[1]  # sw.js's ARTICLES
+assert "ARTICLES = `upshot-articles-${VERSION}`" in SW
+KEPT_ARTICLES = f"async () => (await (await caches.open('{ARTICLE_CACHE}')).keys()).map(k => new URL(k.url).searchParams.get('url'))"
 
 
 def test_offline_reading(browser):
