@@ -30,6 +30,7 @@ docked.addEventListener('change', watchEnd);
 let tz, iconArt = {}, icons = new Set(), items = [], editions = [], cveInfo = {}, filter = 'all', shown = [], limit = PAGE, generatedAt = null, picks = new Map();  // picks: url -> what to do
 const NAMES = { all: 'All', weekly: 'The Weekly Upshot', essentials: 'Essentials', exploited: 'Exploited', later: 'Read later', tracked: 'Tracked', stack: 'Exposure', ...CATS };
 const label = f => NAMES[f];
+const ABOUT = '/about';  // the About page's address, which is also its key in the reader
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
 const listed = i => !!i.exploited && ageMins(i) < EXPLOITED_DAYS * 1440;
@@ -424,6 +425,17 @@ function highlight(text, q) {
 
 const SEC_LISTS = ['exploited', 'tracked', 'stack'];
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const EDITION_ICON = '<svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V9"/><path d="M5 4v15a1 1 0 0 0 1 1h13"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
+// Each list's icon: the sidebar's, and the welcome's and About's beside the list's name.
+const MARKS = {
+  all: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  weekly: EDITION_ICON,
+  essentials: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+  later: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+  exploited: '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  tracked: '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>',
+  stack: STACK_ICON,
+};
 function renderFilters() {
   // Unread stories, as in a feed reader: the counts go down as you read. Topics with stories stay listed at 0.
   const counts = {}, unread = {}, unreadAll = items.filter(isUnread).length;
@@ -437,26 +449,27 @@ function renderFilters() {
   const saved = items.filter(i => isSaved(i.url)).length + goneStories().length;
   const focused = $('filters').contains(document.activeElement) && document.activeElement.dataset.f;  // the buttons are redrawn: focus goes to the new one
   // Security's own lists sit under it, folded away or not as the reader left them, and open while one of them shows.
-  const secLists = (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>') : '') +
+  const secLists = (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, MARKS.exploited) : '') +
     // Tracked comes and goes, like Essentials: listed once a CVE is tracked, and while it shows, so untracking the last
     // one leaves the list where it is.
-    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>') : '') +
-    btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, STACK_ICON);
+    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, MARKS.tracked) : '') +
+    btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, MARKS.stack);
   const secOpen = localStorage.getItem('secFold') !== '1' || SEC_LISTS.includes(filter);
   const security = n => `<div class="f-parent">${btn('security', 0, '<span class="dot" style="--c:var(--cat-security)"></span>', n ? `<span class="sr-only">, ${n} unread</span>` : '')}`
     + `<button type="button" class="f-fold" aria-expanded="${secOpen}" aria-controls="f-sec" aria-label="Security’s lists">${CHEVRON}</button>${n ? `<span class="f-count" aria-hidden="true">${n}</span>` : ''}</div>`
     + `<div class="f-sub" id="f-sec" role="group" aria-label="Security’s lists"${secOpen ? '' : ' hidden'}>${secLists}</div>`;
-  $('filters').innerHTML = btn('all', unreadAll, '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>') +
+  $('filters').innerHTML = btn('all', unreadAll, MARKS.all) +
     // The Weekly Upshot, under All: the week before, each Monday. Counts editions not yet opened.
-    (editions.length ? btn('weekly', editions.filter(e => !isRead(e.url)).length, EDITION_ICON) : '') +
-    (picks.size ? btn('essentials', unreadPicks, '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>') : '') +
+    (editions.length ? btn('weekly', editions.filter(e => !isRead(e.url)).length, MARKS.weekly) : '') +
+    (picks.size ? btn('essentials', unreadPicks, MARKS.essentials) : '') +
     // Read later counts what's saved, read or not: it empties as stories are unsaved, not as they're read. Always listed:
     // it's the reader's own list, not one the news fills, and the bookmark in the reader is otherwise all that tells of it.
-    btn('later', 0, '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+    btn('later', 0, MARKS.later,
       saved ? `<span class="f-count">${saved}<span class="sr-only"> saved</span></span>` : '') +
     '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => counts[c] || filter === c || c === 'security').map(c => c === 'security' ? security(unread[c] || 0) : btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
   if (focused) $('filters').querySelector(`[data-f="${focused}"]`)?.focus();
-  $('list-name').textContent = label(filter);  // phones: the list's name above it, so a filter never makes stories look missing
+  $('list-label').textContent = label(filter);  // phones: the list's name above it, so a filter never makes stories look missing
+  syncIntro();
   syncReadAll();
   // The unread count in the tab, as mail and feed readers have it: it rises when a build lands while the tab is open.
   setTitle(unreadAll);
@@ -680,7 +693,7 @@ function syncHome() {
   $('filters').inert = phone.matches && !home;
   // Faded out: out of reach too. The whole toolbar, not just its buttons: its status strip would otherwise sit, unseen, over
   // the last topics and take their taps.
-  $('list-back').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
+  $('list-back').inert = $('list-info-btn').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
   document.querySelector('.logo-h').inert = phone.matches && !home;
   // An emptied Tracked still comes back: its last CVE untracked while it showed, it was left for another list.
   if (st?.f && st.f !== filter && (exists(st.f) || st.f === 'tracked')) { filter = st.f; renderFilters(); renderItems(); }
@@ -804,6 +817,9 @@ document.addEventListener('visibilitychange', () => {
   if (leftAt && Date.now() - leftAt > AWAY_MS) { lastVisit = leftAt; if (items.length && filter !== 'tracked') renderItems(true); }
 });
 let since = localStorage.getItem('since');
+// A first visit (nothing stored yet) gets the welcome, kept through reloads until a story opens (syncIntro). Set only
+// here, so a reader from before it never sees one.
+if (!since) localStorage.setItem('welcome', '1');
 const kept = new Set(storedList('kept'));
 // Stores a value as JSON, a Set as its list.
 const put = (k, v) => localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v));
@@ -1331,7 +1347,7 @@ let titleUnread = 0;
 function setTitle(unreadAll = titleUnread) {
   titleUnread = unreadAll;
   const ed = readerFor && editions.find(x => x.url === readerFor);
-  const open = readerCve || (ed ? `${NAMES.weekly} \u00b7 ${edRange(ed)}` : readerFor && storyOf(readerFor)?.title);
+  const open = readerCve || (ed ? `${NAMES.weekly} \u00b7 ${edRange(ed)}` : readerFor === ABOUT ? 'About' : readerFor && storyOf(readerFor)?.title);
   document.title = (unreadAll ? `(${unreadAll}) ` : '') + (open ? `${open} \u00b7 Upshot` : filter === 'all' ? 'Upshot \u00b7 The week\u2019s tech news, minus the noise' : `${label(filter)} \u00b7 Upshot`);
 }
 // With a story open beside the list, the list's first stop (shown on focus) jumps to the story, so the keyboard needn't
@@ -1415,7 +1431,7 @@ function syncUnread() {
   $('reader-unread').title = label;
 }
 function toggleRead() {
-  if (!readerFor) return;
+  if (!readerFor || readerFor === ABOUT) return;
   if (isRead(readerFor)) markUnread(readerFor); else markRead(readerFor);
   syncUnread();
   $('status').textContent = isRead(readerFor) ? 'Marked as read' : 'Marked as unread';
@@ -1430,7 +1446,7 @@ function syncLater() {
 }
 function toggleLater() {
   const url = readerFor;
-  if (!url || document.body.classList.contains('edition-open')) return;  // an edition isn't saved: Read later lists stories
+  if (!url || url === ABOUT || document.body.classList.contains('edition-open')) return;  // an edition isn't saved: Read later lists stories
   loadSync();  // another tab's saves first: see loadSync
   const on = isSaved(url) ? 0 : 1;
   if (on && laterFull()) return;
@@ -1674,6 +1690,7 @@ function load() {
     if (!refresh) {  // where the page starts is no move: no slide
       document.body.classList.add('paging');
       syncFromUrl(); syncHome(); showList(false);  // opens on the stories
+      if (phone.matches && localStorage.getItem('welcome')) showWelcome();  // after a story a link opened, which ends it
       nextPaint('paging');
     }
     (window.requestIdleCallback || (f => setTimeout(f, 1000)))(prefetchArticles);  // the new top stories, after a refresh too
@@ -2080,7 +2097,7 @@ const slugFor = url => [...slugs].find(([, u]) => u === url)?.[0] ?? (i => i && 
 // and one with only the headline's words, once a later story shares them, finds the earliest, which had them alone.
 const storyBySlug = slug => items.find(i => [slugBase(i.title), shortHash(i.url)].filter(Boolean).join('-') === slug)
   ?? items.filter(i => slugBase(i.title) === slug).sort((a, b) => Date.parse(a.published || a.date) - Date.parse(b.published || b.date))[0];
-const readPath = url => { const e = editions.find(x => x.url === url); return e ? `/week/${e.week}` : '/read/' + slugFor(url); };
+const readPath = url => { if (url === ABOUT) return ABOUT; const e = editions.find(x => x.url === url); return e ? `/week/${e.week}` : '/read/' + slugFor(url); };
 // Articles fetched this visit, so reopening one is instant; only full articles, since a pending one may arrive later.
 const articles = new Map();
 // One request per article at a time: the reader and the prefetch below share it, so opening a story that's on its way
@@ -2116,25 +2133,28 @@ function openReader(i, { fromHash = false } = {}) {
   setTitle();
   sayQuietly(`Opened ${i.title}`);  // to screen readers only: the reader's body isn't a live region, or it would read the whole story
   findAudio(i.url);
-  markRead(i.url);
+  if (!i.about) markRead(i.url);  // About is never unread
+  if (!i.about && localStorage.getItem('welcome')) { localStorage.removeItem('welcome'); syncIntro(); }  // a story opened: welcomed
   syncUnread();
   syncLater();
   const why = picks.get(i.url);
   document.body.classList.toggle('edition-open', !!i.edition);
-  const icon = i.edition ? { has: true, src: '/icon-192.png', art: '', mono: 'U' } : iconFor(i.publisher);
+  document.body.classList.toggle('about-open', !!i.about);
+  const icon = i.edition ? { has: true, src: '/icon-192.png', art: '', mono: 'U' } : i.about ? { has: false, art: '', mono: '' } : iconFor(i.publisher);
   $('reader-icon').hidden = !icon.has;
   if (icon.has) $('reader-icon').src = icon.src;
   $('reader-icon').dataset.art = icon.art;
-  $('reader-mono').hidden = icon.has;
+  $('reader-mono').hidden = icon.has || !!i.about;  // About's headline names it
   $('reader-mono').textContent = icon.mono;
-  $('reader-source').textContent = source(i);
+  $('reader-source').textContent = i.about ? '' : source(i);
   const at = shown.findIndex(x => x.url === i.url);
   $('reader-prev').disabled = at <= 0;
   $('reader-next').disabled = at < 0 || at >= shown.length - 1;
   // Back into the story just closed: its frame is still there, scrolled where it was. Otherwise a stored article shows at
   // once, and a new one shows its card until the fetch upgrades it.
   const again = frameFor === i.url && articles.has(i.url) && $('reader-body').querySelector('iframe:not(.loading)');
-  if (!again) showInReader(i, articles.has(i.url) ? articles.get(i.url).content : storyCard(i, 'Loading the full story…', true), why,
+  if (i.about) $('reader-body').replaceChildren(aboutPage());  // drawn on the page, as a CVE's is
+  else if (!again) showInReader(i, articles.has(i.url) ? articles.get(i.url).content : storyCard(i, 'Loading the full story…', true), why,
     articles.get(i.url)?.minutes, articles.get(i.url)?.byline);
   frameFor = i.url;
   document.body.classList.add('reading');
@@ -2146,7 +2166,7 @@ function openReader(i, { fromHash = false } = {}) {
   if ((fresh || fromCve || fromEdition) && !fromHash) history.pushState({ reader: true, pushed: true }, '', readPath(i.url) + location.search);
   else history.replaceState({ ...history.state, reader: true }, '', readPath(i.url) + location.search);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });  // no ring after a tap; docked, focus stays in the list
-  if (articles.has(i.url)) return;  // read once already this visit: articles don't change once stored
+  if (i.about || articles.has(i.url)) return;  // read once already this visit: articles don't change once stored
   let unreadable = i.gone ? 'This story has left Upshot. Its summary and upshot stay with your save.' : 'The reader view isn\u2019t available right now.';
   fetchArticle(i.url).then(r => {
     if (readerFor !== i.url) { if (frameFor === i.url) frameFor = null; return; }  // another was opened meanwhile, or this one closed: its kept frame is still the loading card, so it's drawn afresh next time
@@ -2567,7 +2587,7 @@ function trackedRow(id) {
 // A list opened from inside another is a step forward: the one left keeps its history entry, so back returns to it (on a
 // phone too, where the topics' entry stays below both).
 function goList(f) {
-  if (!exists(f)) return;
+  if (!exists(f) && f !== 'tracked') return;  // an empty Tracked says how to fill it
   history.replaceState({ ...history.state, f: filter }, '');
   filter = f; lastClosed = null;
   history.pushState({ list: true, pushed: true, f }, '', location.pathname + location.search);
@@ -2580,9 +2600,16 @@ function laterEmpty() {
   const rows = [nEss && goRow('essentials', `${nEss} ${plural(nEss, 'pick', 'picks')}`), nExp && goRow('exploited', EXPLOITED_NOTE)].filter(Boolean).join('');
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, until you remove them.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
-$('items').addEventListener('click', e => {
+// A link to a list (data-go), in an empty list, the welcome or About.
+document.addEventListener('click', e => {
   const go = e.target.closest('[data-go]');
-  if (go) goList(go.dataset.go);
+  if (!go) return;
+  go.closest('dialog')?.close();  // the phone's welcome
+  if (go.closest('#reader') && !docked.matches) {  // About, over a phone's list: closed, so the list shows
+    history.replaceState({ list: true, f: filter }, '', '/' + location.search);
+    closeReader();
+  }
+  goList(go.dataset.go);
 });
 
 const lastAt = id => lastEvent(id)?.at || cveInfo[id]?.latest || '';
@@ -2618,6 +2645,7 @@ let lastClosed = null;
 function reopener(ref) {
   const cve = ref?.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/)?.[1];
   if (cve) return () => openCve(cve);
+  if (ref === ABOUT) return () => openAbout();
   const e = ref && editions.find(x => x.url === ref);
   if (e) return () => openEdition(e.week);
   const story = ref && items.find(x => x.url === ref);
@@ -2629,7 +2657,7 @@ function closeReader() {
   lastClosed = url;
   readerFor = null;
   edWanted = null;
-  document.body.classList.remove('edition-open');
+  document.body.classList.remove('edition-open', 'about-open');
   setTitle();
   stopListening();
   document.body.classList.remove('reading');
@@ -2660,6 +2688,7 @@ function dismiss() {
 function syncFromUrl() {
   const cve = location.pathname.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/i)?.[1].toUpperCase();
   if (cve) return void (readerCve !== cve && openCve(cve, { fromHash: true }));
+  if (location.pathname === ABOUT) return void (readerFor !== ABOUT && openAbout({ fromHash: true }));
   const week = location.pathname.match(/^\/week\/(\d{4}-\d\d-\d\d)$/)?.[1];
   if (week) {
     const e = editions.find(x => x.week === week);
@@ -3097,7 +3126,6 @@ document.addEventListener('visibilitychange', check);
 // Each Monday the build writes an edition of the week before (editions.py): its own list, under All. An edition opens in
 // the reader like a story, drawn by site/edition.js (which audio.mjs shares, so Listen's blocks line up), and is read once
 // opened, by its address, which syncs like a story's.
-const EDITION_ICON = '<svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V9"/><path d="M5 4v15a1 1 0 0 0 1 1h13"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
 const edRange = (e, long) => new Intl.DateTimeFormat('en-US', { month: long ? 'long' : 'short', day: 'numeric', timeZone: 'UTC' })
   .formatRange(new Date(`${e.week}T12:00:00Z`), new Date(`${e.end}T12:00:00Z`));
 function renderWeekly() {
@@ -3149,3 +3177,79 @@ async function openEdition(week, opts) {
   if (frameFor !== e.url) frameFor = null;  // another edition's, or a story's: drawn afresh; this one's, kept as it was
   openReader({ url: e.url, title: ed.headline, publisher: NAMES.weekly, edition: ed }, opts);  // marks it read, and the sidebar's count
 }
+
+// ---- Newcomers ----------------------------------------------------------------------------------------------------------
+// A first visit's welcome: the empty reader pane shows it in place of the mark, and a phone shows it as a sheet, until a
+// story opens or the sheet is closed. Three lists the news fills say what they hold: in the empty pane, or on a phone
+// under the ⓘ beside the list's name. About opens in the reader as an edition does, at /about.
+const EXPLAIN = {
+  essentials: 'Five stories from the last seven days most worth knowing, picked again each morning, each with what to do about it.',
+  exploited: 'Flaws attackers are using now, and software compromised through its supply chain. Each story says whether a patch is out.',
+  weekly: 'Every Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to its stories.',
+};
+const listIco = f => `<span class="list-ico" aria-hidden="true">${MARKS[f]}</span>`;
+const welcomeBody = () => `<div class="eyebrow">Welcome to Upshot</div><h2 class="big-head">The week’s tech news, minus the noise.</h2>
+<p class="lede">Every hour, Upshot reads a curated list of feeds on AI, security, infrastructure, engineering and regulation, and keeps only what’s worth your time: a dozen stories on a big day, a few on a quiet one.</p>
+<div class="intro-rows">${[['essentials', 'The week’s five must-knows, each with what to do.'], ['weekly', 'Last week in a few minutes, every Monday.'], ['exploited', 'Flaws under attack, and whether a patch is out.']]
+    .map(([f, line]) => `<button type="button" class="intro-row" data-go="${f}">${listIco(f)}<span><b>${label(f)}</b><span>${line}</span></span></button>`).join('')}</div>`;
+// The pane's welcome or list, drawn again only when it changes, so a redraw of the sidebar leaves a focused row alone.
+function syncIntro() {
+  const key = localStorage.getItem('welcome') ? 'welcome' : Object.hasOwn(EXPLAIN, filter) ? filter : '';
+  const pane = $('pane-intro');
+  if (pane.dataset.k !== key) {
+    pane.dataset.k = key;
+    pane.innerHTML = key === 'welcome' ? `<div class="welcome">${welcomeBody()}</div>`
+      : key ? `<div class="list-explain"><div class="list-big" aria-hidden="true">${MARKS[key]}</div><h2>${label(key)}</h2><p>${EXPLAIN[key]}</p></div>` : '';
+  }
+  // A phone's ⓘ, closed again on each list.
+  const info = $('list-info'), btn = $('list-info-btn');
+  btn.hidden = !Object.hasOwn(EXPLAIN, filter);
+  if (info.dataset.f === filter) return;
+  info.dataset.f = filter;
+  info.textContent = EXPLAIN[filter] || '';
+  info.hidden = true;
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-label', `About ${label(filter)}`);
+  btn.title = `About ${label(filter)}`;
+}
+$('list-info-btn').onclick = () => {
+  const open = $('list-info').hidden;
+  $('list-info').hidden = !open;
+  $('list-info-btn').setAttribute('aria-expanded', String(open));
+};
+// The phone's sheet, a modal dialog: Start reading, Esc or a list closes it, for good.
+function showWelcome() {
+  const sheet = $('welcome-sheet');
+  sheet.innerHTML = `${welcomeBody()}<div class="welcome-end"><span class="welcome-mark" aria-hidden="true">u<i>.</i></span></div>
+<div class="welcome-cta"><button type="button" class="start-btn" id="start-reading">Start reading</button></div>`;
+  $('start-reading').onclick = () => sheet.close();
+  sheet.showModal();
+  sheet.focus();  // the sheet, not its first row, which would show a ring
+}
+$('welcome-sheet').addEventListener('close', () => { localStorage.removeItem('welcome'); syncIntro(); });
+syncIntro();  // before the stories arrive, so a first visit never sees the mark first
+
+function aboutPage() {
+  const page = Object.assign(document.createElement('div'), { className: 'about-page' });
+  page.innerHTML = `<div class="about">
+<h1 class="big-head">The week’s tech news, minus the noise.</h1>
+<p class="lede">Upshot reads a curated list of tech feeds every hour and keeps only the stories worth reading, each summed up in a line.</p>
+<div class="about-sec"><div class="about-steps">
+<div class="about-step"><b>Read</b><span>Dozens of feeds, every hour.</span></div>
+<div class="about-step"><b>Curated</b><span>The stories that matter.</span></div>
+<div class="about-step"><b>Summed up</b><span>A line, and what to do about it.</span></div>
+</div></div>
+<div class="about-sec"><div class="about-tiles">${[['essentials', 'The week’s five must-knows.'], ['weekly', 'Last week, every Monday.'], ['exploited', 'Flaws under attack.'],
+    ['tracked', 'The CVEs you follow.'], ['stack', 'Stories about what you run.'], ['later', 'For when you’re ready.']]
+    .map(([f, line]) => `<button type="button" class="about-tile" data-go="${f}">${listIco(f)}<span><b>${label(f)}</b><span>${line}</span></span></button>`).join('')}</div></div>
+<div class="about-foot"><span>RSS: <a href="/rss.xml">All stories</a> · <a href="/weekly.xml">Weekly</a> · <a href="/essentials.xml">Essentials</a> · <a href="/exploited.xml">Exploited</a></span><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub ↗</a></div>
+</div>`;
+  return page;
+}
+const openAbout = opts => openReader({ url: ABOUT, title: 'About Upshot', about: true }, opts);
+document.addEventListener('click', e => {
+  if (!e.target.closest('a[href="/about"]') || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if ($('menu').matches(':popover-open')) $('menu').hidePopover();
+  openAbout();
+});

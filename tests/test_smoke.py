@@ -66,6 +66,11 @@ def close_contexts(request):
             ctx.close()
 
 
+# A reader from before the first story: everything counts as unread, and no welcome (a first visit's) covers the page.
+# Not in the sandboxed article frame, which has no storage.
+EXISTING_READER = "try { localStorage.getItem('since') || localStorage.setItem('since', '1970-01-01T00:00:00Z'); } catch {}"
+
+
 def open_site(browser, patch=None, url=None, init=None, audio=None, **context):
     """The site in a fresh browser, on the All list. `patch` edits data.json on its way in; `url` replaces SMOKE_URL;
     `init` is a script run before the page's own; `audio` gives stories Listen's audio (serve_audio)."""
@@ -83,8 +88,9 @@ def open_site(browser, patch=None, url=None, init=None, audio=None, **context):
                 patch(data)
             route.fulfill(json=data)
         ctx.route("**/data.json*", patched)
-    # A reader from before the first story, so everything counts as unread. A first visit has its own test.
-    ctx.add_init_script("try { localStorage.getItem('since') || localStorage.setItem('since', '1970-01-01T00:00:00Z'); } catch {}")  # not in the sandboxed article frame
+    # A reader from before the first story, so everything counts as unread, and the welcome is long gone. A first visit
+    # has its own tests.
+    ctx.add_init_script(EXISTING_READER)
     pg = ctx.new_page()
     pg.problems = []
     pg.on("pageerror", lambda e: pg.problems.append(f"page error: {e}"))
@@ -277,6 +283,7 @@ def test_animations_run_under_reduced_motion(browser):
 
 def test_phones_open_on_the_topics(browser):
     ctx = browser.new_context(viewport={"width": 320, "height": 700}, has_touch=True, is_mobile=True)
+    ctx.add_init_script(EXISTING_READER)
     pg = ctx.new_page()
     problems = []
     pg.on("pageerror", lambda e: problems.append(str(e)))
@@ -548,6 +555,7 @@ def test_resting_on_a_card_fetches_its_article(browser):
 def held_reader(browser, **context):
     """Opens the top essentials story with /api/read held, so the test decides when (and how) the fetch resolves."""
     ctx = browser.new_context(**context)
+    ctx.add_init_script(EXISTING_READER)
     # Save-Data: no prefetch, so the only request held is the reader's own (and len(held) == 1 checks the skip).
     ctx.add_init_script("Object.defineProperty(navigator, 'connection', { value: { saveData: true } })")
     pg = ctx.new_page()
@@ -749,6 +757,7 @@ def test_the_page_is_set_in_sohne_one_face_per_weight(browser):
 def test_articles_are_set_in_domaine_without_downloading_fonts_each_time(browser):
     # The fonts' own bytes aren't needed: the browser fixture's stand-in is enough to follow every face.
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    ctx.add_init_script(EXISTING_READER)
     ctx.route("**/api/read?*", lambda route: route.fulfill(content_type="application/json", body=json.dumps(
         {"content": f'{BODY}<p><em>An italic line.</em></p>'})))
     pg = ctx.new_page()
@@ -802,6 +811,7 @@ def test_each_typeface_sets_the_article_and_fetches_only_its_own_fonts(browser, 
     for the upshot and date line, and latin-ext only for an article that needs it."""
     family, files, italics = TYPEFACES[face]
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    ctx.add_init_script(EXISTING_READER)
     ctx.add_init_script(f"try {{ localStorage.setItem('font', '{face}') }} catch {{}}")
     ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": f"{BODY}<p><em>An italic line.</em></p>"}))
     pg = ctx.new_page()
@@ -1345,6 +1355,7 @@ def test_share_copies_the_publishers_url_on_desktop(browser):
 
 def test_share_opens_the_share_sheet_on_a_phone(browser):
     ctx = browser.new_context(viewport={"width": 412, "height": 800}, is_mobile=True, has_touch=True)
+    ctx.add_init_script(EXISTING_READER)
     ctx.add_init_script("window.__shared = null; navigator.share = d => { window.__shared = d; return Promise.resolve(); };")
     pg = ctx.new_page()
     pg.goto(URL)
@@ -1397,6 +1408,7 @@ def test_reader_links_are_short_and_survive_a_reload(browser):
 
 def test_reader_bar_after_feedbin(browser):
     ctx = browser.new_context(viewport={"width": 412, "height": 800}, is_mobile=True, has_touch=True)
+    ctx.add_init_script(EXISTING_READER)
     def with_icons(route):  # data.json only lists icons after a build, so give the first story's publisher one
         res = route.fetch()
         data = res.json()
@@ -1459,6 +1471,7 @@ def test_reader_bar_after_feedbin(browser):
 def test_text_size_steps_and_is_remembered(browser):
     ctx = browser.new_context(viewport={"width": 412, "height": 800}, is_mobile=True, has_touch=True)
     ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": BODY}))
+    ctx.add_init_script(EXISTING_READER)
     pg = ctx.new_page()
     pg.goto(URL)
     enter_list(pg)
@@ -1511,6 +1524,7 @@ def test_ages_count_days_in_the_sites_time_zone_whatever_the_device_reports(brow
 
 def test_reader_opens_with_the_tldr_and_what_to_do_last(browser):
     ctx = browser.new_context(viewport={"width": 600, "height": 800})  # the sliding reader: this checks a click during its slide out
+    ctx.add_init_script(EXISTING_READER)
     picked = []
     def with_tldr(route):
         res = route.fetch()
@@ -3370,7 +3384,9 @@ def test_wide_screens_scroll_the_list_by_itself(browser):
 
 
 def test_phone_swipes_move_between_the_topics_and_a_list(browser):
-    pg = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    ctx.add_init_script(EXISTING_READER)
+    pg = ctx.new_page()
     pg.goto(URL)
     pg.wait_for_selector("#filters .filter-btn")
     cdp = pg.context.new_cdp_session(pg)
@@ -4038,7 +4054,7 @@ def test_a_device_with_a_fast_clock_still_agrees(browser):
     a.keyboard.press("Escape")
     ctx = browser.new_context(**size)
     ctx.add_init_script("{ const real = Date.now; Date.now = () => real() + 3600e3; }")
-    ctx.add_init_script("try { localStorage.getItem('since') || localStorage.setItem('since', '1970-01-01T00:00:00Z'); } catch {}")
+    ctx.add_init_script(EXISTING_READER)
     fast = ctx.new_page()
     fast.problems = []
     fast.on("console", lambda m: fast.problems.append(m.text) if m.type == "error" else None)
@@ -4959,3 +4975,222 @@ def test_on_a_phone_a_swipe_left_reopens_an_edition_or_a_cve_page_as_it_does_a_s
     swipe(330, 60)
     assert until(pg, f"readerCve === '{cve}' && document.body.classList.contains('reading')"), "the CVE page comes back"
     assert pg.problems == []
+
+
+# ---- Newcomers: the welcome, the lists' lines, the phone's ⓘ and About ----------------------------------------------
+
+EXPLAIN = {
+    "essentials": "Five stories from the last seven days most worth knowing, picked again each morning, each with what to do about it.",
+    "exploited": "Flaws attackers are using now, and software compromised through its supply chain. Each story says whether a patch is out.",
+    "weekly": "Every Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to its stories.",
+}
+AXE_TAGS = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
+
+
+def newcomer(browser, **context):
+    """A first visit: nothing stored yet, so no 'since', and the welcome shows."""
+    ctx = browser.new_context(**context)
+    ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": BODY}))
+    pg = ctx.new_page()
+    pg.problems = []
+    pg.on("pageerror", lambda e: pg.problems.append(f"page error: {e}"))
+    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}") if m.type == "error" else None)
+    pg.goto(URL)
+    pg.wait_for_selector("a.card", state="attached")
+    return pg
+
+
+def pane(pg):
+    """What the empty reader pane shows: its text, or the mark when it shows nothing of its own."""
+    return pg.evaluate(r"""() => { const p = document.getElementById('pane-intro');
+        return p.checkVisibility() ? p.innerText.replace(/\n+/g, '\n').trim() : getComputedStyle(document.getElementById('reader-body'), '::before').content !== 'none' ? 'mark' : '' }""")
+
+
+def test_a_first_visit_shows_the_welcome_in_the_empty_pane_until_a_story_opens(browser):
+    pg = newcomer(browser, viewport={"width": 1440, "height": 900})
+    assert until(pg, "!!localStorage.getItem('welcome')")
+    assert pane(pg).startswith("WELCOME TO UPSHOT\nThe week’s tech news, minus the noise.")
+    assert pg.locator("#pane-intro .intro-row").all_inner_texts() == [
+        "Essentials\nThe week’s five must-knows, each with what to do.", "The Weekly Upshot\nLast week in a few minutes, every Monday.",
+        "Exploited\nFlaws under attack, and whether a patch is out."]
+    assert pg.locator("#pane-intro a, #pane-intro .start-btn, #pane-intro .welcome-mark").count() == 0, "no button, link or mark"
+    pg.reload()
+    pg.wait_for_selector("a.card")
+    assert pane(pg).startswith("WELCOME TO UPSHOT"), "kept through a reload"
+    pg.locator("#pane-intro .intro-row", has_text="Exploited").click()
+    assert until(pg, "filter === 'exploited' && shown.length && shown.every(listed)"), "a row opens its list"
+    assert pane(pg).startswith("WELCOME TO UPSHOT"), "the welcome wins over the list's line"
+    pg.locator("a.card").first.click()
+    assert until(pg, "document.body.classList.contains('reading')")
+    assert not pg.locator("#pane-intro").is_visible()
+    pg.keyboard.press("Escape")
+    assert until(pg, "!document.body.classList.contains('reading')")
+    assert pane(pg) == f"Exploited\n{EXPLAIN['exploited']}", "a story opened: welcomed, for good"
+    pg.reload()
+    pg.wait_for_selector("a.card")
+    assert pg.evaluate("localStorage.getItem('welcome')") is None and pane(pg) != "" and "WELCOME" not in pane(pg)
+    assert pg.problems == []
+
+
+def test_three_lists_say_what_they_hold_in_the_empty_pane(browser):
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    assert pane(pg) == "mark", "All keeps the mark"
+    for f in ("essentials", "exploited", "weekly"):
+        pg.click(f"#filters [data-f='{f}']")
+        assert until(pg, f"filter === '{f}'")
+        assert pane(pg) == f"{pg.evaluate('f => label(f)', f)}\n{EXPLAIN[f]}"
+    for f in ("later", "security", "all"):
+        pg.click(f"#filters [data-f='{f}']")
+        assert until(pg, f"filter === '{f}'")
+        assert pane(pg) == "mark", f
+    pg.click("#filters [data-f='essentials']")
+    pg.locator("a.card").first.click()
+    assert until(pg, "document.body.classList.contains('reading')") and not pg.locator("#pane-intro").is_visible()
+    assert pg.problems == []
+
+
+def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
+    phone = {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True}
+    pg = newcomer(browser, **phone)
+    sheet = pg.locator("#welcome-sheet")
+    sheet.wait_for()
+    assert pg.evaluate("document.getElementById('welcome-sheet').matches(':modal') && document.activeElement.id === 'welcome-sheet'"), "a modal dialog, focused"
+    assert pg.evaluate("document.elementFromPoint(195, 400).closest('dialog')?.id") == "welcome-sheet", "the page behind is out of reach"
+    assert sheet.locator(".welcome-mark").is_visible() and sheet.locator("#start-reading").inner_text() == "Start reading"
+    end, cta, rows = (pg.locator(s).bounding_box() for s in ("#welcome-sheet .welcome-mark", "#welcome-sheet .welcome-cta", "#welcome-sheet .intro-rows"))
+    assert rows["y"] + rows["height"] < end["y"] < end["y"] + end["height"] < cta["y"] and cta["y"] + cta["height"] == 844, "the mark between the rows and the pinned button"
+    pg.reload()
+    sheet.wait_for()
+    pg.keyboard.press("Escape")
+    sheet.wait_for(state="hidden")
+    assert pg.evaluate("localStorage.getItem('welcome')") is None
+    pg.reload()
+    pg.wait_for_selector("#filters .filter-btn")
+    pg.wait_for_timeout(500)
+    assert not sheet.is_visible(), "Esc closed it for good"
+    # Start reading, on another first visit, and the desktop's welcome goes with it
+    pg2 = newcomer(browser, **phone)
+    pg2.locator("#welcome-sheet").wait_for()
+    pg2.tap("#start-reading")
+    pg2.locator("#welcome-sheet").wait_for(state="hidden")
+    pg2.set_viewport_size({"width": 1440, "height": 900})
+    assert pg2.evaluate("localStorage.getItem('welcome')") is None and pane(pg2) == "mark"
+    pg2.reload()
+    pg2.wait_for_selector("a.card")
+    assert not pg2.locator("#welcome-sheet").is_visible()
+    # A row opens its list, and closes the sheet too
+    pg3 = newcomer(browser, **phone)
+    pg3.locator("#welcome-sheet .intro-row", has_text="Essentials").tap()
+    assert until(pg3, "filter === 'essentials' && !document.body.classList.contains('home') && !document.getElementById('welcome-sheet').open")
+    assert pg.problems == [] and pg2.problems == [] and pg3.problems == []
+
+
+def test_the_phone_info_button_shows_what_a_list_holds(browser):
+    pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    btn, card = pg.locator("#list-info-btn"), pg.locator("#list-info")
+    assert btn.is_hidden(), "All has none"
+    show_essentials(pg)
+    assert btn.is_visible() and btn.get_attribute("aria-expanded") == "false" and btn.get_attribute("aria-controls") == "list-info"
+    assert btn.get_attribute("aria-label") == "About Essentials" and card.is_hidden()
+    above = pg.evaluate("document.querySelector('#items .day-head').getBoundingClientRect().top")
+    btn.tap()
+    assert btn.get_attribute("aria-expanded") == "true" and card.inner_text() == EXPLAIN["essentials"]
+    assert card.bounding_box()["y"] <= above < pg.evaluate("document.querySelector('#items .day-head').getBoundingClientRect().top"), "at the top of the list"
+    # A finger's 44px around the 22px circle
+    hit = """() => { const r = document.getElementById('list-info-btn').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === document.getElementById('list-info-btn')) }"""
+    assert pg.evaluate(hit)
+    btn.tap()
+    assert btn.get_attribute("aria-expanded") == "false" and card.is_hidden()
+    btn.tap()
+    pg.tap("#list-back")
+    pg.wait_for_function("() => document.body.classList.contains('home')")
+    assert pg.evaluate("document.getElementById('list-info-btn').inert"), "out of reach with the topics showing"
+    pg.tap("#filters [data-f='weekly']")
+    assert until(pg, "filter === 'weekly'")
+    assert btn.get_attribute("aria-expanded") == "false" and card.is_hidden(), "closed again in each list"
+    btn.tap()
+    assert card.inner_text() == EXPLAIN["weekly"]
+    box, search = btn.bounding_box(), pg.locator("#search-btn").bounding_box()
+    assert box["x"] + box["width"] + 11 <= search["x"], "its target stays clear of search, beside the longest name"
+    pg.tap("#list-back")
+    pg.wait_for_function("() => document.body.classList.contains('home')")
+    pg.tap("#filters [data-f='later']")
+    assert until(pg, "filter === 'later'") and btn.is_hidden()
+    assert pg.problems == []
+
+
+def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg.click("#menu-btn")
+    pg.locator("#menu a[href='/about']", has_text="About Upshot").click()
+    page = pg.locator("#reader-body .about-page")
+    page.wait_for()
+    assert urllib.parse.urlsplit(pg.url).path == "/about" and re.fullmatch(r"(\(\d+\) )?About · Upshot", pg.title())
+    assert page.locator("h1").inner_text() == "The week’s tech news, minus the noise."
+    assert page.locator(".lede").inner_text() == "Upshot reads a curated list of tech feeds every hour and keeps only the stories worth reading, each summed up in a line."
+    assert page.locator(".about-step b").all_inner_texts() == ["Read", "Curated", "Summed up"]
+    assert page.locator(".about-tile b").all_inner_texts() == ["Essentials", "The Weekly Upshot", "Exploited", "Tracked", "Exposure", "Read later"]
+    assert [a.get_attribute("href") for a in page.locator(".about-foot a").all()] == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml", "https://github.com/davelevine/upshot"]
+    assert page.locator(".welcome-mark").count() == 0
+    for b in ("#reader-later", "#reader-unread", "#reader-send", "#reader-listen", "#reader-format"):
+        assert pg.locator(b).is_hidden(), b
+    assert pg.inner_text("#reader-source") == "" and pg.locator("#reader-icon").is_hidden() and pg.locator("#reader-mono").is_hidden()
+    assert not pg.evaluate("readSet.has('/about')"), "never marked read"
+    pg.keyboard.press("s")
+    pg.keyboard.press("m")
+    assert not pg.evaluate("isSaved('/about') || readSet.has('/about') || kept.has('/about')"), "nor saved or marked by its keys"
+    pg.go_back()
+    assert until(pg, "!document.body.classList.contains('reading')") and urllib.parse.urlsplit(pg.url).path == "/"
+    pg.go_forward()
+    page.wait_for()
+    # From its address, as a shared link opens it
+    pg.goto(URL + "/about")
+    page.wait_for()
+    page.locator(".about-tile", has_text="Exploited").click()
+    assert until(pg, "filter === 'exploited' && shown.length && shown.every(listed)"), "a tile opens its list"
+    with urllib.request.urlopen(URL + "/about") as res:  # the Worker names the page
+        doc = res.read().decode()
+    assert "<title>About · Upshot</title>" in doc
+    assert '<meta name="description" content="Upshot reads a curated list of tech feeds every hour and keeps only the stories worth reading, each summed up in a line.">' in doc
+    # A phone: a tile closes About, so its list shows
+    ph = open_site(browser, url=URL + "/about", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    ph.locator("#reader-body .about-page").wait_for()
+    ph.locator(".about-tile", has_text="Read later").tap()
+    assert until(ph, "filter === 'later' && !document.body.classList.contains('reading') && !document.body.classList.contains('home')")
+    assert pg.problems == [] and ph.problems == []
+
+
+def test_an_existing_reader_never_sees_a_welcome(browser):
+    for context in ({"viewport": {"width": 1440, "height": 900}}, {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True}):
+        pg = open_site(browser, **context)
+        pg.wait_for_timeout(500)
+        assert pg.evaluate("localStorage.getItem('welcome')") is None and not pg.locator("#welcome-sheet").is_visible()
+        assert pg.inner_text("#pane-intro") == ""
+        assert pg.problems == []
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+def test_wcag_newcomers(browser, scheme):
+    from axe_playwright_python.sync_playwright import Axe
+    def violations(pg):
+        return [(v["id"], v["nodes"][0]["html"][:80]) for v in Axe().run(pg, options=AXE_TAGS).response["violations"]]
+    desk = newcomer(browser, viewport={"width": 1440, "height": 900}, color_scheme=scheme)
+    desk.locator("#pane-intro .welcome").wait_for()
+    assert violations(desk) == []
+    desk.evaluate("localStorage.removeItem('welcome'); syncIntro()")
+    desk.click("#filters [data-f='essentials']")
+    desk.locator("#pane-intro .list-explain").wait_for()
+    assert violations(desk) == []
+    desk.evaluate("openAbout()")
+    desk.locator(".about-page").wait_for()
+    assert violations(desk) == []
+    ph = newcomer(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, color_scheme=scheme)
+    ph.locator("#welcome-sheet").wait_for()
+    assert violations(ph) == []
+    ph.tap("#start-reading")
+    show_essentials(ph)
+    ph.wait_for_function("() => !document.getAnimations().length")
+    ph.tap("#list-info-btn")
+    assert violations(ph) == []
+    assert desk.problems == [] and ph.problems == []
