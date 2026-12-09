@@ -1787,8 +1787,7 @@ def test_palette_lists_every_match(browser):
     word = pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.items.filter(i => i.category === 'ai').length)")
     pg.keyboard.type("a")  # a broad query, matching well over the old cap of 30
     shown = pg.locator("#palette-list li[data-n]").count()
-    expected = pg.evaluate("""fetch('/data.json').then(r => r.json()).then(d => d.items.filter(i =>
-        `${i.title} ${i.summary} ${i.publisher} ${new URL(i.url).hostname.replace(/^www\\./, '')}`.toLowerCase().includes('a')).length)""")
+    expected = pg.evaluate("items.filter(i => searchHit(i, 'a')).length")  # the panel lists what search matches, uncapped
     assert shown == expected and shown > 30, (shown, expected, word)
 
 
@@ -4579,6 +4578,15 @@ def test_lists_keep_their_place_and_the_basics_hold(browser):
     assert until(pg, "filter === 'all'") and abs(col() - 1200) < 2, "back returns to where All was left"
     assert pg.evaluate("searchHit({ title: 'New flaws found', summary: '', publisher: 'X', url: 'https://x.test/' }, 'aws')") is False
     assert pg.evaluate("searchHit({ title: 'AWS outage', summary: '', publisher: 'X', url: 'https://x.test/' }, 'aws')") is True
+    assert pg.evaluate("searchHit({ title: 'Patch now', summary: '', tldr: ['Fixed in FortiOS 7.4.2'], publisher: 'X', url: 'https://x.test/' }, 'fortios')") is True, "the upshot is searched"
+    # The panel ranks by the same word-start rule: a title holding the word mid-word is no title match.
+    pg.evaluate("""items.unshift({ ...items[0], url: 'https://x.test/mid', title: 'Zzqxaws found', summary: 'Qxaws report' },
+                                 { ...items[0], url: 'https://x.test/start', title: 'Report: qxaws outage', summary: '' })""")
+    pg.keyboard.press("/")
+    pg.locator("#palette-q").fill("qxaws")
+    assert until(pg, "pal.results.length === 2 && pal.results[0].url === 'https://x.test/start'"), "word-start title match ranks first"
+    pg.keyboard.press("Escape")
+    pg.evaluate("items.splice(0, 2)")
     pg.evaluate("openReader(items[0])")
     assert until(pg, "document.title.includes(items[0].title)"), "the tab names the story"
     assert pg.problems == []
