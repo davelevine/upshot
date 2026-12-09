@@ -4675,6 +4675,28 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     assert pg.problems == []
 
 
+def test_hide_read_stories_hides_read_editions(browser):
+    """Hide read stories applies to the Weekly list: a read edition goes, one opened from the list stays until it's drawn
+    afresh, and with none unread the list says so and offers them back."""
+    pg, files = with_editions(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate("markRead(editions[1].url)")
+    pg.locator("#filters [data-f='weekly']").click()
+    rows = pg.locator("#items a.ed-row")
+    assert rows.count() == 2
+    pg.evaluate("setHideRead(true)")
+    assert rows.count() == 1 and rows.first.get_attribute("data-week") == "2098-11-30"
+    assert pg.locator("#hidden-note").is_visible(), "said where the list ends"
+    rows.first.click()
+    edition_frame(pg)
+    pg.evaluate("renderItems(true)")
+    assert rows.count() == 1, "opened from the list, it stays while the list shows"
+    pg.evaluate("closeReader(); renderItems()")
+    assert rows.count() == 0 and pg.locator("#items .empty").inner_text().startswith("No unread editions")
+    pg.locator("#items .empty .show-read").click()
+    assert rows.count() == 2 and not pg.locator("#hidden-note").is_visible()
+    assert pg.problems == []
+
+
 def test_a_first_visit_starts_with_only_the_newest_edition_unread(browser):
     """The back catalog from before the first visit counts as read; the newest edition stays unread until opened, however
     old, and one written after the first visit is unread too."""

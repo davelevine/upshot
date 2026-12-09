@@ -1267,7 +1267,7 @@ function markRead(url) {
   readSet.delete(url); readSet.add(url); saveRead();
   if (kept.delete(url)) saveKept();  // most recent last: the search panel's "Recently read" reads it backwards
   noteMark(url, 1, 1);
-  if (shown.some(i => i.url === url)) held.add(url);  // stays listed under Unread only
+  if (shown.some(i => i.url === url) || (filter === 'weekly' && editions.some(e => e.url === url))) held.add(url);  // stays listed under Unread only
   if (!was) renderFilters();
   const card = cardFor(url);
   card?.classList.add('read');
@@ -3049,13 +3049,15 @@ const edRange = (e, long) => new Intl.DateTimeFormat('en-US', { month: long ? 'l
 function renderWeekly() {
   shown = [];
   syncReadAll();  // nothing here to mark read
-  $('items').innerHTML = editions.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
+  // Hide read stories hides read editions too, keeping one opened from this list until it's drawn afresh, as renderItems does.
+  const list = editions.filter(e => !hidesRead() || !isRead(e.url) || held.has(e.url) || e.url === readerFor);
+  $('items').innerHTML = !list.length && editions.length ? '<p class="empty">No unread editions. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></p>' : list.map(e => `<a class="card ed-row${isRead(e.url) ? ' read' : ''}" href="${esc(e.url)}" data-week="${esc(e.week)}"${readerFor === e.url ? ' aria-current="true"' : ''}>
       <div class="card-body"><div class="card-title">${edRange(e, true)}</div>
         <div class="card-meta"><span class="card-src">${plural(e.stories, '1 story', `${e.stories} stories`)} · ${e.minutes} min read</span></div>
         <div class="card-sum">${esc(e.lead)}</div></div></a>`).join('');
   $('items').removeAttribute('aria-busy');
-  $('end').hidden = true;
-  $('hidden-note').hidden = true;
+  $('end-msg').textContent = '';
+  $('hidden-note').hidden = $('end').hidden = !list.length || list.length === editions.length;  // said where the list ends, as for stories
   // The top few unread editions' files, fetched while idle, as the list does with its stories (PREFETCH).
   if (!navigator.connection?.saveData) (window.requestIdleCallback || (f => setTimeout(f, 1000)))(() =>
     editions.filter(e => !isRead(e.url)).slice(0, 3).forEach(e => edFile(e.week).catch(() => {})));
