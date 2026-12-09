@@ -8756,7 +8756,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T22:31:26+00:00",
+ "generated_at": "2026-12-09T23:31:29+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -10443,11 +10443,11 @@
     "ransomware": false
    },
    "exploitation": "none",
-   "latest": "2026-12-09T12:27:58+00:00",
+   "latest": "2026-12-09T22:30:29+00:00",
    "last": [
-    "exploitation",
-    "Reported exploited in the wild",
-    "2026-12-09T12:27:58+00:00"
+    "coverage",
+    "Also covered by Unit 42",
+    "2026-12-09T22:30:29+00:00"
    ],
    "status": [
     "exploitation",
