@@ -40,7 +40,6 @@
     <outline type="rss" text="Kubernetes" xmlUrl="https://kubernetes.io/feed.xml"/>
     <outline type="rss" text="Martin Fowler" xmlUrl="https://martinfowler.com/feed.atom"/>
     <outline type="rss" text="Meta Engineering" xmlUrl="https://engineering.fb.com/feed/"/>
-    <outline type="rss" text="Meta Newsroom" xmlUrl="https://about.fb.com/feed/"/>
     <outline type="rss" text="METR" xmlUrl="https://metr.org/feed.xml"/>
     <outline type="rss" text="Microsoft Security Blog" xmlUrl="https://www.microsoft.com/en-us/security/blog/feed/"/>
     <outline type="rss" text="Mistral" xmlUrl="https://mistral.ai/news/rss"/>

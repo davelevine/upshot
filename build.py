@@ -190,6 +190,18 @@ def site_date(when):
     return (when.date() if midnight else when.astimezone(SITE_TZ).date()).isoformat()
 
 
+VIDEO_HOSTS = {"youtube.com", "youtu.be", "vimeo.com"}
+
+
+def nothing_to_read(url):
+    """A link with no article behind it: a Hacker News self-post, a status page, a PDF or a video."""
+    u = urllib.parse.urlsplit(url)
+    host, path = u.hostname or "", u.path.lower()
+    return (host == "news.ycombinator.com" and path.startswith("/item") or host.startswith("status.")
+            or "status" in path.split("/") or "system-status" in path or path.endswith(".pdf")
+            or host.removeprefix("www.").removeprefix("m.") in VIDEO_HOSTS)
+
+
 def candidates(publisher, entries, seen, cutoff):
     """New, dated, recent entries from one feed, newest first, capped at PER_FEED."""
     out = []
@@ -199,7 +211,7 @@ def candidates(publisher, entries, seen, cutoff):
             continue
         when = min(when, datetime.now(timezone.utc))  # an entry dated ahead (an event's date) is news as of now, not a top story for weeks
         url = normalize_url(link)
-        if not url.startswith(("https://", "http://")) or url_key(url) in seen:  # links render as hrefs
+        if not url.startswith(("https://", "http://")) or url_key(url) in seen or nothing_to_read(url):  # links render as hrefs
             continue
         # feedparser decodes a title and says which it is: plain text, where "Vec<T>" and "p99 < 5 ms" are the words, or
         # HTML, where it leaves tags such as <em>.
@@ -276,7 +288,9 @@ For each item return:
   8-9 = clearly one of this week's notable stories: a significant release, an actively exploited flaw in
        widely used software, a major outage or postmortem with real lessons, a substantive research result;
   6-7 = solid but routine: product updates, typical CVE advisories, vendor how-tos, narrow research;
-  4-5 = minor, incremental or niche;
+  4-5 = minor, incremental or niche: roundups and link posts ("What's new in … in November", "Fragments: …"),
+        a vendor's GA or launch post for one product or feature, corporate PR (investments, partnerships,
+        facilities, executive essays), routine OS known-issue or end-of-support notices, status pages;
   1-3 = marketing, hiring, events, webinars, customer stories, off-topic.
   Most items are 4-7; reserve 8+ for roughly the top tenth of a day's news.
 - summary: one plain factual sentence (max 30 words) saying what happened. No hype, no "this article". Dates
