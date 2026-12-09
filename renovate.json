@@ -46,16 +46,21 @@
     },
     {
       "description": "Tools used only by the PR smoke test move together",
-      "matchDepNames": ["playwright", "axe-playwright-python", "pytest-xdist", "wrangler"],
+      "matchDepNames": ["playwright", "axe-playwright-python", "pytest", "pytest-xdist", "pytest-timeout", "wrangler"],
       "groupName": "smoke test tooling"
+    },
+    {
+      "description": "The voice stack moves together, so a PR's dry run (audio.yml) voices with the whole set it would ship",
+      "matchFileNames": ["requirements-audio.txt"],
+      "groupName": "audio dependencies"
     }
   ],
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Tools pinned in the smoke job's pip install: Playwright, the axe WCAG check, parallel pytest",
+      "description": "Tools pinned in the smoke job's pip install: pytest and its parallel and timeout plugins, Playwright, the axe WCAG check",
       "managerFilePatterns": ["/^\\.github/workflows/build\\.yml$/"],
-      "matchStrings": ["(?<depName>playwright|axe-playwright-python|pytest-xdist)==(?<currentValue>[0-9][0-9.]*)"],
+      "matchStrings": ["\\s(?<depName>pytest-xdist|pytest-timeout|pytest|playwright|axe-playwright-python)==(?<currentValue>[0-9][0-9.]*)"],
       "datasourceTemplate": "pypi"
     },
     {
