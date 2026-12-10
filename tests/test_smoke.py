@@ -4993,6 +4993,8 @@ EXPLAIN = {
     "essentials": "Five stories from the last seven days most worth knowing, picked again each morning, each with what to do about it.",
     "exploited": "Flaws attackers are using now, and software compromised through its supply chain. Each story says whether a patch is out.",
     "weekly": "Every Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to its stories.",
+    "tracked": "The CVEs you follow, from a CVE’s page or a story’s menu. One turns unread when an advisory, exploit code or a new story appears.",
+    "stack": "Security stories about the vendors and products you run, narrowed by filters such as Exploited or CVSS 9+.",
 }
 WELCOME = [
     "The week’s tech news, minus the noise.",
@@ -5082,6 +5084,38 @@ def test_three_lists_say_what_they_hold_in_the_empty_pane(browser):
     pg.click("#filters [data-f='essentials']")
     pg.locator("a.card").first.click()
     assert until(pg, "document.body.classList.contains('reading')") and not pg.locator("#pane-intro").is_visible()
+    assert pg.problems == []
+
+
+def test_tracked_and_exposure_explain_themselves_once_set(browser):
+    """Empty, Tracked and Exposure say what they are in their own lists, so the pane keeps the mark and a phone has no ⓘ;
+    set, they get a pane and an ⓘ like the other lists Upshot names."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg.click("#filters [data-f='stack']")
+    assert until(pg, "filter === 'stack'")
+    assert pane(pg) == "mark", "empty Exposure explains itself in its list"
+    pg.evaluate("() => { stack = ['Microsoft']; saveStack(); renderFilters(); renderItems(true); }")
+    assert until(pg, "document.querySelector('#pane-intro .c-name')?.textContent === 'Exposure'")
+    assert pane(pg) == f"Exposure\n{EXPLAIN['stack']}"
+    cve = pg.evaluate("Object.keys(cveInfo)[0]")
+    pg.goto(f"{URL}/cve/{cve}")
+    pg.get_by_role("button", name=re.compile("Track", re.I)).first.click()
+    assert until(pg, "trackedIds().length === 1")
+    pg.goto(URL)
+    pg.click("#filters [data-f='tracked']")
+    assert until(pg, "filter === 'tracked'")
+    assert pane(pg) == f"Tracked\n{EXPLAIN['tracked']}"
+    assert pg.locator("#pane-intro .c-ico svg").evaluate("s => s.outerHTML === document.querySelector(\"#filters [data-f='tracked'] svg\").outerHTML"), "the sidebar's icon"
+    # A phone: the ⓘ on Exposure while it's set, gone (and closed) once it's emptied.
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.evaluate("() => { filter = 'stack'; renderFilters(); renderItems(true); }")
+    btn, card = pg.locator("#list-info-btn"), pg.locator("#list-info")
+    assert until(pg, "!document.getElementById('list-info-btn').hidden")
+    pg.evaluate("document.getElementById('list-info-btn').click()")
+    assert card.inner_text() == EXPLAIN["stack"]
+    pg.evaluate("() => { stack = []; saveStack(); renderFilters(); renderItems(true); }")
+    assert until(pg, "document.getElementById('list-info-btn').hidden && document.getElementById('list-info').hidden")
+    assert btn.get_attribute("aria-expanded") == "false"
     assert pg.problems == []
 
 
