@@ -404,7 +404,7 @@ export function leadCandidate(html, base, content) {
     return { src: original(src, base), alt: img.getAttribute('alt') || '' };
   }
   const og = document.querySelector('meta[property="og:image"], meta[name="og:image"], meta[property="twitter:image"], meta[name="twitter:image"]')?.getAttribute('content');
-  const src = og && original(og, base), stem = src && fileStem(src);
+  const src = og && !NOT_LEAD.test(og) && original(og, base), stem = src && fileStem(src);
   const shown = stem && stem.length > 6 && [...document.querySelectorAll('img, source')].some(el => [el.getAttribute('src'), el.getAttribute('srcset'), el.getAttribute('data-src')].join(' ').includes(stem));
   return shown ? { src, alt: '' } : null;
 }
@@ -534,6 +534,9 @@ export async function run({ items, feeds = {}, textFor = [] }, kv) {
   const stored = kv ? await kv.list() : new Map();
   const keys = new Map(await Promise.all(items.map(async i => [i.url, await keyFor(i.url)])));
   const words = {}, entries = [], counts = {}, texts = {}, wantText = new Set(textFor);
+  // Leads other stories already use: a picture a site puts on many of its stories (a category banner, a logo card) isn't
+  // any one story's, so a story whose lead is one of these gets none (Feedbin skips reused share images the same way).
+  const usedLeads = new Map([...stored].filter(([, m]) => m.lead).map(([k, m]) => [m.lead, k]));
   const todo = items.filter(i => {
     const had = stored.get(keys.get(i.url));
     if (had?.reason === 'ok') words[i.url] = had.words;
@@ -556,7 +559,12 @@ export async function run({ items, feeds = {}, textFor = [] }, kv) {
       words[item.url] = n;
       if (record.reason === 'ok' && wantText.has(item.url)) texts[item.url] = plainText(record.content);
       if (record.reason !== 'ok' && had?.reason === record.reason) continue;  // still blocked the same way: nothing to write
-      entries.push({ key, value: JSON.stringify(record), expiration_ttl: TTL, metadata: { reason: record.reason, words: n, v: VERSION } });
+      if (record.lead) {
+        const other = usedLeads.get(record.lead.src);
+        if (other && other !== key) delete record.lead;
+        else usedLeads.set(record.lead.src, key);
+      }
+      entries.push({ key, value: JSON.stringify(record), expiration_ttl: TTL, metadata: { reason: record.reason, words: n, v: VERSION, ...(record.lead && { lead: record.lead.src }) } });
     }
   }));
   // Text for stories that want a TL;DR and weren't read this run: from their stored article.
