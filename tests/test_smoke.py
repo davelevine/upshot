@@ -8,9 +8,11 @@ import json
 import os
 import re
 import socket
+import struct
 import urllib.parse
 import urllib.request
 import wave
+import zlib
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -792,6 +794,38 @@ def test_pictures_a_site_keeps_to_itself_are_never_asked_for(browser):
     assert page.locator("video").get_attribute("poster") == "https://linked.test/final/still.png", "resolved against the page"
     assert page.locator("img[alt='theirs too']").count() == 0 and page.locator("figcaption", has_text="Theirs").count() == 0
     assert asked == [] and pg.problems == []
+
+
+def test_a_story_opens_with_its_lead_picture_after_the_upshot(browser):
+    """The page's lead picture (the record's lead) opens the article: after the upshot, before the text, at its own shape.
+    One that won't load goes, like any picture."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    ctx = pg.context
+    def png(w, h):  # a blank picture of the given size, so it lays out at its own shape once loaded
+        chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00" * (w + 1) * h)) + chunk(b"IEND", b"")
+    ctx.route("https://lead.test/**", lambda r: r.fulfill(content_type="image/png", body=png(16, 9)) if "ok" in r.request.url else r.fulfill(status=404, body=""))
+    lead = {"src": "https://lead.test/ok.png", "alt": "The lead", "w": 1600, "h": 900}
+    ctx.route("**/api/read?*", lambda r: r.fulfill(json={"content": BODY, "lead": lead}))
+    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
+    n = pg.evaluate("items.findIndex(i => i.tldr?.length)")
+    pg.evaluate("n => openReader(items[n])", n)
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    frame.locator("main p", has_text="Paragraph 0").wait_for()
+    order = frame.locator("main").evaluate("m => [...m.children].map(e => e.className || e.tagName).filter(c => /tldr|story-lead|^P$/.test(c)).slice(0, 3)")
+    assert order == ["todo tldr", "hero story-lead", "P"], order
+    img = frame.locator("figure.story-lead img")
+    box = img.bounding_box()
+    assert img.get_attribute("alt") == "The lead" and abs(box["width"] / box["height"] - 1600 / 900) < .02, "its own shape, not the edition's crop"
+    assert frame.locator("figure.story-lead").evaluate("e => getComputedStyle(e).marginTop") == "0px", "the hero's spacing, not another .lead's"
+    assert pg.problems == []
+
+    lead["src"] = "https://lead.test/gone.png"
+    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
+    pg.evaluate("openReader(items[0]); openReader(items[n])".replace("n]", f"{n}]"))
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    frame.locator("main p", has_text="Paragraph 0").wait_for()
+    frame.locator("figure.story-lead").wait_for(state="detached")
 
 
 def test_a_picture_that_fails_anyway_leaves_no_gap(browser):

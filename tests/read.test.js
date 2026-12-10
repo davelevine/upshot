@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, kvClient, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
+import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, imageSize, kvClient, leadCandidate, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
 import worker, { cveText, dispatchBuild, keyFor, ogVersioned, siteData, storyFor, weekText } from '../worker.js';
 
@@ -146,6 +146,47 @@ test('readArticle names the origin of a page whose site keeps its files to itsel
     assert.equal(r.noEmbed, 'https://x.test', policy);
   }
   for (const headers of [{}, { 'cross-origin-resource-policy': 'cross-origin' }]) assert.equal((await read({ 'https://x.test/a': page(200, headers, pictured) })).noEmbed, undefined);
+});
+
+const PARA = 'The first real paragraph of the article, long enough to count as its start.';
+const leadPage = (head, rest = '') => `<html><head>${head}</head><body><header><h1>T</h1>${rest}</header><article><p>${PARA}</p><img src="/in-body.png" width="900"></article></body></html>`;
+const lead = (html, content = `<p>${PARA}</p>`) => leadCandidate(html, 'https://x.test/a', content);
+
+test('leadCandidate takes the first big picture before the article, and a share image only if the page shows it', () => {
+  assert.deepEqual(lead(leadPage('', '<img src="/hero.png" width="1200" alt="A hero">')), { src: 'https://x.test/hero.png', alt: 'A hero' });
+  // A resizing service's address stands for its original.
+  assert.equal(lead(leadPage('', '<img src="/_image?href=https%3A%2F%2Fx.test%2Fmedia%2Fh.png&w=1999&h=1125">')).src, 'https://x.test/media/h.png');
+  // Logos, avatars, small or unsized pictures, ads linking elsewhere, and anything after the article starts: none is a lead.
+  for (const rest of ['<img src="/logo.png" width="1200">', '<img src="/a.png" class="author-avatar" width="1200">', '<img src="/s.png" width="300">',
+    '<img src="/n.png">', '<a href="https://ads.test/"><img src="/ad.png" width="970"></a>']) assert.equal(lead(leadPage('', rest)), null, rest);
+  assert.equal(lead(leadPage('')), null, 'the article\'s own pictures are its own');
+  // The share image: used when the page shows it, not when it was made only for link previews.
+  const og = '<meta property="og:image" content="https://cdn.test/share-picture-1200x630.jpg">';
+  assert.equal(lead(leadPage(og, '<img src="https://cdn.test/share-picture.jpg">')).src, 'https://cdn.test/share-picture-1200x630.jpg');
+  assert.equal(lead(leadPage(og)), null);
+});
+
+test('imageSize reads PNG, GIF, JPEG and WebP sizes from their first bytes', () => {
+  const png = Buffer.alloc(24); png.set([0x89, 0x50, 0x4e, 0x47]); png.writeUInt32BE(1200, 16); png.writeUInt32BE(630, 20);
+  const gif = Buffer.from('GIF89a\x00\x00\x00\x00', 'binary'); gif.writeUInt16LE(640, 6); gif.writeUInt16LE(480, 8);
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0x58, 0x03, 0x20, 0, 0, 0]);
+  const webp = Buffer.alloc(30); webp.write('RIFF', 0); webp.write('WEBP', 8); webp.write('VP8X', 12); webp.writeUIntLE(1999, 24, 3); webp.writeUIntLE(1124, 27, 3);
+  assert.deepEqual(imageSize(png), { w: 1200, h: 630 });
+  assert.deepEqual(imageSize(gif), { w: 640, h: 480 });
+  assert.deepEqual(imageSize(jpg), { w: 800, h: 600 });
+  assert.deepEqual(imageSize(webp), { w: 2000, h: 1125 });
+  assert.equal(imageSize(Buffer.from('<svg/>')), null);
+});
+
+test('readArticle stores a lead only after fetching it: big enough, not a banner, shareable, and not in the article already', async () => {
+  const png = (w, h) => { const b = Buffer.alloc(24); b.set([0x89, 0x50, 0x4e, 0x47]); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+  const image = (w, h, headers = {}) => new Response(png(w, h), { headers: { 'content-type': 'image/png', ...headers } });
+  const pageWith = (src, body = '') => page(200, {}, `<html><body><header><h1>T</h1><img src="${src}" width="1200"></header><article><p>${PARA} ${words(400)}</p>${body}</article></body></html>`);
+  const at = (src, body) => ({ 'https://x.test/a': pageWith(src, body), 'https://x.test/h.png': image(1200, 630), 'https://x.test/small.png': image(400, 300),
+    'https://x.test/strip.png': image(1600, 200), 'https://x.test/kept.png': image(1200, 630, { 'cross-origin-resource-policy': 'same-origin' }) });
+  assert.deepEqual((await read(at('/h.png'))).lead, { src: 'https://x.test/h.png', alt: '', w: 1200, h: 630 });
+  for (const src of ['/small.png', '/strip.png', '/kept.png', '/missing.png']) assert.equal((await read(at(src))).lead, undefined, src);
+  assert.equal((await read(at('/h.png', '<p><img src="/h.png"></p>'))).lead, undefined, 'the article shows it already');
 });
 
 test('readArticle reads the page when a long feed entry looks cut off, and falls back to the entry if it must', async () => {
