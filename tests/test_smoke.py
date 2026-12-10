@@ -5358,7 +5358,7 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     assert page.locator(".c-mark svg[aria-label='Upshot'] path.fg").count() == 1, "the header's wordmark"
     assert page.locator(".c-wrap p").all_inner_texts() == [
         "The week’s tech news, minus the noise.",
-        "Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept. Each is summed up with why it matters and what to do.",
+        "Every hour, stories from trusted sources are read, and only those that count are kept. Each is summed up with why it matters and what to do.",
         "The Weekly Upshot recaps the whole week in a few minutes.",
         "Updated hourly. A new edition every Monday."]
     assert page.locator("hr.c-rule").count() == 1
@@ -5381,7 +5381,7 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     with urllib.request.urlopen(URL + "/about") as res:  # the Worker names the page
         doc = res.read().decode()
     assert "<title>About · Upshot</title>" in doc
-    assert '<meta name="description" content="Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept.">' in doc
+    assert '<meta name="description" content="Every hour, stories from trusted sources are read, and only those that count are kept.">' in doc
     # A phone: no story arrows
     ph = open_site(browser, url=URL + "/about", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     ph.locator("#reader-body .about-page").wait_for()
