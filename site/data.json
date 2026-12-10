@@ -8756,7 +8756,7 @@
    }
   ]
  },
- "generated_at": "2026-12-09T23:31:29+00:00",
+ "generated_at": "2026-12-10T00:29:22+00:00",
  "icons": [
   "aikido",
   "anthropic-community-feed",
@@ -8908,7 +8908,7 @@
    },
    "epss": {
     "score": 0.01305,
-    "percentile": 0.71635
+    "percentile": 0.71793
    },
    "kev": {
     "added": "2026-10-16",
@@ -8942,7 +8942,7 @@
    },
    "epss": {
     "score": 0.96119,
-    "percentile": 0.99875
+    "percentile": 0.99876
    },
    "kev": {
     "added": "2026-05-29",
@@ -8975,7 +8975,7 @@
    },
    "epss": {
     "score": 0.60662,
-    "percentile": 0.99171
+    "percentile": 0.99176
    },
    "kev": {
     "added": "2026-10-16",
@@ -9006,7 +9006,7 @@
    },
    "epss": {
     "score": 0.01822,
-    "percentile": 0.79591
+    "percentile": 0.7972
    },
    "kev": {
     "added": "2026-11-25",
@@ -9036,7 +9036,7 @@
    },
    "epss": {
     "score": 0.93096,
-    "percentile": 0.99834
+    "percentile": 0.99835
    },
    "kev": {
     "added": "2026-10-13",
@@ -9067,7 +9067,7 @@
    },
    "epss": {
     "score": 0.84478,
-    "percentile": 0.99705
+    "percentile": 0.99707
    },
    "kev": {
     "added": "2026-10-14",
@@ -9098,7 +9098,7 @@
    },
    "epss": {
     "score": 0.87443,
-    "percentile": 0.99756
+    "percentile": 0.99758
    },
    "kev": {
     "added": "2026-10-14",
@@ -9128,7 +9128,7 @@
    },
    "epss": {
     "score": 0.00978,
-    "percentile": 0.63466
+    "percentile": 0.63643
    },
    "exploitation": "none",
    "latest": "2026-11-04T12:00:00+00:00",
@@ -9235,7 +9235,7 @@
    },
    "epss": {
     "score": 0.00997,
-    "percentile": 0.63976
+    "percentile": 0.64157
    },
    "kev": {
     "added": "2026-10-30",
@@ -9308,7 +9308,7 @@
    },
    "epss": {
     "score": 0.66465,
-    "percentile": 0.99303
+    "percentile": 0.99307
    },
    "kev": {
     "added": "2026-11-10",
@@ -9347,7 +9347,7 @@
    },
    "epss": {
     "score": 0.14872,
-    "percentile": 0.9681
+    "percentile": 0.96831
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9380,7 +9380,7 @@
    },
    "epss": {
     "score": 0.72539,
-    "percentile": 0.99453
+    "percentile": 0.99457
    },
    "exploitation": "none",
    "latest": "2026-11-27T12:00:00+00:00",
@@ -9418,7 +9418,7 @@
    },
    "epss": {
     "score": 0.12579,
-    "percentile": 0.9637
+    "percentile": 0.96395
    },
    "kev": {
     "added": "2026-11-17",
@@ -9450,7 +9450,7 @@
    },
    "epss": {
     "score": 0.77091,
-    "percentile": 0.99561
+    "percentile": 0.99564
    },
    "kev": {
     "added": "2026-11-10",
@@ -9485,7 +9485,7 @@
    },
    "epss": {
     "score": 0.07772,
-    "percentile": 0.94827
+    "percentile": 0.9486
    },
    "kev": {
     "added": "2026-10-30",
@@ -9516,7 +9516,7 @@
    },
    "epss": {
     "score": 0.00723,
-    "percentile": 0.55484
+    "percentile": 0.55619
    },
    "exploitation": "none",
    "latest": "2026-11-25T09:02:57+00:00",
@@ -9553,7 +9553,7 @@
    },
    "epss": {
     "score": 0.28224,
-    "percentile": 0.98166
+    "percentile": 0.98178
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9581,7 +9581,7 @@
    },
    "epss": {
     "score": 0.57072,
-    "percentile": 0.99092
+    "percentile": 0.99098
    },
    "kev": {
     "added": "2026-11-03",
@@ -9599,7 +9599,6 @@
     "EPSS jumped to 57%",
     "2026-12-02T12:00:00+00:00"
    ],
-   "trending": true,
    "sys": [
     "WordPress / WordPress"
    ],
@@ -9613,7 +9612,7 @@
    },
    "epss": {
     "score": 0.00765,
-    "percentile": 0.56922
+    "percentile": 0.57066
    },
    "exploitation": "none",
    "latest": "2026-11-20T11:27:42+00:00",
@@ -9636,7 +9635,7 @@
    },
    "epss": {
     "score": 0.40193,
-    "percentile": 0.98678
+    "percentile": 0.98687
    },
    "kev": {
     "added": "2026-11-27",
@@ -9668,7 +9667,7 @@
    },
    "epss": {
     "score": 0.00588,
-    "percentile": 0.49613
+    "percentile": 0.49723
    },
    "exploitation": "none",
    "latest": "2026-11-20T20:17:13.820+00:00",
@@ -9694,7 +9693,7 @@
    },
    "epss": {
     "score": 0.00765,
-    "percentile": 0.56923
+    "percentile": 0.57066
    },
    "exploitation": "none",
    "latest": "2026-11-20T11:27:42+00:00",
@@ -9716,8 +9715,8 @@
     "severity": "High"
    },
    "epss": {
-    "score": 0.1637,
-    "percentile": 0.97071
+    "score": 0.17334,
+    "percentile": 0.97223
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9749,8 +9748,8 @@
     "severity": "High"
    },
    "epss": {
-    "score": 0.45977,
-    "percentile": 0.98841
+    "score": 0.4884,
+    "percentile": 0.98917
    },
    "exploitation": "none",
    "latest": "2026-11-24T12:00:00+00:00",
@@ -9786,7 +9785,7 @@
    },
    "epss": {
     "score": 0.03269,
-    "percentile": 0.88841
+    "percentile": 0.88913
    },
    "kev": {
     "added": "2026-11-13",
@@ -9818,7 +9817,7 @@
    },
    "epss": {
     "score": 0.89631,
-    "percentile": 0.99789
+    "percentile": 0.9979
    },
    "kev": {
     "added": "2026-11-09",
@@ -9848,8 +9847,8 @@
     "severity": "High"
    },
    "epss": {
-    "score": 0.22445,
-    "percentile": 0.97767
+    "score": 0.24259,
+    "percentile": 0.97934
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9885,7 +9884,7 @@
    },
    "epss": {
     "score": 0.18333,
-    "percentile": 0.97317
+    "percentile": 0.97335
    },
    "exploitation": "none",
    "latest": "2026-11-21T12:00:00+00:00",
@@ -9917,7 +9916,7 @@
    },
    "epss": {
     "score": 0.0493,
-    "percentile": 0.92401
+    "percentile": 0.92448
    },
    "kev": {
     "added": "2026-11-20",
@@ -9951,7 +9950,7 @@
    },
    "epss": {
     "score": 0.20709,
-    "percentile": 0.9761
+    "percentile": 0.97626
    },
    "exploitation": "none",
    "latest": "2026-12-03T16:17:51.903+00:00",
@@ -9975,7 +9974,7 @@
    },
    "epss": {
     "score": 0.03348,
-    "percentile": 0.89105
+    "percentile": 0.89174
    },
    "exploitation": "none",
    "latest": "2026-12-02T16:17:42.330+00:00",
@@ -9999,7 +9998,7 @@
    },
    "epss": {
     "score": 0.068,
-    "percentile": 0.94197
+    "percentile": 0.94233
    },
    "kev": {
     "added": "2026-11-10",
@@ -10029,20 +10028,20 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.21548,
-    "percentile": 0.97695
+    "score": 0.50443,
+    "percentile": 0.98951
    },
    "exploitation": "none",
-   "latest": "2026-12-08T12:00:00+00:00",
+   "latest": "2026-12-09T12:00:00+00:00",
    "last": [
     "scores",
-    "EPSS jumped to 22%",
-    "2026-12-08T12:00:00+00:00"
+    "EPSS jumped to 50%",
+    "2026-12-09T12:00:00+00:00"
    ],
    "status": [
     "scores",
-    "EPSS jumped to 22%",
-    "2026-12-08T12:00:00+00:00"
+    "EPSS jumped to 50%",
+    "2026-12-09T12:00:00+00:00"
    ],
    "trending": true,
    "poc": "2026-11-25"
@@ -10052,6 +10051,10 @@
    "cvss": {
     "score": 10.0,
     "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.02989,
+    "percentile": 0.87877
    },
    "latest": "2026-12-09T14:23:45+00:00",
    "last": [
@@ -10077,7 +10080,7 @@
    },
    "epss": {
     "score": 0.02503,
-    "percentile": 0.85309
+    "percentile": 0.85401
    },
    "exploitation": "none",
    "latest": "2026-12-03T17:43:10+00:00",
@@ -10101,7 +10104,7 @@
    },
    "epss": {
     "score": 0.38507,
-    "percentile": 0.98618
+    "percentile": 0.98627
    },
    "kev": {
     "added": "2026-11-27",
@@ -10131,7 +10134,7 @@
    },
    "epss": {
     "score": 0.51769,
-    "percentile": 0.98978
+    "percentile": 0.98986
    },
    "kev": {
     "added": "2026-11-20",
@@ -10161,8 +10164,8 @@
     "severity": "High"
    },
    "epss": {
-    "score": 0.03135,
-    "percentile": 0.88351
+    "score": 0.03206,
+    "percentile": 0.88683
    },
    "exploitation": "none",
    "latest": "2026-11-30T18:18:30.640+00:00",
@@ -10184,8 +10187,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.14952,
-    "percentile": 0.96821
+    "score": 0.16849,
+    "percentile": 0.97168
    },
    "kev": {
     "added": "2026-11-24",
@@ -10216,7 +10219,7 @@
    },
    "epss": {
     "score": 0.01121,
-    "percentile": 0.67418
+    "percentile": 0.67586
    },
    "kev": {
     "added": "2026-11-24",
@@ -10246,7 +10249,7 @@
    },
    "epss": {
     "score": 0.01973,
-    "percentile": 0.81233
+    "percentile": 0.81354
    },
    "exploitation": "none",
    "latest": "2026-11-20T18:18:46.813+00:00",
@@ -10273,7 +10276,7 @@
    },
    "epss": {
     "score": 0.00903,
-    "percentile": 0.61114
+    "percentile": 0.61282
    },
    "kev": {
     "added": "2026-11-25",
@@ -10303,7 +10306,7 @@
    },
    "epss": {
     "score": 0.01551,
-    "percentile": 0.76054
+    "percentile": 0.76195
    },
    "kev": {
     "added": "2026-11-25",
@@ -10332,8 +10335,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.54725,
-    "percentile": 0.99045
+    "score": 0.55343,
+    "percentile": 0.99063
    },
    "kev": {
     "added": "2026-11-27",
@@ -10364,7 +10367,7 @@
    },
    "epss": {
     "score": 0.01662,
-    "percentile": 0.77596
+    "percentile": 0.77731
    },
    "exploitation": "none",
    "latest": "2026-12-04T11:27:51+00:00",
@@ -10387,7 +10390,7 @@
    },
    "epss": {
     "score": 0.01762,
-    "percentile": 0.78882
+    "percentile": 0.79011
    },
    "latest": "2026-12-04T15:27:22Z",
    "last": [
@@ -10408,8 +10411,8 @@
     "severity": "Critical"
    },
    "epss": {
-    "score": 0.04036,
-    "percentile": 0.90948
+    "score": 0.09728,
+    "percentile": 0.95693
    },
    "kev": {
     "added": "2026-12-04",
@@ -10437,6 +10440,10 @@
    "cvss": {
     "score": 9.8,
     "severity": "Critical"
+   },
+   "epss": {
+    "score": 0.09176,
+    "percentile": 0.95507
    },
    "kev": {
     "added": "2026-12-09",
@@ -10473,7 +10480,7 @@
    },
    "epss": {
     "score": 0.03058,
-    "percentile": 0.88066
+    "percentile": 0.88142
    },
    "kev": {
     "added": "2026-12-07",
@@ -10505,7 +10512,7 @@
    },
    "epss": {
     "score": 0.0804,
-    "percentile": 0.94957
+    "percentile": 0.94989
    },
    "kev": {
     "added": "2026-11-06",
@@ -10534,6 +10541,10 @@
     "score": 7.2,
     "severity": "High"
    },
+   "epss": {
+    "score": 0.01036,
+    "percentile": 0.65295
+   },
    "exploitation": "none",
    "latest": "2026-12-08T19:27:48+00:00",
    "last": [
@@ -10558,7 +10569,7 @@
    },
    "epss": {
     "score": 0.84032,
-    "percentile": 0.99696
+    "percentile": 0.99699
    },
    "kev": {
     "added": "2026-11-18",
@@ -10592,7 +10603,7 @@
    },
    "epss": {
     "score": 0.23562,
-    "percentile": 0.97867
+    "percentile": 0.97881
    },
    "kev": {
     "added": "2026-10-28",
@@ -10630,7 +10641,7 @@
    },
    "epss": {
     "score": 0.00474,
-    "percentile": 0.42595
+    "percentile": 0.42685
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
@@ -10654,7 +10665,7 @@
    },
    "epss": {
     "score": 0.00317,
-    "percentile": 0.26485
+    "percentile": 0.26489
    },
    "exploitation": "none",
    "latest": "2026-12-05T11:04:59+00:00",
@@ -10678,7 +10689,7 @@
    },
    "epss": {
     "score": 0.0148,
-    "percentile": 0.74912
+    "percentile": 0.75057
    },
    "kev": {
     "added": "2026-09-21",
@@ -10717,7 +10728,7 @@
    },
    "epss": {
     "score": 0.02697,
-    "percentile": 0.86472
+    "percentile": 0.86556
    },
    "kev": {
     "added": "2026-11-20",
@@ -10748,7 +10759,7 @@
    },
    "epss": {
     "score": 0.32436,
-    "percentile": 0.9838
+    "percentile": 0.98391
    },
    "kev": {
     "added": "2026-12-04",
@@ -10779,7 +10790,7 @@
    },
    "epss": {
     "score": 0.85283,
-    "percentile": 0.99719
+    "percentile": 0.99721
    },
    "kev": {
     "added": "2026-08-31",
@@ -10811,7 +10822,7 @@
    },
    "epss": {
     "score": 0.0084,
-    "percentile": 0.59275
+    "percentile": 0.59441
    },
    "exploitation": "none",
    "latest": "2026-11-08T17:16:03+00:00",
@@ -10837,7 +10848,7 @@
    },
    "epss": {
     "score": 0.63047,
-    "percentile": 0.99223
+    "percentile": 0.99229
    },
    "kev": {
     "added": "2026-08-31",
@@ -10868,7 +10879,7 @@
    },
    "epss": {
     "score": 0.00947,
-    "percentile": 0.62452
+    "percentile": 0.62628
    },
    "exploitation": "none",
    "latest": "2026-11-24T20:18:56.693+00:00",
@@ -10891,7 +10902,7 @@
    },
    "epss": {
     "score": 0.01317,
-    "percentile": 0.7189
+    "percentile": 0.72045
    },
    "kev": {
     "added": "2026-09-11",
@@ -10920,8 +10931,8 @@
     "severity": "High"
    },
    "epss": {
-    "score": 0.01841,
-    "percentile": 0.79811
+    "score": 0.04833,
+    "percentile": 0.92317
    },
    "kev": {
     "added": "2026-12-03",
@@ -10951,7 +10962,7 @@
    },
    "epss": {
     "score": 0.79097,
-    "percentile": 0.99606
+    "percentile": 0.99608
    },
    "kev": {
     "added": "2026-09-27",
@@ -10983,7 +10994,7 @@
    },
    "epss": {
     "score": 0.11406,
-    "percentile": 0.96131
+    "percentile": 0.96158
    },
    "kev": {
     "added": "2026-10-04",
@@ -11014,7 +11025,7 @@
    },
    "epss": {
     "score": 0.69493,
-    "percentile": 0.99377
+    "percentile": 0.99382
    },
    "kev": {
     "added": "2026-11-18",
@@ -11045,7 +11056,7 @@
    },
    "epss": {
     "score": 0.01097,
-    "percentile": 0.66824
+    "percentile": 0.66995
    },
    "exploitation": "none",
    "latest": "2026-11-24T20:19:01.903+00:00",
@@ -11068,7 +11079,7 @@
    },
    "epss": {
     "score": 0.13093,
-    "percentile": 0.96479
+    "percentile": 0.96503
    },
    "kev": {
     "added": "2026-10-13",
@@ -11109,7 +11120,7 @@
    },
    "epss": {
     "score": 0.76447,
-    "percentile": 0.99548
+    "percentile": 0.99551
    },
    "kev": {
     "added": "2026-10-29",
@@ -11140,7 +11151,7 @@
    },
    "epss": {
     "score": 0.01699,
-    "percentile": 0.78069
+    "percentile": 0.78203
    },
    "exploitation": "none",
    "latest": "2026-11-30T00:00:00+00:00",
@@ -11164,7 +11175,7 @@
    },
    "epss": {
     "score": 0.86655,
-    "percentile": 0.99742
+    "percentile": 0.99744
    },
    "latest": "2026-12-01T17:17:46.270+00:00",
    "last": [
@@ -11190,7 +11201,7 @@
    },
    "epss": {
     "score": 0.04822,
-    "percentile": 0.92253
+    "percentile": 0.92301
    },
    "latest": "2026-12-08T13:21:00.953+00:00",
    "last": [
