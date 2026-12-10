@@ -19,7 +19,7 @@ The week’s tech news, minus the noise.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/screenshot-dark.webp">
-  <img src=".github/screenshot-light.webp" alt="Upshot on a desktop, with the topics, the list and a story open side by side, and on a phone, showing the same story with its upshot" width="900">
+  <img src=".github/screenshot-light.webp" alt="Upshot on a desktop, with the topics, the list and a story open side by side, its upshot above the article's lead picture, and on a phone, the same story from its headline, with its upshot" width="900">
 </picture>
 
 </div>
@@ -40,9 +40,9 @@ Upshot is a news digest for AI, security, infrastructure, software engineering a
 - **Exploited flaws flagged.** Flaws under active attack are tagged **Exploited**, with whether a patch is out; supply-chain attacks are tagged **Compromised**. Each CVE a story names has its own page: CVSS and EPSS scores, CISA's listing and exploitation rating, and a timeline from disclosure through exploit code, advisories and coverage. Track a CVE from its page or a story's menu to follow it, and list the vendors and products you run in **Exposure** to collect the security stories about them, narrowed by filters such as Exploited or CVSS 9+, and followed in a feed reader if you like. Exploited, Tracked and Exposure sit under the Security topic, which folds them away, so the rest of the news stays uncluttered.
 - **The Weekly Upshot.** Each Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to the stories it comes from, with a lead image and Listen.
 - **Weekly essentials.** Five picks from the last seven days, each with what to do about it.
-- **Built-in reader.** Articles open in a clean pane that starts with the upshot: what happened, who's affected and what to do. Set them in a serif or a sans, from six typefaces, or listen to one: each story is voiced after it's published.
+- **Built-in reader.** Articles open in a clean pane that starts with the upshot: what happened, who's affected and what to do, followed by the article's lead picture. Set them in a serif or a sans, from six typefaces, or listen to one: each story is voiced after it's published.
 - **Read state, Read later and sync.** Read stories are dimmed (or hidden, if you'd rather), the reader's bookmark sets a story aside in Read later, and sync keeps both, and the theme and typeface, the same across your devices with a code. No account.
-- **Phone and desktop.** Install it as an app on a phone; `⌘K` search, `j`/`k` and `Space` to move through stories, and a full-screen reader on a desktop. Light, dark or the system's theme, and RSS feeds for every story, the Weekly Upshot, the essentials, and exploited flaws.
+- **Phone and desktop.** Install it as an app on a phone, where it also works offline, with every story you've opened and everything in Read later; `⌘K` search, `j`/`k` and `Space` to move through stories, and a full-screen reader on a desktop. Light, dark or the system's theme, and RSS feeds for every story, the Weekly Upshot, the essentials, and exploited flaws.
 
 ## A closer look
 
