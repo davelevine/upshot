@@ -107,17 +107,8 @@ jobs:
           PER_FEED: ${{ inputs.backfill_days && 100 || 10 }}
           EDITION_WEEKS: ${{ inputs.edition_weeks || 2 }}
 
-      - name: Commit data
-        run: |
-          git add site/data.json site/cves site/stack-names.json site/rss.xml site/essentials.xml site/exploited.xml site/weekly.xml site/weeks site/og.png site/index.html site/icons state.json
-          git diff --cached --quiet && exit 0
-          git config user.name "github-actions[bot]"  # for the rebase too, which needs an identity once main has moved
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "chore(data): update news"
-          git pull -q --rebase origin main  # a PR merged mid-run would otherwise reject the push
-          git push
-
-      # The same files, without index.html (data.mjs sets its og:image), as the one commit of refs/data/latest: a commit
+      # First, so a deploy started by the push to main (Workers Builds runs `node data.mjs`) finds this build's data. The
+      # same files, without index.html (data.mjs sets its og:image), as the one commit of refs/data/latest: a commit
       # with no parent, made from an index of its own so the checkout is untouched, and force-pushed, so its history never
       # grows. Not a branch, so Workers Builds doesn't build it, and main's ruleset doesn't cover it. Skipped when the ref
       # already holds these files.
@@ -136,6 +127,16 @@ jobs:
           fi
           commit=$(git commit-tree -m "chore(data): update news" "$tree")
           [ -n "$commit" ] && git push -q -f origin "$commit:refs/data/latest"
+
+      - name: Commit data
+        run: |
+          git add site/data.json site/cves site/stack-names.json site/rss.xml site/essentials.xml site/exploited.xml site/weekly.xml site/weeks site/og.png site/index.html site/icons state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"  # for the rebase too, which needs an identity once main has moved
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "chore(data): update news"
+          git pull -q --rebase origin main  # a PR merged mid-run would otherwise reject the push
+          git push
 
       - name: Report feed health
         env:
