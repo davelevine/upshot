@@ -5167,6 +5167,47 @@ def test_the_phone_info_button_shows_what_a_list_holds(browser):
     assert pg.problems == []
 
 
+def test_a_swipe_left_on_the_topics_brings_back_what_was_closed_there(browser):
+    """About opened from the topics' menu, swiped away, comes back with a swipe left there; a story closed in a list
+    still leaves the topics' swipe left to that list."""
+    pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    cdp = pg.context.new_cdp_session(pg)
+    def swipe(x0, x1):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": 500}]})
+        for k in range(1, 11):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + (x1 - x0) * k / 10, "y": 502}]})
+            pg.wait_for_timeout(16)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        pg.wait_for_timeout(700)
+    state = lambda: pg.evaluate("[document.body.classList.contains('home'), document.body.classList.contains('reading'), location.pathname]")
+    if not state()[0]:
+        swipe(10, 330)  # open_site lands on All: over to the topics
+    assert state()[0], "on the topics"
+    pg.click("#menu-btn")
+    pg.locator("#menu a[href='/about']").click()
+    pg.locator("#reader-body .about-page").wait_for()
+    pg.wait_for_timeout(500)  # done sliding on
+    swipe(10, 330)
+    assert state() == [True, False, "/"], f"swiped back to the topics: {state()}"
+    swipe(360, 40)
+    assert state() == [True, True, "/about"], "a swipe left on the topics brings About back"
+    pg.locator("#reader-body .about-page").wait_for()
+    pg.wait_for_timeout(500)
+    # A story closed in a list: the topics' swipe left goes back into that list, not the story.
+    swipe(10, 330)
+    pg.locator("#filters .filter-btn", has_text="All").first.click()
+    pg.locator("a.card").first.click()
+    pg.wait_for_function("document.body.classList.contains('reading')")
+    pg.wait_for_timeout(500)
+    swipe(10, 330)
+    assert state()[:2] == [False, False], f"the story closed, back in the list: {state()}"
+    swipe(10, 330)
+    assert state()[0], "on to the topics"
+    swipe(360, 40)
+    assert state()[:2] == [False, False], "back into the list, not the story"
+    assert pg.problems == []
+
+
 def test_about_holds_still_as_a_swipe_takes_it_away(browser):
     """On a phone, About is centered in the pane; the step buttons coming back as it closes would shrink the pane and jump
     the page while it slides off. Its look stays until it's gone."""

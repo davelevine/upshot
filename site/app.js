@@ -2673,6 +2673,7 @@ function renderTracked() {
 // What a swipe left on a phone's list brings back: what the reader showed last, by its row's address (a story's link, an
 // edition's address, or /cve/<ID>), which is also the row kept highlighted. reopener() opens it again, whichever it is.
 let lastClosed = null;
+let closedHome = false;  // closed over the topics (About from the menu, a search result), so a swipe left there brings it back
 function reopener(ref) {
   const cve = ref?.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/)?.[1];
   if (cve) return () => openCve(cve);
@@ -2686,6 +2687,7 @@ function closeReader() {
   const url = readerCve ? `/cve/${readerCve}` : readerFor;  // a CVE page shows over its story, if it has one: the page is what was open
   leaveCve();
   lastClosed = url;
+  closedHome = document.body.classList.contains('home');
   readerFor = null;
   edWanted = null;
   document.body.classList.remove('edition-open');
@@ -2828,8 +2830,8 @@ addEventListener('message', e => {
 });
 
 // Phone swipes, after Feedbin's: the topics sit left of a list, and a list left of its story, and each page follows the
-// finger. In a list, right goes back to the topics and left brings back the story just closed; on the topics, left goes
-// back into the list just left. Past a third of the way, or on a flick, it goes; otherwise it springs back.
+// finger. In a list, right goes back to the topics and left brings back the story just closed; on the topics, left brings
+// back what was closed there (About, a search result), or else goes back into the list just left. Past a third of the way, or on a flick, it goes; otherwise it springs back.
 let pan = null;
 addEventListener('touchstart', e => {
   const t = e.touches[0];
@@ -2843,7 +2845,7 @@ addEventListener('touchmove', e => {
     if (Math.hypot(dx, dy) < 10) return;
     if (Math.abs(dy) > Math.abs(dx)) { pan = null; return; }  // a scroll
     const back = reopener(lastClosed);
-    pan.mode = home ? (dx < 0 && lastList !== null && exists(lastList) ? 'list' : 'none')
+    pan.mode = home ? (dx >= 0 ? 'none' : closedHome && back ? 'story' : lastList !== null && exists(lastList) ? 'list' : 'none')
       : dx > 0 ? 'topics' : back ? 'story' : 'none';
     if (pan.mode === 'none') { pan = null; return; }
     if (pan.mode === 'story') { document.body.classList.add('dragging'); setDrag(1); back(); }  // in from the right, under the finger
