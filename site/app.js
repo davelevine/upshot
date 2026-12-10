@@ -1750,7 +1750,18 @@ addEventListener('touchmove', e => {
 const end = () => { if (s && s.ax === 'x') send('end'); s = null; };
 addEventListener('touchend', end); addEventListener('touchcancel', end);
 addEventListener('DOMContentLoaded', () => parent.postMessage({ tw: 'drawn' }, '*'));  // before images: an edition shows on this
-addEventListener('error', e => { if (e.target.matches?.('.hero img')) e.target.closest('.hero').remove(); }, true);  // an edition's image that won't load (moved, or blocked by its publisher): left out, not a broken box
+// A picture that won't load (moved, or blocked by its publisher) is left out rather than leave a broken box or a gap: an
+// edition's image with its figure, an article's with whatever held only it (withoutMedia, as one picture).
+addEventListener('error', e => {
+  const t = e.target;
+  if (t.matches?.('.hero img')) return t.closest('.hero').remove();
+  if (!t.matches?.('main img, main video')) return;
+  let el = t.closest('picture') || t, up = el.parentElement;
+  el.remove();
+  while (up && up.tagName !== 'MAIN' && !up.textContent.trim() && !up.querySelector('img, svg, hr, video')) { el = up; up = up.parentElement; el.remove(); }
+  const fig = up?.closest('figure');
+  if (fig && !fig.querySelector('img, svg, video')) fig.remove();
+}, true);
 addEventListener('message', e => {
   if (e.source !== parent || !e.data) return;
   if (e.data.tw === 'page') page(e.data.up);
@@ -2055,12 +2066,16 @@ ${Object.keys(CATS).map(c => `.ed-sec[data-cat="${c}"] { --c: var(--cat-${c}); }
 const storyCard = (i, status, loading) => `<div${loading ? ' class="late"' : ''}>${i.summary ? `<p>${esc(i.summary)}</p>` : ''}<p class="status">${status}</p>
 <a class="pill" href="${esc(i.url)}" target="_blank" rel="noopener">Read it on ${esc(domain(i.url))}</a></div>`;
 // Offline, the frame asks for no pictures, since each would fail: images, video, embeds and inline background images go,
-// and so does what held only them (a figure whose caption was all that was left, an emptied paragraph or link).
+// and so does what held only them (a figure whose caption was all that was left, an emptied paragraph or link). Given an
+// origin, only its media go: a site that keeps its files to itself (the record's noEmbed, /api/link's X-No-Embed), whose
+// pictures would fail here.
 const MEDIA = 'img:not([src^="data:"]), picture, video, audio, iframe, object, embed, svg image, svg use, input[type="image"], link';
-function withoutMedia(html) {
+function withoutMedia(html, from) {
   const doc = new DOMParser().parseFromString(`<body>${html}`, 'text/html');  // inert: nothing in it loads
   const bare = el => !el.textContent.trim() && !el.querySelector('img, svg, hr');
+  const own = el => [el, ...el.querySelectorAll('[src], [poster]')].some(e => ['src', 'poster'].some(k => (e.getAttribute(k) || '').startsWith(`${from}/`)));
   for (const el of doc.body.querySelectorAll(MEDIA)) {
+    if (from && !own(el)) continue;
     let up = el.parentElement;
     el.remove();
     while (up && up !== doc.body && bare(up)) { const next = up.parentElement; up.remove(); up = next; }
@@ -2070,8 +2085,10 @@ function withoutMedia(html) {
     rest.querySelectorAll('figcaption').forEach(c => c.remove());
     if (bare(rest)) f.remove();
   }
-  doc.body.querySelectorAll('[style*="url("]').forEach(el => el.removeAttribute('style'));
-  doc.body.querySelectorAll('[background], [poster]').forEach(el => { el.removeAttribute('background'); el.removeAttribute('poster'); });
+  if (!from) {
+    doc.body.querySelectorAll('[style*="url("]').forEach(el => el.removeAttribute('style'));
+    doc.body.querySelectorAll('[background], [poster]').forEach(el => { el.removeAttribute('background'); el.removeAttribute('poster'); });
+  }
   return doc.body.innerHTML;
 }
 // Scripts run only by nonce (the swipe reporter); without allow-same-origin the frame can't touch this page.
@@ -2140,6 +2157,7 @@ const articles = new Map();
 const fetching = new Map();
 function fetchArticle(url) {
   if (!fetching.has(url)) fetching.set(url, fetch('/api/read?url=' + encodeURIComponent(url)).then(r => r.json()).then(r => {  // the Worker says what may be kept
+    if (r.content && r.noEmbed) r.content = withoutMedia(r.content, r.noEmbed);
     if (r.content) articles.set(url, { content: r.content, minutes: readingMinutes(r.content), byline: r.byline });
     return r;
   }).finally(() => fetching.delete(url)));
@@ -2249,16 +2267,17 @@ async function openLink(href, text) {
     if (!res.ok) throw new Error(res.status);
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');  // inert: nothing in it loads or runs
     const at = res.headers.get('X-Url') || href;
-    // Its links and images made absolute, against the page: a parsed document resolves them against this site, <base> or
-    // not. srcset goes, as in the build's clean(), rather than be resolved too.
-    for (const el of doc.querySelectorAll('[href], [src]')) for (const k of ['href', 'src']) { const v = el.getAttribute(k); if (v != null) try { el.setAttribute(k, new URL(v, at).href); } catch {} }
+    // Its links, images and video stills made absolute, against the page: a parsed document resolves them against this
+    // site, <base> or not. srcset goes, as in the build's clean(), rather than be resolved too.
+    for (const el of doc.querySelectorAll('[href], [src], [poster]')) for (const k of ['href', 'src', 'poster']) { const v = el.getAttribute(k); if (v != null) try { el.setAttribute(k, new URL(v, at).href); } catch {} }
     doc.querySelectorAll('[srcset]').forEach(el => el.removeAttribute('srcset'));
     const art = new Readability(doc).parse();
     if (!art || art.textContent.trim().length < 500) throw new Error('not an article');  // extract.mjs's MIN_TEXT
     if (linkFor !== href) return;
     const when = Date.parse(art.publishedTime);
+    const blocked = res.headers.get('X-No-Embed'), content = blocked ? withoutMedia(art.content, blocked) : art.content;
     show({ ...page, url: at, title: art.title || page.title, date: when ? new Date(when).toLocaleDateString('en-CA') : '' },
-      art.content, readingMinutes(art.content), art.byline);
+      content, readingMinutes(content), art.byline);
   } catch {
     if (linkFor === href) show(page, storyCard(page, 'This page can\u2019t be shown here.'));
   }

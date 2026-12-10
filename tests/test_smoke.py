@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 URL = os.environ.get("SMOKE_URL")
-PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082")
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c6360000200000500017a5eab3f0000000049454e44ae426082")
 pytestmark = pytest.mark.skipif(not URL, reason="set SMOKE_URL to a running `npx wrangler dev`")
 
 PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACw="
@@ -754,6 +754,60 @@ def test_a_link_in_an_article_opens_its_page_over_the_reader(browser):
     assert [p for p in pg.problems if "502" not in p] == []  # the failure stubbed above
 
 
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360f8cfc0f01f0005000201" "e221bc330000000049454e44ae426082")
+
+
+def test_pictures_a_site_keeps_to_itself_are_never_asked_for(browser):
+    """A site whose files carry Cross-Origin-Resource-Policy: same-origin can't have its pictures shown here. Its stored
+    article (noEmbed) and a page it links to (X-No-Embed) leave its own pictures out, with what held only them, so nothing
+    fails in the console; other sites' pictures stay. A linked page's video stills resolve against it, like its images."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    ctx = pg.context
+    asked = []
+    ctx.route("https://own.test/**", lambda r: (asked.append(r.request.url), r.abort())[1])
+    ctx.route("https://cdn.test/**", lambda r: r.fulfill(content_type="image/png", body=PNG))
+    ctx.route("https://linked.test/**", lambda r: r.fulfill(content_type="image/png", body=PNG))
+    pics = ('<figure><img src="https://own.test/a.png" alt="theirs"><figcaption>Their figure</figcaption></figure>'
+            '<p><a href="https://own.test/big.png"><img src="https://own.test/b.png" alt=""></a></p>'
+            '<figure><img src="https://cdn.test/c.png" alt="kept"><figcaption>Kept figure</figcaption></figure>')
+    ctx.route("**/api/read?*", lambda r: r.fulfill(json={"content": f'<p>See <a href="{LINKED}">the post</a>.</p>{pics}{BODY}', "noEmbed": "https://own.test"}))
+    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
+    pg.evaluate("openReader(items[0])")
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    frame.locator("main p", has_text="Paragraph 29").wait_for()
+    assert frame.locator("img[alt='theirs'], figcaption:text('Their figure')").count() == 0, "their figure goes, caption and all"
+    assert frame.locator("a[href='https://own.test/big.png']").count() == 0, "and the link that held only a picture"
+    assert frame.locator("img[alt='kept']").count() == 1 and frame.locator("figcaption", has_text="Kept figure").count() == 1
+
+    def linked(route):
+        route.fulfill(content_type="text/plain", headers={"X-Url": "https://linked.test/final/", "X-No-Embed": "https://own.test"}, body=(
+            "<html><head><title>The linked post</title></head><body><article><h1>The linked post</h1>"
+            '<figure><div><video muted loop preload="none" src="clip.mp4" poster="still.png"></video><img src="still.png" alt="Still">'
+            '</div><figcaption>Still figure</figcaption></figure>'
+            f'{BODY}<figure><img src="https://own.test/d.png" alt="theirs too"><figcaption>Theirs</figcaption></figure></article></body></html>'))
+    ctx.route("**/api/link?*", linked)
+    frame.get_by_role("link", name="the post").click()
+    page = pg.frame_locator("#link-body iframe")
+    page.locator("h1", has_text="The linked post").wait_for()
+    assert page.locator("video").get_attribute("poster") == "https://linked.test/final/still.png", "resolved against the page"
+    assert page.locator("img[alt='theirs too']").count() == 0 and page.locator("figcaption", has_text="Theirs").count() == 0
+    assert asked == [] and pg.problems == []
+
+
+def test_a_picture_that_fails_anyway_leaves_no_gap(browser):
+    """A picture that won't load for a reason no one knew ahead (moved, or blocked) is left out with what held only it."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    pg.context.route("https://gone.test/**", lambda r: r.fulfill(status=404, body=""))
+    pg.context.route("**/api/read?*", lambda r: r.fulfill(json={"content": '<figure><img src="https://gone.test/a.png" width="800" height="400" alt="gone">'
+                                                                  f'<figcaption>A lost figure</figcaption></figure>{BODY}'}))
+    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
+    pg.evaluate("openReader(items[0])")
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    frame.locator("main p", has_text="Paragraph 0").wait_for()
+    frame.locator("figure").wait_for(state="detached")
+    assert frame.locator("figcaption").count() == 0
+
+
 def test_reader_says_when_an_article_isnt_stored_yet(browser):
     pg, held, _, frame = held_reader(browser, viewport={"width": 1300, "height": 900})
     frame.locator("h1").wait_for()
@@ -795,7 +849,10 @@ def test_articles_are_set_in_domaine_without_downloading_fonts_each_time(browser
     pg.wait_for_timeout(1500)  # past the page's idle time
     assert not [f for f in fonts if f.startswith("Domaine")], "no Domaine until a story opens"
     before = None
-    for n in (0, 1, 0):  # including one opened again
+    # Stories naming no CVE: one that does loads its CVE page's fonts into the page itself (cveFonts), which this test's
+    # stand-in fonts, served by route and so never from the browser's cache, would count as downloads.
+    first, second = pg.evaluate("items.map((i, n) => (i.cves || []).length ? -1 : n).filter(n => n >= 0).slice(0, 2)")
+    for n in (first, second, first):  # including one opened again
         pg.evaluate("n => openReader(items[n])", n)
         frame = pg.frame_locator("#reader-body iframe:not(.loading)")
         frame.locator("p").nth(29).wait_for()
