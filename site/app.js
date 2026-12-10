@@ -3299,7 +3299,7 @@ function aboutPage() {
   page.innerHTML = `<div class="about"><div class="c-wrap">
 <div class="c-mark"></div>
 <p>The week’s tech news, minus the noise.</p>
-<p>Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept. Each is summed up with why it matters and what to do.</p>
+<p>Every hour, stories from trusted sources are read, and only those that count are kept. Each is summed up with why it matters and what to do.</p>
 <p>The Weekly Upshot recaps the whole week in a few minutes.</p>
 <hr class="c-rule">
 <p class="c-small">Updated hourly. A new edition every Monday.</p>
