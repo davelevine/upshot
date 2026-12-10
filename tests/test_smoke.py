@@ -5359,6 +5359,7 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     assert page.locator(".c-wrap p").all_inner_texts() == [
         "The week’s tech news, minus the noise.",
         "Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept. Each is summed up with why it matters and what to do.",
+        "The Weekly Upshot recaps the whole week in a few minutes.",
         "Updated hourly. A new edition every Monday."]
     assert page.locator("hr.c-rule").count() == 1
     assert page.locator("a, button").count() == 0, "nothing to follow"
