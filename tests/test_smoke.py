@@ -2826,11 +2826,8 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
       const at = d => new Date(Date.now() - d * 864e5).toISOString();
       cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', at(0)], latest: at(0) };
       cveInfo['CVE-2098-0002'] = { name: 'Older flaw', kev: { added: '2098-01-01' }, last: ['scores', 'EPSS jumped to 40%', at(20)], latest: at(20) }; }""")
-    assert pg.locator("#filters [data-f='tracked']").count() == 0, "listed once a CVE is tracked, like Essentials"
-    pg.evaluate("toggleTrack('CVE-2098-0001')")
-    pg.locator("#filters [data-f='tracked']").click()
-    pg.evaluate("toggleTrack('CVE-2098-0001')")  # the last one untracked: the list stays, empty
-    assert pg.locator("#filters [data-f='tracked']").count() == 1
+    assert pg.locator("#filters [data-f='tracked']").count() == 1, "always listed, like Exposure"
+    pg.locator("#filters [data-f='tracked']").click()  # empty: it says how to fill it
     assert pg.inner_text("#items .lead h2") == "Follow a CVE as it develops"
     assert pg.locator("#items a.cve-row").count() == 0, "nothing offered: exploited CVEs are Exploited's"
     rows = pg.locator("#items .go-row")
@@ -2862,7 +2859,7 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
 
 def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
-    assert pg.locator("#filters [data-f='tracked']").count() == 0  # listed once a CVE is tracked
+    assert pg.locator("#filters [data-f='tracked']").count() == 1  # always listed
     pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")  # a link straight to it
     pg.locator(".cve-track").wait_for()
     pg.locator(".cve-track").click()
@@ -3196,7 +3193,7 @@ def test_security_holds_its_own_lists_and_folds_them_away(browser):
     names = lambda sel: [b.get_attribute("data-f") for b in pg.locator(sel).all()]
     top = names("#filters > .filter-btn")
     assert top[0] == "all" and "later" in top and not {"exploited", "tracked", "stack"} & set(top), top
-    assert names("#f-sec .filter-btn")[-1] == "stack" and "tracked" not in names("#f-sec .filter-btn")  # Tracked once a CVE is
+    assert names("#f-sec .filter-btn") == ["exploited", "tracked", "stack"]  # Tracked always listed, like Exposure
     fold = pg.locator(".f-fold")
     sec = pg.locator("#filters [data-f='security']")
     assert fold.bounding_box()["x"] < sec.locator(".f-name").bounding_box()["x"] + 120, "beside the name, not past the count"
@@ -5116,7 +5113,7 @@ def test_tracked_and_exposure_explain_themselves_once_set(browser):
     assert pane(pg) == f"Exposure\n{EXPLAIN['stack']}"
     cve = pg.evaluate("Object.keys(cveInfo)[0]")
     pg.goto(f"{URL}/cve/{cve}")
-    pg.get_by_role("button", name=re.compile("Track", re.I)).first.click()
+    pg.locator(".cve-track").click()  # the page's own button, not the sidebar's Tracked
     assert until(pg, "trackedIds().length === 1")
     pg.goto(URL)
     pg.click("#filters [data-f='tracked']")
@@ -5134,9 +5131,9 @@ def test_tracked_and_exposure_explain_themselves_once_set(browser):
     assert end_line(ph) == EXPLAIN["stack"]
     ph.evaluate("() => { stack = []; saveStack(); renderFilters(); renderItems(true); }")
     assert until(ph, "document.getElementById('end-line').dataset.f === ''") and end_line(ph) is None
-    # Tracked: not listed while nothing's tracked, its line once a CVE is, gone with the last one.
+    # Tracked: always listed; its line once a CVE is tracked, gone with the last one.
     to_topics(ph)
-    assert ph.locator("#filters [data-f='tracked']").count() == 0
+    assert ph.locator("#filters [data-f='tracked']").count() == 1
     ph.evaluate("toggleTrack(Object.keys(cveInfo)[0])")
     ph.tap("#filters [data-f='tracked']")
     assert until(ph, "filter === 'tracked' && document.getElementById('end-line').dataset.f === 'tracked'")

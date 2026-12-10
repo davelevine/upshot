@@ -38,7 +38,7 @@ const ABOUT = '/about';  // the About page's address, which is also its key in t
 // Exploited flaws (build.py flags them): marked where they fall in the feed, and listed under the essentials for a week.
 const EXPLOITED_DAYS = 7;
 const listed = i => !!i.exploited && ageMins(i) < EXPLOITED_DAYS * 1440;
-const exists = f => (f === 'weekly' ? editions.length > 0 : f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : f === 'tracked' ? trackedIds().length > 0 : true);  // the three lists come and go
+const exists = f => (f === 'weekly' ? editions.length > 0 : f === 'essentials' ? picks.size > 0 : f === 'exploited' ? items.some(listed) : true);  // these three come and go; Tracked and Exposure are always listed, and empty, say how to fill them
 const inList = (i, f) => f === 'all' || (f === 'essentials' ? picks.has(i.url) : f === 'exploited' ? listed(i) : f === 'later' ? isSaved(i.url) : f === 'tracked' ? tracksStory(i) : f === 'stack' ? inStack(i) : cat(i.category) === f);
 const plural = (n, one, many) => (n === 1 ? one : many);
 // What the list showing holds, counted: a topic is where the stories are ("3 stories in Other"), not a word about them ("3 Other stories").
@@ -456,7 +456,7 @@ function renderFilters() {
   const secLists = (exists('exploited') ? btn('exploited', items.filter(i => listed(i) && isUnread(i)).length, MARKS.exploited) : '') +
     // Tracked comes and goes, like Essentials: listed once a CVE is tracked, and while it shows, so untracking the last
     // one leaves the list where it is.
-    (exists('tracked') || filter === 'tracked' ? btn('tracked', trackedIds().filter(cveUnread).length, MARKS.tracked) : '') +
+    btn('tracked', trackedIds().filter(cveUnread).length, MARKS.tracked) +
     btn('stack', items.filter(i => inStack(i) && isUnread(i)).length, MARKS.stack);
   const secOpen = localStorage.getItem('secFold') !== '1' || SEC_LISTS.includes(filter);
   const security = n => `<div class="f-parent">${btn('security', 0, '<span class="dot" style="--c:var(--cat-security)"></span>', n ? `<span class="sr-only">, ${n} unread</span>` : '')}`
@@ -700,8 +700,7 @@ function syncHome() {
   // the last topics and take their taps.
   $('list-back').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
   document.querySelector('.logo-h').inert = $('menu-btn').inert = phone.matches && !home;  // the menu is the topics'
-  // An emptied Tracked still comes back: its last CVE untracked while it showed, it was left for another list.
-  if (st?.f && st.f !== filter && (exists(st.f) || st.f === 'tracked')) { filter = st.f; renderFilters(); renderItems(); }
+  if (st?.f && st.f !== filter && exists(st.f)) { filter = st.f; renderFilters(); renderItems(); }
   syncTopicUrl();
 }
 let lastList = null;  // the list a swipe left on the topics goes back into (the filter is still set to it)
@@ -2626,7 +2625,7 @@ function trackedRow(id) {
 // A list opened from inside another is a step forward: the one left keeps its history entry, so back returns to it (on a
 // phone too, where the topics' entry stays below both).
 function goList(f) {
-  if (!exists(f) && f !== 'tracked') return;  // an empty Tracked says how to fill it
+  if (!exists(f)) return;
   history.replaceState({ ...history.state, f: filter }, '');
   filter = f; lastClosed = null;
   history.pushState({ list: true, pushed: true, f }, '', location.pathname + location.search);
