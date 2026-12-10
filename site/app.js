@@ -592,7 +592,8 @@ function renderPage(from = 0) {
   io.unobserve($('sentinel'));
   io.observe($('sentinel'));
   const ended = shown.length && limit >= shown.length && !query;  // a search's results just stop
-  $('end').hidden = !ended;
+  $('end').hidden = !ended && !(limit >= shown.length && endLine());
+  $('end-msg').textContent = '';
   $('hidden-note').hidden = !(!query && hidesRead() && items.filter(i => inList(i, filter)).length > shown.length);  // say so where the list ends
   if (ended) {
     const n = shown.length, what = listNoun(n);
@@ -697,8 +698,8 @@ function syncHome() {
   $('filters').inert = phone.matches && !home;
   // Faded out: out of reach too. The whole toolbar, not just its buttons: its status strip would otherwise sit, unseen, over
   // the last topics and take their taps.
-  $('list-back').inert = $('list-info-btn').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
-  document.querySelector('.logo-h').inert = phone.matches && !home;
+  $('list-back').inert = $('read-all').inert = $('list-bar').inert = phone.matches && home;  // search stays: from the topics it searches every story
+  document.querySelector('.logo-h').inert = $('menu-btn').inert = phone.matches && !home;  // the menu is the topics'
   // An emptied Tracked still comes back: its last CVE untracked while it showed, it was left for another list.
   if (st?.f && st.f !== filter && (exists(st.f) || st.f === 'tracked')) { filter = st.f; renderFilters(); renderItems(); }
   syncTopicUrl();
@@ -2664,7 +2665,8 @@ function renderTracked() {
   $('items').innerHTML = mine.length ? byDay(mine)
     : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track a CVE from its page, or from a story’s <b>…</b> menu<span class="kbd-hint"> or <kbd>T</kbd></span>. It turns unread here when an advisory, exploit code, a CISA listing or a new story appears.</p></div>${items.some(listed) ? goRow('exploited', EXPLOITED_NOTE) : ''}`;
   $('items').removeAttribute('aria-busy');
-  $('end').hidden = true;
+  $('end-msg').textContent = '';
+  $('end').hidden = !endLine();
   $('hidden-note').hidden = true;
   // A summary from before the build kept the last event: read off its page, fetched once, and the list drawn again.
   const missing = mine.filter(id => !cveInfo[id]?.last && !cveRead.has(id));
@@ -3189,7 +3191,8 @@ function renderWeekly() {
         <div class="card-sum">${esc(e.lead)}</div></div></a>`).join('');
   $('items').removeAttribute('aria-busy');
   $('end-msg').textContent = '';
-  $('hidden-note').hidden = $('end').hidden = !list.length || list.length === editions.length;  // said where the list ends, as for stories
+  $('hidden-note').hidden = !list.length || list.length === editions.length;  // said where the list ends, as for stories
+  $('end').hidden = $('hidden-note').hidden && !endLine();
   // The top few unread editions' files, fetched while idle, as the list does with its stories (PREFETCH).
   if (!navigator.connection?.saveData) (window.requestIdleCallback || (f => setTimeout(f, 1000)))(() =>
     editions.filter(e => !isRead(e.url)).slice(0, 3).forEach(e => edFile(e.week).catch(() => {})));
@@ -3231,7 +3234,7 @@ async function openEdition(week, opts) {
 // ---- Newcomers ----------------------------------------------------------------------------------------------------------
 // A first visit's welcome: the empty reader pane shows it in place of the mark, and a phone shows it as a sheet, until a
 // story opens or the sheet is closed. Three lists the news fills say what they hold: in the empty pane, or on a phone
-// under the ⓘ beside the list's name. About opens in the reader as an edition does, at /about.
+// in a line at the list's end. About opens in the reader as an edition does, at /about.
 const EXPLAIN = {
   essentials: 'Five stories from the last seven days most worth knowing, picked again each morning, each with what to do about it.',
   exploited: 'Flaws attackers are using now, and software compromised through its supply chain. Each story says whether a patch is out.',
@@ -3241,6 +3244,9 @@ const EXPLAIN = {
 };
 // The lists whose names don't explain them; Tracked and Exposure only once set, since empty, their own lists say what they are.
 const explains = f => Object.hasOwn(EXPLAIN, f) && (f === 'tracked' ? trackedIds().length > 0 : f === 'stack' ? stackSet() : true);
+// A phone's list says it at its end, in the footer, under the end's message: shown even where there's no message, as on
+// the Weekly list, but not under a search's results.
+const endLine = () => phone.matches && !query && explains(filter);
 // A colophon, as About is: the header's wordmark, the tagline, what Upshot does, and under a short rule, three lists to start with.
 const welcomeBody = () => `<div class="c-wrap"><div class="c-mark"></div>
 <p>The week’s tech news, minus the noise.</p>
@@ -3258,23 +3264,13 @@ function syncIntro() {
       : key ? `<div class="c-wrap"><div class="c-ico" aria-hidden="true">${MARKS[key]}</div><h2 class="c-name">${label(key)}</h2><p class="c-line">${EXPLAIN[key]}</p></div>` : '';
     if (key === 'welcome') addMark(pane);
   }
-  // A phone's ⓘ, closed again on each list.
-  const info = $('list-info'), btn = $('list-info-btn');
-  btn.hidden = !explains(filter);
-  if (btn.hidden) { info.hidden = true; btn.setAttribute('aria-expanded', 'false'); }  // emptied while open: its own list explains it now
-  if (info.dataset.f === filter) return;
-  info.dataset.f = filter;
-  info.textContent = EXPLAIN[filter] || '';
-  info.hidden = true;
-  btn.setAttribute('aria-expanded', 'false');
-  btn.setAttribute('aria-label', `About ${label(filter)}`);
-  btn.title = `About ${label(filter)}`;
+  // The line at a phone's list's end (endLine; the footer shows it only there).
+  const line = $('end-line'), f = explains(filter) ? filter : '';
+  if (line.dataset.f === f) return;
+  line.dataset.f = f;
+  line.hidden = !f;
+  line.innerHTML = f ? `<div class="c-ico" aria-hidden="true">${MARKS[f]}</div><p>${EXPLAIN[f]}</p>` : '';
 }
-$('list-info-btn').onclick = () => {
-  const open = $('list-info').hidden;
-  $('list-info').hidden = !open;
-  $('list-info-btn').setAttribute('aria-expanded', String(open));
-};
 // The phone's sheet, a modal dialog: Start reading, Esc or a list closes it, for good.
 function showWelcome() {
   const sheet = $('welcome-sheet');
