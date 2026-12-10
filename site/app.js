@@ -2688,7 +2688,11 @@ function closeReader() {
   lastClosed = url;
   readerFor = null;
   edWanted = null;
-  document.body.classList.remove('edition-open', 'about-open');
+  document.body.classList.remove('edition-open');
+  // About sliding away keeps its look (no step buttons, which would shrink the pane and move its centered page) until
+  // it's off; one opened again meanwhile keeps it.
+  if (docked.matches) document.body.classList.remove('about-open');
+  else setTimeout(() => readerFor !== ABOUT && document.body.classList.remove('about-open'), slideMs());
   setTitle();
   stopListening();
   document.body.classList.remove('reading');
