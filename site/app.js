@@ -592,7 +592,7 @@ function renderPage(from = 0) {
   io.unobserve($('sentinel'));
   io.observe($('sentinel'));
   const ended = shown.length && limit >= shown.length && !query;  // a search's results just stop
-  $('end').hidden = !ended && !(limit >= shown.length && endLine());
+  syncEnd(ended, limit >= shown.length);
   $('end-msg').textContent = '';
   $('hidden-note').hidden = !(!query && hidesRead() && items.filter(i => inList(i, filter)).length > shown.length);  // say so where the list ends
   if (ended) {
@@ -689,7 +689,7 @@ $('filters').onclick = e => {
 let picked = null;
 // Phones open on the topics (home); a topic's list is a history entry above it, so back, the chevron and swipe-back return.
 const phone = matchMedia('(max-width: 640px)');
-phone.addEventListener('change', () => { if (searching()) closeSearch(); syncHome(); });
+phone.addEventListener('change', () => { if (searching()) closeSearch(); syncHome(); syncEnd(); });
 function syncHome() {
   const st = history.state, home = !st?.list && !st?.reader;
   document.body.classList.toggle('home', home);
@@ -2666,8 +2666,8 @@ function renderTracked() {
     : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track a CVE from its page, or from a story’s <b>…</b> menu<span class="kbd-hint"> or <kbd>T</kbd></span>. It turns unread here when an advisory, exploit code, a CISA listing or a new story appears.</p></div>${items.some(listed) ? goRow('exploited', EXPLOITED_NOTE) : ''}`;
   $('items').removeAttribute('aria-busy');
   $('end-msg').textContent = '';
-  $('end').hidden = !endLine();
   $('hidden-note').hidden = true;
+  syncEnd(false, true);
   // A summary from before the build kept the last event: read off its page, fetched once, and the list drawn again.
   const missing = mine.filter(id => !cveInfo[id]?.last && !cveRead.has(id));
   if (missing.length) Promise.all(missing.map(cvePage)).then(() => { if (filter === 'tracked' && !query) renderTracked(); });
@@ -3192,7 +3192,7 @@ function renderWeekly() {
   $('items').removeAttribute('aria-busy');
   $('end-msg').textContent = '';
   $('hidden-note').hidden = !list.length || list.length === editions.length;  // said where the list ends, as for stories
-  $('end').hidden = $('hidden-note').hidden && !endLine();
+  syncEnd(!$('hidden-note').hidden, true);
   // The top few unread editions' files, fetched while idle, as the list does with its stories (PREFETCH).
   if (!navigator.connection?.saveData) (window.requestIdleCallback || (f => setTimeout(f, 1000)))(() =>
     editions.filter(e => !isRead(e.url)).slice(0, 3).forEach(e => edFile(e.week).catch(() => {})));
@@ -3247,6 +3247,13 @@ const explains = f => Object.hasOwn(EXPLAIN, f) && (f === 'tracked' ? trackedIds
 // A phone's list says it at its end, in the footer, under the end's message: shown even where there's no message, as on
 // the Weekly list, but not under a search's results.
 const endLine = () => phone.matches && !query && explains(filter);
+// The footer shows where something's said at the list's end, or, at its real end, for that line. Kept, so crossing 640px
+// shows or hides it at once (phone's change), without drawing the list again.
+let endSaid = false, atEnd = false;
+function syncEnd(said = endSaid, end = atEnd) {
+  [endSaid, atEnd] = [said, end];
+  $('end').hidden = !said && !(end && endLine());
+}
 // A colophon, as About is: the header's wordmark, the tagline, what Upshot does, and under a short rule, three lists to start with.
 const welcomeBody = () => `<div class="c-wrap"><div class="c-mark"></div>
 <p>The week’s tech news, minus the noise.</p>

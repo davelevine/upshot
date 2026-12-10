@@ -5242,6 +5242,20 @@ def test_a_phone_list_ends_with_what_it_holds(browser):
     assert desk.problems == []
 
 
+def test_the_end_line_follows_the_window_across_640px(browser):
+    """Weekly's footer otherwise says nothing, so the end line alone shows it: crossing 640px shows or hides both at once."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg.click("#filters [data-f='weekly']")
+    assert until(pg, "filter === 'weekly' && document.getElementById('end-line').dataset.f === 'weekly'")
+    assert end_line(pg) is None and pg.evaluate("document.getElementById('end').hidden")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    assert until(pg, "!document.getElementById('end').hidden && document.getElementById('end-line').checkVisibility()")
+    assert end_line(pg) == EXPLAIN["weekly"]
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    assert until(pg, "document.getElementById('end').hidden && !document.getElementById('end-line').checkVisibility()")
+    assert pg.problems == []
+
+
 def test_a_phone_list_header_centers_its_name_and_leaves_the_menu_to_the_topics(browser):
     """The topics' header has the wordmark, search and the menu; a list's, the chevron, its name centered on the screen
     and whole, and search at the right edge, with the menu faded out and out of reach."""
