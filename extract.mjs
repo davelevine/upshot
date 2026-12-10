@@ -370,12 +370,13 @@ export async function readCapped(res, max) {
   return new TextDecoder().decode(Buffer.concat(chunks).subarray(0, max));
 }
 
-// What the reader gets for one story: its article, or the reason there isn't one. `body`: the whole article from its
-// feed (build.py, feed_articles). The feed's text comes first: it's what the publisher chose to send, and it costs the
-// site no request. The page is read when the feed has only an excerpt, or an entry that looks cut off.
-export async function readArticle(item, body) {
-  const { url } = item;
-  if (body && !looksCut(body)) return fromFeed(item, body);
+// Whether a page's site keeps its files to itself (Cross-Origin-Resource-Policy). Its own pictures then won't show in the
+// reader, another site's page: the record names the origin, and the reader leaves them out rather than ask for them.
+const ownMediaBlocked = res => /^same-(origin|site)$/i.test((res.headers.get('cross-origin-resource-policy') || '').trim());
+const HAS_IMG = /<img\b/i;
+
+// The page's article, or the reason there isn't one.
+async function readPage(url) {
   const result = { url, reason: 'error' };
   try {
     const { res, at } = await fetchPage(url, AbortSignal.timeout(PAGE_TIMEOUT));
@@ -386,7 +387,8 @@ export async function readArticle(item, body) {
       const article = extract(html);
       const tidied = article && tidy(article, at);
       if (tidied && tidied.text >= MIN_TEXT) {  // less is a page that was mostly furniture
-        return { url, reason: 'ok', ...(tidied.skipped && { tidy: 'skipped' }), title: article.title, byline: article.byline, siteName: article.siteName, content: clean(tidied.content, at) };
+        return { url, reason: 'ok', ...(tidied.skipped && { tidy: 'skipped' }), title: article.title, byline: article.byline, siteName: article.siteName,
+          ...(ownMediaBlocked(res) && { noEmbed: new URL(at).origin }), content: clean(tidied.content, at) };
       }
       // The page loaded but has no article to pull out: the reader links to the original instead.
       result.reason = visibleWords(html) < MIN_PAGE_WORDS ? 'shell' : 'short';
@@ -394,7 +396,20 @@ export async function readArticle(item, body) {
   } catch (e) {
     result.reason = e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'timeout' : 'error';
   }
-  return body ? fromFeed(item, body) : result;  // a page that can't be read: even a cut-off entry beats a link
+  return result;
+}
+
+// What the reader gets for one story: its article, or the reason there isn't one. `body`: the whole article from its
+// feed (build.py, feed_articles). The feed's text comes first: it's what the publisher chose to send, and it costs the
+// site no request. The page is read when the feed has only an excerpt, an entry that looks cut off, or no pictures: some
+// feeds send the whole text but leave the pictures out, and the page's article wins then if it has them and about as
+// much text.
+export async function readArticle(item, body) {
+  const feed = body && !looksCut(body) ? fromFeed(item, body) : null;
+  if (feed && HAS_IMG.test(feed.content)) return feed;
+  const page = await readPage(item.url);
+  if (feed) return page.reason === 'ok' && HAS_IMG.test(page.content) && allText(page.content).length >= .9 * allText(feed.content).length ? page : feed;
+  return page.reason === 'ok' || !body ? page : fromFeed(item, body);  // a page that can't be read: even a cut-off entry beats a link
 }
 
 export function kvClient({ CF_API_TOKEN, CF_ACCOUNT_ID, CF_KV_NAMESPACE_ID }) {

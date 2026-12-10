@@ -47,6 +47,9 @@ async function link(request, env) {
       'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'",
       'Cache-Control': 'private, max-age=3600',
       'X-Url': res.url,  // after redirects: the page's relative links resolve against it
+      // The page's site keeps its files to itself (Cross-Origin-Resource-Policy): its own pictures would fail in the frame,
+      // so the page leaves them out (extract.mjs's noEmbed, for a stored article).
+      ...(/^same-(origin|site)$/i.test((res.headers.get('Cross-Origin-Resource-Policy') || '').trim()) && { 'X-No-Embed': new URL(res.url).origin }),
     },
   });
 }

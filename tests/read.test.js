@@ -116,13 +116,36 @@ test('readCapped stops reading a page at its limit', async () => {
 });
 
 test('readArticle takes a whole-article feed first, cleaned the same way, without fetching the page', async () => {
-  const r = await read({ 'https://x.test/a': new Error('the page was fetched') }, wholeArticle);
+  const r = await read({ 'https://x.test/a': new Error('the page was fetched') }, `${wholeArticle}<img src="/fig.png">`);
   assert.equal(r.reason, 'ok'); assert.equal(r.source, 'feed');
   assert.doesNotMatch(r.content, /script/);
   // Longer than the text handed to the build: the check reads the real ending, not where that cap falls.
   assert.equal((await read({}, `<p>${words(9000)}</p><p>The end.</p>`)).source, 'feed');
   // WordPress follows every post with its own line, which says nothing about whether the post was cut.
   assert.equal((await read({}, `<p>${words(400)}</p><p>The post T appeared first on Site.</p>`)).source, 'feed');
+});
+
+test('readArticle reads the page when a whole feed entry has no pictures, and takes it only if it has them and the text', async () => {
+  const pictured = `<html><body><article><h1>T</h1><p>${words(400)}</p><figure><img src="/fig.png"><figcaption>A figure</figcaption></figure></article></body></html>`;
+  const plain = `<p>${words(400)}</p>`;
+  const r = await read({ 'https://x.test/a': page(200, {}, pictured) }, plain);
+  assert.equal(r.source, undefined);  // the page's article, pictures and all
+  assert.match(r.content, /<img [^>]*src="https:\/\/x\.test\/fig\.png"/);
+  // The page without pictures, with much less text, or unreadable: the feed's entry stands.
+  assert.equal((await read({ 'https://x.test/a': page(200, {}, article) }, plain)).source, 'feed');
+  const thin = pictured.replace(words(400), words(300));
+  assert.equal((await read({ 'https://x.test/a': page(200, {}, thin) }, plain)).source, 'feed');
+  assert.equal((await read({ 'https://x.test/a': page(403, {}, 'blocked') }, plain)).source, 'feed');
+  assert.equal((await read({ 'https://x.test/a': new Error('down') }, plain)).source, 'feed');
+});
+
+test('readArticle names the origin of a page whose site keeps its files to itself', async () => {
+  const pictured = `<html><body><article><h1>T</h1><p>${words(400)}</p><img src="/fig.png"></article></body></html>`;
+  for (const policy of ['same-origin', 'same-site']) {
+    const r = await read({ 'https://x.test/a': page(200, { 'cross-origin-resource-policy': policy }, pictured) });
+    assert.equal(r.noEmbed, 'https://x.test', policy);
+  }
+  for (const headers of [{}, { 'cross-origin-resource-policy': 'cross-origin' }]) assert.equal((await read({ 'https://x.test/a': page(200, headers, pictured) })).noEmbed, undefined);
 });
 
 test('readArticle reads the page when a long feed entry looks cut off, and falls back to the entry if it must', async () => {
@@ -388,7 +411,7 @@ test('/api/link fetches only links the stored article holds, and passes the page
   globalThis.fetch = async (u, init) => {
     fetched.push([u, init.headers['User-Agent']]);
     if (u.includes('pdf')) return new Response('%PDF', { headers: { 'Content-Type': 'application/pdf' } });
-    const res = new Response('<h1>Hi</h1>', { headers: { 'Content-Type': 'text/html; charset=ISO-8859-1' } });
+    const res = new Response('<h1>Hi</h1>', { headers: { 'Content-Type': 'text/html; charset=ISO-8859-1', ...(u.includes('own') && { 'Cross-Origin-Resource-Policy': 'same-origin' }) } });
     Object.defineProperty(res, 'url', { value: 'https://y.test/final' });
     return res;
   };
@@ -401,6 +424,7 @@ test('/api/link fetches only links the stored article holds, and passes the page
     assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
     assert.match(res.headers.get('Content-Security-Policy'), /^sandbox/);
     assert.equal(res.headers.get('X-Url'), 'https://y.test/final');
+    assert.equal(res.headers.get('X-No-Embed'), null);
     assert.deepEqual(fetched, [[linked, UA]]);
     // Not in the article, a prefix of one that is, from a story not stored, or not http(s): nothing is fetched.
     for (const [url, from] of [['https://evil.test/', story], ['https://y.test/post', story], [linked, 'https://x.test/other'], ['file:///etc/passwd', story]]) {
@@ -412,6 +436,9 @@ test('/api/link fetches only links the stored article holds, and passes the page
     kv[await keyFor(story)] = JSON.stringify({ url: story, reason: 'ok', content: '<a href="https://y.test/doc.pdf">pdf</a>' });
     const pdf = await ask('https://y.test/doc.pdf');
     assert.equal(pdf.status, 502); assert.equal((await pdf.json()).reason, 'not_html');
+    // A site that keeps its files to itself: the page says whose pictures to leave out.
+    kv[await keyFor(story)] = JSON.stringify({ url: story, reason: 'ok', content: '<a href="https://y.test/own">own</a>' });
+    assert.equal((await ask('https://y.test/own')).headers.get('X-No-Embed'), 'https://y.test');
   } finally { globalThis.fetch = realFetch; }
 });
 
