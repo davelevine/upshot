@@ -451,10 +451,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   /* A phone has no display options until a story opens, so the menu carries the theme too; wider, the button is always there. */
   .menu .menu-themes { position: relative; justify-content: flex-start; gap: 16px; margin-bottom: 7px; padding: 8px 4px 10px; }  /* in line with the rows, not spread across a phone */
   .menu-themes::after { content: ""; position: absolute; inset: auto 4px -4px; border-top: 1px solid var(--border); }
-  .menu .hide-read { position: relative; margin-bottom: 7px; }
-  .menu .hide-read::after { content: ""; position: absolute; inset: auto 4px -4px; border-top: 1px solid var(--border); }  /* a setting for the lists, apart from the links below */
-  .menu #sync-btn { position: relative; margin-top: 7px; }
-  .menu #sync-btn::before { content: ""; position: absolute; inset: -4px 4px auto; border-top: 1px solid var(--border); }
+  .menu #sync-btn { position: relative; margin-bottom: 7px; }
+  .menu #sync-btn::after { content: ""; position: absolute; inset: auto 4px -4px; border-top: 1px solid var(--border); }  /* the reader's settings, apart from the links below */
   /* RSS feeds: one row that opens the list of feeds under it, like a disclosure. */
   .feeds > summary { list-style: none; cursor: default; }
   .feeds > summary::-webkit-details-marker { display: none; }
@@ -955,6 +953,10 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 1 0 4.2 4.2M2 2l20 20"/></svg>
       <span class="menu-label">Hide read stories</span><span class="switch" aria-hidden="true"></span>
     </button>
+    <button class="icon-btn" id="sync-btn" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      <span class="menu-text"><span class="menu-label">Sync your reading</span><span class="menu-sub" id="sync-status" hidden></span></span>
+    </button>
     <details class="feeds" id="feeds">
       <summary class="icon-btn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
@@ -976,10 +978,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
       <svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.75c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
       <span class="menu-label">GitHub</span>
     </a>
-    <button class="icon-btn" id="sync-btn" type="button" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-      <span class="menu-text"><span class="menu-label">Sync your reading</span><span class="menu-sub" id="sync-status" hidden></span></span>
-    </button>
     </div>
   </div>
 </header>
