@@ -5167,6 +5167,31 @@ def test_the_phone_info_button_shows_what_a_list_holds(browser):
     assert pg.problems == []
 
 
+def test_about_holds_still_as_a_swipe_takes_it_away(browser):
+    """On a phone, About is centered in the pane; the step buttons coming back as it closes would shrink the pane and jump
+    the page while it slides off. Its look stays until it's gone."""
+    pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    pg.click("#menu-btn")
+    pg.locator("#menu a[href='/about']").click()
+    pg.locator("#reader-body .about-page .c-wrap").wait_for()
+    pg.wait_for_timeout(500)
+    pg.evaluate("""() => { window.tops = []; const t0 = performance.now();
+      const f = () => { const w = document.querySelector('.about-page .c-wrap'), r = w?.getBoundingClientRect();
+        if (r && r.left < innerWidth) tops.push(Math.round(r.top));  // while any of it is on screen
+        if (performance.now() - t0 < 1500) requestAnimationFrame(f); }; requestAnimationFrame(f); }""")
+    cdp = pg.context.new_cdp_session(pg)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 10, "y": 500}]})
+    for x in range(30, 330, 30):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": 502}]})
+        pg.wait_for_timeout(16)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pg.wait_for_timeout(1600)
+    tops = pg.evaluate("tops")
+    assert len(tops) > 10 and len(set(tops)) == 1, f"the page moved on screen as it slid away: {sorted(set(tops))}"
+    assert not pg.evaluate("document.body.classList.contains('reading') || document.body.classList.contains('about-open')"), "closed, look and all"
+    assert pg.problems == []
+
+
 def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
     pg.click("#menu-btn")
