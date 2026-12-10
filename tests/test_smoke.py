@@ -76,10 +76,10 @@ def close_contexts(request):
 EXISTING_READER = "try { localStorage.getItem('since') || localStorage.setItem('since', '1970-01-01T00:00:00Z'); } catch {}"
 
 
-def open_site(browser, patch=None, url=None, init=None, audio=None, lead=f'<img src="{PIXEL}" alt="">', **context):
+def open_site(browser, patch=None, url=None, init=None, audio=None, lead=f'<img src="{PIXEL}" alt="">', article=None, **context):
     """The site in a fresh browser, on the All list. `patch` edits data.json on its way in; `url` replaces SMOKE_URL;
     `init` is a script run before the page's own; `audio` gives stories Listen's audio (serve_audio); `lead` opens every
-    stub article."""
+    stub article; `article` (read at each request) is merged into every stored article, from the first prefetch on."""
     ctx = browser.new_context(**context)
     if init:
         ctx.add_init_script(init)
@@ -105,7 +105,7 @@ def open_site(browser, patch=None, url=None, init=None, audio=None, lead=f'<img 
     def stub(route):
         url = urllib.parse.parse_qs(urllib.parse.urlsplit(route.request.url).query)["url"][0]
         route.fulfill(content_type="application/json",
-                      body=json.dumps({"url": url, "content": f'{lead}{BODY}'}))
+                      body=json.dumps({"url": url, "content": f'{lead}{BODY}', **(article or {})}))
     ctx.route("**/api/read?*", stub)
     pg.goto(url or URL)
     enter_list(pg)
@@ -763,17 +763,16 @@ def test_pictures_a_site_keeps_to_itself_are_never_asked_for(browser):
     """A site whose files carry Cross-Origin-Resource-Policy: same-origin can't have its pictures shown here. Its stored
     article (noEmbed) and a page it links to (X-No-Embed) leave its own pictures out, with what held only them, so nothing
     fails in the console; other sites' pictures stay. A linked page's video stills resolve against it, like its images."""
-    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    pics = ('<figure><img src="https://own.test/a.png" alt="theirs"><figcaption>Their figure</figcaption></figure>'
+            '<p><a href="https://own.test/big.png"><img src="https://own.test/b.png" alt=""></a></p>'
+            '<figure><img src="https://cdn.test/c.png" alt="kept"><figcaption>Kept figure</figcaption></figure>')
+    pg = open_site(browser, viewport={"width": 1300, "height": 900},
+                   article={"content": f'<p>See <a href="{LINKED}">the post</a>.</p>{pics}{BODY}', "noEmbed": "https://own.test"})
     ctx = pg.context
     asked = []
     ctx.route("https://own.test/**", lambda r: (asked.append(r.request.url), r.abort())[1])
     ctx.route("https://cdn.test/**", lambda r: r.fulfill(content_type="image/png", body=PNG))
     ctx.route("https://linked.test/**", lambda r: r.fulfill(content_type="image/png", body=PNG))
-    pics = ('<figure><img src="https://own.test/a.png" alt="theirs"><figcaption>Their figure</figcaption></figure>'
-            '<p><a href="https://own.test/big.png"><img src="https://own.test/b.png" alt=""></a></p>'
-            '<figure><img src="https://cdn.test/c.png" alt="kept"><figcaption>Kept figure</figcaption></figure>')
-    ctx.route("**/api/read?*", lambda r: r.fulfill(json={"content": f'<p>See <a href="{LINKED}">the post</a>.</p>{pics}{BODY}', "noEmbed": "https://own.test"}))
-    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
     pg.evaluate("openReader(items[0])")
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
     frame.locator("main p", has_text="Paragraph 29").wait_for()
@@ -799,15 +798,13 @@ def test_pictures_a_site_keeps_to_itself_are_never_asked_for(browser):
 def test_a_story_opens_with_its_lead_picture_after_the_upshot(browser):
     """The page's lead picture (the record's lead) opens the article: after the upshot, before the text, at its own shape.
     One that won't load goes, like any picture."""
-    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    lead = {"src": "https://lead.test/ok.png", "alt": "The lead", "w": 1600, "h": 900}
+    pg = open_site(browser, viewport={"width": 1300, "height": 900}, article={"content": BODY, "lead": lead})
     ctx = pg.context
     def png(w, h):  # a blank picture of the given size, so it lays out at its own shape once loaded
         chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
         return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00" * (w + 1) * h)) + chunk(b"IEND", b"")
     ctx.route("https://lead.test/**", lambda r: r.fulfill(content_type="image/png", body=png(16, 9)) if "ok" in r.request.url else r.fulfill(status=404, body=""))
-    lead = {"src": "https://lead.test/ok.png", "alt": "The lead", "w": 1600, "h": 900}
-    ctx.route("**/api/read?*", lambda r: r.fulfill(json={"content": BODY, "lead": lead}))
-    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
     n = pg.evaluate("items.findIndex(i => i.tldr?.length)")
     pg.evaluate("n => openReader(items[n])", n)
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
@@ -821,7 +818,7 @@ def test_a_story_opens_with_its_lead_picture_after_the_upshot(browser):
     assert pg.problems == []
 
     lead["src"] = "https://lead.test/gone.png"
-    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
+    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")  # asked again, for the changed lead
     pg.evaluate("openReader(items[0]); openReader(items[n])".replace("n]", f"{n}]"))
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
     frame.locator("main p", has_text="Paragraph 0").wait_for()
@@ -830,11 +827,9 @@ def test_a_story_opens_with_its_lead_picture_after_the_upshot(browser):
 
 def test_a_picture_that_fails_anyway_leaves_no_gap(browser):
     """A picture that won't load for a reason no one knew ahead (moved, or blocked) is left out with what held only it."""
-    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    pg = open_site(browser, viewport={"width": 1300, "height": 900}, article={
+        "content": f'<figure><img src="https://gone.test/a.png" width="800" height="400" alt="gone"><figcaption>A lost figure</figcaption></figure>{BODY}'})
     pg.context.route("https://gone.test/**", lambda r: r.fulfill(status=404, body=""))
-    pg.context.route("**/api/read?*", lambda r: r.fulfill(json={"content": '<figure><img src="https://gone.test/a.png" width="800" height="400" alt="gone">'
-                                                                  f'<figcaption>A lost figure</figcaption></figure>{BODY}'}))
-    pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")
     pg.evaluate("openReader(items[0])")
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
     frame.locator("main p", has_text="Paragraph 0").wait_for()
