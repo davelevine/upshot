@@ -430,7 +430,7 @@ function highlight(text, q) {
 const SEC_LISTS = ['exploited', 'tracked', 'stack'];
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const EDITION_ICON = '<svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V9"/><path d="M5 4v15a1 1 0 0 0 1 1h13"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
-// Each list's icon: the sidebar's, and the welcome's and About's beside the list's name.
+// Each list's icon: the sidebar's, and above the list's name in the empty pane.
 const MARKS = {
   all: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
   weekly: EDITION_ICON,
@@ -2638,6 +2638,7 @@ function laterEmpty() {
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-go]');
   if (!go) return;
+  e.preventDefault();  // the welcome's links
   go.closest('dialog')?.close();  // the phone's welcome
   goList(go.dataset.go);
 });
@@ -3230,19 +3231,22 @@ const EXPLAIN = {
   exploited: 'Flaws attackers are using now, and software compromised through its supply chain. Each story says whether a patch is out.',
   weekly: 'Every Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to its stories.',
 };
-const listIco = f => `<span class="list-ico" aria-hidden="true">${MARKS[f]}</span>`;
-const welcomeBody = () => `<div class="eyebrow">Welcome to Upshot</div><h2 class="big-head">The week’s tech news, minus the noise.</h2>
-<p class="lede">Every hour, Upshot reads a curated list of feeds on AI, security, infrastructure, engineering and regulation, and keeps only what’s worth your time: a dozen stories on a big day, a few on a quiet one.</p>
-<div class="intro-rows">${[['essentials', 'The week’s five must-knows, each with what to do.'], ['weekly', 'Last week in a few minutes, every Monday.'], ['exploited', 'Flaws under attack, and whether a patch is out.']]
-    .map(([f, line]) => `<button type="button" class="intro-row" data-go="${f}">${listIco(f)}<span><b>${label(f)}</b><span>${line}</span></span></button>`).join('')}</div>`;
+// A colophon, as About is: the header's wordmark, the tagline, what Upshot does, and under a short rule, three lists to start with.
+const welcomeBody = () => `<div class="c-wrap"><div class="c-mark"></div>
+<p>The week’s tech news, minus the noise.</p>
+<p>Every hour, Upshot reads a curated list of feeds on AI, security, infrastructure, engineering and regulation, and keeps only what’s worth your time: a dozen stories on a big day, a few on a quiet one.</p>
+<hr class="c-rule">
+<p class="c-small">Start with <a href="/?topic=essentials" data-go="essentials">Essentials</a>, <a href="/?topic=weekly" data-go="weekly">the Weekly Upshot</a> or <a href="/?topic=exploited" data-go="exploited">Exploited</a>.</p></div>`;
+const addMark = el => el.querySelector('.c-mark').append(document.querySelector('.logo svg').cloneNode(true));  // the header's wordmark
 // The pane's welcome or list, drawn again only when it changes, so a redraw of the sidebar leaves a focused row alone.
 function syncIntro() {
   const key = localStorage.getItem('welcome') ? 'welcome' : Object.hasOwn(EXPLAIN, filter) ? filter : '';
   const pane = $('pane-intro');
   if (pane.dataset.k !== key) {
     pane.dataset.k = key;
-    pane.innerHTML = key === 'welcome' ? `<div class="welcome">${welcomeBody()}</div>`
-      : key ? `<div class="list-explain"><div class="list-big" aria-hidden="true">${MARKS[key]}</div><h2>${label(key)}</h2><p>${EXPLAIN[key]}</p></div>` : '';
+    pane.innerHTML = key === 'welcome' ? welcomeBody()
+      : key ? `<div class="c-wrap"><div class="c-ico" aria-hidden="true">${MARKS[key]}</div><h2 class="c-name">${label(key)}</h2><p class="c-line">${EXPLAIN[key]}</p></div>` : '';
+    if (key === 'welcome') addMark(pane);
   }
   // A phone's ⓘ, closed again on each list.
   const info = $('list-info'), btn = $('list-info-btn');
@@ -3263,11 +3267,11 @@ $('list-info-btn').onclick = () => {
 // The phone's sheet, a modal dialog: Start reading, Esc or a list closes it, for good.
 function showWelcome() {
   const sheet = $('welcome-sheet');
-  sheet.innerHTML = `${welcomeBody()}<div class="welcome-end"><span class="welcome-mark" aria-hidden="true">u<i>.</i></span></div>
-<div class="welcome-cta"><button type="button" class="start-btn" id="start-reading">Start reading</button></div>`;
+  sheet.innerHTML = `${welcomeBody()}<div class="welcome-cta"><button type="button" class="start-btn" id="start-reading">Start reading</button></div>`;
+  addMark(sheet);
   $('start-reading').onclick = () => sheet.close();
   sheet.showModal();
-  sheet.focus();  // the sheet, not its first row, which would show a ring
+  sheet.focus();  // the sheet, not its first link, which would show a ring
 }
 $('welcome-sheet').addEventListener('close', () => { localStorage.removeItem('welcome'); syncIntro(); });
 syncIntro();  // before the stories arrive, so a first visit never sees the mark first
@@ -3281,7 +3285,7 @@ function aboutPage() {
 <hr class="c-rule">
 <p class="c-small">Updated hourly. A new edition every Monday.</p>
 </div></div>`;
-  page.querySelector('.c-mark').append(document.querySelector('.logo svg').cloneNode(true));  // the header's wordmark
+  addMark(page);
   return page;
 }
 const openAbout = opts => openReader({ url: ABOUT, title: 'About Upshot', about: true }, opts);

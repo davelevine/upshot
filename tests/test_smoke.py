@@ -4994,6 +4994,11 @@ EXPLAIN = {
     "exploited": "Flaws attackers are using now, and software compromised through its supply chain. Each story says whether a patch is out.",
     "weekly": "Every Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to its stories.",
 }
+WELCOME = [
+    "The week’s tech news, minus the noise.",
+    "Every hour, Upshot reads a curated list of feeds on AI, security, infrastructure, engineering and regulation, and keeps only what’s worth your time: a dozen stories on a big day, a few on a quiet one.",
+    "Start with Essentials, the Weekly Upshot or Exploited."]
+WELCOME_TEXT = "\n".join(WELCOME)
 AXE_TAGS = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
 
 
@@ -5016,20 +5021,34 @@ def pane(pg):
         return p.checkVisibility() ? p.innerText.replace(/\n+/g, '\n').trim() : getComputedStyle(document.getElementById('reader-body'), '::before').content !== 'none' ? 'mark' : '' }""")
 
 
+def assert_colophon(box):
+    """The welcome as About's colophon: the header's wordmark, its three paragraphs, a short rule, and three list links."""
+    assert box.locator(".c-mark svg[aria-label='Upshot'] path.fg").count() == 1, "the header's wordmark"
+    assert box.locator(".c-wrap p").all_inner_texts() == WELCOME
+    assert box.locator("hr.c-rule").count() == 1
+    links = box.locator(".c-small a")
+    assert links.all_inner_texts() == ["Essentials", "the Weekly Upshot", "Exploited"]
+    assert [links.nth(i).get_attribute("data-go") for i in range(3)] == ["essentials", "weekly", "exploited"]
+    assert all(links.nth(i).evaluate("a => getComputedStyle(a).whiteSpace") == "nowrap" for i in range(3)), "never broken mid-name"
+    assert box.locator(".eyebrow, .big-head, .intro-row, .welcome-mark, .welcome-end").count() == 0
+
+
 def test_a_first_visit_shows_the_welcome_in_the_empty_pane_until_a_story_opens(browser):
     pg = newcomer(browser, viewport={"width": 1440, "height": 900})
     assert until(pg, "!!localStorage.getItem('welcome')")
-    assert pane(pg).startswith("WELCOME TO UPSHOT\nThe week’s tech news, minus the noise.")
-    assert pg.locator("#pane-intro .intro-row").all_inner_texts() == [
-        "Essentials\nThe week’s five must-knows, each with what to do.", "The Weekly Upshot\nLast week in a few minutes, every Monday.",
-        "Exploited\nFlaws under attack, and whether a patch is out."]
-    assert pg.locator("#pane-intro a, #pane-intro .start-btn, #pane-intro .welcome-mark").count() == 0, "no button, link or mark"
+    assert pane(pg) == WELCOME_TEXT
+    assert_colophon(pg.locator("#pane-intro"))
+    assert pg.locator("#pane-intro .start-btn").count() == 0, "no Start reading on a desktop"
     pg.reload()
     pg.wait_for_selector("a.card")
-    assert pane(pg).startswith("WELCOME TO UPSHOT"), "kept through a reload"
-    pg.locator("#pane-intro .intro-row", has_text="Exploited").click()
-    assert until(pg, "filter === 'exploited' && shown.length && shown.every(listed)"), "a row opens its list"
-    assert pane(pg).startswith("WELCOME TO UPSHOT"), "the welcome wins over the list's line"
+    assert pane(pg) == WELCOME_TEXT, "kept through a reload"
+    for name, f in (("Essentials", "essentials"), ("the Weekly Upshot", "weekly")):
+        pg.locator("#pane-intro .c-small a", has_text=name).click()
+        assert until(pg, f"filter === '{f}'"), name
+    pg.locator("#pane-intro .c-small a", has_text="Exploited").click()
+    assert until(pg, "filter === 'exploited' && shown.length && shown.every(listed)"), "a link opens its list"
+    assert urllib.parse.urlsplit(pg.url).path == "/" and not urllib.parse.urlsplit(pg.url).fragment
+    assert pane(pg) == WELCOME_TEXT, "the welcome wins over the list's line"
     pg.locator("a.card").first.click()
     assert until(pg, "document.body.classList.contains('reading')")
     assert not pg.locator("#pane-intro").is_visible()
@@ -5038,7 +5057,7 @@ def test_a_first_visit_shows_the_welcome_in_the_empty_pane_until_a_story_opens(b
     assert pane(pg) == f"Exploited\n{EXPLAIN['exploited']}", "a story opened: welcomed, for good"
     pg.reload()
     pg.wait_for_selector("a.card")
-    assert pg.evaluate("localStorage.getItem('welcome')") is None and pane(pg) != "" and "WELCOME" not in pane(pg)
+    assert pg.evaluate("localStorage.getItem('welcome')") is None and pane(pg) != "" and WELCOME[0] not in pane(pg)
     assert pg.problems == []
 
 
@@ -5049,6 +5068,13 @@ def test_three_lists_say_what_they_hold_in_the_empty_pane(browser):
         pg.click(f"#filters [data-f='{f}']")
         assert until(pg, f"filter === '{f}'")
         assert pane(pg) == f"{pg.evaluate('f => label(f)', f)}\n{EXPLAIN[f]}"
+        wrap = pg.locator("#pane-intro .c-wrap")
+        assert wrap.locator(".c-ico[aria-hidden='true'] svg").evaluate("(s, f) => s.outerHTML === document.querySelector(`#filters [data-f='${f}'] svg`).outerHTML", f), "the sidebar's icon"
+        assert wrap.locator(".c-ico svg").evaluate("s => { const c = getComputedStyle(s); return [c.width, c.fill, c.stroke === getComputedStyle(s.parentElement).color] }") == ["30px", "none", True], "plain stroke, 30px"
+        assert wrap.locator(".c-ico").evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)", "no circle"
+        assert wrap.locator("h2.c-name").evaluate("e => [getComputedStyle(e).fontSize, getComputedStyle(e).fontFamily.split(',')[0]]") == ["26px", '"Domaine Display"']
+        assert wrap.locator("p.c-line").inner_text() == EXPLAIN[f]
+        assert pg.locator("#pane-intro .list-big, #pane-intro .list-explain").count() == 0
     for f in ("later", "security", "all"):
         pg.click(f"#filters [data-f='{f}']")
         assert until(pg, f"filter === '{f}'")
@@ -5066,9 +5092,12 @@ def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
     sheet.wait_for()
     assert pg.evaluate("document.getElementById('welcome-sheet').matches(':modal') && document.activeElement.id === 'welcome-sheet'"), "a modal dialog, focused"
     assert pg.evaluate("document.elementFromPoint(195, 400).closest('dialog')?.id") == "welcome-sheet", "the page behind is out of reach"
-    assert sheet.locator(".welcome-mark").is_visible() and sheet.locator("#start-reading").inner_text() == "Start reading"
-    end, cta, rows = (pg.locator(s).bounding_box() for s in ("#welcome-sheet .welcome-mark", "#welcome-sheet .welcome-cta", "#welcome-sheet .intro-rows"))
-    assert rows["y"] + rows["height"] < end["y"] < end["y"] + end["height"] < cta["y"] and cta["y"] + cta["height"] == 844, "the mark between the rows and the pinned button"
+    assert_colophon(sheet)
+    assert sheet.locator("#start-reading").inner_text() == "Start reading"
+    wrap, cta = (pg.locator(s).bounding_box() for s in ("#welcome-sheet .c-wrap", "#welcome-sheet .welcome-cta"))
+    assert cta["y"] + cta["height"] == 844, "Start reading pinned at the foot"
+    above, below = wrap["y"] - 40, 844 - 190 - (wrap["y"] + wrap["height"])  # inside the sheet's 40px top and 190px bottom padding
+    assert wrap["y"] + wrap["height"] < cta["y"] and abs(above - below) <= 1, "the colophon centered above the button"
     pg.reload()
     sheet.wait_for()
     pg.keyboard.press("Escape")
@@ -5091,9 +5120,16 @@ def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
     assert not pg2.locator("#welcome-sheet").is_visible()
     # A row opens its list, and closes the sheet too
     pg3 = newcomer(browser, **phone)
-    pg3.locator("#welcome-sheet .intro-row", has_text="Essentials").tap()
+    pg3.locator("#welcome-sheet .c-small a", has_text="Essentials").tap()
     assert until(pg3, "filter === 'essentials' && !document.body.classList.contains('home') && !document.getElementById('welcome-sheet').open")
-    assert pg.problems == [] and pg2.problems == [] and pg3.problems == []
+    assert until(pg3, "localStorage.getItem('welcome') === null")
+    pg4 = newcomer(browser, **phone)
+    pg4.locator("#welcome-sheet .c-small a", has_text="the Weekly Upshot").tap()
+    assert until(pg4, "filter === 'weekly' && !document.getElementById('welcome-sheet').open")
+    pg5 = newcomer(browser, **phone)
+    pg5.locator("#welcome-sheet .c-small a", has_text="Exploited").tap()
+    assert until(pg5, "filter === 'exploited' && !document.getElementById('welcome-sheet').open")
+    assert pg.problems == [] and pg2.problems == [] and pg3.problems == [] and pg4.problems == [] and pg5.problems == []
 
 
 def test_the_phone_info_button_shows_what_a_list_holds(browser):
@@ -5186,11 +5222,11 @@ def test_wcag_newcomers(browser, scheme):
     def violations(pg):
         return [(v["id"], v["nodes"][0]["html"][:80]) for v in Axe().run(pg, options=AXE_TAGS).response["violations"]]
     desk = newcomer(browser, viewport={"width": 1440, "height": 900}, color_scheme=scheme)
-    desk.locator("#pane-intro .welcome").wait_for()
+    desk.locator("#pane-intro .c-mark svg").wait_for()
     assert violations(desk) == []
     desk.evaluate("localStorage.removeItem('welcome'); syncIntro()")
     desk.click("#filters [data-f='essentials']")
-    desk.locator("#pane-intro .list-explain").wait_for()
+    desk.locator("#pane-intro .c-name").wait_for()
     assert violations(desk) == []
     desk.evaluate("openAbout()")
     desk.locator(".about-page").wait_for()

@@ -782,7 +782,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   }
 
   /* A CVE's page in the reader pane (app.js cveHtml): its own scroll, the article column's width */
-  @font-face { font-family: "Domaine Display"; src: url("/fonts/licensed/Domaine-DisplayMedium") format("woff2"); font-weight: 600; ascent-override: 97%; font-display: swap; }  /* its heading, as an article's; fetched only once a CVE page, the welcome, a list's line or About shows */
+  @font-face { font-family: "Domaine Display"; src: url("/fonts/licensed/Domaine-DisplayMedium") format("woff2"); font-weight: 600; ascent-override: 97%; font-display: swap; }  /* its heading, as an article's; fetched only once a CVE page or a list's name shows */
   body.cve-open :is(#reader-listen, .send-wrap, #reader-send, #reader-later, #reader-unread) { display: none !important; }  /* the story's actions; Track is on the page */
   body.edition-open :is(#reader-later, #reader-unread) { display: none !important; }  /* an edition is listened to and shared, not saved or marked */
   /* The reader's text sizes, as the article's steps (17, 18, 20, 22px): the whole page scales, gauge and all */
@@ -891,24 +891,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   @media (max-width: 600px) { .cve-page { padding: 24px 18px 80px; } }
   /* Newcomers (app.js syncIntro, showWelcome, aboutPage): a first visit's welcome, in the empty reader pane or a phone's
      sheet; a list's line, in the empty pane or under a phone's ⓘ; and About, in the reader pane. */
-  .eyebrow { margin: 0 0 12px; color: var(--accent); font: 600 12px/1 Sohne, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
-  .big-head { margin: 0 0 16px; color: var(--text); font: 600 36px/1.12 "Domaine Display", Georgia, serif; letter-spacing: -.01em; }
-  .lede { margin: 0 0 28px; color: var(--text-muted); font-size: 17px; line-height: 1.55; }
-  .welcome { max-width: 470px; }
-  .intro-rows { display: grid; gap: 4px; margin: 0 0 26px; }
-  .intro-row { display: grid; grid-template-columns: 40px 1fr; align-items: center; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .intro-row { gap: 14px; margin: 0 -12px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; }
-  .intro-row:hover { background: var(--bg-card-hover); }
-  .list-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
-  .list-ico svg { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .intro-row b { display: block; color: var(--text); font-weight: 600; }
-  .intro-row b { font-size: 16px; }
-  .intro-row span span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 14.5px; }
-  .list-explain { max-width: 420px; text-align: center; }
-  .list-big { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
-  .list-big svg { display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .list-explain h2 { margin: 0 0 10px; color: var(--text); font: 600 28px/1.15 "Domaine Display", Georgia, serif; }
-  .list-explain p { margin: 0 0 18px; color: var(--text-muted); font-size: 16px; line-height: 1.55; }
   .pane-intro { display: none; }
   @media (min-width: 641px) {
     /* Over the empty pane's mark, from the top of the window as the mark is centered */
@@ -917,14 +899,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     .list-info, .list-info-btn { display: none !important; }  /* the pane says it */
   }
   .welcome-sheet { width: 100%; max-width: none; height: 100%; max-height: none; padding: 40px 26px 190px; overflow: auto; border: 0; background: var(--bg); color: var(--text); }
-  .welcome-sheet[open] { display: flex; flex-direction: column; }
+  .welcome-sheet[open] { display: flex; flex-direction: column; justify-content: center; }  /* the colophon centered above the pinned button */
   .welcome-sheet:focus-visible { outline: none; }  /* it focuses itself on open */
-  .welcome-sheet .eyebrow { margin-top: 24px; }
-  .welcome-sheet .big-head { font-size: 30px; }
-  .welcome-sheet .lede { margin-bottom: 20px; font-size: 16px; }
-  .welcome-end { display: flex; flex: 1; align-items: center; justify-content: center; margin: 24px 0 0; }
-  .welcome-mark { color: var(--text-muted); font: 700 22px/1 Sohne, sans-serif; letter-spacing: -.04em; opacity: .4; }
-  .welcome-mark i { color: var(--urgent); font-style: normal; }
   .welcome-cta { display: grid; gap: 14px; position: fixed; left: 0; right: 0; bottom: 0; padding: 16px 26px 30px; border-top: 1px solid var(--border); background: var(--bg); text-align: center; }
   .start-btn { width: 100%; padding: 15px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font: 600 16px/1 Sohne, sans-serif; cursor: pointer; }
   .list-info { margin: 8px 22px -2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: var(--text-muted); font-size: 14.5px; line-height: 1.5; }  /* as if the list's first row: inside its 6px sides and 8px top, 6px above the rest */
@@ -938,10 +914,15 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .c-mark svg { display: block; width: 120px; height: auto; stroke: none; }
   .c-wrap p { margin: 0 0 18px; color: var(--text); font: 18px/1.65 "Domaine Text", Georgia, serif; text-wrap: balance; }
   .c-wrap p.c-small { margin-top: 30px; color: var(--text-muted); font: 14px/1.6 Sohne, sans-serif; }
+  .c-wrap p.c-small a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }  /* the welcome's lists */
   .c-rule { width: 40px; height: 1px; margin: 30px auto 0; border: 0; background: var(--border-strong); }
+  .c-ico { display: flex; justify-content: center; margin: 0 auto 22px; color: var(--accent); }  /* a list's icon, name and line in the empty pane */
+  .c-ico svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .c-name { margin: 0 0 16px; color: var(--text); font: 600 26px/1.15 "Domaine Display", Georgia, serif; }
+  .c-wrap p.c-line { color: var(--text-muted); }
   body.about-open :is(#reader-later, #reader-unread, #reader-send, #reader-listen, #reader-format) { display: none !important; }  /* nothing to save, mark, share, hear or restyle */
   body.about-open .reader-nav { display: none; }  /* no story to step to */
-  @media (max-width: 600px) { .about-page { padding: 24px 18px; } .c-wrap p { font-size: 17px; } }
+  @media (max-width: 600px) { .about-page { padding: 24px 18px; } .about p { font-size: 17px; } }
 </style>
 </head>
 <body class="home">
@@ -1186,7 +1167,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=af0d2d6b93"></script>
+<script src="/app.js?v=2a62d48e1e"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
