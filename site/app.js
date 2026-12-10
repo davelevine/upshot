@@ -3279,17 +3279,17 @@ syncIntro();  // before the stories arrive, so a first visit never sees the mark
 function aboutPage() {
   const page = Object.assign(document.createElement('div'), { className: 'about-page' });
   page.innerHTML = `<div class="about">
+<div class="eyebrow">About</div>
 <h1 class="big-head">The week’s tech news, minus the noise.</h1>
-<p class="lede">Upshot reads a curated list of tech feeds every hour and keeps only the stories worth reading, each summed up in a line.</p>
+<p class="lede">The stories worth reading in AI, security, infrastructure, engineering and regulation.</p>
 <div class="about-sec"><div class="about-steps">
-<div class="about-step"><b>Read</b><span>Dozens of feeds, every hour.</span></div>
-<div class="about-step"><b>Curated</b><span>The stories that matter.</span></div>
-<div class="about-step"><b>Summed up</b><span>A line, and what to do about it.</span></div>
+<div class="about-step"><b>Gathered</b><span>Trusted sources.</span></div>
+<div class="about-step"><b>Curated</b><span>Only what counts.</span></div>
+<div class="about-step"><b>Summed up</b><span>Why it matters, what to do.</span></div>
 </div></div>
-<div class="about-sec"><div class="about-tiles">${[['essentials', 'The week’s five must-knows.'], ['weekly', 'Last week, every Monday.'], ['exploited', 'Flaws under attack.'],
-    ['tracked', 'The CVEs you follow.'], ['stack', 'Stories about what you run.'], ['later', 'For when you’re ready.']]
+<div class="about-sec"><div class="eyebrow about-label">Where to look</div><div class="about-tiles">${[['essentials', 'The week’s five must-knows.'], ['weekly', 'Last week, every Monday.'], ['exploited', 'Flaws under attack.'],
+    ['tracked', 'The CVEs you follow.'], ['stack', 'Where you’re at risk.'], ['later', 'For when you’re ready.']]
     .map(([f, line]) => `<button type="button" class="about-tile" data-go="${f}">${listIco(f)}<span><b>${label(f)}</b><span>${line}</span></span></button>`).join('')}</div></div>
-<div class="about-foot"><span>RSS: <a href="/rss.xml">All stories</a> · <a href="/weekly.xml">Weekly</a> · <a href="/essentials.xml">Essentials</a> · <a href="/exploited.xml">Exploited</a></span><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub ↗</a></div>
 </div>`;
   return page;
 }

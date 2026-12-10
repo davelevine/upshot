@@ -5138,11 +5138,14 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     page = pg.locator("#reader-body .about-page")
     page.wait_for()
     assert urllib.parse.urlsplit(pg.url).path == "/about" and re.fullmatch(r"(\(\d+\) )?About · Upshot", pg.title())
+    assert page.locator(".eyebrow").all_inner_texts() == ["ABOUT", "WHERE TO LOOK"]  # uppercased by CSS
     assert page.locator("h1").inner_text() == "The week’s tech news, minus the noise."
-    assert page.locator(".lede").inner_text() == "Upshot reads a curated list of tech feeds every hour and keeps only the stories worth reading, each summed up in a line."
-    assert page.locator(".about-step b").all_inner_texts() == ["Read", "Curated", "Summed up"]
+    assert page.locator(".lede").inner_text() == "The stories worth reading in AI, security, infrastructure, engineering and regulation."
+    assert page.locator(".about-step b").all_inner_texts() == ["Gathered", "Curated", "Summed up"]
+    assert page.locator(".about-step span").all_inner_texts() == ["Trusted sources.", "Only what counts.", "Why it matters, what to do."]
     assert page.locator(".about-tile b").all_inner_texts() == ["Essentials", "The Weekly Upshot", "Exploited", "Tracked", "Exposure", "Read later"]
-    assert [a.get_attribute("href") for a in page.locator(".about-foot a").all()] == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml", "https://github.com/davelevine/upshot"]
+    assert page.locator(".about-tile", has_text="Exposure").locator("span span").inner_text() == "Where you’re at risk."
+    assert page.locator("a").count() == 0, "no feed or source links"
     assert page.locator(".welcome-mark").count() == 0
     for b in ("#reader-later", "#reader-unread", "#reader-send", "#reader-listen", "#reader-format"):
         assert pg.locator(b).is_hidden(), b
@@ -5163,10 +5166,11 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     with urllib.request.urlopen(URL + "/about") as res:  # the Worker names the page
         doc = res.read().decode()
     assert "<title>About · Upshot</title>" in doc
-    assert '<meta name="description" content="Upshot reads a curated list of tech feeds every hour and keeps only the stories worth reading, each summed up in a line.">' in doc
+    assert '<meta name="description" content="The stories worth reading in AI, security, infrastructure, engineering and regulation.">' in doc
     # A phone: a tile closes About, so its list shows
     ph = open_site(browser, url=URL + "/about", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     ph.locator("#reader-body .about-page").wait_for()
+    assert ph.locator(".reader-nav").is_hidden(), "no story arrows on About"
     ph.locator(".about-tile", has_text="Read later").tap()
     assert until(ph, "filter === 'later' && !document.body.classList.contains('reading') && !document.body.classList.contains('home')")
     assert pg.problems == [] and ph.problems == []
