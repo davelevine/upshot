@@ -168,6 +168,20 @@ def enter_list(pg):
     pg.wait_for_selector("a.card")
 
 
+def to_topics(pg):
+    """A phone's topics, by the list's chevron, settled."""
+    if not pg.evaluate("document.body.classList.contains('home')"):
+        pg.click("#list-back")
+    assert until(pg, "document.body.classList.contains('home') && !document.getAnimations().some(a => a instanceof CSSTransition)")
+
+
+def open_menu(pg):
+    """The header's menu. A phone's is the topics', so from a list the chevron goes there first."""
+    if pg.evaluate("matchMedia('(max-width: 640px)').matches"):
+        to_topics(pg)
+    pg.click("#menu-btn")
+
+
 def first_card(pg):
     card = pg.locator("a.card").first
     return card, card.locator(".card-title").text_content()
@@ -237,6 +251,7 @@ def test_phone_menu(browser):
     pg = open_site(browser, viewport={"width": 320, "height": 700}, has_touch=True, is_mobile=True)
     assert pg.locator("#hide-read").is_hidden()
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    to_topics(pg)  # the menu is the topics'
     pg.tap("#menu-btn")
     assert pg.locator("#menu a[href='/rss.xml']").is_hidden()
     pg.tap("#feeds summary")  # the feeds open in place, under their row
@@ -244,18 +259,18 @@ def test_phone_menu(browser):
     assert [h for h, _ in feeds] == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"] and all(w > 300 for _, w in feeds)
     pg.keyboard.press("Escape")
     pg.locator("#hide-read").wait_for(state="hidden")  # after the closing fade
-    # Tapping away closes the menu without opening the article underneath.
+    # Tapping away closes the menu without opening the topic underneath.
     pg.tap("#menu-btn")  # before measuring: playwright's tap may scroll the page to reach the button
-    x, y = pg.evaluate("""() => { const below = document.getElementById('menu').getBoundingClientRect().bottom + 20;
-        const r = [...document.querySelectorAll('a.card')].map(c => c.getBoundingClientRect())
-        .find(r => r.bottom > below + 20 && r.top < innerHeight - 40); return [r.left + r.width / 2, Math.max(r.top, below) + 20]; }""")  # below the drawer
+    x, y, f = pg.evaluate("""() => { const below = document.getElementById('menu').getBoundingClientRect().bottom + 4;
+        const b = [...document.querySelectorAll('#filters .filter-btn')].find(b => { const r = b.getBoundingClientRect(); return r.top > below && r.bottom < innerHeight - 40; });
+        const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, b.dataset.f]; }""")  # below the drawer
     assert pg.evaluate("document.getElementById('menu').getBoundingClientRect().width") == 320  # full width
     pg.wait_for_function("() => !document.getElementById('menu').getAnimations().length")  # the drawer has finished opening
     pg.touchscreen.tap(x, y)
     pg.locator("#hide-read").wait_for(state="hidden")
-    assert not reading(pg)
+    assert pg.evaluate("document.body.classList.contains('home')"), "still on the topics"
     pg.touchscreen.tap(x, y)
-    pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    assert until(pg, f"filter === '{f}' && !document.body.classList.contains('home')")
     assert pg.problems == []
 
 
@@ -284,6 +299,7 @@ def test_animations_run_under_reduced_motion(browser):
     running = "s => getComputedStyle(document.querySelector(s)).transitionDuration !== '0s' && getComputedStyle(document.querySelector(s)).transitionProperty !== 'none'"
     for selector in ("#menu", "#reader"):
         assert pg.evaluate(running, selector), selector
+    to_topics(pg)  # the menu is the topics'
     pg.tap("#menu-btn")
     pg.wait_for_function("() => document.getElementById('menu').getAnimations().length > 0 || getComputedStyle(document.getElementById('menu')).clipPath.includes('-40px')")
     pg.evaluate("pickTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')")
@@ -1226,6 +1242,7 @@ def test_the_menu_picks_light_dark_or_the_systems_theme(browser):
 def test_a_phones_menu_picks_the_theme_with_no_story_open(browser):
     pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, color_scheme="light")
     pick = lambda where, t: pg.locator(f"{where} [data-pick='{t}']")
+    to_topics(pg)  # the menu is the topics'
     pg.tap("#menu-btn")
     assert pg.locator("#menu-themes").all_inner_texts() == ["Auto\nLight\nDark"] and pick("#menu", "auto").get_attribute("aria-pressed") == "true"
     pick("#menu", "dark").tap()
@@ -1650,14 +1667,14 @@ def test_wcag(browser, scheme):
     small = """() => [...document.querySelectorAll('a, button, input')].filter(e => e.id !== 'info').map(e => [e, e.getBoundingClientRect()])
         .filter(([, r]) => r.width && r.height && (r.width < 44 || r.height < 44)).map(([e, r]) => `${e.id || e.className} ${r.width}x${r.height}`)"""
     assert pg.evaluate(small) == []
-    pg.tap("#menu-btn")
+    pg.tap("#list-back")  # the topics, which phones open on
+    pg.wait_for_function("() => !document.getAnimations().length")  # once the pages and header have settled, as a reader sees them
+    assert violations() == [] and pg.evaluate(small) == []
+    pg.tap("#menu-btn")  # the topics' menu
     pg.wait_for_function("() => !document.getElementById('menu').getAnimations().length")  # let the drawer finish opening
     assert violations() == [] and pg.evaluate(small) == []
     pg.keyboard.press("Escape")
     pg.locator("#hide-read").wait_for(state="hidden")
-    pg.tap("#list-back")  # the topics, which phones open on
-    pg.wait_for_function("() => !document.getAnimations().length")  # once the pages and header have settled, as a reader sees them
-    assert violations() == [] and pg.evaluate(small) == []
     pg.evaluate("u => openReader(items.find(i => i.url === u))", story)  # a story, being listened to
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     pg.locator("#reader-listen").wait_for()
@@ -3583,7 +3600,7 @@ SYNC_URL = (URL or "").replace("127.0.0.1", "localhost")
 
 
 def open_sync(pg):
-    pg.click("#menu-btn")
+    open_menu(pg)
     pg.click("#sync-btn")
     pg.locator("#sync").wait_for()
 
@@ -3754,13 +3771,13 @@ def test_phones_keep_sync_in_the_menu_not_the_header(browser):
     turn_on(a)
     a.keyboard.press("Escape")
     assert a.evaluate("syncOn") and a.locator("#sync-ind").count() == 0
-    a.tap("#menu-btn")
+    a.tap("#menu-btn")  # still on the topics, where turn_on opened it
     assert a.locator("#sync-btn .menu-label").inner_text() == "Sync settings"
     a.keyboard.press("Escape")
     enter_list(a)
     a.tap("#search-btn")
     assert until(a, "document.body.classList.contains('searching') && !document.getAnimations().some(x => x instanceof CSSTransition)")
-    assert a.locator("#search-drawer").bounding_box()["y"] == 52  # under the header, which keeps the menu as it was
+    assert a.locator("#search-drawer").bounding_box()["y"] == 52  # under the header
     assert a.problems == []
 
 
@@ -4987,7 +5004,7 @@ def test_on_a_phone_a_swipe_left_reopens_an_edition_or_a_cve_page_as_it_does_a_s
     assert pg.problems == []
 
 
-# ---- Newcomers: the welcome, the lists' lines, the phone's ⓘ and About ----------------------------------------------
+# ---- Newcomers: the welcome, the lists' lines and About ----------------------------------------------
 
 EXPLAIN = {
     "essentials": "Five stories from the last seven days most worth knowing, picked again each morning, each with what to do about it.",
@@ -5088,8 +5105,8 @@ def test_three_lists_say_what_they_hold_in_the_empty_pane(browser):
 
 
 def test_tracked_and_exposure_explain_themselves_once_set(browser):
-    """Empty, Tracked and Exposure say what they are in their own lists, so the pane keeps the mark and a phone has no ⓘ;
-    set, they get a pane and an ⓘ like the other lists Upshot names."""
+    """Empty, Tracked and Exposure say what they are in their own lists, so the pane keeps the mark and a phone's list ends
+    with no line; set, they get a pane and a line like the other lists Upshot names."""
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
     pg.click("#filters [data-f='stack']")
     assert until(pg, "filter === 'stack'")
@@ -5107,21 +5124,25 @@ def test_tracked_and_exposure_explain_themselves_once_set(browser):
     assert pane(pg) == f"Tracked\n{EXPLAIN['tracked']}"
     assert pg.locator("#pane-intro .c-ico svg").evaluate("s => s.outerHTML === document.querySelector(\"#filters [data-f='tracked'] svg\").outerHTML"), "the sidebar's icon"
     assert pg.problems == []
-    # A phone, with Microsoft in Exposure: its ⓘ while it's set, gone (and closed) once it's emptied. Reached by taps, and
-    # judged once the list's own card has caught up (its dataset names the list), not on a button another list showed.
+    # A phone, with Microsoft in Exposure: its line at the list's end while it's set, gone once it's emptied. Reached by
+    # taps, and judged once the line has caught up (its dataset names the list), not on one another list showed.
     ph = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
                    init="localStorage.setItem('stack', JSON.stringify(['Microsoft']))")
-    if not ph.evaluate("document.body.classList.contains('home')"):
-        ph.tap("#list-back")
-        ph.wait_for_function("() => document.body.classList.contains('home')")
+    to_topics(ph)
     ph.tap("#filters [data-f='stack']")
-    assert until(ph, "filter === 'stack' && document.getElementById('list-info').dataset.f === 'stack' && !document.getElementById('list-info-btn').hidden")
-    btn, card = ph.locator("#list-info-btn"), ph.locator("#list-info")
-    btn.tap()
-    assert btn.get_attribute("aria-expanded") == "true" and card.inner_text() == EXPLAIN["stack"]
+    assert until(ph, "filter === 'stack' && document.getElementById('end-line').dataset.f === 'stack'")
+    assert end_line(ph) == EXPLAIN["stack"]
     ph.evaluate("() => { stack = []; saveStack(); renderFilters(); renderItems(true); }")
-    assert until(ph, "document.getElementById('list-info-btn').hidden && document.getElementById('list-info').hidden")
-    assert btn.get_attribute("aria-expanded") == "false"
+    assert until(ph, "document.getElementById('end-line').dataset.f === ''") and end_line(ph) is None
+    # Tracked: not listed while nothing's tracked, its line once a CVE is, gone with the last one.
+    to_topics(ph)
+    assert ph.locator("#filters [data-f='tracked']").count() == 0
+    ph.evaluate("toggleTrack(Object.keys(cveInfo)[0])")
+    ph.tap("#filters [data-f='tracked']")
+    assert until(ph, "filter === 'tracked' && document.getElementById('end-line').dataset.f === 'tracked'")
+    assert end_line(ph) == EXPLAIN["tracked"]
+    ph.evaluate("toggleTrack(trackedIds()[0])")
+    assert until(ph, "document.getElementById('end-line').dataset.f === ''") and end_line(ph) is None
     assert ph.problems == []
 
 
@@ -5172,39 +5193,96 @@ def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
     assert pg.problems == [] and pg2.problems == [] and pg3.problems == [] and pg4.problems == [] and pg5.problems == []
 
 
-def test_the_phone_info_button_shows_what_a_list_holds(browser):
+def end_line(pg):
+    """The line at a phone's list's end, as shown: its text, or None when it doesn't show."""
+    return pg.evaluate("() => { const l = document.getElementById('end-line'); return l.checkVisibility() ? l.innerText.trim() : null }")
+
+
+def test_a_phone_list_ends_with_what_it_holds(browser):
+    """The lists Upshot names end, on a phone, with the sidebar's icon and their line, under the footer's message;
+    All, Read later and the topics end as they did, and a desktop leaves it to the pane."""
     pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    btn, card = pg.locator("#list-info-btn"), pg.locator("#list-info")
-    assert btn.is_hidden(), "All has none"
-    show_essentials(pg)
-    assert btn.is_visible() and btn.get_attribute("aria-expanded") == "false" and btn.get_attribute("aria-controls") == "list-info"
-    assert btn.get_attribute("aria-label") == "About Essentials" and card.is_hidden()
-    above = pg.evaluate("document.querySelector('#items .day-head').getBoundingClientRect().top")
-    btn.tap()
-    assert btn.get_attribute("aria-expanded") == "true" and card.inner_text() == EXPLAIN["essentials"]
-    assert card.bounding_box()["y"] <= above < pg.evaluate("document.querySelector('#items .day-head').getBoundingClientRect().top"), "at the top of the list"
-    # A finger's 44px around the 22px circle
-    hit = """() => { const r = document.getElementById('list-info-btn').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-        return [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === document.getElementById('list-info-btn')) }"""
-    assert pg.evaluate(hit)
-    btn.tap()
-    assert btn.get_attribute("aria-expanded") == "false" and card.is_hidden()
-    btn.tap()
-    pg.tap("#list-back")
-    pg.wait_for_function("() => document.body.classList.contains('home')")
-    assert pg.evaluate("document.getElementById('list-info-btn').inert"), "out of reach with the topics showing"
-    pg.tap("#filters [data-f='weekly']")
-    assert until(pg, "filter === 'weekly'")
-    assert btn.get_attribute("aria-expanded") == "false" and card.is_hidden(), "closed again in each list"
-    btn.tap()
-    assert card.inner_text() == EXPLAIN["weekly"]
-    box, search = btn.bounding_box(), pg.locator("#search-btn").bounding_box()
-    assert box["x"] + box["width"] + 11 <= search["x"], "its target stays clear of search, beside the longest name"
-    pg.tap("#list-back")
-    pg.wait_for_function("() => document.body.classList.contains('home')")
-    pg.tap("#filters [data-f='later']")
-    assert until(pg, "filter === 'later'") and btn.is_hidden()
+    assert pg.locator("#list-info-btn, #list-info").count() == 0, "no ⓘ"
+    assert until(pg, "filter === 'all' && document.getElementById('end-line').dataset.f === ''") and end_line(pg) is None, "All has none"
+    for f in ("essentials", "weekly"):
+        to_topics(pg)
+        pg.tap(f"#filters [data-f='{f}']")
+        assert until(pg, f"filter === '{f}' && document.getElementById('end-line').dataset.f === '{f}' && !document.getAnimations().some(a => a instanceof CSSTransition)")
+        assert end_line(pg) == EXPLAIN[f], f
+        assert pg.evaluate("document.getElementById('end-line').parentElement.id") == "end", "in the footer"
+        assert pg.evaluate("[...document.getElementById('end').children].filter(e => e.checkVisibility()).map(e => e.id).at(-1)") == "end-line", "under its message"
+        icon = pg.locator("#end-line .c-ico svg")
+        assert icon.evaluate(f"s => s.outerHTML === document.querySelector(\"#filters [data-f='{f}'] svg\").outerHTML"), "the sidebar's icon"
+        style = icon.evaluate("s => { const c = getComputedStyle(s), b = s.getBoundingClientRect(), a = getComputedStyle(document.documentElement).getPropertyValue('--accent');"
+                              " const probe = document.createElement('i'); probe.style.color = a; document.body.append(probe); const accent = getComputedStyle(probe).color; probe.remove();"
+                              " return [c.fill, c.stroke === accent, b.width, b.height, Math.round(b.left + b.width / 2 - innerWidth / 2)] }")
+        assert style == ["none", True, 24, 24, 0], f"a plain accent stroke, 24px, centered: {style}"
+        text = pg.locator("#end-line p").evaluate("p => { const c = getComputedStyle(p); return [c.fontFamily.split(',')[0], c.fontSize, c.textAlign, c.textWrap + ' ' + c.textWrapStyle] }")
+        assert text[:3] == ['"Domaine Text"', "17px", "center"] and "balance" in text[3], text
+    assert pg.locator("#end-msg").inner_text() == "", "the Weekly list says nothing more at its end"
+    for f in ("later", "security"):
+        to_topics(pg)
+        pg.tap(f"#filters [data-f='{f}']")
+        assert until(pg, f"filter === '{f}' && document.getElementById('end-line').dataset.f === ''")
+        assert end_line(pg) is None, f
+    # A search's results end without it
+    to_topics(pg)
+    pg.tap("#filters [data-f='essentials']")
+    assert until(pg, "filter === 'essentials' && document.getElementById('end-line').dataset.f === 'essentials'")
+    pg.tap("#search-btn")
+    pg.locator("#search-q").fill("a")
+    assert until(pg, "query === 'a'") and end_line(pg) is None
     assert pg.problems == []
+    desk = open_site(browser, viewport={"width": 1440, "height": 900})
+    for f in ("essentials", "weekly"):
+        desk.click(f"#filters [data-f='{f}']")
+        assert until(desk, f"filter === '{f}' && document.querySelector('#pane-intro .c-name')?.textContent === label('{f}')")
+        assert end_line(desk) is None, f"the pane says it: {f}"
+    assert desk.evaluate("document.getElementById('end').hidden"), "the Weekly list's footer stays hidden, as before"
+    assert desk.problems == []
+
+
+def test_the_end_line_follows_the_window_across_640px(browser):
+    """Weekly's footer otherwise says nothing, so the end line alone shows it: crossing 640px shows or hides both at once."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg.click("#filters [data-f='weekly']")
+    assert until(pg, "filter === 'weekly' && document.getElementById('end-line').dataset.f === 'weekly'")
+    assert end_line(pg) is None and pg.evaluate("document.getElementById('end').hidden")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    assert until(pg, "!document.getElementById('end').hidden && document.getElementById('end-line').checkVisibility()")
+    assert end_line(pg) == EXPLAIN["weekly"]
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    assert until(pg, "document.getElementById('end').hidden && !document.getElementById('end-line').checkVisibility()")
+    assert pg.problems == []
+
+
+def test_a_phone_list_header_centers_its_name_and_leaves_the_menu_to_the_topics(browser):
+    """The topics' header has the wordmark, search and the menu; a list's, the chevron, its name centered on the screen
+    and whole, and search at the right edge, with the menu faded out and out of reach."""
+    settled = "!document.getAnimations().some(a => a instanceof CSSTransition)"
+    for w in (360, 390):
+        pg = open_site(browser, viewport={"width": w, "height": 844}, has_touch=True, is_mobile=True,
+                       init="localStorage.setItem('stack', JSON.stringify(['Microsoft']))")
+        assert until(pg, settled)
+        menu = "(() => { const m = document.getElementById('menu-btn'); m.focus(); return [getComputedStyle(m).opacity, m.inert, document.activeElement === m] })()"
+        assert pg.evaluate(menu) == ["0", True, False], "a list's menu: hidden, inert, not focusable"
+        assert pg.locator("#search-btn").bounding_box()["x"] + 44 == w - 14, "search at the right edge"
+        to_topics(pg)
+        assert pg.evaluate(menu) == ["1", False, True], "the topics' menu"
+        assert pg.locator("#menu-btn").bounding_box()["x"] + 44 == w - 14, "the menu at the right edge"
+        assert pg.locator("#search-btn").bounding_box()["x"] + 44 == w - 14 - 50, "search beside it"
+        pg.evaluate("document.activeElement.blur()")
+        names = pg.evaluate("[...document.querySelectorAll('#filters .filter-btn[data-f]')].map(b => b.dataset.f)")
+        assert {"all", "weekly", "essentials", "later", "exploited", "stack", "security"} <= set(names), names
+        for f in names:
+            to_topics(pg)
+            pg.tap(f"#filters [data-f='{f}']")
+            assert until(pg, f"filter === '{f}' && !document.body.classList.contains('home') && {settled}")
+            got = pg.evaluate("""() => { const l = document.getElementById('list-label'), r = document.createRange(); r.selectNodeContents(l);
+                const t = r.getBoundingClientRect(), b = document.getElementById('list-back').getBoundingClientRect(), s = document.getElementById('search-btn').getBoundingClientRect();
+                return [l.textContent, (t.left + t.right) / 2 - innerWidth / 2, l.scrollWidth <= l.clientWidth, t.left >= b.right && t.right <= s.left] }""")
+            assert got[0] == pg.evaluate(f"label('{f}')") and abs(got[1]) <= 1 and got[2] and got[3], f"{w}px: {got}"
+        assert pg.problems == []
 
 
 def test_a_swipe_left_on_the_topics_brings_back_what_was_closed_there(browser):
@@ -5252,7 +5330,7 @@ def test_about_holds_still_as_a_swipe_takes_it_away(browser):
     """On a phone, About is centered in the pane; the step buttons coming back as it closes would shrink the pane and jump
     the page while it slides off. Its look stays until it's gone."""
     pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    pg.click("#menu-btn")
+    open_menu(pg)
     pg.locator("#menu a[href='/about']").click()
     pg.locator("#reader-body .about-page .c-wrap").wait_for()
     pg.wait_for_timeout(500)
@@ -5343,7 +5421,7 @@ def test_wcag_newcomers(browser, scheme):
     ph.tap("#start-reading")
     show_essentials(ph)
     ph.wait_for_function("() => !document.getAnimations().length")
-    ph.tap("#list-info-btn")
+    assert end_line(ph) == EXPLAIN["essentials"]
     assert violations(ph) == []
     assert desk.problems == [] and ph.problems == []
 
