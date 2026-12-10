@@ -120,8 +120,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .logo-h { position: relative; margin: 0; font-size: inherit; line-height: 1; }  /* the page heading: screen readers navigate by headings */
   .logo { display: flex; align-items: center; min-height: 44px; }
   .logo svg { height: 26px; stroke: none; }
-  .logo .fg { fill: var(--text); }
-  .logo .dot { fill: var(--urgent); }
+  .logo .fg, .c-mark .fg { fill: var(--text); }
+  .logo .dot, .c-mark .dot { fill: var(--urgent); }
   .controls { display: flex; align-items: center; gap: 6px; }
   .site-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; padding: 8px 14px 32px; color: var(--text-muted); font-size: .8125rem; text-align: center; }
   .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text-muted); cursor: pointer; }
@@ -896,12 +896,12 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .lede { margin: 0 0 28px; color: var(--text-muted); font-size: 17px; line-height: 1.55; }
   .welcome { max-width: 470px; }
   .intro-rows { display: grid; gap: 4px; margin: 0 0 26px; }
-  .intro-row, .about-tile { display: grid; grid-template-columns: 40px 1fr; align-items: center; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .intro-row { display: grid; grid-template-columns: 40px 1fr; align-items: center; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .intro-row { gap: 14px; margin: 0 -12px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; }
   .intro-row:hover { background: var(--bg-card-hover); }
   .list-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
   .list-ico svg { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .intro-row b, .about-tile b { display: block; color: var(--text); font-weight: 600; }
+  .intro-row b { display: block; color: var(--text); font-weight: 600; }
   .intro-row b { font-size: 16px; }
   .intro-row span span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 14.5px; }
   .list-explain { max-width: 420px; text-align: center; }
@@ -931,24 +931,17 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .list-info-btn { display: inline-grid; position: relative; place-items: center; width: 22px; height: 22px; margin-left: 8px; padding: 0; border: 1.5px solid var(--accent); border-radius: 50%;
     background: var(--accent-soft); color: var(--accent); font: italic 600 13px/1 Georgia, serif; vertical-align: 3px; cursor: pointer; }
   .list-info-btn::after { content: ''; position: absolute; inset: -12.5px; }  /* a finger's 44px */
-  .about-page { display: flex; position: absolute; inset: 0; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 48px; background: var(--bg); color: var(--text); }
-  .about { width: 100%; max-width: 700px; padding: 8px 0 64px; }
-  .about .big-head { margin-top: 8px; font-size: 44px; }
-  .about .lede { max-width: 600px; font-size: 19px; }
-  .about-sec { margin-top: 40px; }
-  .about-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: s; }
-  .about-step::before { content: counter(s); counter-increment: s; display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 12px; border-radius: 50%;
-    background: var(--accent); color: var(--accent-contrast); font: 600 13px/1 Sohne, sans-serif; }
-  .about-step b { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 600; }
-  .about-step span { color: var(--text-muted); font-size: 14px; line-height: 1.5; }
-  .about-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .about-tile { gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
-  .about-tile b { font-size: 15.5px; }
-  .about-tile span span { display: block; margin-top: 3px; color: var(--text-muted); font-size: 14px; line-height: 1.45; }
-  .about-foot { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 14px; }
-  .about-foot a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .about-page { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; overflow-y: auto; padding: 48px; background: var(--bg); color: var(--text); }
+  .about { width: 100%; max-width: 600px; padding: 8px 0 64px; }
+  .c-wrap { max-width: 30em; margin: 0 auto; text-align: center; }  /* a colophon */
+  .c-mark { width: 120px; margin: 0 auto 28px; }
+  .c-mark svg { display: block; width: 120px; height: auto; stroke: none; }
+  .c-wrap p { margin: 0 0 18px; color: var(--text); font: 18px/1.65 "Domaine Text", Georgia, serif; text-wrap: balance; }
+  .c-wrap p.c-small { margin-top: 30px; color: var(--text-muted); font: 14px/1.6 Sohne, sans-serif; }
+  .c-rule { width: 40px; height: 1px; margin: 30px auto 0; border: 0; background: var(--border-strong); }
   body.about-open :is(#reader-later, #reader-unread, #reader-send, #reader-listen, #reader-format) { display: none !important; }  /* nothing to save, mark, share, hear or restyle */
-  @media (max-width: 600px) { .about-page { padding: 24px 18px; } .about-steps, .about-tiles { grid-template-columns: 1fr; } }  /* a phone: one column, as a CVE page's padding */
+  body.about-open .reader-nav { display: none; }  /* no story to step to */
+  @media (max-width: 600px) { .about-page { padding: 24px 18px; } .c-wrap p { font-size: 17px; } }
 </style>
 </head>
 <body class="home">
@@ -1193,7 +1186,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=9f9f5b1c6a"></script>
+<script src="/app.js?v=af0d2d6b93"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
