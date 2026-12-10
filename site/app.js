@@ -1930,9 +1930,11 @@ function storyMeta(i, byline, minutes) {
   // Bylines sometimes carry their own date: "Posted on November 8, 2026 by audra", "By Ada | Tuesday, October 27, 2026".
   let by = (byline || '').replace(/\s+/g, ' ').replace(/\s*\|.*$/, '').replace(/^(posted|published|updated)\b.*?\bby\s+/i, '').replace(/^by\s+/i, '').trim();
   if (/\b\d{4}\b/.test(by) && !Number.isNaN(Date.parse(by))) by = '';  // nothing left but a date
-  const x = i.exploited, exploited = x ? `${exploitedLabel(x)}${x.kev?.length ? ' · confirmed by CISA' : ''}${x.ransomware ? ' · used in ransomware' : ''}` : '';  // the list's label, as is; ransomware only here, from CISA's catalog
+  // Each "·" keeps to the item before it, so a wrapped line never starts with one, and each later item holds together.
+  const dots = parts => parts.filter(Boolean).map((p, k) => (k ? `<span class="nw">${p}</span>` : p)).join('\u00a0· ');
+  const x = i.exploited, exploited = x ? dots([exploitedLabel(x), x.kev?.length && 'confirmed by CISA', x.ransomware && 'used in ransomware']) : '';  // the list's label, as is; ransomware only here, from CISA's catalog
   const mine = items.some(o => o.url === i.url) && marked(i) ? stackHits(i) : [];
-  const flag = [exploited, mine.length && `<span class="in-stack" title="Matches ${esc(mine.join(', '))}">${exploited ? 'in Exposure' : 'In Exposure'}</span>`].filter(Boolean).join(' · ');
+  const flag = dots([exploited, mine.length && `<span class="in-stack" title="Matches ${esc(mine.join(', '))}">${exploited ? 'in Exposure' : 'In Exposure'}</span>`]);
   // Its CVE pages, at the end of the date line in the line's own type: the CVE, or "N CVEs" opening a menu of them (a native
   // disclosure: the frame runs no script of its own). A click is relayed like any link, and the page opens the CVE.
   const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>';
@@ -1945,7 +1947,7 @@ function storyMeta(i, byline, minutes) {
       `<li><a href="${nvdUrl(id)}"><b>${id}</b><span class="nm">${esc(cveInfo[id].name || 'Details coming')}</span>${score(id)}</a></li>`).join('')}</ul></details>`;  // not looked up yet: no name or score
   const who = by ? (when ? `${when} by ${by}` : `By ${by}`) : when;
   const line = [who, minutes && `${minutes} min read`].filter(Boolean).map(esc);
-  return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${[...line, cve].filter(Boolean).map((x, k) => (k ? `<span class="nw">\u00b7 ${x}</span>` : x)).join(' ')}</div>`;
+  return `<div class="meta">${flag ? `<p class="flag">${flag}</p>` : ''}${dots([...line, cve])}</div>`;
 }
 // CVE pages (cves.py): /cve/<ID> in the reader pane. A story's CVEs are links on its flag line and in its upshot; a CVE
 // on the site has a summary in data.json (cveInfo) and a page of its own (/cves/<ID>.json), fetched when it opens.
@@ -1989,12 +1991,12 @@ main { --pad: 24px; box-sizing: border-box; max-width: calc(35.5em + 2 * var(--p
 a { color: var(--accent); }
 h1 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0 -.1em .4em; padding: 0 .1em; font-size: clamp(1.2444em, .8889em + 2vw, 1.5556em); font-weight: 600; line-height: 1.25; }  /* the clamp's overflow clips, so Domaine Display's ascent-override (below) keeps g, p and y inside the line; the side padding, canceled by the margin, is for a line-initial f, whose tip reaches left of its box; em, so it follows the text size (22.4–28px at the default 18px) */
 h1 a { color: inherit; text-decoration: none; } h1 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-h1 { font-family: var(--face-head); }
+h1 { font-family: var(--face-head); text-wrap: pretty; }  /* no last word alone; balance would split a long title unevenly */
 [data-size="0"] body { font-size: 1.0625rem; } [data-size="2"] body { font-size: 1.25rem; } [data-size="3"] body { font-size: 1.375rem; }  /* sized for an x-height of about half the em: Domaine Text's is 0.486, which size-adjust: 104% above brings to 0.505 */
 .meta { margin-bottom: 1.8em; color: var(--text-muted); font: 370 .88em/1.45 Sohne, system-ui, sans-serif; }  /* em: follows the text size */
-.nw { white-space: nowrap; }  /* a CVE ID, or a separator with what follows it */
+.nw { white-space: nowrap; }  /* a CVE ID, or a meta line's item, which holds together */
 .todo { margin: 0 0 1.8em; padding: 12px 16px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--bg-card); }
-.tldr ul { margin: .35em 0 0; padding-left: 1.15em; font: 370 .94em/1.5 Sohne, system-ui, sans-serif; } .tldr li + li { margin-top: .45em; }  /* sans: scanned, not read */
+.tldr ul { margin: .35em 0 0; padding-left: 1.15em; font: 370 .94em/1.5 Sohne, system-ui, sans-serif; } .tldr li { text-wrap: pretty; } .tldr li + li { margin-top: .45em; }  /* sans: scanned, not read */
 .tldr .do { margin: .8em 0 0; padding-top: .7em; border-top: 1px solid var(--border); font: 500 .94em/1.5 Sohne, system-ui, sans-serif; } .tldr .do b { font-size: .875em; }
 .todo b { display: block; margin-bottom: 2px; color: var(--accent); font: 700 .82em/1.5 Sohne, system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; }  /* the box's sizes are em too */
 h2, h3, h4 { margin: 1.8em 0 .5em; font-weight: 700; line-height: 1.3; }
@@ -3202,7 +3204,7 @@ function renderWeekly() {
 }
 // The masthead, the edition's headline (the edition itself, so no link out) and its week, in the frame.
 const editionHead = ed => `<div class="mast"><span>${NAMES.weekly}</span><span class="no">No. ${ed.no}</span></div>`
-  + `<h1>${esc(ed.headline)}</h1><div class="meta ed-line">${edRange(ed, true)}<span class="nw"> · ${editions.find(e => e.url === ed.url)?.minutes || 1} min read</span></div>`;
+  + `<h1>${esc(ed.headline)}</h1><div class="meta ed-line">${edRange(ed, true)}\u00a0· <span class="nw">${editions.find(e => e.url === ed.url)?.minutes || 1} min read</span></div>`;
 // An edition's file, fetched once: on opening it, or ahead, while the Weekly list shows (renderWeekly).
 const edFiles = new Map();
 const edFile = week => edFiles.get(week) ?? edFiles.set(week, fetch(`/weeks/${week}.json`).then(r => r.json())
