@@ -120,8 +120,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .logo-h { position: relative; margin: 0; font-size: inherit; line-height: 1; }  /* the page heading: screen readers navigate by headings */
   .logo { display: flex; align-items: center; min-height: 44px; }
   .logo svg { height: 26px; stroke: none; }
-  .logo .fg { fill: var(--text); }
-  .logo .dot { fill: var(--urgent); }
+  .logo .fg, .c-mark .fg { fill: var(--text); }
+  .logo .dot, .c-mark .dot { fill: var(--urgent); }
   .controls { display: flex; align-items: center; gap: 6px; }
   .site-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; padding: 8px 14px 32px; color: var(--text-muted); font-size: .8125rem; text-align: center; }
   .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text-muted); cursor: pointer; }
@@ -896,12 +896,12 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .lede { margin: 0 0 28px; color: var(--text-muted); font-size: 17px; line-height: 1.55; }
   .welcome { max-width: 470px; }
   .intro-rows { display: grid; gap: 4px; margin: 0 0 26px; }
-  .intro-row, .about-tile { display: grid; grid-template-columns: 40px 1fr; align-items: center; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .intro-row { display: grid; grid-template-columns: 40px 1fr; align-items: center; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .intro-row { gap: 14px; margin: 0 -12px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; }
   .intro-row:hover { background: var(--bg-card-hover); }
   .list-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
   .list-ico svg { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .intro-row b, .about-tile b { display: block; color: var(--text); font-weight: 600; }
+  .intro-row b { display: block; color: var(--text); font-weight: 600; }
   .intro-row b { font-size: 16px; }
   .intro-row span span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 14.5px; }
   .list-explain { max-width: 420px; text-align: center; }
@@ -931,51 +931,17 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .list-info-btn { display: inline-grid; position: relative; place-items: center; width: 22px; height: 22px; margin-left: 8px; padding: 0; border: 1.5px solid var(--accent); border-radius: 50%;
     background: var(--accent-soft); color: var(--accent); font: italic 600 13px/1 Georgia, serif; vertical-align: 3px; cursor: pointer; }
   .list-info-btn::after { content: ''; position: absolute; inset: -12.5px; }  /* a finger's 44px */
-  .about-page { display: flex; position: absolute; inset: 0; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 48px; background: var(--bg); color: var(--text); }
-  .about { width: 100%; max-width: 700px; padding: 8px 0 64px; }
-  .about .eyebrow { margin-bottom: 16px; }
-  .about .big-head { margin-top: 0; font-size: 44px; text-wrap: balance; }
-  .about .lede { max-width: 600px; font-size: 19px; }
-  .about-sec { margin-top: 40px; }
-  .about .about-label { margin-bottom: 18px; color: var(--text-muted); }  /* an eyebrow, quieter */
-  .about-steps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); counter-reset: s; }
-  .about-step { padding: 20px 20px 22px; }
-  .about-step:first-child { padding-left: 0; }
-  .about-step:last-child { padding-right: 0; }
-  .about-step + .about-step { border-left: 1px solid var(--border); }
-  .about-step::before { content: counter(s); counter-increment: s; display: block; margin: 0 0 12px; color: var(--accent); font: 600 24px/1 Sohne, sans-serif; font-variant-numeric: tabular-nums; }
-  .about-step b { display: block; margin: 0 0 4px; font-size: 15.5px; font-weight: 600; }
-  .about-step span { display: block; color: var(--text-muted); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
-  .about-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 0; }
-  .about-tile { display: block; align-self: start; padding: 0 20px; border: 0; border-radius: 0; background: none; }
-  .about-tile:nth-child(3n+1) { padding-left: 0; }
-  .about-tile:nth-child(3n) { padding-right: 0; }
-  .about-tile .list-ico { display: flex; justify-content: flex-start; align-items: center; width: auto; height: 22px; margin: 0 0 10px; background: none; color: var(--accent); }
-  .about-tile .list-ico svg { width: 22px; height: 22px; margin: 0; }
-  .about-tile > span:last-child { display: block; }
-  .about-tile b { font-size: 15.5px; transition: color .15s; }
-  .about-tile:hover b, .about-tile:focus-visible b { color: var(--accent); }  /* a tile opens its list: it says so without a card */
-  .about-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
-  .about-tile span span { display: block; margin-top: 3px; color: var(--text-muted); font-size: 14px; line-height: 1.45; text-wrap: balance; hyphens: none; }
+  .about-page { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; overflow-y: auto; padding: 48px; background: var(--bg); color: var(--text); }
+  .about { width: 100%; max-width: 600px; padding: 8px 0 64px; }
+  .c-wrap { max-width: 30em; margin: 0 auto; text-align: center; }  /* a colophon */
+  .c-mark { width: 120px; margin: 0 auto 28px; }
+  .c-mark svg { display: block; width: 120px; height: auto; stroke: none; }
+  .c-wrap p { margin: 0 0 18px; color: var(--text); font: 18px/1.65 "Domaine Text", Georgia, serif; text-wrap: balance; }
+  .c-wrap p.c-small { margin-top: 30px; color: var(--text-muted); font: 14px/1.6 Sohne, sans-serif; }
+  .c-rule { width: 40px; height: 1px; margin: 30px auto 0; border: 0; background: var(--border-strong); }
   body.about-open :is(#reader-later, #reader-unread, #reader-send, #reader-listen, #reader-format) { display: none !important; }  /* nothing to save, mark, share, hear or restyle */
   body.about-open .reader-nav { display: none; }  /* no story to step to */
-  @media (max-width: 600px) {  /* a phone: the same layout, tighter, with the tiles in two columns */
-    .about-page { padding: 28px 24px 48px; }
-    .about .big-head { font-size: 32px; line-height: 1.1; }
-    .about .lede { margin-top: 14px; font-size: 16.5px; line-height: 1.5; }
-    .about-sec { margin-top: 32px; }
-    .about-sec:has(.about-tiles) { margin-top: 36px; }
-    .about .about-label { margin-bottom: 14px; }
-    .about-step { padding: 16px 12px 18px; }
-    .about-step::before { margin-bottom: 10px; font-size: 22px; }
-    .about-step b { font-size: 15px; }
-    .about-step span { font-size: 13.5px; line-height: 1.4; }
-    .about-tiles { grid-template-columns: 1fr 1fr; gap: 22px 18px; }
-    .about-tile, .about-tile:nth-child(3n+1), .about-tile:nth-child(3n) { padding: 0; }
-    .about-tile .list-ico { margin-bottom: 9px; }
-    .about-tile b { font-size: 15px; }
-    .about-tile span span { margin-top: 2px; font-size: 13.5px; line-height: 1.4; }
-  }
+  @media (max-width: 600px) { .about-page { padding: 24px 18px; } .c-wrap p { font-size: 17px; } }
 </style>
 </head>
 <body class="home">
@@ -1220,7 +1186,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=3971996bf4"></script>
+<script src="/app.js?v=af0d2d6b93"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

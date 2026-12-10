@@ -160,7 +160,7 @@ async function weekPage(request, env, res) {
   return named(res, url, title, description, ed?.image?.src);
 }
 // About (/about) is named as app.js draws it: its lede is the description.
-const ABOUT_LEDE = 'The stories worth reading in AI, security, infrastructure, engineering and regulation.';
+const ABOUT_LEDE = 'Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept.';
 // A story, edition or CVE address the site doesn't have (it has left, or never was): the page still loads, and app.js says
 // so. It stays a 200, since browsers log a 404 page as a console error, but it's named as gone and kept out of search
 // engines, so link previews and crawlers don't take it for the home page.

@@ -2634,15 +2634,11 @@ function laterEmpty() {
   const rows = [nEss && goRow('essentials', `${nEss} ${plural(nEss, 'pick', 'picks')}`), nExp && goRow('exploited', EXPLOITED_NOTE)].filter(Boolean).join('');
   return `<div class="lead"><h2>Save stories for later</h2><p>Use the bookmark on a story in the reader<span class="kbd-hint">, or press <kbd>S</kbd></span>. Saved stories stay here, read or not, until you remove them.</p></div>${rows ? `<div class="go-rows">${rows}</div>` : ''}`;
 }
-// A link to a list (data-go), in an empty list, the welcome or About.
+// A link to a list (data-go), in an empty list or the welcome.
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-go]');
   if (!go) return;
   go.closest('dialog')?.close();  // the phone's welcome
-  if (go.closest('#reader') && !docked.matches) {  // About, over a phone's list: closed, so the list shows
-    history.replaceState({ list: true, f: filter }, '', '/' + location.search);
-    closeReader();
-  }
   goList(go.dataset.go);
 });
 
@@ -3278,19 +3274,14 @@ syncIntro();  // before the stories arrive, so a first visit never sees the mark
 
 function aboutPage() {
   const page = Object.assign(document.createElement('div'), { className: 'about-page' });
-  page.innerHTML = `<div class="about">
-<div class="eyebrow">About</div>
-<h1 class="big-head">The week’s tech news, minus the noise.</h1>
-<p class="lede">The stories worth reading in AI, security, infrastructure, engineering and regulation.</p>
-<div class="about-sec"><div class="about-steps">
-<div class="about-step"><b>Gathered</b><span>Trusted sources.</span></div>
-<div class="about-step"><b>Curated</b><span>Only what counts.</span></div>
-<div class="about-step"><b>Summed up</b><span>Why it matters, what to do.</span></div>
-</div></div>
-<div class="about-sec"><div class="eyebrow about-label">Where to look</div><div class="about-tiles">${[['essentials', 'The week’s five must-knows.'], ['weekly', 'Last week, every Monday.'], ['exploited', 'Flaws under attack.'],
-    ['tracked', 'The CVEs you follow.'], ['stack', 'Where you’re at risk.'], ['later', 'For when you’re ready.']]
-    .map(([f, line]) => `<button type="button" class="about-tile" data-go="${f}">${listIco(f)}<span><b>${label(f)}</b><span>${line}</span></span></button>`).join('')}</div></div>
-</div>`;
+  page.innerHTML = `<div class="about"><div class="c-wrap">
+<div class="c-mark"></div>
+<p>The week’s tech news, minus the noise.</p>
+<p>Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept. Each is summed up with why it matters and what to do.</p>
+<hr class="c-rule">
+<p class="c-small">Updated hourly. A new edition every Monday.</p>
+</div></div>`;
+  page.querySelector('.c-mark').append(document.querySelector('.logo svg').cloneNode(true));  // the header's wordmark
   return page;
 }
 const openAbout = opts => openReader({ url: ABOUT, title: 'About Upshot', about: true }, opts);

@@ -5138,14 +5138,13 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     page = pg.locator("#reader-body .about-page")
     page.wait_for()
     assert urllib.parse.urlsplit(pg.url).path == "/about" and re.fullmatch(r"(\(\d+\) )?About · Upshot", pg.title())
-    assert page.locator(".eyebrow").all_inner_texts() == ["ABOUT", "WHERE TO LOOK"]  # uppercased by CSS
-    assert page.locator("h1").inner_text() == "The week’s tech news, minus the noise."
-    assert page.locator(".lede").inner_text() == "The stories worth reading in AI, security, infrastructure, engineering and regulation."
-    assert page.locator(".about-step b").all_inner_texts() == ["Gathered", "Curated", "Summed up"]
-    assert page.locator(".about-step span").all_inner_texts() == ["Trusted sources.", "Only what counts.", "Why it matters, what to do."]
-    assert page.locator(".about-tile b").all_inner_texts() == ["Essentials", "The Weekly Upshot", "Exploited", "Tracked", "Exposure", "Read later"]
-    assert page.locator(".about-tile", has_text="Exposure").locator("span span").inner_text() == "Where you’re at risk."
-    assert page.locator("a").count() == 0, "no feed or source links"
+    assert page.locator(".c-mark svg[aria-label='Upshot'] path.fg").count() == 1, "the header's wordmark"
+    assert page.locator(".c-wrap p").all_inner_texts() == [
+        "The week’s tech news, minus the noise.",
+        "Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept. Each is summed up with why it matters and what to do.",
+        "Updated hourly. A new edition every Monday."]
+    assert page.locator("hr.c-rule").count() == 1
+    assert page.locator("a, button").count() == 0, "nothing to follow"
     assert page.locator(".welcome-mark").count() == 0
     for b in ("#reader-later", "#reader-unread", "#reader-send", "#reader-listen", "#reader-format"):
         assert pg.locator(b).is_hidden(), b
@@ -5161,18 +5160,14 @@ def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
     # From its address, as a shared link opens it
     pg.goto(URL + "/about")
     page.wait_for()
-    page.locator(".about-tile", has_text="Exploited").click()
-    assert until(pg, "filter === 'exploited' && shown.length && shown.every(listed)"), "a tile opens its list"
     with urllib.request.urlopen(URL + "/about") as res:  # the Worker names the page
         doc = res.read().decode()
     assert "<title>About · Upshot</title>" in doc
-    assert '<meta name="description" content="The stories worth reading in AI, security, infrastructure, engineering and regulation.">' in doc
-    # A phone: a tile closes About, so its list shows
+    assert '<meta name="description" content="Every hour, stories from trusted sources in AI, security, infrastructure, engineering and regulation are read, and only those that count are kept.">' in doc
+    # A phone: no story arrows
     ph = open_site(browser, url=URL + "/about", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     ph.locator("#reader-body .about-page").wait_for()
     assert ph.locator(".reader-nav").is_hidden(), "no story arrows on About"
-    ph.locator(".about-tile", has_text="Read later").tap()
-    assert until(ph, "filter === 'later' && !document.body.classList.contains('reading') && !document.body.classList.contains('home')")
     assert pg.problems == [] and ph.problems == []
 
 
