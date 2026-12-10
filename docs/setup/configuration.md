@@ -39,7 +39,7 @@ To change the schedule, change the `cron` in `build.yml` and the cron in `wrangl
 
 ## Protecting main
 
-A ruleset on `main` requires a pull request with passing `build` and `smoke` checks, and blocks force-pushes and deletion. The hourly data commit goes straight to `main`, so the Build workflow pushes it with a deploy key, the ruleset's only bypass. The ruleset is in [`main-ruleset.json`](main-ruleset.json).
+A ruleset on `main` requires a pull request with passing `build` and `smoke` checks, and blocks force-pushes and deletion. The hourly build never pushes to `main`: it force-pushes only `refs/data/latest`, which the ruleset doesn't cover, with a deploy key. The deploy key is also the ruleset's only bypass. The ruleset is in [`main-ruleset.json`](main-ruleset.json).
 
 To set it up:
 
@@ -48,7 +48,7 @@ To set it up:
 3. Add the private key `upshot-data-push` as the secret `DATA_PUSH_KEY` in the `production` environment, then delete both files.
 4. Import `main-ruleset.json` under **Settings → Rules → Rulesets → New ruleset → Import a ruleset**.
 
-Without the secret, the build pushes with the workflow token, which the ruleset rejects.
+Without the secret, the build pushes the data ref with the workflow token.
 
 ## Feeds
 

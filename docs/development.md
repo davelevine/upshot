@@ -7,9 +7,12 @@ This page is for working on Upshot's code: running the build and the site locall
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 npm ci
+node data.mjs
 ```
 
-To run the build, install the Claude Code CLI (`npm i -g @anthropic-ai/claude-code`). It writes real data, so don't commit a local run's output unless you mean to:
+`main` doesn't track the build's data files, so `node data.mjs` lays the latest from the data ref over the checkout ([Hosting](architecture/hosting.md#the-data-ref)). The site, the build and the tests all need it; run it again to pick up a newer build.
+
+To run the build, install the Claude Code CLI (`npm i -g @anthropic-ai/claude-code`). It adds to the data files in your checkout, which git ignores, and neither pushes nor deploys them:
 
 ```bash
 CLAUDE_CODE_OAUTH_TOKEN=... .venv/bin/python build.py
@@ -17,15 +20,7 @@ CLAUDE_CODE_OAUTH_TOKEN=... .venv/bin/python build.py
 
 ## Serving the site
 
-The site needs the build's data files. To serve the latest, lay the data ref over the checkout first ([Hosting](architecture/hosting.md#the-data-ref)):
-
-```bash
-node data.mjs
-```
-
-`main` carries a copy of the data too, so the site also runs without this step, on the data of your last pull. The step changes the tracked data files in your working tree, so don't commit them.
-
-The reader needs the Workers runtime, so use Wrangler:
+The site needs the build's data files, from `node data.mjs` above. The reader needs the Workers runtime, so use Wrangler:
 
 ```bash
 npx wrangler dev -c wrangler.jsonc -c sync/wrangler.jsonc --infer-origin-from-routes=false --port 8788

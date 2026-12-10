@@ -1,7 +1,8 @@
 # Fetches feeds, scores and summarizes new items with Claude (Haiku, through the Claude Code CLI on the
-# subscription), and commits site/data.json. Cloudflare Workers Builds deploys the site on every push to main.
-# Secrets: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`; about a year's life), and CF_API_TOKEN, CF_ACCOUNT_ID and
-# CF_KV_NAMESPACE_ID for the reader's articles.
+# subscription), pushes the output to refs/data/latest and deploys the site with it. Cloudflare Workers Builds deploys
+# the site on every push to main, with the same data (node data.mjs).
+# Secrets: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`; about a year's life), CF_API_TOKEN and CF_ACCOUNT_ID for
+# the reader's articles and the deploy, and CF_KV_NAMESPACE_ID for the articles.
 name: Build
 
 # Every hour. The Worker's cron (wrangler.jsonc) dispatches this on time; GitHub's own schedule, often late, is the
@@ -57,7 +58,7 @@ jobs:
   build:
     needs: gate
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.gate.outputs.skip != 'true' }}  # runs when the gate was skipped (not a scheduled run)
-    # Scheduled and manual builds commit to main, so they share one queue: one runs, one waits, and neither is cancelled
+    # Scheduled and manual builds push the data ref, so they share one queue: one runs, one waits, and neither is cancelled
     # by a newer one starting (a newer one does replace the one waiting). Only a run that will build joins it. A run
     # this job skips (a PR's, or a scheduled one the gate turned away) gets a group of its own, so it can't take the
     # waiting place whether or not GitHub puts a skipped job in its group.
@@ -75,23 +76,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.ref }}  # the latest, not the triggering commit: a run may have queued behind another's data commit
-          # Pushes the data commit over SSH: main's ruleset requires PRs, and only this deploy key may bypass it.
-          # Without the secret (a fork), checkout uses the token instead.
+          ref: ${{ github.ref }}  # the latest, not the triggering commit: a run may have queued behind another
+          # Pushes the data ref over SSH with the deploy key. Without the secret (a fork), checkout uses the token instead.
           ssh-key: ${{ secrets.DATA_PUSH_KEY }}
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.15"
-          cache: pip
-      # Nothing beyond requirements.txt, which pins every package: this job holds the key that can push to main. The tests
-      # run on every PR (the smoke job), and main changes only through one.
-      - run: pip install -r requirements.txt
-
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 26
           cache: npm
-      - run: npm ci --omit=dev  # extract.mjs's packages; wrangler is only for the smoke job
+      # The last build's output (refs/data/latest), which the build reads and adds to: state.json, data.json, the CVE
+      # pages, the editions and the icons. --fresh-ok: a ref that doesn't exist yet (a new copy's first build) starts
+      # from no data; any other failure stops the run, so a build never starts over by mistake.
+      - run: node data.mjs --fresh-ok
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.15"
+          cache: pip
+      # Nothing beyond requirements.txt, which pins every package: this job holds the deploy key. The tests run on every
+      # PR (the smoke job), and main changes only through one.
+      - run: pip install -r requirements.txt
+
+      - run: npm ci --omit=dev  # extract.mjs's packages; the Deploy step fetches wrangler itself
       - run: npm install -g @anthropic-ai/claude-code@2.1.334
 
       - run: python build.py
@@ -107,11 +111,10 @@ jobs:
           PER_FEED: ${{ inputs.backfill_days && 100 || 10 }}
           EDITION_WEEKS: ${{ inputs.edition_weeks || 2 }}
 
-      # First, so a deploy started by the push to main (Workers Builds runs `node data.mjs`) finds this build's data. The
-      # same files, without index.html (data.mjs sets its og:image), as the one commit of refs/data/latest: a commit
-      # with no parent, made from an index of its own so the checkout is untouched, and force-pushed, so its history never
-      # grows. Not a branch, so Workers Builds doesn't build it, and main's ruleset doesn't cover it. Skipped when the ref
-      # already holds these files.
+      # The build's output, which main doesn't track (.gitignore), as the one commit of refs/data/latest: a commit with no
+      # parent, made from an index of its own (-f, past .gitignore), and force-pushed, so its history never grows. Not a
+      # branch, so Workers Builds doesn't build it, and main's ruleset doesn't cover it. Skipped when the ref already holds
+      # these files.
       - name: Push the data ref
         env:
           GIT_INDEX_FILE: ${{ runner.temp }}/data.index
@@ -120,23 +123,13 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          git add site/data.json site/cves site/weeks site/icons site/stack-names.json site/rss.xml site/essentials.xml site/exploited.xml site/weekly.xml site/og.png state.json
+          git add -f site/data.json site/cves site/weeks site/icons site/stack-names.json site/rss.xml site/essentials.xml site/exploited.xml site/weekly.xml site/og.png state.json
           tree=$(git write-tree)
           if git fetch -q --depth 1 origin refs/data/latest 2>/dev/null && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ]; then
             echo "refs/data/latest is up to date"; exit 0
           fi
           commit=$(git commit-tree -m "chore(data): update news" "$tree")
           [ -n "$commit" ] && git push -q -f origin "$commit:refs/data/latest"
-
-      - name: Commit data
-        run: |
-          git add site/data.json site/cves site/stack-names.json site/rss.xml site/essentials.xml site/exploited.xml site/weekly.xml site/weeks site/og.png site/index.html site/icons state.json
-          git diff --cached --quiet && exit 0
-          git config user.name "github-actions[bot]"  # for the rebase too, which needs an identity once main has moved
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "chore(data): update news"
-          git pull -q --rebase origin main  # a PR merged mid-run would otherwise reject the push
-          git push
 
       - name: Report feed health
         env:
@@ -149,6 +142,26 @@ jobs:
           elif [ -n "$issue" ]; then
             gh issue close "$issue" --comment "Every feed is healthy again."
           fi
+
+      # The site, with this build's data, after the data ref so the live site never has data the ref lacks. A failed
+      # deploy fails the run, and GitHub emails the owner. The code is main's latest, so a PR merged mid-run isn't rolled
+      # back until the next build. It uploads a version (the Worker, its bindings and site/) and sends it all traffic:
+      # unlike `wrangler deploy`, that never touches routes, the custom domain or the cron, so Workers Scripts: Edit is
+      # enough, and those change only through Workers Builds on a push to main. wrangler, at package.json's version
+      # (tests/data.test.js checks), comes from npx in this step alone rather than from `npm ci`, which would add every
+      # dev package to the job that holds the deploy key.
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson  # where wrangler writes the new version's id
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::warning::No CF_API_TOKEN, so the site deploys only on a push to main"; exit 0; }  # a fork without the token
+          git pull -q --ff-only origin main
+          npx --yes wrangler@4.171.0 versions upload --message "Build run $GITHUB_RUN_ID"
+          version=$(jq -r 'select(.type == "version-upload") | .version_id' "$WRANGLER_OUTPUT_FILE_PATH")
+          [ -n "$version" ] && [ "$version" != null ] || { echo "versions upload wrote no version id"; exit 1; }
+          npx --yes wrangler@4.171.0 versions deploy "$version@100%" --yes --message "Build run $GITHUB_RUN_ID"
 
       - name: Fail if the reader's articles couldn't be stored
         run: |
@@ -177,8 +190,9 @@ jobs:
           node-version: 26
           cache: npm
       # The build's latest data (refs/data/latest) over the checkout, as a deploy gets it, so the tests and the site run on
-      # it. --optional: a PR before the first build has written the ref keeps the checkout's own data.
-      - run: node data.mjs --optional
+      # it; main doesn't track it. From this repository even for a fork's PR: checkout's origin and GITHUB_REPOSITORY
+      # both name the base repository on pull_request.
+      - run: node data.mjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"

@@ -5,3 +5,15 @@ feed-health.md
 node_modules/
 .wrangler/
 reader-error.txt
+# The build's output, on refs/data/latest instead (data.mjs restores it)
+/site/data.json
+/site/cves/
+/site/weeks/
+/site/icons/
+/site/stack-names.json
+/site/rss.xml
+/site/essentials.xml
+/site/exploited.xml
+/site/weekly.xml
+/site/og.png
+/state.json

@@ -76,7 +76,7 @@ box("HOST", 0, 3, WT, WB, "build workflow")
 card("b1", "Fetch the feeds", ["Every hour", "Only stories it hasn't seen"], "lu:rss", C[0] + 20, WY, IW, RH)
 card("b2", "Score each story", ["Rated and summarized", "Kept if it clears the bar"], "lu:list-filter", C[1] + 20, WY, IW, RH)
 card("b3", "Flag, look up CVEs", ["Flags exploited flaws", "Updates each CVE's page"], "lu:shield-alert", C[2] + 20, WY, IW, RH)
-card("b4", "Pull, then publish", ["Pulls articles, writes the weekly", "Commits data, CVEs, editions"], "lu:git-commit-horizontal", C[3] + 20, WY, IW, RH)
+card("b4", "Pull, then publish", ["Pulls articles, writes the weekly", "Pushes data, CVEs, editions"], "lu:git-commit-horizontal", C[3] + 20, WY, IW, RH)
 box("CLN", 4, 4, WT, WB, "audio workflow")
 card("aud", "Voice what's new", ["Stories and weekly editions", "With word timings"], "lu:audio-lines", C[4] + 20, WY, IW, RH)
 
@@ -161,7 +161,7 @@ steps = [("①", "the Worker's cron starts the build"),
          ("④", "it flags exploited flaws, updates CVE pages"),
          ("⑤", "it pulls each kept story's article"),
          ("⑥", "and stores the text in KV"),
-         ("⑦", "its commit redeploys the site"),
+         ("⑦", "then it deploys the site"),
          ("⑧", "audio downloads the voice model"),
          ("⑨", "reads each story's text from KV"),
          ("⑩", "and uploads the audio to R2"),
