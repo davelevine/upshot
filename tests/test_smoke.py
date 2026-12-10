@@ -5106,17 +5106,23 @@ def test_tracked_and_exposure_explain_themselves_once_set(browser):
     assert until(pg, "filter === 'tracked'")
     assert pane(pg) == f"Tracked\n{EXPLAIN['tracked']}"
     assert pg.locator("#pane-intro .c-ico svg").evaluate("s => s.outerHTML === document.querySelector(\"#filters [data-f='tracked'] svg\").outerHTML"), "the sidebar's icon"
-    # A phone: the ⓘ on Exposure while it's set, gone (and closed) once it's emptied.
-    pg.set_viewport_size({"width": 390, "height": 844})
-    pg.evaluate("() => { filter = 'stack'; renderFilters(); renderItems(true); }")
-    btn, card = pg.locator("#list-info-btn"), pg.locator("#list-info")
-    assert until(pg, "!document.getElementById('list-info-btn').hidden")
-    pg.evaluate("document.getElementById('list-info-btn').click()")
-    assert card.inner_text() == EXPLAIN["stack"]
-    pg.evaluate("() => { stack = []; saveStack(); renderFilters(); renderItems(true); }")
-    assert until(pg, "document.getElementById('list-info-btn').hidden && document.getElementById('list-info').hidden")
-    assert btn.get_attribute("aria-expanded") == "false"
     assert pg.problems == []
+    # A phone, with Microsoft in Exposure: its ⓘ while it's set, gone (and closed) once it's emptied. Reached by taps, and
+    # judged once the list's own card has caught up (its dataset names the list), not on a button another list showed.
+    ph = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+                   init="localStorage.setItem('stack', JSON.stringify(['Microsoft']))")
+    if not ph.evaluate("document.body.classList.contains('home')"):
+        ph.tap("#list-back")
+        ph.wait_for_function("() => document.body.classList.contains('home')")
+    ph.tap("#filters [data-f='stack']")
+    assert until(ph, "filter === 'stack' && document.getElementById('list-info').dataset.f === 'stack' && !document.getElementById('list-info-btn').hidden")
+    btn, card = ph.locator("#list-info-btn"), ph.locator("#list-info")
+    btn.tap()
+    assert btn.get_attribute("aria-expanded") == "true" and card.inner_text() == EXPLAIN["stack"]
+    ph.evaluate("() => { stack = []; saveStack(); renderFilters(); renderItems(true); }")
+    assert until(ph, "document.getElementById('list-info-btn').hidden && document.getElementById('list-info').hidden")
+    assert btn.get_attribute("aria-expanded") == "false"
+    assert ph.problems == []
 
 
 def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
