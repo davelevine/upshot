@@ -293,7 +293,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: var(--radius-md); transition: background-color .15s ease; }
   .card[aria-current="true"] { background: var(--bg-card); }
   .card-body { flex: 1; min-width: 0; }
-  .card-title { font-size: 1rem; font-weight: 600; line-height: 1.35; }
+  .card-title { font-size: 1rem; font-weight: 600; line-height: 1.35; text-wrap: pretty; }  /* no last word alone on its line */
   .nw { white-space: nowrap; }
   .skip { position: absolute; z-index: 60; left: 12px; top: 8px; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--accent); color: var(--accent-contrast); font-size: .875rem; font-weight: 600; text-decoration: none; transform: translateY(-200%); }
   .skip:focus-visible { transform: none; } body:not(.reading) .skip { display: none; }  /* only while a story is open */  /* a CVE ID, or a separator with what follows it, kept on one line */
@@ -1174,7 +1174,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=f4d3a65fc7"></script>
+<script src="/app.js?v=3922bded0f"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

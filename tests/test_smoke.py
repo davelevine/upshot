@@ -617,6 +617,7 @@ def test_reader_shows_the_story_before_the_fetch_finishes(browser):
     # The date line itself: an exploited story's flag is its own line above it, and whether the top essential has one depends on the day's news.
     meta = frame.locator(".meta").evaluate("e => [...e.childNodes].filter(n => !n.matches?.('.flag')).map(n => n.textContent).join('')")
     assert "by Ada Lovelace" in meta and "By By" not in meta  # Feedbin-style: date by author, then minutes
+    assert "Lovelace\u00a0· 3 min read" in meta, "each dot keeps to the item before it: a wrapped line never starts with one"
     assert "\n" not in meta and pg.evaluate("readerFor && items.find(i => i.url === readerFor).publisher") == pg.inner_text("#reader-source")  # the source sits in the bar
     assert frame.locator("h1").evaluate("e => getComputedStyle(e).fontFamily").startswith('"Domaine Display"')
     assert frame.locator("h1").inner_text() == title and frame.locator(".todo").count() == 1
@@ -4826,7 +4827,7 @@ def test_the_weekly_upshot_lists_editions_and_reads_one_like_a_story(browser):
     f = edition_frame(pg)
     assert f.locator(".mast").inner_text().replace("\n", " ").upper() == "THE WEEKLY UPSHOT NO. 2"
     assert f.locator("h1").inner_text() == "Edition 2 headline" and f.locator("h1 a").count() == 0
-    assert f.locator(".meta").inner_text() == "November 30 – December 6 · 2 min read"
+    assert f.locator(".meta").inner_text() == "November 30 – December 6\u00a0· 2 min read"  # the dot keeps to the range
     assert f.locator(".hero img").get_attribute("src") == HERO
     assert f.locator(".todo li").count() == 2
     assert [t.upper() for t in f.locator(".ed-sec").all_inner_texts()] == ["SECURITY", "AI"]
