@@ -164,6 +164,8 @@ test('leadCandidate takes the first big picture before the article, and a share 
   const og = '<meta property="og:image" content="https://cdn.test/share-picture-1200x630.jpg">';
   assert.equal(lead(leadPage(og, '<img src="https://cdn.test/share-picture.jpg">')).src, 'https://cdn.test/share-picture-1200x630.jpg');
   assert.equal(lead(leadPage(og)), null);
+  const logo = '<meta property="og:image" content="https://cdn.test/site-logo-card.jpg">';
+  assert.equal(lead(leadPage(logo, '<img src="https://cdn.test/site-logo-card.jpg">')), null, 'a logo as the share image is still a logo');
 });
 
 test('imageSize reads PNG, GIF, JPEG and WebP sizes from their first bytes', () => {
@@ -218,6 +220,25 @@ test('run skips stored articles, and stores new ones with an expiry and a word c
   assert.equal(entry.metadata.reason, 'ok');
   assert.ok(entry.expiration_ttl > 90 * 86400);
   assert.equal(JSON.parse(entry.value).reason, 'ok');
+});
+
+test('run gives no story a lead another story already uses, and records each lead it stores', async () => {
+  const png = () => { const b = Buffer.alloc(24); b.set([0x89, 0x50, 0x4e, 0x47]); b.writeUInt32BE(1200, 16); b.writeUInt32BE(630, 20); return b; };
+  const pageWith = src => page(200, {}, `<html><body><header><h1>T</h1><img src="${src}" width="1200"></header><article><p>${PARA} ${words(400)}</p></article></body></html>`);
+  const routes = () => ({ 'https://x.test/a': pageWith('/banner.png'), 'https://x.test/b': pageWith('/banner.png'), 'https://x.test/c': pageWith('/own.png'),
+    'https://x.test/banner.png': new Response(png(), { headers: { 'content-type': 'image/png' } }), 'https://x.test/own.png': new Response(png(), { headers: { 'content-type': 'image/png' } }) });
+  const leads = async kv => Object.fromEntries(await Promise.all(kv.puts.map(async e => [e.key, [JSON.parse(e.value).lead?.src, e.metadata.lead]])));
+  // Already on a stored story: a new one with the same picture gets none.
+  let kv = fakeKv([[await keyFor('https://x.test/old'), { reason: 'ok', words: 900, v: 9, lead: 'https://x.test/banner.png' }]]);
+  await withFetch(routes(), () => run({ items: [{ url: 'https://x.test/a', publisher: 'P' }, { url: 'https://x.test/c', publisher: 'P' }] }, kv));
+  let got = await leads(kv);
+  assert.deepEqual(got[await keyFor('https://x.test/a')], [undefined, undefined]);
+  assert.deepEqual(got[await keyFor('https://x.test/c')], ['https://x.test/own.png', 'https://x.test/own.png']);
+  // Two new stories sharing one picture: the first keeps it, the second doesn't.
+  kv = fakeKv();
+  await withFetch(routes(), () => run({ items: [{ url: 'https://x.test/a', publisher: 'P' }, { url: 'https://x.test/b', publisher: 'P' }] }, kv));
+  got = Object.values(await leads(kv)).map(([src]) => src);
+  assert.deepEqual(got.filter(Boolean), ['https://x.test/banner.png']);
 });
 
 test('run retries blocked stories, but only writes when something changed', async () => {
