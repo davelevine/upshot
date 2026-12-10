@@ -1295,7 +1295,7 @@ def test_hide_read_stories_from_the_menu(browser):
     pg.click("#menu-btn")
     switch = pg.locator("#hide-read")
     assert switch.get_attribute("role") == "switch" and switch.get_attribute("aria-checked") == "false"
-    assert [e.get_attribute("id") for e in pg.locator("#menu > :visible").all()[:2]] == ["menu-themes", "hide-read"], "the theme, then the switch"
+    assert [e.get_attribute("id") for e in pg.locator("#menu > :visible").all()] == ["menu-themes", "hide-read", "sync-btn", "feeds", None, None], "the reader's settings, then the links"
     switch.click()
     assert switch.get_attribute("aria-checked") == "true" and pg.inner_text("#status") == "Read stories hidden"
     pg.keyboard.press("Escape")
