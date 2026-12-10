@@ -344,10 +344,10 @@ export async function isPublic(url) {
 }
 
 // A story's page and the address it ended at, following redirects one at a time so that each is checked.
-async function fetchPage(url, signal) {
+async function fetchPage(url, signal, accept = 'text/html,application/xhtml+xml') {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!await isPublic(url)) throw new Error(`not a public address: ${url}`);
-    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml' }, redirect: 'manual', signal });
+    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: accept }, redirect: 'manual', signal });
     const to = res.status >= 300 && res.status < 400 && res.headers.get('location');
     if (!to) return { res, at: url };
     await res.body?.cancel();
@@ -375,6 +375,80 @@ export async function readCapped(res, max) {
 const ownMediaBlocked = res => /^same-(origin|site)$/i.test((res.headers.get('cross-origin-resource-policy') || '').trim());
 const HAS_IMG = /<img\b/i;
 
+// A story's lead image: the picture the page shows above its article, which Readability leaves out with the page's header
+// (the reader draws it after the upshot). As Feedbin does, a share image (og:image) counts only if it's a real picture:
+// here, if the page itself shows it, which leaves out the title cards and site banners made only for link previews.
+const NOT_LEAD = /avatar|author|logo|icon|badge|emoji|profile|gravatar|headshot|sprite/i;
+const fileStem = u => { try { return new URL(u).pathname.split('/').pop().replace(/\.[a-z0-9]+$/i, '').replace(/[-_]?\d{2,4}x\d{2,4}$/, ''); } catch { return ''; } };
+// A resizing service's address (/_image?href=…, ?url=…) stands for the original it names.
+const original = (src, base) => {
+  try { const u = new URL(src, base), inner = u.searchParams.get('href') || u.searchParams.get('url'); return inner ? new URL(inner, base).href : u.href; } catch { return null; }
+};
+export function leadCandidate(html, base, content) {
+  const document = parsePage(html);
+  document.querySelectorAll('nav, footer, aside, [role=navigation], [aria-hidden=true], noscript').forEach(el => el.remove());
+  // Where the article's text starts on the page: its first real paragraph. Positions by document order, since linkedom's
+  // compareDocumentPosition gets some pages wrong.
+  const first = [...parseFragment(content).root.querySelectorAll('p')].map(p => p.textContent.replace(/\s+/g, ' ').trim()).find(t => t.length > 60);
+  const order = new Map([...document.querySelectorAll('*')].map((el, n) => [el, n]));
+  const start = first && [...document.querySelectorAll('p')].find(p => p.textContent.replace(/\s+/g, ' ').trim().startsWith(first.slice(0, 40)));
+  for (const img of document.querySelectorAll('img')) {
+    if (start && order.get(img) > order.get(start)) break;
+    const src = img.getAttribute('src') || img.getAttribute('data-src') || '';
+    if (!src || src.startsWith('data:') || /\.svg(\?|$)/i.test(src)) continue;
+    if (NOT_LEAD.test([src, img.getAttribute('alt'), img.getAttribute('class'), img.parentElement?.getAttribute('class')].join(' '))) continue;
+    const w = +img.getAttribute('width') || +(/[?&]w=(\d+)/.exec(src) || [])[1] || 0;
+    if (w < 600) continue;  // unknown or small: not trusted as a lead
+    const link = img.closest('a')?.getAttribute('href');
+    try { if (link && new URL(link, base).hostname !== new URL(base).hostname) continue; } catch {}  // an ad, most often
+    return { src: original(src, base), alt: img.getAttribute('alt') || '' };
+  }
+  const og = document.querySelector('meta[property="og:image"], meta[name="og:image"], meta[property="twitter:image"], meta[name="twitter:image"]')?.getAttribute('content');
+  const src = og && original(og, base), stem = src && fileStem(src);
+  const shown = stem && stem.length > 6 && [...document.querySelectorAll('img, source')].some(el => [el.getAttribute('src'), el.getAttribute('srcset'), el.getAttribute('data-src')].join(' ').includes(stem));
+  return shown ? { src, alt: '' } : null;
+}
+
+// A picture's size from its first bytes: PNG, GIF, JPEG and WebP, which is nearly every lead. Null when it can't tell.
+export function imageSize(b) {
+  if (b[0] === 0x89 && b[1] === 0x50) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if (b.toString('ascii', 0, 3) === 'GIF') return { w: b.readUInt16LE(6), h: b.readUInt16LE(8) };
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = b.toString('ascii', 12, 16);
+    if (kind === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    if (kind === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+    if (kind === 'VP8L') { const n = b.readUInt32LE(21); return { w: 1 + (n & 0x3fff), h: 1 + ((n >> 14) & 0x3fff) }; }
+  }
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+  }
+  return null;
+}
+
+// The lead, once checked by fetching it: a public address, a picture at least 600 wide and not a banner, that its site
+// lets other sites show.
+const LEAD_BYTES = 262144;  // enough for any of these formats to give its size
+async function checkedLead(candidate, content) {
+  if (!candidate?.src) return null;
+  const stem = fileStem(candidate.src);  // the article shows it already, perhaps at another size; a short name, by its whole path
+  if (content.includes(stem.length >= 8 ? stem : new URL(candidate.src).pathname)) return null;
+  try {
+    const { res } = await fetchPage(candidate.src, AbortSignal.timeout(10000), 'image/*');
+    if (!res.ok || !/^image\//.test(res.headers.get('content-type') || '') || ownMediaBlocked(res)) { await res.body?.cancel(); return null; }
+    const reader = res.body.getReader(), chunks = [];
+    for (let n = 0; n < LEAD_BYTES;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; }
+    reader.cancel().catch(() => {});
+    const size = imageSize(Buffer.concat(chunks));
+    if (!size || size.w < 600 || size.w / size.h > 2.5 || size.w / size.h < .5) return null;
+    return { src: candidate.src, alt: candidate.alt, w: size.w, h: size.h };
+  } catch { return null; }
+}
+
 // The page's article, or the reason there isn't one.
 async function readPage(url) {
   const result = { url, reason: 'error' };
@@ -387,8 +461,10 @@ async function readPage(url) {
       const article = extract(html);
       const tidied = article && tidy(article, at);
       if (tidied && tidied.text >= MIN_TEXT) {  // less is a page that was mostly furniture
+        const content = clean(tidied.content, at);
+        const lead = ownMediaBlocked(res) ? null : await checkedLead(leadCandidate(html, at, content), content);
         return { url, reason: 'ok', ...(tidied.skipped && { tidy: 'skipped' }), title: article.title, byline: article.byline, siteName: article.siteName,
-          ...(ownMediaBlocked(res) && { noEmbed: new URL(at).origin }), content: clean(tidied.content, at) };
+          ...(ownMediaBlocked(res) && { noEmbed: new URL(at).origin }), ...(lead && { lead }), content };
       }
       // The page loaded but has no article to pull out: the reader links to the original instead.
       result.reason = visibleWords(html) < MIN_PAGE_WORDS ? 'shell' : 'short';

@@ -2048,6 +2048,7 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 .mast .no { color: var(--text-muted); font-weight: 500; letter-spacing: .04em; text-transform: none; }
 .ed-line { margin: 0 0 1.4em; }
 .hero { margin: 0 0 1.6em; } .hero img { display: block; width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; border-radius: 10px; background: var(--bg-card); }  /* the share image's own shape, so nothing in it is cut */
+.hero.story-lead img { aspect-ratio: auto; height: auto; }  /* a story's lead keeps its own shape */
 .hero figcaption { margin-top: .45em; color: var(--text-muted); font: 370 .72em/1.3 Sohne, system-ui, sans-serif; text-align: right; } .hero figcaption a { color: inherit; }
 @media (max-width: 600px) { .hero { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); } .hero img { border-radius: 0; } .hero figcaption { padding: 0 var(--pad); } }  /* edge to edge on a phone */
 .cites { font: 370 .78em/1.4 Sohne, system-ui, sans-serif; } .cites a { color: var(--accent); text-decoration: none; white-space: nowrap; } .cites a:hover { text-decoration: underline; }
@@ -2154,9 +2155,13 @@ const readPath = url => { if (url === ABOUT) return ABOUT; const e = editions.fi
 const articles = new Map();
 // One request per article at a time: the reader and the prefetch below share it, so opening a story that's on its way
 // waits for that fetch rather than starting another.
+// The picture the page shows above its article (extract.mjs, the record's lead): it opens the article, after the upshot,
+// in the edition image's style at its own shape. Being part of the article, it goes offline with the rest of its pictures.
+const leadFigure = l => `<figure class="hero story-lead"><img src="${esc(l.src)}" alt="${esc(l.alt || '')}"${l.w && l.h ? ` width="${+l.w}" height="${+l.h}"` : ''}></figure>`;
 const fetching = new Map();
 function fetchArticle(url) {
   if (!fetching.has(url)) fetching.set(url, fetch('/api/read?url=' + encodeURIComponent(url)).then(r => r.json()).then(r => {  // the Worker says what may be kept
+    if (r.content && r.lead?.src) r.content = leadFigure(r.lead) + r.content;
     if (r.content && r.noEmbed) r.content = withoutMedia(r.content, r.noEmbed);
     if (r.content) articles.set(url, { content: r.content, minutes: readingMinutes(r.content), byline: r.byline });
     return r;
