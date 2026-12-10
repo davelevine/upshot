@@ -2348,7 +2348,11 @@ let readerCve = null, cveFrom = null;  // the CVE showing, and the story it was 
 const cvePages = new Map();  // id -> the fetch of its page
 const cveRead = new Map();  // id -> its page, once in (null: none)
 const cvePage = id => {
-  if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(p => { cveRead.set(id, p); return p; }));
+  if (!cvePages.has(id)) cvePages.set(id, fetch(`/cves/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(p => {
+    cveRead.set(id, p);
+    if (p === null && isOffline()) cvePages.delete(id);  // not there offline: asked again once back
+    return p;
+  }));
   return cvePages.get(id);
 };
 // A link that leaves Upshot says so; a story on the site (its publisher's icon, "Read in Upshot") opens in the reader.
@@ -3203,6 +3207,7 @@ const editionHead = ed => `<div class="mast"><span>${NAMES.weekly}</span><span c
 // An edition's file, fetched once: on opening it, or ahead, while the Weekly list shows (renderWeekly).
 const edFiles = new Map();
 const edFile = week => edFiles.get(week) ?? edFiles.set(week, fetch(`/weeks/${week}.json`).then(r => r.json())
+  .then(ed => ed ?? Promise.reject(new Error('offline')))  // the worker's null for an edition it doesn't have, offline
   .catch(err => { edFiles.delete(week); throw err; })).get(week);  // a failed fetch is tried again next time
 function editionBody(ed) {
   const story = url => items.find(o => o.url === url);

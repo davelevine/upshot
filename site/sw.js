@@ -76,7 +76,11 @@ async function respond(req, wait = p => p) {
   if (url.pathname === '/api/read') return (await networkFirst(req, ARTICLES)) || Response.json({ url: storyOf(req.url), reason: 'offline' });
   // A source's icon not kept, offline: a blank one, rather than a failed load in the console.
   if (url.pathname.startsWith('/icons/')) return (await networkFirst(req, ICONS, MAX_ICONS)) || new Response(BLANK, { headers: { 'Content-Type': 'image/svg+xml' } });
-  return (await networkFirst(req, DATA, MAX_DATA)) || Response.error();
+  // A CVE's or an edition's file not kept, offline: null, which the page takes as "not here", rather than a failed load in
+  // the console (a story opened offline asks for its CVEs' pages ahead of a click).
+  const data = await networkFirst(req, DATA, MAX_DATA);
+  if (data) return data;
+  return /^\/(cves|weeks)\/[^/]+\.json$/.test(url.pathname) ? Response.json(null, { headers: { 'X-From-Cache': '1' } }) : Response.error();
 }
 const BLANK = '<svg xmlns="http://www.w3.org/2000/svg"/>';
 

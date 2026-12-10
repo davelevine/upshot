@@ -5481,6 +5481,9 @@ def test_offline_reading(browser):
     frame = opened("c")
     frame.locator("text=The reader view isn’t available right now.").wait_for()
     assert frame.locator("text=Paragraph 0 of the stub article").count() == 0
+    # A CVE page the worker doesn't have: the page as for any unknown CVE, and no failed load in the console.
+    pg.evaluate("openCve('CVE-2099-0001')")
+    pg.locator("#reader-body .cve-page h1").filter(has_text="CVE-2099-0001").wait_for()
 
     ctx.unroute("**/*")
     ctx.set_offline(False)
