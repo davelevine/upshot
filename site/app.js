@@ -3236,7 +3236,11 @@ const EXPLAIN = {
   essentials: 'Five stories from the last seven days most worth knowing, picked again each morning, each with what to do about it.',
   exploited: 'Flaws attackers are using now, and software compromised through its supply chain. Each story says whether a patch is out.',
   weekly: 'Every Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to its stories.',
+  tracked: 'The CVEs you follow, from a CVE’s page or a story’s menu. One turns unread when an advisory, exploit code or a new story appears.',
+  stack: 'Security stories about the vendors and products you run, narrowed by filters such as Exploited or CVSS 9+.',
 };
+// The lists whose names don't explain them; Tracked and Exposure only once set, since empty, their own lists say what they are.
+const explains = f => Object.hasOwn(EXPLAIN, f) && (f === 'tracked' ? trackedIds().length > 0 : f === 'stack' ? stackSet() : true);
 // A colophon, as About is: the header's wordmark, the tagline, what Upshot does, and under a short rule, three lists to start with.
 const welcomeBody = () => `<div class="c-wrap"><div class="c-mark"></div>
 <p>The week’s tech news, minus the noise.</p>
@@ -3246,7 +3250,7 @@ const welcomeBody = () => `<div class="c-wrap"><div class="c-mark"></div>
 const addMark = el => el.querySelector('.c-mark').append(document.querySelector('.logo svg').cloneNode(true));  // the header's wordmark
 // The pane's welcome or list, drawn again only when it changes, so a redraw of the sidebar leaves a focused row alone.
 function syncIntro() {
-  const key = localStorage.getItem('welcome') ? 'welcome' : Object.hasOwn(EXPLAIN, filter) ? filter : '';
+  const key = localStorage.getItem('welcome') ? 'welcome' : explains(filter) ? filter : '';
   const pane = $('pane-intro');
   if (pane.dataset.k !== key) {
     pane.dataset.k = key;
@@ -3256,7 +3260,8 @@ function syncIntro() {
   }
   // A phone's ⓘ, closed again on each list.
   const info = $('list-info'), btn = $('list-info-btn');
-  btn.hidden = !Object.hasOwn(EXPLAIN, filter);
+  btn.hidden = !explains(filter);
+  if (btn.hidden) { info.hidden = true; btn.setAttribute('aria-expanded', 'false'); }  // emptied while open: its own list explains it now
   if (info.dataset.f === filter) return;
   info.dataset.f = filter;
   info.textContent = EXPLAIN[filter] || '';
