@@ -616,3 +616,12 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 
 **Rules:**
 - Before pushing a smoke test that puts a picture or other resource in the reader frame, grep it for `route("https://…\.test`. A resource the test expects to load is a `data:` URL or a dev server file; only one expected to fail may stay on a routed host, since a missed route fails it all the same.
+
+## 2026-12-11 — A denied git call is my chaining, not a missing permission
+
+**Mistake:** I ran `cd <repo> && git commit -F - <<'EOF' … EOF` with `git log` after it. The auto-mode classifier denied it, and I told the user the commit was blocked, for the third or fourth time in two days. Commits, pushes and PRs are allowed; the allow rules match only a bare command. The same session also committed onto local main: the shared checkout had been switched to main mid-session, and a branch made with `git switch -c <name> origin/main` tracks main, so a bare `git push` aimed at main (GitHub rejected it).
+
+**Rules:**
+- Every git/gh Bash call is one command: no `cd … &&` before it, nothing after a heredoc's closing `EOF`.
+- When a git/gh call is denied, fix the chaining and retry at once. Don't report it or ask.
+- Run `git status -sb` before committing, and create branches with `--no-track`, pushing with `git push -u origin <name>`.
