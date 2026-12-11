@@ -226,7 +226,7 @@ def test_og_image_carries_a_version():
 
 
 def test_feed_renders(browser):
-    pg = open_site(browser, patch=lambda d: d["items"][-1].update(publisher="Hacker News 300+"))
+    pg = open_site(browser, patch=lambda d: d["items"][1].update(publisher="Hacker News 300+"))  # near the top: the list draws its first stories first
     assert pg.locator("a.card").count() > 0
     assert pg.locator(".filter-btn").count() >= 2  # All + each category with stories
     assert "0" not in pg.locator("#filters .f-count").all_inner_texts()  # no empty topics
