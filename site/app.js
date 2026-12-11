@@ -1522,11 +1522,32 @@ async function findAudio(url) {
     show(true);
   } catch { show(false); }  // no timings, no button
 }
+// Where a story was left on this device, so it opens there again: the article's block at the top of the view with the
+// frame's block count (`readAt`, since a card and its article differ), and Listen's second (`heardAt`). The newest 100 of each.
+const leftOff = (k, url) => stored(k, {})[url];
+function leaveOff(k, url, v) {
+  const m = stored(k, {});
+  delete m[url];
+  if (v != null) m[url] = v;
+  for (const u of Object.keys(m).slice(0, -100)) delete m[u];
+  try { put(k, m); } catch {}  // storage full or blocked: it just won't resume
+}
+// A few seconds back from where it stopped, as podcast players do; near either end there's nothing to resume.
+let heardNoted = 0;
+function noteHeard() {
+  if (!listen) return;
+  const t = player.currentTime;
+  heardNoted = Date.now();
+  leaveOff('heardAt', listen.url, t > 5 && t < listen.meta.d - 5 ? Math.round(t) : null);
+}
 function toggleListen() {
   if (listen) return stopListening();
   if (!heard || heard.url !== readerFor) return;
   if (player.src !== heard.src || player.error) player.src = heard.src;  // again after a failed load: the element won't retry the same file by itself
-  player.currentTime = 0;
+  const from = Math.max(0, (+leftOff('heardAt', heard.url) || 0) - 3);
+  player.currentTime = from;
+  // Safari ignores a seek before the file's start is in; unless a click on a block has moved it since.
+  if (from && !player.readyState) player.addEventListener('loadedmetadata', () => { if (player.currentTime < 1) player.currentTime = from; }, { once: true });
   player.playbackRate = listenRate;
   player.play().catch(() => drawListen());  // in the tap itself, which Safari requires; refused, the bar offers Play
   listen = { url: heard.url, meta: heard.meta, blocks: [], marks: false, at: -1 };
@@ -1570,6 +1591,7 @@ function seekBlock(n) {
 const stepBlock = dir => seekBlock((listen?.at ?? 0) + dir);
 function stopListening() {
   if (!listen) return;
+  noteHeard();
   listen = null;
   player.pause();
   toFrame({ tw: 'said', n: -1 });
@@ -1613,11 +1635,11 @@ function drawListen() {
   $('listen-rate').ariaLabel = `Speed, ${listenRate} times`;
   for (const b of $('listen-rates').children) b.ariaPressed = String(+b.dataset.rate === listenRate);
 }
-player.addEventListener('timeupdate', followAudio);
+player.addEventListener('timeupdate', () => { followAudio(); if (Date.now() - heardNoted > 5000) noteHeard(); });
 // Audio plays only while a story is being listened to: after Stop, a media key or the lock screen's Play (its handler, or the
 // browser's own) would otherwise play it with no bar on the page to stop it. toggleListen sets `listen` before this fires.
 player.addEventListener('play', () => (listen ? drawListen() : player.pause()));
-player.addEventListener('pause', drawListen);
+player.addEventListener('pause', () => { noteHeard(); drawListen(); });
 player.addEventListener('ended', stopListening);
 player.addEventListener('error', () => { if (listen) { stopListening(); $('reader-listen').hidden = true; } });  // the file's gone: no button for it
 $('reader-listen').onclick = toggleListen;
@@ -1771,6 +1793,10 @@ addEventListener('error', e => {
 addEventListener('message', e => {
   if (e.source !== parent || !e.data) return;
   if (e.data.tw === 'page') page(e.data.up);
+  if (e.data.tw === 'go') {  // where the reader left this story, if the page has the same blocks it had then
+    const all = leaves();
+    if (all.length === e.data.of && all[e.data.n]) all[e.data.n].scrollIntoView({ block: 'start' });
+  }
   if (e.data.tw === 'theme') {  // the page's theme toggle
     document.documentElement.dataset.theme = e.data.theme;
     getComputedStyle(document.body).color;  // apply the new colors now, not at a paint the page's crossfade is holding back
@@ -1804,6 +1830,16 @@ let place = null;
 addEventListener('scroll', () => requestAnimationFrame(() => { place = topBlock(); }), { passive: true });
 addEventListener('load', () => { place = topBlock(); });
 addEventListener('resize', () => holdFor(place, 300));
+// Where the reader is, once scrolling stops, so the page can open the story there again: the innermost block (a paragraph,
+// heading, list item, picture) at the top of the view, or -1 near the top or at the end, where there's nothing to come back to.
+const LEAF = 'p, li, blockquote, pre, figure, table, dt, dd, .todo';
+const leaves = () => [...document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6, ' + LEAF + ')')].filter(n => !n.parentElement.closest(LEAF));
+let atTimer;
+addEventListener('scroll', () => { clearTimeout(atTimer); atTimer = setTimeout(() => {
+  const all = leaves(), end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const n = scrollY < innerHeight / 2 || end ? -1 : all.findIndex(b => b.getBoundingClientRect().bottom > 0);
+  parent.postMessage({ tw: 'at', n: n, of: all.length }, '*');
+}, 300); }, { passive: true });
 // A key's message waits for its event to finish: the page may remove this frame on it, and Chrome, which gives the frame its
 // own process, then never hears the key was handled (a Playwright press hangs on that).
 const tell = m => setTimeout(() => parent.postMessage(m, '*'));
@@ -2129,6 +2165,7 @@ function showInReader(i, html, why, minutes, byline) {
     frame.contentWindow.postMessage({ tw: 'size', size: String(textSize) }, '*');
     frame.contentWindow.postMessage({ tw: 'fluid', fluid: String(fluid) }, '*');
     if (listen?.url === i.url) frame.contentWindow.postMessage({ tw: 'listen' }, '*');  // playing: mark this frame's blocks instead
+    else { const at = leftOff('readAt', i.url); if (Array.isArray(at)) frame.contentWindow.postMessage({ tw: 'go', n: at[0], of: at[1] }, '*'); }  // where it was left
   };
   frame.onload = reveal;
   $('reader-body').append(frame);
@@ -2857,6 +2894,7 @@ addEventListener('message', e => {
   else if (e.data.tw === 'themed') frameThemed?.();
   else if (e.data.tw === 'next') nextUnread();  // Space at the article's end
   else if (e.data.tw === 'sayable' && e.source === frameNow()) heardBlocks(e.data.blocks);
+  else if (e.data.tw === 'at' && e.source === frameNow() && readerFor && Number.isInteger(e.data.n)) leaveOff('readAt', readerFor, e.data.n > 0 ? [e.data.n, e.data.of] : null);
   else if (e.data.tw === 'seek' && Number.isInteger(e.data.n)) seekBlock(e.data.n);  // a click on a block
   else if (e.data.tw === 'link' && e.source === frameNow() && /^https?:\/\//.test(e.data.href)) {
     const story = items.find(o => o.url === e.data.href);  // a story on the site (the CVE thread, or an article's link to one) opens as itself
