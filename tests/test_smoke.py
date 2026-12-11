@@ -1384,7 +1384,7 @@ def test_hide_read_stories_from_the_menu(browser):
     pg.click("#menu-btn")
     switch = pg.locator("#hide-read")
     assert switch.get_attribute("role") == "switch" and switch.get_attribute("aria-checked") == "false"
-    assert [e.get_attribute("id") for e in pg.locator("#menu > :visible").all()] == ["menu-themes", "hide-read", "sync-btn", "feeds", None, None], "the reader's settings, then the links"
+    assert [e.get_attribute("id") for e in pg.locator("#menu > :visible").all()] == ["menu-themes", "hide-read", "sync-btn", "feeds", "menu-settings", None, None], "the reader's settings, Settings, then the links"
     switch.click()
     assert switch.get_attribute("aria-checked") == "true" and pg.inner_text("#status") == "Read stories hidden"
     pg.keyboard.press("Escape")
@@ -5711,3 +5711,241 @@ def test_offline_reading(browser):
     ctx.set_offline(False)
     assert until(pg, "/^Updated /.test(document.getElementById('updated').innerText)"), "back online"
     assert pg.problems == []
+
+
+# ---- Settings ----------------------------------------------------------------------------------------------------------
+
+def open_settings(pg, section=None):
+    """Settings, from the menu (a phone's is on the topics page), at a section if given."""
+    open_menu(pg)
+    pg.click("#menu-settings")
+    assert until(pg, "document.getElementById('settings').open")
+    if section:
+        pg.click(f"#settings-nav [data-st-go='{section}']")
+        pg.wait_for_selector(f"#settings-main .st-sec, #settings-main .about-page")
+
+
+def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
+    """The menu keeps every control it had and gains Settings. On a computer the sections run down the left beside the
+    first one's rows; on a phone the sections come first, a section takes the screen, and back or Esc returns to them."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    open_menu(pg)
+    for kept in ["#menu-themes", "#hide-read", "#sync-btn", "#feeds", "#menu a[href='/about']"]:
+        assert pg.locator(kept).is_visible(), kept
+    pg.click("#menu-settings")
+    assert until(pg, "document.getElementById('settings').open")
+    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "About"]
+    assert pg.locator("#settings-nav [data-st-go='appearance']").get_attribute("aria-current") == "true"
+    assert pg.locator("#settings-main .st-sec").inner_text() == "Appearance"
+    pg.click("#settings-nav [data-st-go='about']")
+    assert pg.locator("#settings-main .about-page").inner_text().startswith("The week’s tech news, minus the noise.")
+    pg.keyboard.press("Escape")
+    assert until(pg, "!document.getElementById('settings').open")
+
+    ph = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    open_settings(ph)
+    assert ph.locator("#settings-nav").is_visible() and ph.locator("#settings-main").is_hidden()
+    ph.click("#settings-nav [data-st-go='reading']")
+    assert ph.locator("#settings-title").inner_text() == "Reading" and ph.locator("#settings-nav").is_hidden()
+    assert ph.locator("#settings-main [data-read]").count() == 4
+    ph.keyboard.press("Escape")  # back to the sections first
+    assert until(ph, "document.getElementById('settings').dataset.view === 'list'") and ph.evaluate("document.getElementById('settings').open")
+    assert ph.locator("#settings-title").inner_text() == "Settings"
+    ph.click("#settings-nav [data-st-go='topics']")
+    ph.click("#settings-back")
+    assert until(ph, "document.getElementById('settings').dataset.view === 'list'")
+    ph.keyboard.press("Escape")
+    assert until(ph, "!document.getElementById('settings').open")
+    assert pg.problems == [] and ph.problems == []
+
+
+def test_a_topic_turned_off_leaves_the_sidebar_all_essentials_and_the_counts(browser):
+    """Any topic: off, it leaves the sidebar, All and its count, and Essentials, where a line says what was left out and
+    shows it; its own list and search still have its stories, search labeling them; on again, all of it comes back."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    topic = pg.evaluate("cat(items.find(i => picks.has(i.url)).category)")  # one with an essential, so Essentials loses one
+    name = pg.evaluate("t => CATS[t]", topic)
+    n = pg.evaluate("t => items.filter(i => cat(i.category) === t).length", topic)
+    unread_all = lambda: pg.evaluate("items.filter(i => inList(i, 'all') && isUnread(i)).length")
+    before = unread_all()
+    open_settings(pg, "topics")
+    switch = pg.locator(f"#settings-main [data-off='{topic}']")
+    assert switch.get_attribute("aria-checked") == "true"
+    switch.click()
+    assert switch.get_attribute("aria-checked") == "false" and pg.evaluate("localStorage.getItem('off')") != "-"
+    pg.keyboard.press("Escape")
+    assert pg.locator(f"#filters [data-f='{topic}']").count() == 0, "gone from the sidebar"
+    assert unread_all() == before - pg.evaluate("t => items.filter(i => cat(i.category) === t && isUnread(i)).length", topic)
+    assert pg.locator("#filters [data-f='all'] .f-count").inner_text().startswith(str(unread_all()))
+    assert pg.evaluate("t => shown.some(i => cat(i.category) === t)", topic) is False, "and from All"
+    pg.click("#filters [data-f='essentials']")
+    assert until(pg, "!document.getElementById('veil-note').hidden")
+    assert re.fullmatch(r"\d+ essentials? (is|are) hidden by your settings\. Show (it|them)", pg.inner_text("#veil-note")), pg.inner_text("#veil-note")
+    pg.click("#veil-note .show-veiled")
+    assert until(pg, "t => shown.some(i => cat(i.category) === t)", topic) and pg.locator("#veil-note").is_hidden(), "shown here, on request"
+    pg.evaluate("t => goList(t)", topic)  # its own list still has its stories
+    assert until(pg, "t => shown.length > 0 && shown.every(i => cat(i.category) === t)", topic)
+    pg.evaluate("goList('all')")
+    title = pg.evaluate("t => items.find(i => cat(i.category) === t).title", topic)
+    pg.evaluate("q => { query = q; renderItems(); }", title.split()[0])
+    hit = pg.locator("#items a.card").filter(has_text=title).first
+    assert hit.locator(".card-veil").inner_text() == f"Hidden · {name}", "search finds it, labeled"
+    pg.evaluate("query = ''; renderItems()")
+    open_settings(pg, "topics")
+    pg.click(f"#settings-main [data-off='{topic}']")
+    pg.keyboard.press("Escape")
+    assert pg.locator(f"#filters [data-f='{topic}']").count() == 1 and unread_all() == before
+    assert n > 0 and pg.problems == []
+
+
+def test_securitys_lists_turn_off_on_their_own(browser):
+    """Exploited, Tracked and Exposure each have a switch; with Security off they stay, standing alone in the topics."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    sidebar = lambda: pg.evaluate("[...document.querySelectorAll('#filters .filter-btn')].map(b => b.dataset.f)")
+    open_settings(pg, "topics")
+    pg.click("#settings-main [data-off='tracked']")
+    pg.click("#settings-main [data-off='stack']")
+    assert "tracked" not in sidebar() and "stack" not in sidebar() and "security" in sidebar()
+    pg.click("#settings-main [data-off='security']")
+    pg.click("#settings-main [data-off='stack']")  # Exposure on again, with Security off
+    pg.keyboard.press("Escape")
+    s = sidebar()
+    assert "security" not in s and "stack" in s and "tracked" not in s, s
+    assert pg.locator("#filters .f-parent").count() == 0, "no Security heading over them"
+    assert pg.evaluate("[...off].sort()") == ["security", "tracked"]
+    assert pg.evaluate("localStorage.getItem('off')") == "st"
+    assert pg.problems == []
+
+
+def test_muted_words_and_publishers_come_from_pick_lists(browser):
+    """Typing in Muted words offers the headlines' words that start so, with how many stories have each, and the words as
+    typed; Muted publishers offers only publishers on the site. A muted story leaves the lists, search labels it Muted,
+    and its chip's × brings it back."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    story = pg.evaluate("items[0]")
+    word = next(w for w in story["title"].split() if w.isalpha() and len(w) >= 5)  # a word of its own, as the pick list splits them
+    open_settings(pg, "filters")
+    field = pg.locator("#settings-main [data-mute='word'] input")
+    field.click()
+    field.type(word[:4])
+    opts = pg.locator("#pick-word li")
+    assert opts.count() >= 1 and all(v.lower().startswith(word[:4].lower()) for v in opts.evaluate_all("lis => lis.map(li => li.dataset.v)"))
+    assert re.search(r"\d+ stor(y|ies)$", opts.first.locator(".meta").inner_text()), "with how many stories have it"
+    field.fill("zqxwv")  # in no headline: offered as typed
+    assert pg.locator("#pick-word li").count() == 1 and pg.locator("#pick-word li .nm").inner_text() == "Mute “zqxwv”"
+    field.fill(word)
+    assert until(pg, "w => [...document.querySelectorAll('#pick-word li')].some(li => li.dataset.v.toLowerCase() === w.toLowerCase())", word)
+    pg.locator("#pick-word li").filter(has_text=re.compile(f"^{word}", re.I)).first.click()
+    assert pg.evaluate("mutedWords.map(w => w.toLowerCase())") == [word.lower()]
+    assert pg.locator("#settings-main [data-chips='word'] .stack-chip").count() == 1
+    pub = pg.locator("#settings-main [data-mute='pub'] input")
+    pub.click()
+    assert pg.locator("#pick-pub li").count() > 0, "the busiest publishers before anything's typed"
+    pub.type("zzzz-not-a-publisher")
+    assert pg.locator("#pick-pub").is_hidden(), "publishers only from the list"
+    pub.fill(story["publisher"][:3])
+    pg.locator("#pick-pub li").filter(has_text=story["publisher"]).first.click()
+    assert pg.evaluate("mutedPubs") == [story["publisher"]]
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("Escape")
+    assert until(pg, "!document.getElementById('settings').open")
+    assert pg.evaluate("u => shown.some(i => i.url === u)", story["url"]) is False, "muted: out of All"
+    assert pg.evaluate("p => shown.some(i => i.publisher === p)", story["publisher"]) is False
+    pg.evaluate("q => { query = q; renderItems(); }", story["title"].split()[0])
+    assert pg.locator(f'#items a.card[href="{story["url"]}"] .card-veil').inner_text() == "Muted"
+    pg.evaluate("query = ''; renderItems()")
+    open_settings(pg, "filters")
+    pg.click("#settings-main [data-chips='pub'] [data-unmute]")
+    pg.click("#settings-main [data-chips='word'] [data-unmute]")
+    assert pg.evaluate("[mutedWords, mutedPubs]") == [[], []]
+    pg.keyboard.press("Escape")
+    assert pg.evaluate("u => shown.some(i => i.url === u)", story["url"])
+    assert pg.problems == []
+
+
+def test_reading_switches_turn_off_what_they_name(browser):
+    """Pick up where you left off, Open links in the reader, Mark your last visit and Load stories ahead each turn off
+    what they say: no resume, links left to the browser, no last-visit line, no article fetched ahead."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900}, init="try { localStorage.setItem('leftAt', String(Date.now() - 864e5)); } catch {}")  # the sandboxed article frame runs it too
+    fetched = []
+    pg.on("request", lambda r: fetched.append(r.url) if "/api/read?" in r.url else None)
+    open_settings(pg, "reading")
+    for c in "rlvp":
+        pg.click(f"#settings-main [data-read='{c}']")
+        assert pg.locator(f"#settings-main [data-read='{c}']").get_attribute("aria-checked") == "false"
+    assert sorted(pg.evaluate("localStorage.getItem('readingOff')")) == sorted("rlvp")
+    pg.keyboard.press("Escape")
+    pg.evaluate("lastVisit = Date.now() - 36e5; renderItems()")
+    assert pg.locator("#items .visit-line").count() == 0, "no last-visit line"
+    pg.wait_for_timeout(1500)
+    assert fetched == [], "nothing fetched ahead"
+    url = pg.evaluate("shown[0].url")
+    pg.evaluate("u => leaveOff('readAt', u, [5, 32])", url)
+    pg.locator(f'a.card[href="{url}"]').click()
+    pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    pg.wait_for_timeout(500)
+    assert frame_scroll(pg) == 0, "opens at its top"
+    assert pg.frames[-1].evaluate("'linksOut' in document.documentElement.dataset"), "links go to the browser"
+    assert pg.problems == []
+
+
+def test_settings_and_the_menus_change_the_same_values(browser):
+    """A change in Settings shows in the menu, Display options and the Listen bar, and theirs in Settings."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900}, color_scheme="light")
+    open_settings(pg, "appearance")
+    pg.click("#settings-main [data-pick='dark']")
+    assert until(pg, "document.documentElement.dataset.theme === 'dark'")
+    assert pg.locator("#menu [data-pick='dark']").get_attribute("aria-pressed") == "true"
+    pg.click("#settings-main [data-font='literata']")
+    assert pg.evaluate("font") == "literata" and pg.locator("#format-pop [data-font='literata']").get_attribute("aria-pressed") == "true"
+    pg.click("#settings-main [data-size='3']")
+    assert pg.evaluate("textSize") == 3 and pg.locator("#format-pop [data-size='3']").get_attribute("aria-pressed") == "true"
+    pg.click("#settings-main [data-st='fluid']")
+    assert pg.evaluate("fluid") == 1 and pg.get_attribute("#format-fluid", "aria-checked") == "true"
+    pg.click("#settings-nav [data-st-go='reading']")
+    pg.click("#settings-main [data-rate='1.5']")
+    assert pg.evaluate("[listenRate, localStorage.getItem('listenRate')]") == [1.5, "1.5"]
+    pg.evaluate("setHideRead(true)")  # the menu's switch, while Settings shows
+    assert pg.locator("#settings-main [data-st='hideRead']").get_attribute("aria-checked") == "true"
+    pg.evaluate("setFont('sohne')")
+    pg.click("#settings-nav [data-st-go='appearance']")
+    assert pg.locator("#settings-main [data-font='sohne']").get_attribute("aria-pressed") == "true"
+    assert pg.problems == []
+
+
+def test_an_editions_section_on_a_topic_turned_off_is_hidden_and_listen_skips_it(browser):
+    """The Weekly Upshot leaves out the section of a topic that's off, saying so at its end; Listen's timings still line
+    up (the section's blocks stay, hidden), and the audio moves past it, playing or stepping."""
+    url = "https://upshot.me/week/2098-11-30"
+    pg, _ = with_editions(browser, audio={url: timed(7)}, viewport={"width": 1440, "height": 900})
+    pg.evaluate("setOff(new Set(['security']))")
+    pg.click("#filters [data-f='weekly']")
+    pg.locator("#items a.ed-row").first.click()
+    f = edition_frame(pg)
+    assert [t.upper() for t in f.locator(".ed-sec:visible").all_inner_texts()] == ["AI"]
+    assert f.locator(".ed-veil").inner_text() == "Hidden by your settings: Security."
+    btn = pg.locator("#reader-listen")
+    btn.wait_for()
+    btn.click()
+    assert until(pg, "!player.paused && listen.blocks.length === 7")
+    assert until(pg, "listen.marks"), "the blocks still match the timings"
+    assert pg.evaluate("listen.blocks.map(b => !!b.hidden)") == [False, False, True, True, True, False, False]
+    pg.evaluate("player.currentTime = 4.5")  # into the hidden section
+    assert until(pg, "player.currentTime >= 10 && listen.at === 5"), pg.evaluate("[player.currentTime, listen.at]")
+    pg.click("#listen-prev")  # back over it, to the upshot
+    assert until(pg, "listen.at === 1"), pg.evaluate("listen.at")
+    assert pg.problems == []
+
+
+def test_settings_sync_between_devices(browser):
+    """Topics and lists turned off, the reading switches, Listen's speed and the mutes reach the other device."""
+    a, b = _pair(browser)
+    a.evaluate("setOff(new Set(['regulation', 'tracked'])); setReadingOff('lv'); setListenRate(1.25); setMutes(['crypto'], ['Example Daily'])")
+    a.evaluate("syncNow()")
+    assert until(a, "!prefsPending.size && !mutePending")
+    assert until(b, "[...off].sort().join() === 'regulation,tracked'", timeout=8000)
+    assert until(b, "readingOff === 'lv' && listenRate === 1.25")
+    assert until(b, "mutedWords.join() === 'crypto' && mutedPubs.join() === 'Example Daily'")
+    assert b.locator("#filters [data-f='regulation']").count() == 0
+    assert b.evaluate("[prefsPending.size, mutePending]") == [0, False], "taking them isn't a change of b's own"
+    assert a.problems == [] and b.problems == []
