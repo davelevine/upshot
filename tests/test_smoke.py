@@ -762,17 +762,17 @@ PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
 def test_pictures_a_site_keeps_to_itself_are_never_asked_for(browser):
     """A site whose files carry Cross-Origin-Resource-Policy: same-origin can't have its pictures shown here. Its stored
     article (noEmbed) and a page it links to (X-No-Embed) leave its own pictures out, with what held only them, so nothing
-    fails in the console; other sites' pictures stay. A linked page's video stills resolve against it, like its images."""
+    fails in the console; other sites' pictures stay. A linked page's video stills resolve against it, like its images.
+    Other sites' pictures are the dev server's own icons. Not a routed host: a frame's own process can request them before
+    Playwright intercepts there, and a host that isn't real then fails its lookup in the console."""
     pics = ('<figure><img src="https://own.test/a.png" alt="theirs"><figcaption>Their figure</figcaption></figure>'
             '<p><a href="https://own.test/big.png"><img src="https://own.test/b.png" alt=""></a></p>'
-            '<figure><img src="https://cdn.test/c.png" alt="kept"><figcaption>Kept figure</figcaption></figure>')
+            f'<figure><img src="{URL}/icons/aikido.png" alt="kept"><figcaption>Kept figure</figcaption></figure>')
     pg = open_site(browser, viewport={"width": 1300, "height": 900},
                    article={"content": f'<p>See <a href="{LINKED}">the post</a>.</p>{pics}{BODY}', "noEmbed": "https://own.test"})
     ctx = pg.context
     asked = []
     ctx.route("https://own.test/**", lambda r: (asked.append(r.request.url), r.abort())[1])
-    ctx.route("https://cdn.test/**", lambda r: r.fulfill(content_type="image/png", body=PNG))
-    ctx.route("https://linked.test/**", lambda r: r.fulfill(content_type="image/png", body=PNG))
     pg.evaluate("openReader(items[0])")
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
     frame.locator("main p", has_text="Paragraph 29").wait_for()
@@ -781,16 +781,16 @@ def test_pictures_a_site_keeps_to_itself_are_never_asked_for(browser):
     assert frame.locator("img[alt='kept']").count() == 1 and frame.locator("figcaption", has_text="Kept figure").count() == 1
 
     def linked(route):
-        route.fulfill(content_type="text/plain", headers={"X-Url": "https://linked.test/final/", "X-No-Embed": "https://own.test"}, body=(
+        route.fulfill(content_type="text/plain", headers={"X-Url": f"{URL}/icons/", "X-No-Embed": "https://own.test"}, body=(
             "<html><head><title>The linked post</title></head><body><article><h1>The linked post</h1>"
-            '<figure><div><video muted loop preload="none" src="clip.mp4" poster="still.png"></video><img src="still.png" alt="Still">'
+            '<figure><div><video muted loop preload="none" poster="aikido.png"></video><img src="aikido.png" alt="Still">'
             '</div><figcaption>Still figure</figcaption></figure>'
             f'{BODY}<figure><img src="https://own.test/d.png" alt="theirs too"><figcaption>Theirs</figcaption></figure></article></body></html>'))
     ctx.route("**/api/link?*", linked)
     frame.get_by_role("link", name="the post").click()
     page = pg.frame_locator("#link-body iframe")
     page.locator("h1", has_text="The linked post").wait_for()
-    assert page.locator("video").get_attribute("poster") == "https://linked.test/final/still.png", "resolved against the page"
+    assert page.locator("video").get_attribute("poster") == f"{URL}/icons/aikido.png", "resolved against the page"
     assert page.locator("img[alt='theirs too']").count() == 0 and page.locator("figcaption", has_text="Theirs").count() == 0
     assert asked == [] and pg.problems == []
 
