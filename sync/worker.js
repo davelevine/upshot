@@ -164,7 +164,8 @@ export class Reader extends DurableObject {
   // meta and the whole set goes back with every answer: no cursor needed.
   // `stack`: the reader's Exposure, [terms, when, { not, signals }] ([terms, when] from an older page, which keeps the
   // exclusions and signals already here), the newest edit kept, the same way; null until one is sent.
-  sync(hash, changes, cursor, since, later = {}, prefs = {}, stack = undefined) {
+  // `mute`: the reader's muted words and publishers, [words, publishers, when], kept the same way; null until one is sent.
+  sync(hash, changes, cursor, since, later = {}, prefs = {}, stack = undefined, mute = undefined) {
     if (!this.checkSession(hash)) return null;
     const now = Date.now();
     this.sql.exec('UPDATE sessions SET seen = ? WHERE hash = ?', now, hash);  // every sync, for the device list's "Last synced"
@@ -215,7 +216,9 @@ export class Reader extends DurableObject {
       const more = stack[2] ?? mine?.[2], kept = more && Object.fromEntries(['not', 'signals'].filter(k => Array.isArray(more[k])).map(k => [k, more[k]]));
       mine = [stack[0], Math.min(stack[1], now), ...(kept ? [kept] : [])]; this.#set('stack', JSON.stringify(mine)); stackChanged = true;
     }
-    if (seq !== was || prefsChanged || stackChanged) this.#tell('marks', hash);  // the other devices' pages pull
+    let muted = JSON.parse(this.#get('mute') ?? 'null'), muteChanged = false;
+    if (mute && (!muted || muted[2] < Math.min(mute[2], now))) { muted = [mute[0], mute[1], Math.min(mute[2], now)]; this.#set('mute', JSON.stringify(muted)); muteChanged = true; }
+    if (seq !== was || prefsChanged || stackChanged || muteChanged) this.#tell('marks', hash);  // the other devices' pages pull
     this.#set('seq', seq);
     this.#arm();
     const kept = this.#get('since');
@@ -228,7 +231,7 @@ export class Reader extends DurableObject {
     return {
       marks: Object.fromEntries(unseen('url, read, at, opened', 'marks', refusedMarks).map(r => [r.url, [r.read, r.at, r.opened]])),
       later: Object.fromEntries(unseen('url, saved, at, card', 'later', refusedLater).map(r => [r.url, r.card ? [r.saved, r.at, JSON.parse(r.card)] : [r.saved, r.at]])),
-      cursor: seq, since: this.#get('since'), prefs: settings, stack: mine,
+      cursor: seq, since: this.#get('since'), prefs: settings, stack: mine, mute: muted,
     };
   }
 
