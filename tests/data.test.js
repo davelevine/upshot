@@ -134,7 +134,6 @@ test('the command: --fresh-ok carries on only when the ref doesn\'t exist; witho
   assert.equal(run(), 1);
   sh(root, 'git', 'remote', 'set-url', 'origin', join(remote, 'nowhere'));
   assert.equal(run('--fresh-ok'), 1, 'any other failure fails the build');
-  assert.equal(run('--optional'), 0);
 });
 
 test('the repository is GITHUB_REPOSITORY, else origin on GitHub, else DATA_REPO', () => {

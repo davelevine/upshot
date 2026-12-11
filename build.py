@@ -22,7 +22,8 @@ from zoneinfo import ZoneInfo
 import feedparser
 
 import editions
-from cves import BRIEF_KEYS, brief_sources, get_json, kev_entry, load as cve_page, typeset, update_cves
+from cves import BRIEF_KEYS, brief_sources, get_json, kev_entry, load as cve_page, now, typeset, update_cves
+from editions import STR, obj
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent
@@ -67,10 +68,6 @@ UA = "upshot/1.0 (+https://github.com/davelevine/upshot)"
 WORDS_PER_MINUTE = 230
 MIN_ARTICLE_WORDS = 300  # less than this in a feed or page is probably a teaser, not the article
 TRACKING = re.compile(r"^(utm_|ref$|source$|fbclid$|gclid$)", re.I)
-
-
-def now():
-    return datetime.now(timezone.utc)
 
 
 def read_opml(path):
@@ -229,44 +226,45 @@ def candidates(publisher, entries, seen, cutoff):
     return sorted(out, key=lambda i: i["date"], reverse=True)[:PER_FEED]
 
 
-def llm(system, user, schema, whole=False):
+def claude(system, schema, stdin, stream=False):
     """One structured call to Claude through the Claude Code CLI, which runs on the subscription
     (CLAUDE_CODE_OAUTH_TOKEN in CI). Tools, settings, MCP and sessions are off, so a call carries only
-    the prompt. Returns the list of result objects, or with `whole`, the object holding it and its siblings."""
+    the prompt, sent on stdin: an argument is capped at 128 KB, a long article isn't. The CLI takes images
+    only as stream-json input, which needs stream-json output, whose result is its last line."""
+    io = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] if stream else ["--output-format", "json"]
     r = subprocess.run(
         [CLAUDE, "-p", "--model", MODEL, "--system-prompt", system, "--tools", "", "--no-session-persistence",
-         "--setting-sources", "", "--strict-mcp-config", "--output-format", "json", "--json-schema", json.dumps(schema)],
-        input=user, capture_output=True, text=True, timeout=300, cwd=tempfile.gettempdir())  # stdin: an argument is capped at 128 KB, a long article isn't
-    try:
-        out = json.loads(r.stdout)
-    except json.JSONDecodeError:
-        raise RuntimeError(f"claude exited {r.returncode}: {(r.stderr or r.stdout)[:300]}") from None
+         "--setting-sources", "", "--strict-mcp-config", *io, "--json-schema", json.dumps(schema)],
+        input=stdin, capture_output=True, text=True, timeout=300, cwd=tempfile.gettempdir())
+    if stream:
+        out = next((j for line in reversed(r.stdout.splitlines()) if line.startswith("{") and (j := json.loads(line)).get("type") == "result"), None)
+    else:
+        try:
+            out = json.loads(r.stdout)
+        except json.JSONDecodeError:
+            out = None
+    if not out:
+        raise RuntimeError(f"claude exited {r.returncode}: {(r.stderr or r.stdout)[-300:]}")
     if out.get("is_error") or "structured_output" not in out:
         raise RuntimeError(f"claude error: {str(out.get('result'))[:300]}")
     # An unrecognized model name makes the CLI quietly answer with another model; scores would drift.
     if MODEL not in out.get("modelUsage", {}):
         raise RuntimeError(f"answered by {list(out.get('modelUsage', {}))}, not {MODEL}")
-    return out["structured_output"] if whole else next(iter(out["structured_output"].values()))  # an object holding one list
+    return out["structured_output"]
+
+
+def llm(system, user, schema, whole=False):
+    """Returns the list of result objects, or with `whole`, the object holding it and its siblings."""
+    out = claude(system, schema, user)
+    return out if whole else next(iter(out.values()))  # an object holding one list
 
 
 def llm_image(system, text, jpeg, schema):
-    """One structured call about an image (the Weekly Upshot's lead image), as llm() but with the picture in the message:
-    the CLI takes images only as stream-json input, which needs stream-json output, so the result is its last line."""
+    """A call about an image (the Weekly Upshot's lead image), with the picture in the message."""
     msg = {"type": "user", "message": {"role": "user", "content": [
         {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(jpeg).decode()}},
         {"type": "text", "text": text}]}}
-    r = subprocess.run(
-        [CLAUDE, "-p", "--model", MODEL, "--system-prompt", system, "--tools", "", "--no-session-persistence", "--setting-sources", "",
-         "--strict-mcp-config", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(schema)],
-        input=json.dumps(msg) + "\n", capture_output=True, text=True, timeout=300, cwd=tempfile.gettempdir())
-    out = next((j for line in reversed(r.stdout.splitlines()) if line.startswith("{") and (j := json.loads(line)).get("type") == "result"), None)
-    if not out:
-        raise RuntimeError(f"claude exited {r.returncode}: {(r.stderr or r.stdout)[-300:]}")
-    if out.get("is_error") or "structured_output" not in out:
-        raise RuntimeError(f"claude error: {str(out.get('result'))[:300]}")
-    if MODEL not in out.get("modelUsage", {}):
-        raise RuntimeError(f"answered by {list(out.get('modelUsage', {}))}, not {MODEL}")
-    return out["structured_output"]
+    return claude(system, schema, json.dumps(msg) + "\n", stream=True)
 
 
 # The fix values, one wording for every prompt that asks for them.
@@ -324,12 +322,7 @@ another angle. A different version number, or a later development (a patch, a fo
 is NOT. When unsure, null.
 Return JSON: {"items": [{"id", "duplicate_of"}, ...]} covering every input id."""
 
-def obj(**props):
-    """A JSON schema object: every property required, no others."""
-    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
-
-
-STR, INT = {"type": "string"}, {"type": "integer"}
+INT = {"type": "integer"}
 FIX = {"type": "string", "enum": ["patch", "mitigation", "none", "unknown"]}
 CLASSIFY_SCHEMA = obj(items={"type": "array", "items": obj(
     id=INT, category={"type": "string", "enum": CATEGORIES}, relevance=INT, summary=STR, exploited={"type": "boolean"},

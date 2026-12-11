@@ -1,9 +1,8 @@
 // Puts the hourly build's output on a checkout of the code: the generated files from refs/data/latest, one commit that
 // each build replaces. The ref isn't a branch, so Workers Builds doesn't build it. Tracked files are left alone.
-// Usage: node data.mjs [--fresh-ok | --optional]. Without a flag, any failure to get the ref exits 1, so
+// Usage: node data.mjs [--fresh-ok]. Without a flag, any failure to get the ref exits 1, so
 // nothing deploys without data. With --fresh-ok, a ref that doesn't exist (a new copy's first build) is a warning and the
-// build starts from no data; any other failure (the network, a bad tarball) still exits 1. With --optional, any failure
-// is a warning and the checkout keeps its files.
+// build starts from no data; any other failure (the network, a bad tarball) still exits 1.
 // The ref comes from the checkout's origin with git, else as a tarball from GitHub, for a clone without .git. The
 // tarball's repository is GITHUB_REPOSITORY, else origin's address, else DATA_REPO (owner/name), which a copy of the
 // site sets where neither exists.
@@ -95,14 +94,11 @@ export async function overlay(root, env = process.env, fetchFn = fetch) {
 
 async function main() {
   const root = fileURLToPath(new URL('.', import.meta.url));
-  const flag = f => process.argv.includes(f);
   try {
     console.log(`data.mjs: ${REF} restored (${await overlay(root)})`);
   } catch (e) {
-    if (e.missing && flag('--fresh-ok')) {
+    if (e.missing && process.argv.includes('--fresh-ok')) {
       console.log(`::warning::data.mjs: ${REF} doesn't exist yet, so this build starts from no data (${e.message})`);
-    } else if (flag('--optional')) {
-      console.log(`::warning::data.mjs: no ${REF}, keeping the checkout's data (${e.message})`);
     } else {
       console.error(`data.mjs: couldn't get ${REF}: ${e.message}`);
       process.exit(1);
