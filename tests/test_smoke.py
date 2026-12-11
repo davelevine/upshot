@@ -5747,11 +5747,11 @@ def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
     open_settings(ph)
     assert ph.locator("#settings-nav").is_visible() and ph.locator("#settings-main").is_hidden()
     ph.click("#settings-nav [data-st-go='reading']")
-    assert ph.locator("#settings-title").inner_text() == "Reading" and until(ph, "getComputedStyle(document.getElementById('settings-nav')).visibility === 'hidden'"), "slid away"
+    assert ph.locator("#settings-section").inner_text() == "Reading" and until(ph, "getComputedStyle(document.getElementById('settings-nav')).visibility === 'hidden'"), "slid away"
     assert ph.locator("#settings-main [data-read]").count() == 4
     ph.keyboard.press("Escape")  # back to the sections first
     assert until(ph, "document.getElementById('settings').dataset.view === 'list'") and ph.evaluate("document.getElementById('settings').open")
-    assert ph.locator("#settings-title").inner_text() == "Settings"
+    assert ph.evaluate("document.getElementById('settings-section').getAttribute('aria-hidden')") == "true"
     ph.click("#settings-nav [data-st-go='topics']")
     ph.click("#settings-back")
     assert until(ph, "document.getElementById('settings').dataset.view === 'list'")
@@ -5797,11 +5797,20 @@ def test_settings_follows_a_swipe_on_a_phone(browser):
     pg.click("#settings-back")
     assert until(pg, "document.getElementById('settings').dataset.view === 'list'")
     swipe(360, 60)  # left, on the list: forward into Reading
-    assert view() == "pane" and pg.inner_text("#settings-title") == "Reading"
+    assert view() == "pane" and pg.inner_text("#settings-section") == "Reading"
     swipe(40, 100)  # a short drag right: springs back
     assert view() == "pane" and pg.evaluate("getComputedStyle(document.getElementById('settings-main')).transform") in ("none", "matrix(1, 0, 0, 1, 0, 0)")
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 20, "y": 500}]})  # part-way: both titles part-way
+    for k in range(1, 7):  # 120px, short of a third, at 0.25 px/ms, under a flick
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 20 + 20 * k, "y": 501}]})
+        pg.wait_for_timeout(80)
+    fade = pg.evaluate("[...document.querySelectorAll('#settings-title > span')].map(s => +getComputedStyle(s).opacity)")
+    assert fade[0] < 0.6 and fade[1] < 0.6 and 0 < max(fade) < 1 and min(fade) == 0, f"one title leaves as the other comes, with the finger: {fade}"
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})  # released short: back into Reading
+    pg.wait_for_timeout(600)
+    assert view() == "pane" and pg.evaluate("getComputedStyle(document.querySelector('.st-t-pane')).opacity") == "1"
     swipe(20, 330)  # right, in a section: back to the list
-    assert view() == "list" and pg.inner_text("#settings-title") == "Settings"
+    assert view() == "list" and pg.evaluate("getComputedStyle(document.querySelector('.st-t-list')).opacity") == "1"
     swipe(20, 330)  # right, on the list: Settings closes
     assert until(pg, "!document.getElementById('settings').open")
     assert pg.evaluate("document.getElementById('settings').style.transform") == "", "nothing left offset for next time"

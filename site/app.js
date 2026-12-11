@@ -3510,7 +3510,13 @@ function showSetting(k, focus = true) {
 // The sync sheet back to its parking place, out of the way of a section redrawn over it.
 const parkSync = () => { clearTimeout(linkTimer); if ($('sync').parentNode !== $('sync-park')) $('sync-park').append($('sync')); };
 // A phone's header names where it is: the new name fades in as the page slides, as the app's header does.
-const retitle = name => { const h = $('settings-title'); if (h.textContent === name) return; h.textContent = name; h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease' }); };
+// A phone's header names where it is: the section's name crossfades with "Settings" as the page slides (CSS, --sp).
+const retitle = name => {
+  const pane = name !== 'Settings';
+  if (pane) $('settings-section').textContent = name;
+  $('settings-title').querySelector('.st-t-list').setAttribute('aria-hidden', String(pane));
+  $('settings-section').setAttribute('aria-hidden', String(!pane));
+};
 const settingsList = () => { $('settings').dataset.view = 'list'; retitle('Settings'); $('settings-nav').querySelector(`[data-st-go="${settingsAt}"]`)?.focus(); };
 // The controls showing take the current values, whichever place changed them.
 function drawSettings() {
@@ -3621,6 +3627,7 @@ $('settings').addEventListener('touchmove', e => {
     const pane = d.dataset.view === 'pane';
     stPan.mode = pane ? (dx > 0 ? 'back' : null) : dx > 0 ? 'close' : $('settings-main').childElementCount ? 'forward' : null;
     if (!stPan.mode) { stPan = null; return; }
+    if (stPan.mode === 'forward') $('settings-section').textContent = SETTINGS.find(x => x[0] === settingsAt)[1];  // the name it's heading to
     d.classList.add('swiping');
   }
   e.preventDefault();  // sideways now: the page moves, not the rows
@@ -3633,6 +3640,7 @@ $('settings').addEventListener('touchmove', e => {
     const p = stPan.mode === 'back' ? Math.min(1, Math.max(0, dx / w)) : Math.min(1, Math.max(0, 1 + dx / w));  // how much of the list shows
     Object.assign(main.style, { transform: `translateX(${p * 100}%)`, visibility: 'visible' });
     Object.assign(nav.style, { transform: `translateX(${-25 * (1 - p)}%)`, opacity: String(p), visibility: 'visible' });
+    d.style.setProperty('--sp', String(1 - p));
   }
 }, { passive: false });
 function stSettle(go) {
@@ -3641,6 +3649,7 @@ function stSettle(go) {
   d.classList.remove('swiping');  // from here it animates to where it settles
   if (mode === 'close') { if (go) closeSettings(); else d.style.transform = ''; return; }
   for (const el of [$('settings-main'), $('settings-nav')]) el.style.transform = el.style.opacity = el.style.visibility = '';
+  d.style.removeProperty('--sp');  // the titles ease the rest of the way from where the finger left them
   if (!go) return;
   if (mode === 'back') settingsList(); else showSetting(settingsAt, false);
 }
