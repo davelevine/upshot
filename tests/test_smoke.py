@@ -332,6 +332,7 @@ def test_phones_open_on_the_topics(browser):
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert pg.locator(".resizer").evaluate_all("els => els.every(e => getComputedStyle(e).display === 'none')")  # desktop's column edges
     for row in pg.locator("#filters .filter-btn").all():
+        row.scroll_into_view_if_needed()  # the topics scroll above the late bar when a build is late
         box = row.bounding_box()
         assert box["height"] >= 44 and box["x"] + box["width"] <= 320
         for x in range(10, 320, 20):  # nothing sits over a row, not even the list's faded toolbar: every point of it taps the row
