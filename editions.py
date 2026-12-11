@@ -57,6 +57,7 @@ article", "the series" or "the site"; write about the news itself."""
 
 STR, INTS = {"type": "string"}, {"type": "array", "items": {"type": "integer"}}
 def obj(**props):
+    """A JSON schema object: every property required, no others."""
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 BULLET = obj(text=STR, cites=INTS)
 PARAGRAPH = obj(lead=STR, text=STR, cites=INTS)

@@ -415,6 +415,28 @@ def test_llm_reads_the_cli_and_refuses_another_model(monkeypatch):
         build.llm("system", "user", {})
 
 
+def test_llm_image_reads_the_streams_result_line(monkeypatch):
+    import types
+    seen, replies = {}, []
+    def run(cmd, **k):
+        seen.update(cmd=cmd, input=k["input"])
+        return replies.pop(0)
+    monkeypatch.setattr(build.subprocess, "run", run)
+    result = {"type": "result", "structured_output": {"verdict": "specific"}, "modelUsage": {build.MODEL: {}}}
+    lines = [json.dumps({"type": "system"}), json.dumps(result), ""]
+    replies.append(types.SimpleNamespace(stdout="\n".join(lines), stderr="", returncode=0))
+    assert build.llm_image("system", "Story: T", b"jpeg", {}) == {"verdict": "specific"}
+    assert "stream-json" in seen["cmd"] and json.loads(seen["input"])["message"]["content"][1]["text"] == "Story: T"
+
+    replies.append(types.SimpleNamespace(stdout=json.dumps(dict(result, modelUsage={"claude-other": {}})), stderr="", returncode=0))
+    with pytest.raises(RuntimeError, match="not " + build.MODEL):
+        build.llm_image("system", "Story: T", b"jpeg", {})
+
+    replies.append(types.SimpleNamespace(stdout=json.dumps({"type": "system"}), stderr="Invalid API key", returncode=1))
+    with pytest.raises(RuntimeError, match="Invalid API key"):
+        build.llm_image("system", "Story: T", b"jpeg", {})
+
+
 def test_entry_time_reads_dates_feedparser_cant():
     when = build.entry_time({"published": "Nov 05, 2026 00:00:00-0600"})
     assert when == datetime(2026, 11, 5, 6, 0, tzinfo=timezone.utc)
