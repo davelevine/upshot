@@ -3338,6 +3338,51 @@ def test_exposure_syncs_between_devices(browser):
     assert a.problems == [] and b.problems == []
 
 
+def test_a_joining_devices_exposure_goes_in_and_still_follows(browser):
+    """A device joins a sync that has no Exposure yet, so its own goes in. Its edit is then settled, not left pending, so
+    a later edit on the other device reaches it."""
+    size = {"viewport": {"width": 1300, "height": 900}}
+    a = open_site(browser, url=SYNC_URL, **size)
+    code = turn_on(a)
+    a.keyboard.press("Escape")
+    b = open_site(browser, url=SYNC_URL, **size)
+    b.evaluate("() => setStack({ terms: ['Fortinet'] })")
+    join(b, code)
+    a.evaluate("syncNow()")
+    assert until(a, "stack.join() === 'Fortinet'", timeout=8000), "the joining device's stack went in"
+    assert until(b, "!stackPending", timeout=8000), "and is settled there"
+    a.evaluate("() => { setStack({ terms: [...stack, 'PHP'] }); syncNow(); }")
+    assert until(b, "stack.join() === 'Fortinet,PHP'", timeout=8000), "the other device's edit reaches it"
+    assert a.problems == [] and b.problems == []
+
+
+def test_a_device_with_a_fast_clock_takes_exposure_edits(browser):
+    """A device whose clock runs an hour ahead edits Exposure; the server keeps it at its own time. A correct device's
+    later edit still reaches the fast one."""
+    size = {"viewport": {"width": 1300, "height": 900}}
+    a = open_site(browser, url=SYNC_URL, **size)
+    code = turn_on(a)
+    a.keyboard.press("Escape")
+    ctx = browser.new_context(**size)
+    ctx.add_init_script("{ const real = Date.now; Date.now = () => real() + 3600e3; }")
+    ctx.add_init_script(EXISTING_READER)
+    fast = ctx.new_page()
+    fast.problems = []
+    fast.on("console", lambda m: fast.problems.append(m.text) if m.type == "error" else None)
+    fast.goto(SYNC_URL)
+    enter_list(fast)
+    join(fast, code)
+    fast.evaluate("() => { setStack({ terms: ['Fortinet'] }); syncNow(); }")
+    assert until(fast, "!stackPending", timeout=8000)
+    a.evaluate("syncNow()")
+    assert until(a, "stack.join() === 'Fortinet'", timeout=8000)
+    a.evaluate("() => { setStack({ terms: [...stack, 'PHP'] }); syncNow(); }")
+    assert until(a, "!stackPending", timeout=8000)
+    fast.evaluate("syncNow()")
+    assert until(fast, "stack.join() === 'Fortinet,PHP'", timeout=8000), "the correct device's edit reaches the fast one"
+    assert a.problems == [] and fast.problems == []
+
+
 def test_tracked_cves_survive_pruning_while_on_the_site(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     key = f"https://nvd.nist.gov/vuln/detail/{CVE_ID}"
@@ -4297,6 +4342,21 @@ def test_an_open_sheet_follows_sync_turned_on_in_another_tab(browser):
 
 
 # Live updates: pushed over a WebSocket from the sync's Durable Object, never polled.
+
+def test_a_batch_over_64_kb_in_bytes_still_syncs(browser):
+    """Cards in a script that takes several bytes a character can make a batch short in characters but over the 64 KB a
+    keepalive request may carry. The browser refuses such a request outright, so it has to go without keepalive."""
+    a = open_site(browser, url=SYNC_URL, viewport={"width": 1300, "height": 900})
+    turn_on(a)
+    a.keyboard.press("Escape")
+    assert until(a, "syncState === 'ok' && !laterPending.size"), "first sync done"
+    # 40 saves whose summaries are Cyrillic: about 40,000 characters but 75,000 bytes.
+    a.evaluate("""() => { for (const i of items.slice(4, 44)) { later[i.url] = [1, Date.now(), { ...cardOf(i), s: 'ж'.repeat(900), u: [] }]; laterPending.add(i.url); }
+                          saveLater(); syncNow(); }""")
+    assert until(a, "!laterPending.size", timeout=15000), "every save went"
+    assert a.evaluate("syncState") == "ok"
+    assert a.problems == []
+
 
 def _pair(browser):
     size = {"viewport": {"width": 1300, "height": 900}}

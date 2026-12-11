@@ -1062,8 +1062,10 @@ async function syncNow() {
   const sentStack = stackPending ? [stack, stackAt || 1, { not: stackNot, signals: stackSignals }] : undefined;
   const payload = { marks: sent, later: sentLater, prefs: sentPrefs, stack: sentStack, cursor, since: takeSince ? null : since }, gen = syncGen;
   if (syncOn) setSync('busy');
-  // keepalive lets a send finish after the tab is hidden or closed, but only up to 64 KB.
-  syncing = call('/api/sync', payload, { keepalive: JSON.stringify(payload).length < 6e4 });
+  // keepalive lets a send finish after the tab is hidden or closed, but only up to 64 KB of body, counted in bytes: past
+  // that the browser refuses the request outright, and the same batch would be refused on every retry. The timeout ends a
+  // request a dead connection would leave hanging, which every later sync would wait behind.
+  syncing = call('/api/sync', payload, { keepalive: bytes(payload) < 6e4, signal: AbortSignal.timeout(30e3) });
   const res = await syncing;
   syncing = null;
   if (gen !== syncGen) return;  // this device joined or left a sync meanwhile
@@ -1101,15 +1103,18 @@ async function syncNow() {
     }
   }
   if ('stack' in res.data) {  // a server from before stacks sends none, and the stack stays pending
-    if (sentStack && stackAt === sentStack[1]) { stackPending = false; saveStack(); }
+    if (sentStack && (stackAt || 1) === sentStack[1]) { stackPending = false; saveStack(); }  // sent as 1 when never set (a device that joined)
+    // The server's wins unless this one changed since, as with marks: its time is capped at the server's clock, so a device
+    // whose clock runs ahead would otherwise never take another device's edit.
     const theirs = res.data.stack;
-    if (theirs && !stackPending && theirs[1] > stackAt) setStack(fromSync(theirs), theirs);
+    if (theirs && !stackPending && theirs[1] !== stackAt) setStack(fromSync(theirs), theirs);
     else if (!theirs && stackSet() && !stackPending) { stackPending = true; saveStack(); queuePush(); }  // joined a sync that has none: this one's goes in
   }
   if (res.data.since && (takeSince || !since || res.data.since < since)) { localStorage.setItem('since', since = res.data.since); changed = true; }
   if (takeSince) { takeSince = false; localStorage.removeItem('syncTakeSince'); changed = true; }  // joined: the read list is the sync's, even with nothing in it
-  cursor = res.data.cursor; localStorage.setItem('syncCursor', cursor);
+  cursor = res.data.cursor;
   if (stash() !== was) { saveMarks(); saveLater(); savePrefs(); }
+  localStorage.setItem('syncCursor', cursor);  // after what it covers: a failed write, or another tab reading between, never skips rows
   if (changed) {
     fromMarks();
     renderFilters(); refreshRead();
