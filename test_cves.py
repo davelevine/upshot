@@ -169,6 +169,21 @@ def test_a_new_cve_is_read_once_then_only_when_nvd_changes_it(monkeypatch, tmp_p
     assert cves.update_cves(data, kev, pause=0) == 2 and "cveawg.mitre.org" in src.calls  # changed: history and CVE.org again
 
 
+def test_a_cve_whose_lookup_fails_is_tried_again_next_build(monkeypatch, tmp_path):
+    src = Sources(monkeypatch, tmp_path)
+    get = src.get
+    def limited(url):
+        if url.startswith(cves.HISTORY_URL):
+            raise cves.urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+        return get(url)
+    monkeypatch.setattr(cves, "get_json", limited)
+    data = {"items": [story("2026-12-05")]}
+    cves.update_cves(data, {}, pause=0)
+    assert "checked" not in json.loads((tmp_path / f"{CVE}.json").read_text())
+    monkeypatch.setattr(cves, "get_json", get)
+    assert cves.update_cves(data, {}, pause=0) == 2  # the same build day: due again, record and history
+
+
 def test_an_old_cve_is_checked_weekly_and_the_budget_holds(monkeypatch, tmp_path):
     src = Sources(monkeypatch, tmp_path)
     data = {"items": [story("2026-10-01", cves=[CVE, "CVE-2026-2222", "CVE-2026-3333"])]}

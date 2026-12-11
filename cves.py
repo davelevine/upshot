@@ -553,7 +553,6 @@ def refresh(cve, page, calls, pause):
         time.sleep(pause)
     rec = nvd_record(cve)
     calls[0] += 1
-    page["checked"] = now().isoformat(timespec="seconds")
     if rec is None:  # NVD doesn't have it yet: CVE.org may, and the next check tries NVD again
         try:
             org = cve_org(cve)
@@ -780,6 +779,7 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
             break
         try:
             refresh(c, pages[c], calls, pause)
+            pages[c]["checked"] = now().isoformat(timespec="seconds")  # only once its records are in: a failure is tried next build
             refresh_more(c, pages[c])
             failed = 0
         except Exception as e:  # this one waits for the next build; three in a row means a source is down or limiting
