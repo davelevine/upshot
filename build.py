@@ -182,10 +182,13 @@ def entry_time(e):
     return None
 
 
-def site_date(when):
+def site_date(when, raw=""):
     """The day it was published, in the site's time zone. A feed that gives only a date says midnight UTC: that date as
-    given, not the evening before in New York."""
-    midnight = (when.hour, when.minute, when.second) == (0, 0, 0) and when.utcoffset() == timedelta(0)
+    given, not the evening before in New York. `raw`: the feed's own date text, so 7pm Eastern (also midnight UTC once
+    parsed) keeps its evening."""
+    clock = re.search(r"(\d{1,2}):\d\d", raw)
+    midnight = ((when.hour, when.minute, when.second) == (0, 0, 0) and when.utcoffset() == timedelta(0)
+                and (not clock or int(clock[1]) == 0))
     return (when.date() if midnight else when.astimezone(SITE_TZ).date()).isoformat()
 
 
@@ -219,7 +222,7 @@ def candidates(publisher, entries, seen, cutoff):
             "url": url,
             "title": clean_text(e["title"], 300, tags=html_title),
             "publisher": publisher,
-            "date": site_date(when),
+            "date": site_date(when, e.get("published") or e.get("updated") or ""),
             "published": when.isoformat(timespec="seconds"),  # the page shows how long ago, as feed readers do
             "excerpt": clean_text(e.get("summary") or e.get("description")),
         })
@@ -465,7 +468,7 @@ def tag_kev(items, kev):
         hits = [c for c in i.get("cves", []) if c in kev]
         old = i.get("exploited")
         ransomware = any(kev[c]["ransomware"] for c in hits)
-        if hits and (not old or set(hits) - set(old["kev"]) or (ransomware and not old.get("ransomware"))):
+        if hits and (not old or set(hits) - set(old["kev"]) or (ransomware and not old.get("ransomware")) or old.get("fix") == "none"):
             new = (old or {"at": now().isoformat(timespec="seconds")}) | {"kind": "flaw", "kev": sorted(set((old or {}).get("kev", [])) | set(hits))}
             if ransomware:
                 new["ransomware"] = True
@@ -705,7 +708,7 @@ def icon_art(path):
 
 
 def write_og(data, today):
-    """Writes site/og.png. data.mjs points index.html's og:image at its hash before each deploy."""
+    """Writes site/og.png. The Worker (worker.js) versions each page's og:image by the image's ETag."""
     og_image(data, today).save(SITE / "og.png", optimize=True)
 
 

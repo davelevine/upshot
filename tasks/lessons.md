@@ -582,3 +582,30 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 - When load doesn't reproduce a flake, find the step whose timing it depends on and delay that step alone, then run the old and fixed tests against the same delay.
 - Never wait a fixed time for an animation or scroll, or look for one among running animations: wait for its end state, or record its `transitionrun` from before the action.
 - Before asking the reader's frame anything, wait for content only its final frame holds; the loading card's frame goes when the fetch lands.
+
+## 2026-12-09 — Design isn't delegated, and a glance isn't a review
+
+**Mistake:** The newcomer explanation (#338) was handed to a subagent end to end: copy, layout and mocks. I looked at three of its 20 screenshots, called them "solid", and asked for sign-off on four small fixes. The user found most of the mocks lazy and the About page a mess. The agent had wired the cheapest shapes the code already had: a bordered card for the welcome, the `.lead` style for intros, the reader for About with a wall of bolded paragraphs. Nobody surveyed how established apps introduce themselves, against the 2026-11-11 rule.
+
+**Rules:**
+- Design work (layout, copy, the shape of a new surface) stays with me. A subagent may capture screenshots or wire up an approved design, never choose it.
+- Before mocking a new surface, survey how several established products solve it and cite them. Mock options from that evidence.
+- Review every mock image before showing it, as a designer seeing it cold. Name what's weak in each one, not just the fixes that are easy. Don't call a mock good on a partial look.
+- Don't build on a sign-off given on a summary of mocks the user hadn't opened. Send the images first.
+
+## 2026-12-09 — Check the order of every step two systems share before calling a switch safe
+
+**Mistake:** I told the user that setting Workers Builds' build command to `node data.mjs` was safe right away, "while main still carries its data". But the hourly build pushed to main before it pushed `refs/data/latest`, and that push starts the deploy, which reads the ref. So the first deploy would have failed (no ref yet), and later ones could take the previous hour's data. Fixed by pushing the ref first (#353), about 25 minutes before the next build.
+
+**Rules:**
+- Before calling a configuration change safe, trace what each system does, in order, at the next trigger: who pushes what, what that push starts, and what it reads.
+- When one system reads what another writes, write it before the event that triggers the read.
+- When the owner makes a change on my word, check its effect at the very next trigger rather than assuming.
+
+## 2026-12-09 — A smoke test changes lists the way a reader does
+
+**Mistake:** A new test resized the page to phone width and then set `filter` directly. The resize's phone handler (`syncHome`) re-applies the history entry's list, so when it fired after the direct change the page went back to Tracked. The test passed locally and failed in CI. Its wait was also on a button the previous list already showed, so it returned at once.
+
+**Rules:**
+- In smoke tests, switch lists with taps or clicks (which keep history and the list in step), not by assigning app state; start on the right viewport instead of resizing mid-test.
+- Wait for a condition only the new state can satisfy (here, the card's `dataset.f` naming the list), never one the old state already met.

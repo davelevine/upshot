@@ -69,6 +69,13 @@ test('joining by code fails once the sync has no device, without bringing it bac
   assert.equal(r.devices('b'), null);
 });
 
+test('removing a device already gone changes nothing, even with one device left', async () => {
+  const r = reader();
+  r.addSession('a', 'A');
+  assert.equal(await r.revoke('a', 'gone'), true);
+  assert.ok(r.devices('a'), 'the sync, and its saves, stay');
+});
+
 test('a removal that leaves one device ends the sync for both', async () => {
   const r = reader(), a = r.socket('a'), b = r.socket('b');
   r.addSession('a', 'A'); r.addSession('b', 'B', true);

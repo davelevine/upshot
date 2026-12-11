@@ -141,6 +141,14 @@ def test_a_feed_that_gives_only_a_date_keeps_that_date():
     assert item["date"] == "2026-11-17"  # not the 16th: midnight UTC is 7pm the evening before in New York
 
 
+def test_a_post_at_7pm_eastern_keeps_its_evening():
+    import time
+    evening = {"link": "https://x.test/a", "title": "T", "published": "Tue, 08 Dec 2026 19:00:00 -0500",
+               "published_parsed": time.strptime("2026-12-09 00:00", "%Y-%m-%d %H:%M")}  # midnight UTC once parsed
+    (item,) = build.candidates("P", [evening], {}, datetime(2026, 12, 1, tzinfo=timezone.utc))
+    assert item["date"] == "2026-12-08"
+
+
 def test_icon_art_flags_only_single_color_artwork_on_transparency(tmp_path):
     from PIL import Image, ImageDraw
     def icon(name, fill, bg=(0, 0, 0, 0)):
@@ -692,6 +700,10 @@ def test_later_news_only_raises_a_flaws_remedy():
     assert flaw["exploited"]["fix"] == "patch"         # never lowered
     build.carry_flag([flaw], "Zero-day", {"kev": [], "at": "t1", "kind": "flaw", "fix": "none"})
     assert flaw["exploited"]["fix"] == "patch"         # a repeat's older news never un-patches it
+    zero = {"title": "Zero-day", "url": "d", "cves": [], "exploited": {"kev": [], "at": "t", "kind": "flaw", "fix": "none"}}
+    build.carry_flag([zero], "Zero-day", {"kev": ["CVE-2026-6"], "at": "t1", "kind": "flaw"}, ["CVE-2026-6"])
+    build.tag_kev([zero], {"CVE-2026-6": build.kev_entry({})})
+    assert "fix" not in zero["exploited"]              # a listing a repeat carried in clears "no patch yet" too
 
 
 def test_an_exploited_flaws_summary_also_reads_its_remedy_from_the_whole_article(monkeypatch):

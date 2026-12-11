@@ -143,7 +143,7 @@ export class Reader extends DurableObject {
   // and one alone has nothing to sync with, so either way the sync ends: the device keeps its read list, and a new sync
   // code later uploads it again. Returns whether the sync carries on.
   async removeSession(hash) {
-    this.sql.exec('DELETE FROM sessions WHERE hash = ?', hash);
+    if (!this.sql.exec('DELETE FROM sessions WHERE hash = ? RETURNING hash', hash).toArray().length) return true;  // already gone: nothing changes
     this.#drop(hash);
     if (this.#count() > 1) { this.#tell('devices'); return true; }
     await this.deleteAll();

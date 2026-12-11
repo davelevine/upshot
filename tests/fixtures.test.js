@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseHTML } from 'linkedom';
-import { dns, readArticle, tidy, extract } from '../extract.mjs';
+import { dns, readArticle, tidy, extract, run } from '../extract.mjs';
+import { keyFor } from '../worker.js';
 
 import { readFeeds, scramble, scramblePage } from './fixtures/fetch.mjs';
 
@@ -106,4 +107,21 @@ test('scramblePage judges a line whole, so links and bold can\u2019t shield the 
 test('scramblePage drops scripts, which can hold the whole article, and scrambles metadata', () => {
   const page = scramblePage(`<html><head><title>A title that is long enough to go</title><meta name="description" content="A description of the story in several real words"><script>{"articleBody":"secret"}</script></head><body><p>${'The real text of the story goes here. '.repeat(3)}</p></body></html>`);
   for (const leak of ['secret', 'description of the story', 'real text', 'long enough']) assert.ok(!page.includes(leak), leak);
+});
+
+test("a timeout keeps a stored article, and a new story's cut-off feed entry is read again next run", async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => { throw Object.assign(new Error('slow'), { name: 'TimeoutError' }); };
+  try {
+    const url = 'https://news.test/a', items = [{ url, title: 'T', publisher: '' }];
+    const feeds = { [url]: '<p>The first paragraph of a long story. Continue reading</p>' };
+    const kv = stored => ({ puts: [], list: async () => stored, get: async () => null, async put(w) { this.puts.push(...w); } });
+    const had = kv(new Map([[await keyFor(url), { reason: 'ok', words: 2000, v: 0 }]]));
+    await run({ items, feeds }, had);
+    assert.deepEqual(had.puts, [], 'the full article stays');
+    const fresh = kv(new Map());
+    await run({ items, feeds }, fresh);
+    assert.equal(fresh.puts.length, 1, 'the excerpt beats a link meanwhile');
+    assert.equal(fresh.puts[0].metadata.v, 0, 'but it is not this version\'s verdict, so the page is tried again');
+  } finally { globalThis.fetch = real; }
 });
