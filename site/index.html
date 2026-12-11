@@ -173,63 +173,81 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .sync-stack button { min-height: 44px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
   .sync-stack .primary { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
   .sync-stack button:disabled { opacity: .6; cursor: default; }
-  /* Settings, after Kagi News's: sections down the left, each section's rows on the right, a row's name over a line on what
-     it does, its control at the right. A phone gets the whole screen, the sections first, then one at a time. */
-  .settings { width: min(920px, calc(100vw - 48px)); height: min(660px, calc(100vh - 64px)); padding: 0; overflow: hidden; }
-  .settings[open] { display: grid; grid-template-columns: 232px 1fr; grid-template-rows: auto 1fr; }
-  .st-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 18px 16px 6px 28px; }
-  .settings .st-head h2 { flex: 1; margin: 0; font-size: 1.375rem; }
+  /* Settings, after Kagi News's window and Apple's grouped settings: sections down the left, each section's title, then
+     groups, each a small label over rows on a card, as the list's stories sit on cards on the page's ground. A row is a
+     name over a line on what it does, its control at the right. One look per control: switches, a segmented control,
+     outlined buttons with a filled one for the main action. A phone gets the whole screen, the sections first. */
+  .settings { width: min(920px, calc(100vw - 48px)); height: min(680px, calc(100vh - 64px)); padding: 0; overflow: hidden; background: var(--bg); }
+  .settings[open] { display: grid; grid-template-columns: 228px 1fr; grid-template-rows: auto 1fr; }
+  .st-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 14px 12px 8px 26px; }
+  .settings .st-head h2 { flex: 1; margin: 0; font-size: 1.25rem; font-weight: 600; }
+  .st-head form { display: flex; }
   .st-back { display: none; }
-  .st-nav { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; }
+  .st-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 16px; }
   .st-nav .chev { display: none; }
-  .st-main { overflow-y: auto; padding: 4px 32px 32px 20px; }
+  .st-main { overflow-y: auto; padding: 0 28px 40px 16px; }
   .st-main:focus { outline: none; }
-  .st-sec { display: flex; align-items: center; gap: 10px; margin: 18px 0 4px; font-size: 1rem; font-weight: 600; }
-  .st-sec + .st-sec, .st-row + .st-sec, .stack-add + .st-sec { margin-top: 28px; }
-  .st-sec svg, .st-row .f-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); }
-  .st-lead { margin: 0 0 6px; color: var(--text-muted); font-size: .875rem; line-height: 1.5; }
-  .st-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; }
+  .st-main > * { max-width: 640px; }  /* a reading measure: a switch stays near what it names */
+  .st-title { margin: 6px 0 16px; font-size: 1.125rem; font-weight: 600; }
+  .st-intro { margin: -6px 0 18px; color: var(--text-muted); font-size: .875rem; line-height: 1.5; }
+  .st-set { margin-bottom: 24px; }
+  .st-label { margin: 0 0 8px 2px; color: var(--text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .st-group { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); overflow: hidden; }
+  .st-pad { padding: 18px; }
+  .st-note { margin: 8px 2px 0; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; }
+  .st-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; }
+  .st-group > .st-row:last-child { border-bottom: 0; }
   button.st-row { cursor: pointer; }
+  button.st-row:focus-visible { outline-offset: -2px; }  /* inside the card, which clips its corners */
+  @media (hover: hover) { button.st-row:hover { background: var(--bg-card-hover); } }
   .st-row > div:first-of-type { flex: 1; min-width: 0; }
   .st-row b { display: block; font-size: .9375rem; font-weight: 500; }
-  .st-row small { display: block; margin-top: 3px; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; }
-  .st-row .f-mark { flex: none; align-self: flex-start; margin-top: 4px; }
-  .st-row.st-sub { padding-left: 28px; }  /* Security's lists, under it */
+  .st-row small { display: block; margin-top: 2px; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; }
+  .st-row .f-mark { flex: none; align-self: flex-start; margin-top: 3px; }
+  .st-row .f-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); }
   .st-row.st-block { display: block; }
-  .st-row > .fmt-themes, .st-row > .format-sizes, .st-row > .st-seg, .st-row > button:not(.switch) { flex: none; }
-  .settings .fmt-themes { justify-content: flex-start; gap: 18px; padding: 0; }
-  .settings .fmt-fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 16px; margin-top: 10px; }
-  .st-seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 999px; overflow: hidden; }
-  .st-seg button { padding: 6px 14px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: .875rem; cursor: pointer; }
-  .st-seg button + button { border-left: 1px solid var(--border-strong); }
-  .st-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
-  .st-row > .st-btn { min-height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
-  .st-row > .st-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
-  .st-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-  .st-chips:empty { display: none; }
-  .settings .stack-add { margin-top: 10px; }
-  .settings .stack-field { position: relative; display: block; }
-  .settings .stack-suggest { position: static; margin-top: 6px; }  /* in place, pushing what's below down: a list over the next field could take a click meant for it */
-  .settings .stack-field input { width: 100%; padding: 9px 12px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: .9375rem; }
-  .settings .stack-field input:focus { border-color: var(--accent); outline: none; }
-  .st-main .about-page { position: static; min-height: 100%; padding: 24px 0; background: none; }
+  .st-row > .fmt-themes, .st-row > .st-seg, .st-row > .st-btn { flex: none; }
+  .settings .fmt-themes { justify-content: flex-start; gap: 14px; padding: 0; }
   .st-faces { display: flex; flex-direction: column; margin-top: 12px; }
-  .st-kind { color: var(--text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-  .settings .st-faces .fmt-fonts { margin-top: 4px; }
+  .st-kind { color: var(--text-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .settings .fmt-fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; margin-top: 4px; }
+  .st-seg { display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); }
+  .st-seg button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: calc(var(--radius-sm) - 2px); background: none; color: var(--text-muted); font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
+  .st-seg button[aria-pressed="true"] { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18), inset 0 0 0 1px var(--border); }
+  .st-seg [data-size="0"] { font-size: .75rem; } .st-seg [data-size="2"] { font-size: 1rem; } .st-seg [data-size="3"] { font-size: 1.125rem; }
+  .st-btn { min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text); font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
+  @media (hover: hover) { .st-btn:hover { background: var(--bg-card-hover); } }
   .st-url { display: block; margin-top: 2px; overflow-wrap: anywhere; user-select: all; }  /* the address, to select where copying isn't allowed */
+  .st-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 16px 0; }
+  .st-chips:empty { display: none; }
+  .settings .stack-add { margin: 12px 16px; }
+  .settings .stack-field { position: relative; display: block; }
+  .settings .stack-field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: .9375rem; }
+  .settings .stack-field input:focus { border-color: var(--accent); outline: none; }
+  .settings .stack-suggest { position: static; margin-top: 8px; box-shadow: none; }  /* in place, pushing what's below down: a list over the next field could take a click meant for it */
+  /* The sync sheet, set as the rest: its buttons the same height and shape as the window's. */
+  .settings .sync .sync-lead { margin-bottom: 14px; }
+  .settings .sync-stack button { min-height: 40px; font-size: .9375rem; }
+  .settings .sync .sync-fine { margin-bottom: 0; }
+  .st-main .about-page { position: static; max-width: none; min-height: 100%; padding: 24px 0; background: none; }
   @media (max-width: 640px) {
     .settings { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; border-radius: 0; }
     .settings[open] { display: flex; flex-direction: column; }
-    .st-head { padding: 10px 8px 10px 8px; border-bottom: 1px solid var(--border); }
-    .settings .st-head h2 { font-size: 1.125rem; text-align: center; }
+    .st-head { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+    .settings .st-head h2 { font-size: 1.0625rem; text-align: center; }
     .st-back { display: inline-flex; }
     .settings[data-view="list"] .st-back { visibility: hidden; }
     .settings[data-view="list"] .st-main, .settings[data-view="pane"] .st-nav { display: none; }
-    .st-nav { padding: 8px; }
+    .st-nav { gap: 0; margin: 16px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); overflow: hidden; }  /* the sections on a card, as each section's rows are */
+    .st-nav .filter-btn { min-height: 52px; padding: 0 14px; border-radius: 0; border-bottom: 1px solid var(--border); }
+    .st-nav .filter-btn:last-child { border-bottom: 0; }
+    .st-row:has(> .fmt-themes) { display: block; }  /* the swatches under the words, which would otherwise wrap a word to a line */
+    .st-row > .fmt-themes { margin-top: 12px; }
     .st-nav .chev { display: block; margin-left: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; color: var(--text-muted); }
-    .st-main { flex: 1; padding: 14px 18px 28px; }
-    .st-main > .st-sec:first-child { display: none; }  /* the header names the section */
+    .st-main { flex: 1; padding: 16px 16px 32px; }
+    .st-main > .st-title { display: none; }  /* the header names the section */
     .settings .fmt-fonts { grid-template-columns: repeat(2, 1fr); }
+    .st-btn, .st-seg button { min-height: 44px; }
     .st-main .about-page { min-height: 70vh; }
   }
   .sync .sync-fine { margin: 14px 0 0; font-size: .8125rem; }
@@ -1146,7 +1164,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   <div class="st-head">
     <button class="icon-btn st-back" id="settings-back" type="button" aria-label="All settings" title="All settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
     <h2 id="settings-title">Settings</h2>
-    <form method="dialog"><button class="icon-btn" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form>
+    <form method="dialog"><button class="icon-btn st-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form>
   </div>
   <nav class="st-nav" id="settings-nav" aria-label="Settings"></nav>
   <div class="st-main" id="settings-main" tabindex="-1"></div>
@@ -1161,7 +1179,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=4384a0d355"></script>
+<script src="/app.js?v=fe59714375"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

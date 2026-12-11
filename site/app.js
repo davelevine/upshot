@@ -3429,37 +3429,46 @@ const READING_ROWS = [
   ['p', 'Load stories ahead', 'The next few unread stories load in the background, so they open at once. Off saves data.'],
 ];
 let settingsAt = 'appearance', feedPublishers = [];
-const stHead = k => { const [, name, icon] = SETTINGS.find(x => x[0] === k); return `<h3 class="st-sec">${icon}${name}</h3>`; };
+const stHead = k => `<h3 class="st-title">${SETTINGS.find(x => x[0] === k)[1]}</h3>`;  // the section's name; the list beside it has the icons
 const switchRow = (attr, on, name, line, mark = '', cls = '') => `<button class="st-row${cls}" type="button" role="switch" ${attr} aria-checked="${on}">${mark}<div><b>${name}</b><small>${line}</small></div><span class="switch" aria-hidden="true"></span></button>`;
 const chipList = (words, kind) => words.map(w => `<span class="stack-chip">${esc(w)}<button type="button" data-unmute="${kind}" data-w="${esc(w)}" aria-label="Unmute ${esc(w)}" title="Unmute ${esc(w)}">×</button></span>`).join('');
 const pickField = (kind, hint) => `<form class="stack-add" data-mute="${kind}"><div class="stack-field"><input type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${hint}" aria-label="${hint}"
   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pick-${kind}"><ul class="stack-suggest" id="pick-${kind}" role="listbox" hidden></ul></div></form>`;
+// A section is its title, then groups: a small label, rows on a card (as the list's stories sit on cards), and a note
+// under it where one is needed, after Apple's grouped settings and Kagi News's labeled groups.
+const group = (label, body, note = '') => `<section class="st-set">${label ? `<h4 class="st-label">${label}</h4>` : ''}<div class="st-group">${body}</div>${note ? `<p class="st-note">${note}</p>` : ''}</section>`;
+const ctlRow = (name, line, control) => `<div class="st-row"><div><b>${name}</b>${line ? `<small>${line}</small>` : ''}</div>${control}</div>`;
+const seg = (label, attr, values, on, text) => `<div class="st-seg" role="group" aria-label="${label}">${values.map(v => `<button type="button" ${attr}="${v}" aria-pressed="${on(v)}"${text(v).label ? ` aria-label="${text(v).label}" title="${text(v).label}"` : ''}>${text(v).html}</button>`).join('')}</div>`;
 function settingsPane(k) {
-  if (k === 'appearance') return stHead(k) + `
-<div class="st-row"><div><b>Theme</b><small>Follows this device, or stays light or dark. Also in a story’s Display options.</small></div><div class="fmt-themes" role="group" aria-label="Theme">${$('fmt-themes').innerHTML}</div></div>
-<div class="st-row st-block"><b>Typeface</b><small>For articles and the Weekly Upshot. Also in a story’s Display options.</small>${FACE_GROUPS.map(([kind, keys]) =>
-  `<div class="st-faces"><span class="st-kind">${kind}</span><div class="fmt-fonts" role="group" aria-label="${kind}">${keys.map(k => $('format-pop').querySelector(`[data-font="${k}"]`).outerHTML).join('')}</div></div>`).join('')}</div>
-<div class="st-row"><div><b>Text size</b><small>Kept on this device.</small></div><div class="format-sizes" role="group" aria-label="Text size">${$('format-pop').querySelector('.format-sizes').innerHTML}</div></div>
-${switchRow('data-st="fluid"', !!fluid, 'Fluid width', 'Articles fill the reader on wider screens. Kept on this device.')}`;
+  if (k === 'appearance') return stHead(k)
+    + group('', ctlRow('Theme', 'Follows this device, or stays light or dark.', `<div class="fmt-themes" role="group" aria-label="Theme">${$('fmt-themes').innerHTML}</div>`))
+    + group('Articles', `<div class="st-row st-block"><b>Typeface</b><small>For articles and the Weekly Upshot.</small>${FACE_GROUPS.map(([kind, keys]) =>
+        `<div class="st-faces"><span class="st-kind">${kind}</span><div class="fmt-fonts" role="group" aria-label="${kind}">${keys.map(f => $('format-pop').querySelector(`[data-font="${f}"]`).outerHTML).join('')}</div></div>`).join('')}</div>`
+      + ctlRow('Text size', '', seg('Text size', 'data-size', [0, 1, 2, 3], n => n === textSize, n => ({ html: 'A', label: SIZES[n][0].toUpperCase() + SIZES[n].slice(1) })))
+      + switchRow('data-st="fluid"', !!fluid, 'Fluid width', 'Articles fill the reader on wider screens.'),
+      'Also in a story’s Display options. Text size and fluid width stay on this device, as they suit its screen.');
   if (k === 'topics') {
-    const row = (c, sub) => switchRow(`data-off="${c}"`, !off.has(c), NAMES[c], TOPIC_LINES[c],
-      `<span class="f-mark" aria-hidden="true">${sub ? MARKS[c] : `<span class="dot" style="--c:var(--cat-${c})"></span>`}</span>`, sub ? ' st-sub' : '');
-    return stHead(k) + '<p class="st-lead">Turn off a topic to leave it out of your lists, Essentials and the Weekly Upshot. Search still finds its stories, marked as hidden.</p>'
-      + Object.keys(CATS).map(c => row(c) + (c === 'security' ? SEC_LISTS.map(l => row(l, true)).join('') : '')).join('');
+    const row = (c, mark) => switchRow(`data-off="${c}"`, !off.has(c), NAMES[c], TOPIC_LINES[c], `<span class="f-mark" aria-hidden="true">${mark}</span>`);
+    return stHead(k) + '<p class="st-intro">Turn off a topic to leave it out of your lists, Essentials and the Weekly Upshot. Search still finds its stories, marked as hidden.</p>'
+      + group('Topics', Object.keys(CATS).map(c => row(c, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join(''))
+      + group('Security’s lists', SEC_LISTS.map(l => row(l, MARKS[l])).join(''), 'Each stays when Security is off.');
   }
-  if (k === 'filters') return `<h3 class="st-sec">${SETTINGS[2][2]}Muted words</h3>
-<p class="st-lead">Stories whose headline has one of these leave your lists. Search still finds them, marked.</p>
-<div class="st-chips" data-chips="word">${chipList(mutedWords, 'word')}</div>${pickField('word', 'Add a word or phrase')}
-<h3 class="st-sec">${SETTINGS[2][2]}Muted publishers</h3>
-<p class="st-lead">Every story from these leaves your lists.</p>
-<div class="st-chips" data-chips="pub">${chipList(mutedPubs, 'pub')}</div>${pickField('pub', 'Add a publisher')}`;
-  if (k === 'reading') return stHead(k)
-    + switchRow('data-st="hideRead"', hideRead, 'Hide read stories', 'Lists show only what you haven’t read. Read later keeps everything.')
-    + READING_ROWS.map(([c, name, line]) => switchRow(`data-read="${c}"`, reads(c), name, line)).join('')
-    + `<div class="st-row"><div><b>Listen speed</b><small>How fast stories and the Weekly Upshot are read aloud. Also in the Listen bar.</small></div><div class="st-seg" role="group" aria-label="Listen speed">${RATES.map(r => `<button type="button" data-rate="${r}" aria-pressed="${r === listenRate}">${r}×</button>`).join('')}</div></div>`;
-  if (k === 'sync') return stHead(k);  // then the sync sheet itself (showSetting moves it in)
-  if (k === 'feeds') return stHead(k) + '<p class="st-lead">Follow Upshot in a feed reader. Exposure has a feed of its own, from its list.</p>'
-    + FEEDS.map(([path, name, line]) => `<div class="st-row"><div><b>${name}</b><small>${line} <span class="st-url">${esc(new URL(path, location.href).href)}</span></small></div><button type="button" class="st-btn" data-feed="${path}">Copy link</button></div>`).join('');
+  if (k === 'filters') return stHead(k)
+    + group('Muted words', `<div class="st-chips" data-chips="word">${chipList(mutedWords, 'word')}</div>${pickField('word', 'Add a word or phrase')}`,
+      'A story whose headline has one of these, as a whole word, leaves your lists. Search still finds it, marked.')
+    + group('Muted publishers', `<div class="st-chips" data-chips="pub">${chipList(mutedPubs, 'pub')}</div>${pickField('pub', 'Add a publisher')}`,
+      'Every story from these leaves your lists.');
+  if (k === 'reading') {
+    const read = c => { const [, name, line] = READING_ROWS.find(x => x[0] === c); return switchRow(`data-read="${c}"`, reads(c), name, line); };
+    return stHead(k)
+      + group('Lists', switchRow('data-st="hideRead"', hideRead, 'Hide read stories', 'Lists show only what you haven’t read. Read later keeps everything.') + read('v'))
+      + group('Reader', read('r') + read('l') + read('p'))
+      + group('Listen', ctlRow('Speed', 'For stories and the Weekly Upshot.', seg('Listen speed', 'data-rate', RATES, r => r === listenRate, r => ({ html: `${r}×` }))), 'Also in the Listen bar.');
+  }
+  if (k === 'sync') return stHead(k) + '<div class="st-set"><div class="st-group st-pad" id="sync-slot"></div></div>';  // the sync sheet goes in (showSetting)
+  if (k === 'feeds') return stHead(k)
+    + group('', FEEDS.map(([path, name, line]) => ctlRow(name, `${line}<span class="st-url">${esc(new URL(path, location.href).href)}</span>`, `<button type="button" class="st-btn" data-feed="${path}">Copy link</button>`)).join(''),
+      'Follow Upshot in a feed reader. Exposure has a feed of its own, from its list.');
   return '';  // About: the colophon, drawn as an element (aboutPage)
 }
 // From the header's button, a phone starts at the list of sections; asked for one (Read later's note, a scanned code), any
@@ -3486,7 +3495,7 @@ function showSetting(k, focus = true) {
   }
   parkSync();
   main.innerHTML = settingsPane(k);
-  if (k === 'sync') { main.append($('sync')); renderSync(); }
+  if (k === 'sync') { $('sync-slot').append($('sync')); renderSync(); }
   if (k === 'about') {
     const page = aboutPage();
     page.querySelector('.c-wrap').insertAdjacentHTML('beforeend', '<p class="c-small"><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub ↗</a></p>');
@@ -3600,7 +3609,7 @@ $('settings').addEventListener('pointerdown', e => { if (e.target.closest('[data
 $('settings').addEventListener('input', e => { if (e.target.matches('[data-mute] input')) showPicks(e.target); });
 $('settings').addEventListener('focusin', e => { if (e.target.matches('[data-mute] input')) showPicks(e.target); });
 $('settings').addEventListener('focusout', e => { if (e.target.matches('[data-mute] input')) { const ul = e.target.closest('[data-mute]').querySelector('ul'); ul.hidden = true; e.target.setAttribute('aria-expanded', 'false'); } });
-$('settings').addEventListener('submit', e => e.preventDefault());
+$('settings').addEventListener('submit', e => { if (e.target.matches('[data-mute]')) e.preventDefault(); });  // a pick list's Enter; the ✕'s method=dialog form still closes
 $('settings').addEventListener('keydown', e => {
   const input = e.target.closest('[data-mute] input');
   if (!input) return;

@@ -5729,7 +5729,7 @@ def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
     open_menu(pg)
     assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "RSS feeds", "About"]
     assert pg.locator("#settings-nav [data-st-go='appearance']").get_attribute("aria-current") == "true"
-    assert pg.locator("#settings-main .st-sec").inner_text() == "Appearance"
+    assert pg.locator("#settings-main .st-title").inner_text() == "Appearance"
     pg.click("#settings-nav [data-st-go='about']")
     assert pg.locator("#settings-main .about-page").inner_text().startswith("The week’s tech news, minus the noise.")
     assert pg.locator("#settings-main .about-page a[href='https://github.com/davelevine/upshot']").count() == 1, "and the source"
@@ -5750,6 +5750,22 @@ def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
     assert until(ph, "document.getElementById('settings').dataset.view === 'list'")
     ph.keyboard.press("Escape")
     assert until(ph, "!document.getElementById('settings').open")
+    assert pg.problems == [] and ph.problems == []
+
+
+def test_settings_closes_from_its_x_on_a_computer_and_a_phone(browser):
+    """The ✕ in Settings' header closes it, wherever it was left: a computer's section, a phone's list or section."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    open_settings(pg, "filters")
+    pg.click("#settings .st-close")
+    assert until(pg, "!document.getElementById('settings').open"), "a computer"
+    ph = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    open_settings(ph)
+    ph.tap("#settings .st-close")
+    assert until(ph, "!document.getElementById('settings').open"), "a phone's list"
+    open_settings(ph, "reading")
+    ph.tap("#settings .st-close")
+    assert until(ph, "!document.getElementById('settings').open"), "a phone's section"
     assert pg.problems == [] and ph.problems == []
 
 
@@ -5893,6 +5909,9 @@ def test_reading_switches_turn_off_what_they_name(browser):
     pg.keyboard.press("Escape")
     pg.evaluate("lastVisit = Date.now() - 36e5; renderItems()")
     assert pg.locator("#items .visit-line").count() == 0, "no last-visit line"
+    fetched.clear()  # from here: what loaded before the switch went off doesn't count
+    pg.evaluate("articles.clear(); prefetchArticles()")
+    pg.locator("a.card").nth(3).hover()  # and a hover, which loads one too
     pg.wait_for_timeout(1500)
     assert fetched == [], "nothing fetched ahead"
     url = pg.evaluate("shown[0].url")
