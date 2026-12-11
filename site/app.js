@@ -1071,8 +1071,7 @@ function setSync(state) {
 // The sheet's first line: when this device last synced, or that Upshot can't be reached, with Try again (syncByHand).
 function syncLead() {
   const err = syncState === 'error', ago = syncedAt ? agoText((Date.now() - syncedAt) / 60e3) : '';
-  $('sync-last').textContent = err ? `Couldn\u2019t reach Upshot${ago ? `. Last synced ${ago}` : ''}.`
-    : `${ago ? `Synced ${ago}. ` : ''}To add a device, generate a sync code.`;
+  $('sync-last').textContent = err ? `Couldn\u2019t reach Upshot${ago ? `. Last synced ${ago}` : ''}.` : ago ? `Synced ${ago}` : 'Syncing';
   if (!err && document.activeElement === $('sync-retry')) $('sync-add-device').focus();  // it worked: the button goes
   $('sync-retry').hidden = !err;
 }
@@ -3405,7 +3404,7 @@ const SETTINGS = [
   ['feeds', 'RSS feeds', '<svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'],
   ['about', 'About', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>'],
 ];
-const FEEDS = [['/rss.xml', 'All stories', 'Every story, as it arrives.'], ['/weekly.xml', 'The Weekly Upshot', 'Each Monday’s edition, whole.'],
+const FEEDS = [['/rss.xml', 'All stories', 'Every story, as it arrives.'], ['/weekly.xml', 'The Weekly Upshot', 'Each Monday’s edition, in full.'],
   ['/essentials.xml', 'Essentials', 'The week’s five picks, each with what to do.'], ['/exploited.xml', 'Exploited', 'Flaws under attack, and supply-chain compromises.']];
 // The typefaces by kind, as a reading app sets them out (Display options lists them in one row).
 const FACE_GROUPS = [['Serif', ['serif', 'literata', 'domaine']], ['Sans serif', ['system', 'atkinson', 'sohne']]];
@@ -3424,9 +3423,9 @@ const TOPIC_LINES = {
 };
 const READING_ROWS = [
   ['r', 'Pick up where you left off', 'A story you leave partway opens at the paragraph you reached, and its audio where it stopped.'],
-  ['l', 'Open links in the reader', 'A link in an article opens here, as an article. Off: it opens the site in a new tab.'],
-  ['v', 'Mark your last visit', 'A line in each list where the stories since your last visit end.'],
-  ['p', 'Load stories ahead', 'The next few unread stories load in the background, so they open at once. Off saves data.'],
+  ['l', 'Open links in the reader', 'Links in an article open in Upshot’s reader. When this is off, they open in a new tab.'],
+  ['v', 'Mark your last visit', 'Draws a line under the stories that arrived since your last visit.'],
+  ['p', 'Load stories ahead', 'The next few unread stories load in the background, so they open instantly. Turn this off to save data.'],
 ];
 let settingsAt = 'appearance', feedPublishers = [];
 const stHead = k => `<h3 class="st-title">${SETTINGS.find(x => x[0] === k)[1]}</h3>`;  // the section's name; the list beside it has the icons
@@ -3444,31 +3443,30 @@ function settingsPane(k) {
     + group('', ctlRow('Theme', 'Follows this device, or stays light or dark.', `<div class="fmt-themes" role="group" aria-label="Theme">${$('fmt-themes').innerHTML}</div>`))
     + group('Articles', `<div class="st-row st-block"><b>Typeface</b><small>For articles and the Weekly Upshot.</small>${FACE_GROUPS.map(([kind, keys]) =>
         `<div class="st-faces"><span class="st-kind">${kind}</span><div class="fmt-fonts" role="group" aria-label="${kind}">${keys.map(f => $('format-pop').querySelector(`[data-font="${f}"]`).outerHTML).join('')}</div></div>`).join('')}</div>`
-      + ctlRow('Text size', '', seg('Text size', 'data-size', [0, 1, 2, 3], n => n === textSize, n => ({ html: 'A', label: SIZES[n][0].toUpperCase() + SIZES[n].slice(1) })))
-      + switchRow('data-st="fluid"', !!fluid, 'Fluid width', 'Articles fill the reader on wider screens.'),
-      'Also in a story’s Display options. Text size and fluid width stay on this device, as they suit its screen.');
+      + ctlRow('Text size', 'Applies to this device only.', seg('Text size', 'data-size', [0, 1, 2, 3], n => n === textSize, n => ({ html: 'A', label: SIZES[n][0].toUpperCase() + SIZES[n].slice(1) })))
+      + switchRow('data-st="fluid"', !!fluid, 'Fluid width', 'Articles fill the reader on wider screens. Applies to this device only.'));
   if (k === 'topics') {
     const row = (c, mark) => switchRow(`data-off="${c}"`, !off.has(c), NAMES[c], TOPIC_LINES[c], `<span class="f-mark" aria-hidden="true">${mark}</span>`);
     return stHead(k) + '<p class="st-intro">Turn off a topic to leave it out of your lists, Essentials and the Weekly Upshot. Search still finds its stories, marked as hidden.</p>'
       + group('Topics', Object.keys(CATS).map(c => row(c, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join(''))
-      + group('Security’s lists', SEC_LISTS.map(l => row(l, MARKS[l])).join(''), 'Each stays when Security is off.');
+      + group('Security’s lists', SEC_LISTS.map(l => row(l, MARKS[l])).join(''), 'These stay in the sidebar when Security is off.');
   }
   if (k === 'filters') return stHead(k)
     + group('Muted words', `<div class="st-chips" data-chips="word">${chipList(mutedWords, 'word')}</div>${pickField('word', 'Add a word or phrase')}`,
-      'A story whose headline has one of these, as a whole word, leaves your lists. Search still finds it, marked.')
+      'Stories with these words in the headline leave your lists. Search still finds them, marked as muted.')
     + group('Muted publishers', `<div class="st-chips" data-chips="pub">${chipList(mutedPubs, 'pub')}</div>${pickField('pub', 'Add a publisher')}`,
-      'Every story from these leaves your lists.');
+      'Stories from these publishers leave your lists. Search still finds them, marked as muted.');
   if (k === 'reading') {
     const read = c => { const [, name, line] = READING_ROWS.find(x => x[0] === c); return switchRow(`data-read="${c}"`, reads(c), name, line); };
     return stHead(k)
       + group('Lists', switchRow('data-st="hideRead"', hideRead, 'Hide read stories', 'Lists show only what you haven’t read. Read later keeps everything.') + read('v'))
       + group('Reader', read('r') + read('l') + read('p'))
-      + group('Listen', ctlRow('Speed', 'For stories and the Weekly Upshot.', seg('Listen speed', 'data-rate', RATES, r => r === listenRate, r => ({ html: `${r}×` }))), 'Also in the Listen bar.');
+      + group('Listen', ctlRow('Speed', 'How fast stories and the Weekly Upshot are read aloud.', seg('Listen speed', 'data-rate', RATES, r => r === listenRate, r => ({ html: `${r}×` }))));
   }
-  if (k === 'sync') return stHead(k) + '<div class="st-set"><div class="st-group st-pad" id="sync-slot"></div></div>';  // the sync sheet goes in (showSetting)
+  if (k === 'sync') return stHead(k) + '<div id="sync-slot"></div>';  // the sync sheet goes in (showSetting), with groups of its own
   if (k === 'feeds') return stHead(k)
-    + group('', FEEDS.map(([path, name, line]) => ctlRow(name, `${line}<span class="st-url">${esc(new URL(path, location.href).href)}</span>`, `<button type="button" class="st-btn" data-feed="${path}">Copy link</button>`)).join(''),
-      'Follow Upshot in a feed reader. Exposure has a feed of its own, from its list.');
+    + group('', FEEDS.map(([path, name, line]) => ctlRow(name, line, `<button type="button" class="st-btn" data-feed="${path}">Copy link</button>`)).join(''),
+      'Add these to a feed reader to follow Upshot there. Exposure has its own feed, linked from its list.');
   return '';  // About: the colophon, drawn as an element (aboutPage)
 }
 // From the header's button, a phone starts at the list of sections; asked for one (Read later's note, a scanned code), any
@@ -3602,7 +3600,11 @@ $('settings').addEventListener('click', e => {
   const li = t.closest('[data-mute] li[data-v]'); if (li) return pickMute(li.closest('[data-mute]').dataset.mute, li.dataset.v);
   const fd = t.closest('[data-feed]'); if (fd) {
     const url = new URL(fd.dataset.feed, location.href).href;
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => say('Copy the feed link from its row'));
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => {
+      const row = fd.closest('.st-row');  // the browser won't: the link in a field under its name, selected, to copy by hand
+      if (!row.querySelector('.st-url')) row.querySelector('div').insertAdjacentHTML('beforeend', `<input class="st-url" readonly aria-label="${esc(row.querySelector('b').textContent)} feed link" value="${esc(url)}">`);
+      const f = row.querySelector('.st-url'); f.focus(); f.select(); say('Copy the feed link from the field');
+    });
   }
 });
 $('settings').addEventListener('pointerdown', e => { if (e.target.closest('[data-mute] li')) e.preventDefault(); });  // the field keeps focus

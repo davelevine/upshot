@@ -268,7 +268,6 @@ def test_phone_settings_button(browser):
     pg.tap("#settings-nav [data-st-go='feeds']")
     rows = pg.locator("#settings-main [data-feed]")
     assert rows.evaluate_all("bs => bs.map(b => b.dataset.feed)") == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"]
-    assert pg.locator("#settings-main .st-url").first.inner_text().endswith("/rss.xml")
     pg.tap("#settings-back")
     pg.keyboard.press("Escape")
     assert until(pg, "!document.getElementById('settings').open")
@@ -284,6 +283,11 @@ def test_rss_feeds_in_settings(browser):
     pg.click("#settings-main [data-feed='/weekly.xml']")
     assert until(pg, "document.getElementById('status').textContent === 'Feed link copied'")
     assert pg.evaluate("navigator.clipboard.readText()").endswith("/weekly.xml")
+    assert "http" not in pg.inner_text("#settings-main"), "no addresses written out"
+    pg.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); }")  # a browser that won't
+    pg.click("#settings-main [data-feed='/exploited.xml']")
+    field = pg.locator("#settings-main .st-url")
+    assert until(pg, "document.activeElement?.classList.contains('st-url')") and field.input_value().endswith("/exploited.xml"), "the link in a field, selected"
     assert pg.problems == []
 
 
@@ -4015,7 +4019,7 @@ def test_the_sheet_says_when_upshot_cant_be_reached_and_tries_again(browser):
     a.unroute("**/api/sync")
     a.click("#sync-retry")
     assert until(a, "syncState === 'ok' && document.getElementById('sync-retry').hidden")
-    assert a.inner_text("#sync-last") == "Synced just now. To add a device, generate a sync code."
+    assert a.inner_text("#sync-last") == "Synced just now"
     assert a.evaluate("document.activeElement.id") == "sync-add-device"
     assert a.evaluate("!document.getElementById('menu-btn').classList.contains('sync-error')")
     # The blocked requests are logged as failed loads, as they would be offline; nothing else may be.
