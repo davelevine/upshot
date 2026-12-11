@@ -181,6 +181,7 @@ def to_topics(pg):
 def open_menu(pg):
     """Settings, from the header's button (or as it is, if it's open). A phone's button is the topics', so from a list the
     chevron goes there first."""
+    until(pg, "!document.getElementById('settings').classList.contains('closing')")  # one on its way out finishes first
     if pg.evaluate("document.getElementById('settings').open"):
         return
     if pg.evaluate("matchMedia('(max-width: 640px)').matches"):
@@ -1398,7 +1399,7 @@ def test_hide_read_stories_from_settings(browser):
     assert not pg.evaluate("hideRead") and note.is_hidden() and pg.evaluate("t => shown.length === items.filter(i => cat(i.category) === t).length", topic)
     open_settings(pg, "reading")
     switch.click()
-    pg.keyboard.press("Escape")
+    close_settings(pg)
     pg.evaluate("u => { openReader(items.find(i => i.url === u)); toggleLater(); }", urls[0])
     pg.keyboard.press("Escape")
     wait_until_closed(pg)
@@ -3822,8 +3823,9 @@ def join(pg, code):
 def close_settings(pg):
     """Esc until Settings closes: a phone's section goes back to the list of sections first."""
     for _ in range(2):
-        if pg.evaluate("document.getElementById('settings').open"):
+        if pg.evaluate("document.getElementById('settings').open && !document.getElementById('settings').classList.contains('closing')"):
             pg.keyboard.press("Escape")
+            until(pg, "document.getElementById('settings').dataset.view === 'list' || document.getElementById('settings').classList.contains('closing') || !document.getElementById('settings').open", timeout=1000)
     assert until(pg, "!document.getElementById('settings').open")
 
 
@@ -5744,7 +5746,7 @@ def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
     open_settings(ph)
     assert ph.locator("#settings-nav").is_visible() and ph.locator("#settings-main").is_hidden()
     ph.click("#settings-nav [data-st-go='reading']")
-    assert ph.locator("#settings-title").inner_text() == "Reading" and ph.locator("#settings-nav").is_hidden()
+    assert ph.locator("#settings-title").inner_text() == "Reading" and until(ph, "getComputedStyle(document.getElementById('settings-nav')).visibility === 'hidden'"), "slid away"
     assert ph.locator("#settings-main [data-read]").count() == 4
     ph.keyboard.press("Escape")  # back to the sections first
     assert until(ph, "document.getElementById('settings').dataset.view === 'list'") and ph.evaluate("document.getElementById('settings').open")
@@ -5763,6 +5765,10 @@ def test_settings_closes_from_its_x_on_a_computer_and_a_phone(browser):
     open_settings(pg, "filters")
     pg.click("#settings .st-close")
     assert until(pg, "!document.getElementById('settings').open"), "a computer"
+    pg.click("#menu-btn")  # and open again, it stays open: a close mustn't leave anything behind to close it later
+    pg.wait_for_timeout(700)
+    assert pg.evaluate("document.getElementById('settings').open"), "reopened, and still open"
+    close_settings(pg)
     ph = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     open_settings(ph)
     ph.tap("#settings .st-close")

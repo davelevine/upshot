@@ -1358,7 +1358,9 @@ async function joinWithCode() {
 }
 // Opening the sheet in a tab that hasn't heard this browser is syncing (joined in another tab while this one was frozen in
 // the background) catches up first, so it never offers to start a sync this browser already has.
-const openSheet = () => { openSettings('sync'); if (!syncOn && maySync()) syncNow().then(() => { if (syncOn && syncViewName === 'out') renderSync(); }); };
+const openSheet = () => openSettings('sync');
+// The sheet showing (Settings › Sync, however it's reached) in a tab that hasn't heard this browser syncs catches up first.
+const catchUp = () => { if (!syncOn && maySync()) syncNow().then(() => { if (syncOn && syncViewName === 'out') renderSync(); }); };
 $('items').addEventListener('click', e => { if (e.target.closest('.later-note button')) openSheet(); });  // Read later's note, without sync
 setInterval(() => { if (syncOn && !document.hidden) showSync(); }, 60e3);  // "Synced 3m ago" stays true
 $('sync').addEventListener('click', e => {
@@ -3205,7 +3207,7 @@ const onBackdrop = (d, e) => { const r = d.getBoundingClientRect(); return e.tar
 document.querySelectorAll('dialog').forEach(d => {
   let pressed = false;
   d.addEventListener('pointerdown', e => { pressed = onBackdrop(d, e); });
-  d.addEventListener('click', e => { if (pressed && onBackdrop(d, e)) d.close(); });
+  d.addEventListener('click', e => { if (pressed && onBackdrop(d, e)) d === $('settings') ? closeSettings() : d.close(); });
 });
 $('palette-close').addEventListener('click', () => $('palette').close());
 document.addEventListener('auxclick', e => { const a = e.target.closest('a.card'); if (a && e.button === 1) markRead(a.getAttribute('href')); });
@@ -3488,12 +3490,12 @@ function showSetting(k, focus = true) {
   for (const b of $('settings-nav').children) { const on = b.dataset.stGo === k; b.classList.toggle('active', on); b.setAttribute('aria-current', on ? 'true' : 'false'); }
   const main = $('settings-main');
   if (shown) {
-    if (phone.matches) { $('settings').dataset.view = 'pane'; $('settings-title').textContent = SETTINGS.find(x => x[0] === k)[1]; }
+    if (phone.matches) { $('settings').dataset.view = 'pane'; retitle(SETTINGS.find(x => x[0] === k)[1]); }
     return;
   }
   parkSync();
   main.innerHTML = settingsPane(k);
-  if (k === 'sync') { $('sync-slot').append($('sync')); renderSync(); }
+  if (k === 'sync') { $('sync-slot').append($('sync')); renderSync(); catchUp(); }
   if (k === 'about') {
     const page = aboutPage();
     page.querySelector('.c-wrap').insertAdjacentHTML('beforeend', '<p class="c-small"><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub ↗</a></p>');
@@ -3501,12 +3503,15 @@ function showSetting(k, focus = true) {
   }
   main.scrollTop = 0;
   drawSettings();
-  if (phone.matches) { $('settings').dataset.view = 'pane'; $('settings-title').textContent = SETTINGS.find(x => x[0] === k)[1]; }
+  if (!phone.matches && $('settings').open) main.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.25, .6, .25, 1)' });
+  if (phone.matches) { $('settings').dataset.view = 'pane'; retitle(SETTINGS.find(x => x[0] === k)[1]); }
   if (focus && k !== 'sync') (phone.matches ? main : $('settings-nav').querySelector('.active')).focus({ preventScroll: true });  // the sync sheet places its own
 }
 // The sync sheet back to its parking place, out of the way of a section redrawn over it.
 const parkSync = () => { clearTimeout(linkTimer); if ($('sync').parentNode !== $('sync-park')) $('sync-park').append($('sync')); };
-const settingsList = () => { $('settings').dataset.view = 'list'; $('settings-title').textContent = 'Settings'; $('settings-nav').querySelector(`[data-st-go="${settingsAt}"]`)?.focus(); };
+// A phone's header names where it is: the new name fades in as the page slides, as the app's header does.
+const retitle = name => { const h = $('settings-title'); if (h.textContent === name) return; h.textContent = name; h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease' }); };
+const settingsList = () => { $('settings').dataset.view = 'list'; retitle('Settings'); $('settings-nav').querySelector(`[data-st-go="${settingsAt}"]`)?.focus(); };
 // The controls showing take the current values, whichever place changed them.
 function drawSettings() {
   const main = $('settings-main');
@@ -3585,6 +3590,20 @@ function pickMute(kind, v) {
 }
 $('menu-btn').onclick = () => openSettings();
 $('settings-back').onclick = settingsList;
+// Closing plays the way out (a fade, or on a phone the page sliding back right), then closes: the ✕, Esc and the backdrop
+// all come here. A browser that runs no animation closes at once.
+function closeSettings() {
+  const d = $('settings');
+  if (!d.open || d.classList.contains('closing')) return;
+  d.classList.add('closing');
+  // Whichever comes first, the way out ending or a timer in case none runs, closes it and cancels the other: a listener left
+  // behind would close the window the next time it finished opening.
+  const ended = e => { if (e.target === d) done(); };
+  const done = () => { clearTimeout(t); d.removeEventListener('animationend', ended); if (!d.classList.contains('closing')) return; d.classList.remove('closing'); d.close(); };
+  const t = setTimeout(done, 500);
+  d.addEventListener('animationend', ended);
+}
+$('settings-close').onclick = closeSettings;
 $('settings').addEventListener('close', () => { parkSync(); $('settings-main').replaceChildren(); });
 $('settings').addEventListener('click', e => {
   const t = e.target;
@@ -3632,7 +3651,7 @@ $('settings').addEventListener('keydown', e => {
   }
 });
 // Esc in a phone's section goes back to the list of sections first, as its back arrow does.
-$('settings').addEventListener('cancel', e => { if (phone.matches && $('settings').dataset.view === 'pane') { e.preventDefault(); settingsList(); } });
+$('settings').addEventListener('cancel', e => { e.preventDefault(); phone.matches && $('settings').dataset.view === 'pane' ? settingsList() : closeSettings(); });
 
 // ---- Newcomers ----------------------------------------------------------------------------------------------------------
 // A first visit's welcome: the empty reader pane shows it in place of the mark, and a phone shows it as a sheet, until a
