@@ -979,6 +979,7 @@ function signedIn(joined = false) {
   // Joining takes the sync's preferences, so a new device looks like the others; the first device's go in, older than any change.
   if (joined) { prefAt = {}; prefsPending = new Set(); } else { for (const k in PREFS) prefAt[k] ??= 1; prefsPending = new Set(Object.keys(PREFS)); }
   savePrefs();
+  if (joined) stackAt = 0;  // so the sync's stack wins the first answer, however recent this one's edit
   stackPending = !joined && stack.length > 0; saveStack();  // likewise the stack: a new device takes the sync's, unless it has none (syncNow)
   takeSince = joined; joined ? localStorage.setItem('syncTakeSince', 1) : localStorage.removeItem('syncTakeSince');  // stored: another tab, or a reload, mustn't send the old cutoff either
   disconnectLive(); setTimeout(connectLive);  // a new session: its own connection, once the cookie is set
@@ -2390,7 +2391,7 @@ const cveFonts = () => {
 // A story's CVE pages, fetched as it opens: a click on one then draws at once.
 const prefetchCves = i => { const ids = (i.cves || []).filter(id => cveInfo[id]); if (ids.length) { ids.forEach(cvePage); cveFonts(); } };
 const CVE_GROUPS = { exploitation: 'Exploitation', advisories: 'Advisories and fixes', scores: 'Scores', coverage: 'Coverage', record: 'CVE record' };
-let cveLit = new Set(JSON.parse(localStorage.getItem('cveHighlight') || 'null') || ['exploitation', 'advisories', 'scores']);
+let cveLit = new Set(stored('cveHighlight', null) || ['exploitation', 'advisories', 'scores']);
 const cveDay = at => new Date(at.length === 10 ? `${at}T12:00:00Z` : at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: at.length === 10 ? 'UTC' : tz });
 const cveShort = day => cveDay(day).replace(new RegExp(`, ${isoDay().slice(0, 4)}$`), '');  // this year's dates without the year
 const cveWhen = e => (e.notime || e.at.length === 10 ? cveDay(e.at.slice(0, 10))
@@ -2636,7 +2637,7 @@ function lastEvent(id) {
   for (const o of storiesOn(id)) evs.push({ g: 'coverage', t: `${o.publisher}: ${o.title}`, at: o.published || o.added || `${o.date}T12:00:00Z` });
   return evs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || null;
 }
-const sinceText = at => age({ date: at.slice(0, 10), published: at });
+const sinceText = at => age({ date: at.length === 10 ? at : isoDay(new Date(at)), published: at });
 function trackedRow(id) {
   const c = cveInfo[id] || {}, facts = [c.cvss && `CVSS ${Number(c.cvss.score).toFixed(1)} ${c.cvss.severity}`, c.epss && `EPSS ${pct(c.epss.score)}`, c.kev && 'On CISA’s KEV list'].filter(Boolean);
   const last = lastEvent(id), mine = (c.sys || []).some(sysInStack);
