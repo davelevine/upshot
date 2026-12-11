@@ -597,6 +597,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     .shell { overflow-x: clip; }
     .side { position: fixed; inset: 52px 0 0; z-index: 1; height: auto; align-self: stretch;  /* desktop's start would shrink it to its content */ padding: 0; border: 0; overflow-y: auto; }
     body.reading .side { transform: none; }  /* its search sits in the header; the list moving aside under a story is enough */
+    body:has(#stale:not([hidden])) .side { bottom: calc(56px + env(safe-area-inset-bottom)); }  /* ends above the late bar, so it covers no topic */
     .side > nav { transform: translateX(calc(-25% * (1 - var(--pd, 0)))); transition: transform var(--slide) var(--ease); }
     body.home .side > nav { transform: translateX(calc(-25% * (1 - var(--pd, 1)))); }
     .col { position: relative; z-index: 2; min-height: calc(100dvh - 52px); background: var(--bg); box-shadow: -12px 0 24px rgba(0, 0, 0, .18);
