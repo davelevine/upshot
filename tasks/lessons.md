@@ -625,3 +625,12 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 - Every git/gh Bash call is one command: no `cd … &&` before it, nothing after a heredoc's closing `EOF`.
 - When a git/gh call is denied, fix the chaining and retry at once. Don't report it or ask.
 - Run `git status -sb` before committing, and create branches with `--no-track`, pushing with `git push -u origin <name>`.
+
+## 2026-12-11 — Test the control a reader clicks, not only its shortcut
+
+**Mistake:** Settings' ✕ did nothing on any device, and shipped. A `submit` listener on the dialog, added so the pick lists' Enter wouldn't submit, also swallowed the ✕'s `method="dialog"` form. Every Settings test closed the window with `Esc`, so none clicked the ✕.
+
+**Rules:**
+- A new window or menu gets a test that closes it the way a reader would: its visible close button, on a computer and a phone, as well as `Esc`.
+- A listener on a container that cancels a default (`submit`, `click`, `keydown`) is scoped to the elements it's for, never the whole container.
+- Before calling UI work done, click through it by hand in the browser: every visible button in it, once.
