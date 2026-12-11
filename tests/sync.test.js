@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import site from '../worker.js';
-import { account, deviceLabel, readCookie, validLater, validMarks, validPrefs, validStack } from '../sync/account.js';
+import { account, deviceLabel, readCookie, validLater, validMarks, validMute, validPrefs, validStack } from '../sync/account.js';
 
 const worker = { fetch: account };  // the upshot-sync Worker's handler
 
@@ -166,6 +166,14 @@ test('validStack takes a list of up to 50 short terms with when, and a body with
   assert.ok(validStack([['Fortinet', 'Linux kernel', 'PHP'], Date.now()]));
   for (const bad of [null, [], [['PHP']], [['PHP'], 1, 1], ['PHP', 1], [['PHP'], -1], [['PHP'], 1.5], [[''], 1], [['   '], 1],
     [[1], 1], [['x'.repeat(81)], 1], [Array.from({ length: 51 }, (_, i) => `t${i}`), 1]]) assert.equal(validStack(bad), false, JSON.stringify(bad));
+});
+
+test('validMute takes muted words and publishers, up to 50 short ones each, with when, and a body without them', () => {
+  assert.ok(validMute(undefined), 'a page from before mutes');
+  assert.ok(validMute([[], [], 1]), 'nothing muted');
+  assert.ok(validMute([['crypto', 'earnings call'], ['Example Daily'], Date.now()]));
+  for (const bad of [null, [], [['crypto'], 1], [['crypto'], [], 1, 1], ['crypto', [], 1], [[''], [], 1], [[], ['  '], 1], [[1], [], 1],
+    [['x'.repeat(81)], [], 1], [[], [], -1], [Array.from({ length: 51 }, (_, i) => `w${i}`), [], 1]]) assert.equal(validMute(bad), false, JSON.stringify(bad));
 });
 
 test('validStack takes exclusions and signals with the terms, and the shape from before them', () => {
