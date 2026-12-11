@@ -2307,8 +2307,8 @@ def test_listen_plays_the_storys_audio(browser):
     pg.evaluate("player.play()")  # a media key or the lock screen's Play after Stop
     pg.wait_for_timeout(500)
     assert pg.evaluate("player.paused") and bar.is_hidden(), "no audio without its bar"
-    pg.keyboard.press("l")  # and plays again from the top
-    assert until(pg, "!player.paused") and pg.evaluate("player.currentTime") < 2
+    pg.keyboard.press("l")  # and plays again where it stopped, a few seconds back (test_listen_resumes_where_it_stopped)
+    assert until(pg, "!player.paused") and pg.evaluate("player.currentTime") > 30
     pg.keyboard.press("j")  # another story stops it, and has no audio, so no button
     assert until(pg, "player.paused && document.getElementById('listen-bar').hidden")
     assert until(pg, "document.getElementById('reader-listen').hidden")
@@ -2319,6 +2319,72 @@ def test_listen_plays_the_storys_audio(browser):
     pg.keyboard.press("Escape")  # and so does closing it
     wait_until_closed(pg)
     assert playing(pg) is False and bar.is_hidden()
+    assert pg.problems == []
+
+
+def test_listen_resumes_where_it_stopped(browser):
+    """Stopped partway, a story's audio starts again three seconds before where it stopped, after a reload too; heard to
+    the end, or stopped in its first seconds, it starts from the top."""
+    [url] = with_upshot()
+    pg = open_site(browser, audio={url: timed(32)}, viewport={"width": 1440, "height": 900})
+    pg.locator(f"a.card[href='{url}']").click()
+    btn = pg.locator("#reader-listen")
+    btn.wait_for()
+    btn.click()
+    assert until(pg, "!player.paused")
+    pg.evaluate("player.currentTime = 40")
+    pg.click("#listen-stop")
+    assert until(pg, "player.paused") and pg.evaluate("u => JSON.parse(localStorage.getItem('heardAt'))[u]", url) == 40
+    pg.reload()
+    enter_list(pg)
+    pg.locator(f"a.card[href='{url}']").click()
+    btn.wait_for()
+    btn.click()
+    assert until(pg, "!player.paused && player.currentTime >= 37 && player.currentTime < 39"), pg.evaluate("player.currentTime")
+    pg.evaluate("player.currentTime = 63.5")  # to the end: done with, so the next listen starts over
+    assert until(pg, "document.getElementById('listen-bar').hidden")
+    assert pg.evaluate("u => (JSON.parse(localStorage.getItem('heardAt')) || {})[u]", url) is None
+    btn.click()
+    assert until(pg, "!player.paused") and pg.evaluate("player.currentTime") < 2
+    pg.click("#listen-stop")  # in its first seconds: nothing kept
+    assert pg.evaluate("u => (JSON.parse(localStorage.getItem('heardAt')) || {})[u]", url) is None
+    assert pg.problems == []
+
+
+def test_reader_opens_a_story_where_it_was_left(browser):
+    """A story scrolled partway opens again at the paragraph that was at the top of the view, after a reload too. Scrolled
+    back to the top, it opens at the top; a story never scrolled opens at the top."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 700})
+    urls = pg.evaluate("shown.slice(0, 2).map(i => i.url)")
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    left = "u => (JSON.parse(localStorage.getItem('readAt')) || {})[u]"
+
+    def open_story(u):
+        pg.locator(f'a.card[href="{u}"]').click()
+        pg.wait_for_selector("#reader-body iframe:not(.loading)")
+
+    def opens_at_paragraph_10():  # the first paragraph still in view, once the frame has had the page's message
+        first = "m => [...m.querySelectorAll('p')].find(p => p.getBoundingClientRect().bottom > 0)?.textContent || ''"
+        for _ in range(30):
+            if frame.locator("main").evaluate(first).startswith("Paragraph 10 "):
+                return True
+            pg.wait_for_timeout(100)
+        return False
+
+    open_story(urls[0])
+    frame.locator("main p", has_text="Paragraph 10 ").evaluate("p => p.scrollIntoView({ block: 'start' })")
+    assert until(pg, left, urls[0]), "noted once scrolling stops"
+    open_story(urls[1])
+    pg.wait_for_timeout(500)
+    assert frame_scroll(pg) == 0, "another story opens at its top"
+    open_story(urls[0])
+    assert opens_at_paragraph_10()
+    pg.reload()
+    enter_list(pg)
+    open_story(urls[0])
+    assert opens_at_paragraph_10(), "after a reload"
+    frame.locator("main").evaluate("() => scrollTo(0, 0)")
+    assert until(pg, f"u => !({left})(u)", urls[0]), "back at the top: nothing to resume"
     assert pg.problems == []
 
 
