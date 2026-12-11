@@ -485,7 +485,9 @@ export async function readArticle(item, body) {
   if (feed && HAS_IMG.test(feed.content)) return feed;
   const page = await readPage(item.url);
   if (feed) return page.reason === 'ok' && HAS_IMG.test(page.content) && allText(page.content).length >= .9 * allText(feed.content).length ? page : feed;
-  return page.reason === 'ok' || !body ? page : fromFeed(item, body);  // a page that can't be read: even a cut-off entry beats a link
+  if (page.reason === 'ok' || !body) return page;
+  // A page that can't be read: even a cut-off entry beats a link. A timeout isn't a verdict, so the page is tried again.
+  return { ...fromFeed(item, body), ...(TRANSIENT.includes(page.reason) && { retry: true }) };
 }
 
 export function kvClient({ CF_API_TOKEN, CF_ACCOUNT_ID, CF_KV_NAMESPACE_ID }) {
@@ -554,7 +556,7 @@ export async function run({ items, feeds = {}, textFor = [] }, kv) {
       if (TRANSIENT.includes(record.reason)) continue;
       const key = keys.get(item.url);
       const had = stored.get(key);
-      if (had?.reason === 'ok' && record.reason !== 'ok') continue;  // a block on the redo mustn't cost a good article
+      if (had?.reason === 'ok' && (record.reason !== 'ok' || record.retry)) continue;  // a block or timeout on the redo mustn't cost a good article
       const n = record.content ? visibleWords(record.content) : 0;
       words[item.url] = n;
       if (record.reason === 'ok' && wantText.has(item.url)) texts[item.url] = plainText(record.content);
@@ -564,7 +566,7 @@ export async function run({ items, feeds = {}, textFor = [] }, kv) {
         if (other && other !== key) delete record.lead;
         else usedLeads.set(record.lead.src, key);
       }
-      entries.push({ key, value: JSON.stringify(record), expiration_ttl: TTL, metadata: { reason: record.reason, words: n, v: VERSION, ...(record.lead && { lead: record.lead.src }) } });
+      entries.push({ key, value: JSON.stringify(record), expiration_ttl: TTL, metadata: { reason: record.reason, words: n, v: record.retry ? 0 : VERSION, ...(record.lead && { lead: record.lead.src }) } });
     }
   }));
   // Text for stories that want a TL;DR and weren't read this run: from their stored article.
