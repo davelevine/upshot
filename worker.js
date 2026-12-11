@@ -185,7 +185,7 @@ async function withOgVersion(res, env, url) {
       .then(r => (r.ok && r.headers.get('ETag')) || null).catch(() => null));
   }
   const etag = await ogTags.get(env.ASSETS);
-  if (!etag) return res;
+  if (!etag) { ogTags.delete(env.ASSETS); return res; }  // asked again next page: a failed check mustn't stick
   return new HTMLRewriter()
     .on('meta[property="og:image"]', { element: el => el.setAttribute('content', ogVersioned(el.getAttribute('content'), etag)) })
     .transform(res);
