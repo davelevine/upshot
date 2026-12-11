@@ -100,7 +100,7 @@ def open_site(browser, patch=None, url=None, init=None, audio=None, lead=f'<img 
     pg = ctx.new_page()
     pg.problems = []
     pg.on("pageerror", lambda e: pg.problems.append(f"page error: {e}"))
-    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}") if m.type == "error" else None)
+    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}" + (f" ({m.location['url']})" if m.location.get("url") else "")) if m.type == "error" else None)
 
     def stub(route):
         url = urllib.parse.parse_qs(urllib.parse.urlsplit(route.request.url).query)["url"][0]
@@ -3440,7 +3440,7 @@ def first_visit(browser, generated_at):
     pg = ctx.new_page()
     pg.problems = []
     pg.on("pageerror", lambda e: pg.problems.append(f"page error: {e}"))
-    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}") if m.type == "error" else None)
+    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}" + (f" ({m.location['url']})" if m.location.get("url") else "")) if m.type == "error" else None)
     pg.goto(URL)
     enter_list(pg)
     return pg
@@ -5112,7 +5112,7 @@ def newcomer(browser, **context):
     pg = ctx.new_page()
     pg.problems = []
     pg.on("pageerror", lambda e: pg.problems.append(f"page error: {e}"))
-    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}") if m.type == "error" else None)
+    pg.on("console", lambda m: pg.problems.append(f"console: {m.text}" + (f" ({m.location['url']})" if m.location.get("url") else "")) if m.type == "error" else None)
     pg.goto(URL)
     pg.wait_for_selector("a.card", state="attached")
     return pg
@@ -5515,6 +5515,14 @@ SW = open(os.path.join(os.path.dirname(__file__), "..", "site", "sw.js")).read()
 ARTICLE_CACHE = "upshot-articles-" + re.search(r"^const VERSION = (\d+);", SW, re.M)[1]  # sw.js's ARTICLES
 assert "ARTICLES = `upshot-articles-${VERSION}`" in SW
 KEPT_ARTICLES = f"async () => (await (await caches.open('{ARTICLE_CACHE}')).keys()).map(k => new URL(k.url).searchParams.get('url'))"
+# Whether every font and versioned script the page loaded is kept. On a first visit they load before the worker takes over,
+# and it keeps them afterward, one at a time (sw.js, `warm`): gone offline before that's done, the reload can't load them.
+KEPT_SHELL = """async () => {
+  const want = performance.getEntriesByType('resource').map(e => e.name)
+    .filter(u => u.startsWith(location.origin) && (u.includes('/fonts/licensed/') || /[?&]v=/.test(u)));
+  for (const u of want) if (!(await caches.match(u))) return false;
+  return true;
+}"""
 
 
 def test_offline_reading(browser):
@@ -5540,6 +5548,7 @@ def test_offline_reading(browser):
     assert pg.get_attribute("#reader-later", "aria-pressed") == "true"
     assert until(pg, f"({KEPT_ARTICLES})().then(k => k.includes({json.dumps(urls['a'])}) && k.includes({json.dumps(urls['b'])}))"), "A and B are kept"
     assert urls["c"] not in pg.evaluate(KEPT_ARTICLES), "C isn't"
+    assert until(pg, KEPT_SHELL, timeout=15000), "the fonts and scripts the visit loaded are kept"
 
     ctx.set_offline(True)
     # Routes answer even offline, so the stubs, and anything else the worker would fetch, fail as the network would.
