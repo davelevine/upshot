@@ -556,7 +556,6 @@ function renderItems(keepLimit) {
 function setHideRead(on, fromSync = false) {
   hideRead = on;
   localStorage.setItem('hideRead', on ? '1' : '0');
-  $('hide-read').setAttribute('aria-checked', String(on));
   drawSettings();
   // The first row in view that stays keeps its place on screen, so hiding read stories doesn't lose it.
   const sc = scroller(), top = $('col').getBoundingClientRect().top;
@@ -569,8 +568,6 @@ function setHideRead(on, fromSync = false) {
   $('status').textContent = on ? 'Read stories hidden' : 'Read stories shown';
   notePref('hideRead');
 }
-$('hide-read').setAttribute('aria-checked', String(hideRead));
-$('hide-read').onclick = () => setHideRead(!hideRead);
 document.addEventListener('click', e => { if (e.target.closest('.show-read')) setHideRead(false); });
 document.addEventListener('click', e => { if (e.target.closest('.show-veiled')) { unveiledFor = filter; renderItems(true); } });
 
@@ -699,7 +696,7 @@ function pickTheme(pick) {
 }
 const markTheme = () => document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pick === (localStorage.getItem('theme') || 'auto'))));
 markTheme();
-$('menu-themes').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { pickTheme(b.dataset.pick); notePref('theme'); } };  // the menu stays open, to see the change
+$('fmt-themes').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { pickTheme(b.dataset.pick); notePref('theme'); } };  // in Display options, which stays open to see the change
 systemDark.addEventListener('change', () => { if (!localStorage.getItem('theme')) swapTheme(systemDark.matches ? 'dark' : 'light'); });
 $('filters').onclick = e => {
   const fold = e.target.closest('.f-fold');
@@ -938,7 +935,7 @@ const loadSync = () => {
   mutedWords = readList('mutedWords'); mutedPubs = readList('mutedPubs'); muteAt = +localStorage.getItem('muteAt') || 0; mutePending = !!localStorage.getItem('mutePending');
   if (was === undefined || syncOn === was) return;  // undefined: loading the page
   syncOn ? setTimeout(connectLive) : disconnectLive();  // later: this may be partway through a sync
-  if ($('sync').open && syncViewName !== 'code') renderSync();
+  if (syncShowing() && syncViewName !== 'code') renderSync();
 };
 loadSync();
 const saveMarks = () => { put('marks', marks); put('syncPending', pending); };
@@ -1024,7 +1021,7 @@ function fromMarks() {
 // The first sync takes the sync's cutoff and rebuilds the read list from its marks (syncNow); until then the old list shows.
 function signedIn(joined = false) {
   syncGen++;
-  syncOn = true; localStorage.setItem('syncOn', 1); nameSheet();
+  syncOn = true; localStorage.setItem('syncOn', 1);
   marks = {}; cursor = 0; localStorage.setItem('syncCursor', 0);
   if (joined) { pending = new Set(); saveMarks(); } else seedMarks();
   laterPending = new Set(Object.keys(later)); saveLater();  // saves are explicit, so a union is safe even on joining
@@ -1057,24 +1054,11 @@ let syncState = 'ok', syncedAt = 0;
 const syncLabel = () => syncState === 'busy' ? 'Syncing\u2026' : syncState === 'error' ? 'Couldn\u2019t reach Upshot'
   : `Synced ${syncedAt ? agoText((Date.now() - syncedAt) / 60e3) : ''}`.trim();
 function showSync() {
-  const failing = syncOn && syncState === 'error', line = $('sync-status');
-  line.hidden = !syncOn;
-  line.textContent = syncLabel();
-  line.classList.toggle('error', failing);
+  const failing = syncOn && syncState === 'error';
   $('menu-btn').classList.toggle('sync-error', failing);
-  $('menu-btn').setAttribute('aria-label', failing ? 'Menu. Not synced' : 'Menu'); $('menu-btn').title = $('menu-btn').getAttribute('aria-label');
-  nameSheet();
+  $('menu-btn').setAttribute('aria-label', failing ? 'Settings. Not synced' : 'Settings'); $('menu-btn').title = $('menu-btn').getAttribute('aria-label');
   for (const n of document.querySelectorAll('.later-note')) n.hidden = syncOn;
 }
-// Opening shows "Synced 2m ago" as of now; closing shuts the RSS feeds list under its row, so it starts shut next time.
-$('menu').addEventListener('toggle', e => { if (e.newState === 'open') showSync(); else $('feeds').open = false; });
-// The menu item and its sheet: an invitation while this device doesn't sync, and once it does, where its devices and codes
-// are kept, as a browser's "Sign in" becomes its account.
-function nameSheet() {
-  const name = syncOn ? 'Sync settings' : 'Sync your reading';
-  $('sync-btn').querySelector('.menu-label').textContent = $('sync-title').textContent = name;
-}
-nameSheet();
 // Sync now, from the sheet's Try again. Unreachable, this retries at once rather than waiting out
 // the reconnect's backoff (connectLive); one already under way is left to finish.
 const syncByHand = () => syncState === 'busy' || (live ? syncNow() : connectLive());
@@ -1082,7 +1066,7 @@ function setSync(state) {
   syncState = state;
   if (state === 'ok') syncedAt = Date.now();
   showSync();
-  if ($('sync').open && syncViewName === 'in') syncLead();
+  if (syncShowing() && syncViewName === 'in') syncLead();
 }
 // The sheet's first line: when this device last synced, or that Upshot can't be reached, with Try again (syncByHand).
 function syncLead() {
@@ -1129,7 +1113,7 @@ async function syncNow() {
   if (res?.status === 400) { for (const u in sent) pending.delete(u); for (const u in sentLater) laterPending.delete(u); prefsPending.clear(); stackPending = false; mutePending = false; saveMarks(); saveLater(); savePrefs(); saveStack(); saveMute(); }  // malformed: it would never get through
   if (!res?.data) { if (syncOn) setSync('error'); return; }  // offline: the marks stay pending, sent when it's back
   if (res.data.signedIn === false) {  // removed elsewhere, or never in
-    if (syncOn) { signedOut(STOPPED); if ($('sync').open && ['in', 'show'].includes(syncViewName)) syncView('out'); }
+    if (syncOn) { signedOut(STOPPED); if (syncShowing() && ['in', 'show'].includes(syncViewName)) syncView('out'); }
     return;
   }
   const fresh = !syncOn;
@@ -1206,7 +1190,7 @@ async function connectLive() {
     const { t } = JSON.parse(e.data);
     if (t === 'ended') return liveEnded();
     if (t === 'marks') syncNow();
-    if (t === 'devices' && $('sync').open) { if (syncViewName === 'in') listDevices(true); if (syncViewName === 'show') checkJoined(); }
+    if (t === 'devices' && syncShowing()) { if (syncViewName === 'in') listDevices(true); if (syncViewName === 'show') checkJoined(); }
   };
   ws.onclose = e => {
     if (live === ws) live = null;
@@ -1218,7 +1202,7 @@ async function connectLive() {
 function liveEnded() {
   if (!syncOn) return;
   signedOut(STOPPED);
-  if ($('sync').open && syncViewName !== 'code') syncView('out');
+  if (syncShowing() && syncViewName !== 'code') syncView('out');
 }
 function disconnectLive() {
   clearTimeout(liveTimer); liveTry++;  // and any attempt still syncing first
@@ -1241,13 +1225,15 @@ addEventListener('online', () => {
 });
 addEventListener('offline', () => { if (generatedAt) showUpdated(); });
 
-// The sheet: Menu \u203a Sync your reading (Sync settings once syncing, nameSheet), one view at a time.
+// The sheet: Settings \u203a Sync, one view at a time.
 // News (ok) goes under the title, failures under the buttons; each view starts with neither.
 const sayErr = (msg, ok = false) => {
   for (const [id, show] of [['sync-msg', ok], ['sync-err', !ok]]) { $(id).textContent = show ? msg : ''; $(id).hidden = !(show && msg); }
 };
 let linkTimer, syncViewName = null;
 // Where focus goes in each view, so it never stays on a control that's just been hidden.
+// The sync sheet is Settings' Sync section: it shows while that section does (showSetting moves it in).
+const syncShowing = () => $('settings').open && settingsAt === 'sync' && $('settings-main').contains($('sync'));
 const VIEW_FOCUS = { out: '#sync-create', code: '#sync-code', in: '#sync-add-device', show: '#sync-show-back' };
 function syncView(name, { justOn = false } = {}) {
   clearTimeout(linkTimer);
@@ -1355,7 +1341,7 @@ async function checkJoined() {
   clearTimeout(linkTimer);
   $('sync-show-how').hidden = $('sync-show').hidden = $('sync-show-other').hidden = $('sync-qr').hidden = true;
   $('sync-note').textContent = `${added.label} is syncing now.`;
-  linkTimer = setTimeout(() => $('sync').close(), 2000);  // paired: long enough to read, then closed on both devices (canceled by any change of view)
+  linkTimer = setTimeout(() => { if (syncShowing()) renderSync(); }, 2000);  // paired: long enough to read, then the devices, on both (canceled by any change of view)
 }
 // Joining with a code from another device: this one takes the sync's reading, leaving any sync it was in.
 async function joinWithCode() {
@@ -1368,21 +1354,19 @@ async function joinWithCode() {
   if (!res.ok) { sayErr('That sync code didn\u2019t work. Each one works once, for ten minutes.'); return $('sync-code').focus(); }
   $('sync-code').value = '';
   if (!res.already) signedIn(true);  // which connects, syncing first; a code for the sync this device is in changes nothing
-  $('sync').close();
+  renderSync();
   $('status').textContent = 'Syncing on this device';
 }
 // Opening the sheet in a tab that hasn't heard this browser is syncing (joined in another tab while this one was frozen in
 // the background) catches up first, so it never offers to start a sync this browser already has.
-const openSheet = () => { $('sync').showModal(); renderSync(); if (!syncOn && maySync()) syncNow().then(() => { if (syncOn && syncViewName === 'out') renderSync(); }); };
-$('sync-btn').onclick = () => { $('menu').hidePopover(); openSheet(); };
+const openSheet = () => { openSettings('sync'); if (!syncOn && maySync()) syncNow().then(() => { if (syncOn && syncViewName === 'out') renderSync(); }); };
 $('items').addEventListener('click', e => { if (e.target.closest('.later-note button')) openSheet(); });  // Read later's note, without sync
 setInterval(() => { if (syncOn && !document.hidden) showSync(); }, 60e3);  // "Synced 3m ago" stays true
 $('sync').addEventListener('click', e => {
   const to = e.target.closest('[data-to]')?.dataset.to;
   if (to) to === 'home' ? renderSync() : syncView(to);  // home: signed out or syncing, whichever this device is
-  if (e.target.closest('[data-close]')) $('sync').close();
+  if (e.target.closest('[data-close]')) renderSync();
 });
-$('sync').addEventListener('close', () => clearTimeout(linkTimer));
 $('sync-create').onclick = turnOn;
 $('sync-use-code').onclick = () => syncView('code');
 $('sync-code-go').onclick = joinWithCode;
@@ -1776,6 +1760,7 @@ function load() {
     generatedAt = data.generated_at;
     showUpdated();
     items = data.items || [];
+    feedPublishers = data.publishers || [];  // every feed's name (build.py), for muting one with no story on the site now
     cveInfo = data.cves || {};  // a summary of each CVE stories name (cves.py)
     cvePages.clear();  // a new build may have changed their pages
     stackMemo.clear(); viaMemo.clear(); stackPool = null;  // the menu's names and counts too
@@ -2997,7 +2982,7 @@ addEventListener('message', e => {
 let pan = null;
 addEventListener('touchstart', e => {
   const t = e.touches[0];
-  pan = phone.matches && !document.body.classList.contains('reading') && !$('palette').open && !$('confirm-read').open
+  pan = phone.matches && !document.body.classList.contains('reading') && !$('palette').open && !$('confirm-read').open && !$('settings').open
     ? { x: t.screenX, y: t.screenY, lx: t.screenX, lt: performance.now(), v: 0, mode: null } : null;
 }, { passive: true });
 addEventListener('touchmove', e => {
@@ -3069,7 +3054,7 @@ let goAt = 0;
 function onKey(key, mod, e) {
   const reading = document.body.classList.contains('reading');
   if ($('keys').open && key === '?') { e?.preventDefault(); return $('keys').close(); }  // ? shows the list and hides it again
-  if ($('keys').open || $('confirm-read').open || $('sync').open) return;  // the dialogs handle their own Esc
+  if ($('keys').open || $('confirm-read').open || $('settings').open) return;  // the dialogs handle their own Esc
   if ($('link').open) return void (key === 'escape' && $('link').close());  // not modal (openLink), so its Esc is here, and nothing reaches the reader
   if ($('palette').open) {  // so does this one; j/k and Esc mustn't reach the reader behind it
     if (key === 'k' && mod) { e?.preventDefault(); openPalette(); }
@@ -3306,7 +3291,7 @@ const scanned = location.hash.match(/^#sync=([0-9A-Za-z]{4}-?[0-9A-Za-z]{4})$/)?
 if (scanned) history.replaceState(history.state, '', location.pathname + location.search);
 load().then(() => { keepOffline(!controlled); return document.hidden ? syncNow() : connectLive(); }).then(() => {  // connectLive syncs first
   if (!scanned) return;
-  $('sync').showModal(); syncView('code');
+  openSettings('sync'); syncView('code');
   $('sync-code').value = scanned.toUpperCase().replace(/^(.{4})-?/, '$1-');
   // An app's built-in browser (the Google app's, opened by a camera's QR scan) keeps its own storage: joining there would
   // sync it, not the reader's browser. The code stays unused, for the reader to enter in their browser.
@@ -3417,8 +3402,15 @@ const SETTINGS = [
   ['filters', 'Filters', '<svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>'],
   ['reading', 'Reading', '<svg viewBox="0 0 24 24"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>'],
   ['sync', 'Sync', '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>'],
+  ['feeds', 'RSS feeds', '<svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'],
   ['about', 'About', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>'],
 ];
+const FEEDS = [['/rss.xml', 'All stories', 'Every story, as it arrives.'], ['/weekly.xml', 'The Weekly Upshot', 'Each Monday’s edition, whole.'],
+  ['/essentials.xml', 'Essentials', 'The week’s five picks, each with what to do.'], ['/exploited.xml', 'Exploited', 'Flaws under attack, and supply-chain compromises.']];
+// The typefaces by kind, as a reading app sets them out (Display options lists them in one row).
+const FACE_GROUPS = [['Serif', ['serif', 'literata', 'domaine']], ['Sans serif', ['system', 'atkinson', 'sohne']]];
+// Words too common in headlines to be worth muting, kept out of Muted words' list.
+const STOP = new Set('the and for with from that this into over your you are was were has have had its not but out new how why what when who will can now after about more than our their they them his her says said use using via just also all one two get gets per amid up off of to in on at by as an or is be it we vs'.split(' '));
 const TOPIC_LINES = {
   ai: 'Models, agents and the companies making them.',
   infrastructure: 'The systems software runs on: cloud, networks, data centers, databases and storage, and keeping them up at scale.',
@@ -3436,7 +3428,7 @@ const READING_ROWS = [
   ['v', 'Mark your last visit', 'A line in each list where the stories since your last visit end.'],
   ['p', 'Load stories ahead', 'The next few unread stories load in the background, so they open at once. Off saves data.'],
 ];
-let settingsAt = 'appearance';
+let settingsAt = 'appearance', feedPublishers = [];
 const stHead = k => { const [, name, icon] = SETTINGS.find(x => x[0] === k); return `<h3 class="st-sec">${icon}${name}</h3>`; };
 const switchRow = (attr, on, name, line, mark = '', cls = '') => `<button class="st-row${cls}" type="button" role="switch" ${attr} aria-checked="${on}">${mark}<div><b>${name}</b><small>${line}</small></div><span class="switch" aria-hidden="true"></span></button>`;
 const chipList = (words, kind) => words.map(w => `<span class="stack-chip">${esc(w)}<button type="button" data-unmute="${kind}" data-w="${esc(w)}" aria-label="Unmute ${esc(w)}" title="Unmute ${esc(w)}">×</button></span>`).join('');
@@ -3444,8 +3436,9 @@ const pickField = (kind, hint) => `<form class="stack-add" data-mute="${kind}"><
   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pick-${kind}"><ul class="stack-suggest" id="pick-${kind}" role="listbox" hidden></ul></div></form>`;
 function settingsPane(k) {
   if (k === 'appearance') return stHead(k) + `
-<div class="st-row"><div><b>Theme</b><small>Follows this device, or stays light or dark.</small></div><div class="fmt-themes" role="group" aria-label="Theme">${$('menu-themes').innerHTML}</div></div>
-<div class="st-row st-block"><b>Typeface</b><small>For articles and the Weekly Upshot. Also in a story’s Display options.</small><div class="fmt-fonts" role="group" aria-label="Typeface">${$('format-pop').querySelector('.fmt-fonts').innerHTML}</div></div>
+<div class="st-row"><div><b>Theme</b><small>Follows this device, or stays light or dark. Also in a story’s Display options.</small></div><div class="fmt-themes" role="group" aria-label="Theme">${$('fmt-themes').innerHTML}</div></div>
+<div class="st-row st-block"><b>Typeface</b><small>For articles and the Weekly Upshot. Also in a story’s Display options.</small>${FACE_GROUPS.map(([kind, keys]) =>
+  `<div class="st-faces"><span class="st-kind">${kind}</span><div class="fmt-fonts" role="group" aria-label="${kind}">${keys.map(k => $('format-pop').querySelector(`[data-font="${k}"]`).outerHTML).join('')}</div></div>`).join('')}</div>
 <div class="st-row"><div><b>Text size</b><small>Kept on this device.</small></div><div class="format-sizes" role="group" aria-label="Text size">${$('format-pop').querySelector('.format-sizes').innerHTML}</div></div>
 ${switchRow('data-st="fluid"', !!fluid, 'Fluid width', 'Articles fill the reader on wider screens. Kept on this device.')}`;
   if (k === 'topics') {
@@ -3461,34 +3454,51 @@ ${switchRow('data-st="fluid"', !!fluid, 'Fluid width', 'Articles fill the reader
 <p class="st-lead">Every story from these leaves your lists.</p>
 <div class="st-chips" data-chips="pub">${chipList(mutedPubs, 'pub')}</div>${pickField('pub', 'Add a publisher')}`;
   if (k === 'reading') return stHead(k)
-    + switchRow('data-st="hideRead"', hideRead, 'Hide read stories', 'Lists show only what you haven’t read. Read later keeps everything. Also in the menu.')
+    + switchRow('data-st="hideRead"', hideRead, 'Hide read stories', 'Lists show only what you haven’t read. Read later keeps everything.')
     + READING_ROWS.map(([c, name, line]) => switchRow(`data-read="${c}"`, reads(c), name, line)).join('')
     + `<div class="st-row"><div><b>Listen speed</b><small>How fast stories and the Weekly Upshot are read aloud. Also in the Listen bar.</small></div><div class="st-seg" role="group" aria-label="Listen speed">${RATES.map(r => `<button type="button" data-rate="${r}" aria-pressed="${r === listenRate}">${r}×</button>`).join('')}</div></div>`;
-  if (k === 'sync') return stHead(k) + '<p class="st-lead">Keep what you’ve read and saved, and these settings, the same on every device. No account, email or password.</p>'
-    + (syncOn ? `<div class="st-row"><div><b>This device syncs</b><small>${esc(syncLabel())}</small></div><button type="button" class="st-btn" data-sync="manage">Devices and codes</button></div>`
-      : `<div class="st-row"><div><b>This device isn’t syncing</b><small>Generate a code here, then enter it on your other device.</small></div><button type="button" class="st-btn primary" data-sync="create">Generate a sync code</button></div>
-<div class="st-row"><div><b>Already have a sync code?</b><small>Join the sync another device started.</small></div><button type="button" class="st-btn" data-sync="code">Enter a code</button></div>`);
+  if (k === 'sync') return stHead(k);  // then the sync sheet itself (showSetting moves it in)
+  if (k === 'feeds') return stHead(k) + '<p class="st-lead">Follow Upshot in a feed reader. Exposure has a feed of its own, from its list.</p>'
+    + FEEDS.map(([path, name, line]) => `<div class="st-row"><div><b>${name}</b><small>${line} <span class="st-url">${esc(new URL(path, location.href).href)}</span></small></div><button type="button" class="st-btn" data-feed="${path}">Copy link</button></div>`).join('');
   return '';  // About: the colophon, drawn as an element (aboutPage)
 }
-function openSettings(k = settingsAt) {
+// From the header's button, a phone starts at the list of sections; asked for one (Read later's note, a scanned code), any
+// screen opens at it.
+function openSettings(k) {
+  const asked = k !== undefined;
+  k ??= settingsAt;
   settingsAt = k;
   $('settings-nav').innerHTML = SETTINGS.map(([key, name, icon]) => `<button class="filter-btn" type="button" data-st-go="${key}"><span class="f-mark" aria-hidden="true">${icon}</span><span class="f-name">${name}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
   if (!$('settings').open) $('settings').showModal();
-  if (phone.matches) { $('settings-main').replaceChildren(); settingsList(); }  // a phone starts at the list of sections
+  if (phone.matches && !asked) { parkSync(); $('settings-main').replaceChildren(); settingsList(); }
   else showSetting(k);
 }
 // One section's rows. On a phone, the section takes the screen and its name the header; the back arrow returns to the list.
 function showSetting(k, focus = true) {
+  // The section showing already: as it is, not drawn again (which would lose the sync sheet's news and its place).
+  const shown = settingsAt === k && $('settings-main').childElementCount > 0;
   settingsAt = k;
   for (const b of $('settings-nav').children) { const on = b.dataset.stGo === k; b.classList.toggle('active', on); b.setAttribute('aria-current', on ? 'true' : 'false'); }
   const main = $('settings-main');
+  if (shown) {
+    if (phone.matches) { $('settings').dataset.view = 'pane'; $('settings-title').textContent = SETTINGS.find(x => x[0] === k)[1]; }
+    return;
+  }
+  parkSync();
   main.innerHTML = settingsPane(k);
-  if (k === 'about') main.append(aboutPage());
+  if (k === 'sync') { main.append($('sync')); renderSync(); }
+  if (k === 'about') {
+    const page = aboutPage();
+    page.querySelector('.c-wrap').insertAdjacentHTML('beforeend', '<p class="c-small"><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub ↗</a></p>');
+    main.append(page);
+  }
   main.scrollTop = 0;
   drawSettings();
   if (phone.matches) { $('settings').dataset.view = 'pane'; $('settings-title').textContent = SETTINGS.find(x => x[0] === k)[1]; }
-  if (focus) (phone.matches ? main : $('settings-nav').querySelector('.active')).focus({ preventScroll: true });
+  if (focus && k !== 'sync') (phone.matches ? main : $('settings-nav').querySelector('.active')).focus({ preventScroll: true });  // the sync sheet places its own
 }
+// The sync sheet back to its parking place, out of the way of a section redrawn over it.
+const parkSync = () => { clearTimeout(linkTimer); if ($('sync').parentNode !== $('sync-park')) $('sync-park').append($('sync')); };
 const settingsList = () => { $('settings').dataset.view = 'list'; $('settings-title').textContent = 'Settings'; $('settings-nav').querySelector(`[data-st-go="${settingsAt}"]`)?.focus(); };
 // The controls showing take the current values, whichever place changed them.
 function drawSettings() {
@@ -3532,22 +3542,26 @@ function setMutes(words, pubs, fromSync = false) {
 function pickOptions(kind, q) {
   const ql = q.trim().toLowerCase(), n = c => `${c} ${plural(c, 'story', 'stories')}`;
   const by = new Map();
-  if (kind === 'pub') {
-    for (const i of items) if (!mutedPubs.includes(i.publisher) && (!ql || startsWord(i.publisher.toLowerCase(), ql))) by.set(i.publisher, (by.get(i.publisher) || 0) + 1);
-    return [...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([v, c]) => ({ v, meta: n(c) }));
+  if (kind === 'pub') {  // every feed's publisher, those with stories now first
+    for (const p of [...feedPublishers, ...items.map(i => i.publisher)]) by.set(p, 0);
+    for (const i of items) by.set(i.publisher, by.get(i.publisher) + 1);
+    return [...by].filter(([p]) => !mutedPubs.includes(p) && (!ql || startsWord(p.toLowerCase(), ql)))
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, c]) => ({ v, meta: c ? n(c) : 'None now' }));
   }
-  if (!ql) return [];
-  for (const i of items) for (const w of new Set((i.title.match(/[\p{L}\p{N}][\p{L}\p{N}'’.+#-]*[\p{L}\p{N}+#]|[\p{L}\p{N}]/gu) || []).filter(w => w.toLowerCase().startsWith(ql)))) {
+  // Words: before typing, those in the most headlines now; typing, those that start so, then the words as typed.
+  for (const i of items) for (const w of new Set((i.title.match(/[\p{L}\p{N}][\p{L}\p{N}'’.+#-]*[\p{L}\p{N}+#]|[\p{L}\p{N}]/gu) || [])
+    .filter(w => (ql ? w.toLowerCase().startsWith(ql) : w.length > 2 && !STOP.has(w.toLowerCase()) && !/^\d/.test(w))))) {
     const e = by.get(w.toLowerCase()) || { v: w, c: 0 }; e.c++; by.set(w.toLowerCase(), e);
   }
-  const list = [...by.values()].filter(e => !mutedWords.some(m => m.toLowerCase() === e.v.toLowerCase())).sort((a, b) => b.c - a.c).slice(0, 6).map(e => ({ v: e.v, meta: n(e.c) }));
-  if (!list.some(e => e.v.toLowerCase() === ql)) list.push({ v: q.trim(), label: `Mute “${esc(q.trim())}”`, meta: '' });
+  const list = [...by.values()].filter(e => !mutedWords.some(m => m.toLowerCase() === e.v.toLowerCase())).sort((a, b) => b.c - a.c).slice(0, ql ? 6 : 12).map(e => ({ v: e.v, meta: n(e.c) }));
+  if (ql && !list.some(e => e.v.toLowerCase() === ql)) list.push({ v: q.trim(), label: `Mute “${esc(q.trim())}”`, meta: '' });
   return list;
 }
 function showPicks(input) {
   const kind = input.closest('[data-mute]').dataset.mute, ul = $(`pick-${kind}`), q = input.value, ql = q.trim().toLowerCase();
   const list = pickOptions(kind, q);
-  ul.innerHTML = list.map((x, k) => {
+  const head = ql ? '' : `<li class="head" role="presentation">${kind === 'pub' ? 'Every publisher in the feeds' : 'In the most headlines now'}</li>`;
+  ul.innerHTML = head + list.map((x, k) => {
     const name = x.label || (ql && x.v.toLowerCase().startsWith(ql) ? `<b>${esc(x.v.slice(0, ql.length))}</b>${esc(x.v.slice(ql.length))}` : esc(x.v));
     return `<li role="option" id="pick-${kind}-${k}" data-v="${esc(x.v)}" aria-selected="${k === 0}"${x.label ? ' class="keyword"' : ''}><span class="nm">${name}</span><span class="meta">${x.meta}</span></li>`;
   }).join('');
@@ -3559,12 +3573,12 @@ function pickMute(kind, v) {
   if (!v) return;
   if (kind === 'word') setMutes([...mutedWords, v], mutedPubs); else setMutes(mutedWords, [...mutedPubs, v]);
   const input = $('settings-main').querySelector(`[data-mute="${kind}"] input`);
-  input.value = ''; showPicks(input); if (kind === 'word') $(`pick-word`).hidden = true;
+  input.value = ''; $(`pick-${kind}`).hidden = true; input.setAttribute('aria-expanded', 'false');  // closed after a pick, as Exposure's is
   $('status').textContent = `Muted ${v}`;
 }
-$('menu-settings').onclick = () => { $('menu').hidePopover(); openSettings(); };
+$('menu-btn').onclick = () => openSettings();
 $('settings-back').onclick = settingsList;
-$('settings').addEventListener('close', () => { $('settings-main').replaceChildren(); });
+$('settings').addEventListener('close', () => { parkSync(); $('settings-main').replaceChildren(); });
 $('settings').addEventListener('click', e => {
   const t = e.target;
   const go = t.closest('[data-st-go]'); if (go) return showSetting(go.dataset.stGo);
@@ -3577,7 +3591,10 @@ $('settings').addEventListener('click', e => {
   const rd = t.closest('[data-read]'); if (rd) { const c = rd.dataset.read; return setReadingOff(readingOff.includes(c) ? readingOff.replace(c, '') : readingOff + c); }
   const un = t.closest('[data-unmute]'); if (un) { const w = un.dataset.w; $('status').textContent = `Unmuted ${w}`; return un.dataset.unmute === 'word' ? setMutes(mutedWords.filter(x => x !== w), mutedPubs) : setMutes(mutedWords, mutedPubs.filter(x => x !== w)); }
   const li = t.closest('[data-mute] li[data-v]'); if (li) return pickMute(li.closest('[data-mute]').dataset.mute, li.dataset.v);
-  const sy = t.closest('[data-sync]'); if (sy) { const how = sy.dataset.sync; $('settings').close(); openSheet(); if (how === 'create') turnOn(); else if (how === 'code') syncView('code'); }
+  const fd = t.closest('[data-feed]'); if (fd) {
+    const url = new URL(fd.dataset.feed, location.href).href;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => say('Copy the feed link from its row'));
+  }
 });
 $('settings').addEventListener('pointerdown', e => { if (e.target.closest('[data-mute] li')) e.preventDefault(); });  // the field keeps focus
 $('settings').addEventListener('input', e => { if (e.target.matches('[data-mute] input')) showPicks(e.target); });
@@ -3587,8 +3604,9 @@ $('settings').addEventListener('submit', e => e.preventDefault());
 $('settings').addEventListener('keydown', e => {
   const input = e.target.closest('[data-mute] input');
   if (!input) return;
-  const form = input.closest('[data-mute]'), ul = form.querySelector('ul'), opts = [...ul.children];
+  const form = input.closest('[data-mute]'), ul = form.querySelector('ul'), opts = [...ul.querySelectorAll('[role="option"]')];
   const at = opts.findIndex(li => li.getAttribute('aria-selected') === 'true');
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && ul.hidden) return showPicks(input);  // the list again, after a pick closed it
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && opts.length) {
     e.preventDefault();
     const n = (at + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
@@ -3681,6 +3699,5 @@ const openAbout = opts => openReader({ url: ABOUT, title: 'About Upshot', about:
 document.addEventListener('click', e => {
   if (!e.target.closest('a[href="/about"]') || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  if ($('menu').matches(':popover-open')) $('menu').hidePopover();
   openAbout();
 });

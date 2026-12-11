@@ -1233,6 +1233,7 @@ def main():
     data["audio"] = AUDIO_URL
     data["icons"] = fetch_icons({i["publisher"] for i in data["items"]} | set(SITE_LINKS))
     data["iconArt"] = {s: art for s in data["icons"] if (art := icon_art(ICONS / f"{s}.png"))}
+    data["publishers"] = sorted({name for name, _ in feeds if name})  # every feed's name, for the page's Settings › Muted publishers
     data_path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     for name, xml in feeds_for(data["items"], data.get("weekly")).items():
         (SITE / name).write_text(xml)

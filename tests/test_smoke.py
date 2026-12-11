@@ -179,10 +179,14 @@ def to_topics(pg):
 
 
 def open_menu(pg):
-    """The header's menu. A phone's is the topics', so from a list the chevron goes there first."""
+    """Settings, from the header's button (or as it is, if it's open). A phone's button is the topics', so from a list the
+    chevron goes there first."""
+    if pg.evaluate("document.getElementById('settings').open"):
+        return
     if pg.evaluate("matchMedia('(max-width: 640px)').matches"):
         to_topics(pg)
     pg.click("#menu-btn")
+    assert until(pg, "document.getElementById('settings').open")
 
 
 def first_card(pg):
@@ -250,61 +254,47 @@ def test_feed_renders(browser):
     assert pg.problems == []
 
 
-def test_phone_menu(browser):
+def test_phone_settings_button(browser):
+    """On a phone the topics' header button opens Settings over the whole screen, the sections first; RSS feeds lists the
+    four feeds with their addresses; closing it leaves the topics as they were."""
     pg = open_site(browser, viewport={"width": 320, "height": 700}, has_touch=True, is_mobile=True)
-    assert pg.locator("#hide-read").is_hidden()
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    to_topics(pg)  # the menu is the topics'
+    to_topics(pg)  # the button is the topics'
     pg.tap("#menu-btn")
-    assert pg.locator("#menu a[href='/rss.xml']").is_hidden()
-    pg.tap("#feeds summary")  # the feeds open in place, under their row
-    feeds = pg.evaluate("[...document.querySelectorAll('#feeds a')].map(a => [a.getAttribute('href'), a.getBoundingClientRect().width])")
-    assert [h for h, _ in feeds] == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"] and all(w > 300 for _, w in feeds)
+    assert until(pg, "document.getElementById('settings').open && !document.getElementById('settings').getAnimations().length")  # opened, done growing
+    box = pg.locator("#settings").bounding_box()
+    assert box["width"] == 320 and box["height"] == 700, box
+    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "RSS feeds", "About"]
+    pg.tap("#settings-nav [data-st-go='feeds']")
+    rows = pg.locator("#settings-main [data-feed]")
+    assert rows.evaluate_all("bs => bs.map(b => b.dataset.feed)") == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"]
+    assert pg.locator("#settings-main .st-url").first.inner_text().endswith("/rss.xml")
+    pg.tap("#settings-back")
     pg.keyboard.press("Escape")
-    pg.locator("#hide-read").wait_for(state="hidden")  # after the closing fade
-    # Tapping away closes the menu without opening the topic underneath.
-    pg.tap("#menu-btn")  # before measuring: playwright's tap may scroll the page to reach the button
-    x, y, f = pg.evaluate("""() => { const below = document.getElementById('menu').getBoundingClientRect().bottom + 4;
-        const b = [...document.querySelectorAll('#filters .filter-btn')].find(b => { const r = b.getBoundingClientRect(); return r.top > below && r.bottom < innerHeight - 40; });
-        const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, b.dataset.f]; }""")  # below the drawer
-    assert pg.evaluate("document.getElementById('menu').getBoundingClientRect().width") == 320  # full width
-    pg.wait_for_function("() => !document.getElementById('menu').getAnimations().length")  # the drawer has finished opening
-    pg.touchscreen.tap(x, y)
-    pg.locator("#hide-read").wait_for(state="hidden")
+    assert until(pg, "!document.getElementById('settings').open")
     assert pg.evaluate("document.body.classList.contains('home')"), "still on the topics"
-    pg.touchscreen.tap(x, y)
-    assert until(pg, f"filter === '{f}' && !document.body.classList.contains('home')")
     assert pg.problems == []
 
 
-def test_rss_feeds_submenu(browser):
-    pg = open_site(browser, viewport={"width": 1280, "height": 800})
+def test_rss_feeds_in_settings(browser):
+    """The page advertises the four feeds to feed readers, and Settings › RSS feeds copies each one's address."""
+    pg = open_site(browser, viewport={"width": 1280, "height": 800}, permissions=["clipboard-read", "clipboard-write"])
     assert pg.evaluate("[...document.querySelectorAll('link[rel=alternate]')].map(l => l.getAttribute('href'))") == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"]
-    pg.click("#menu-btn")
-    pg.hover("#feeds summary")
-    assert pg.locator("#feeds a[href='/rss.xml']").is_hidden(), "a click opens it, not a hover"
-    pg.click("#feeds summary")  # the feeds open in place, under their row
-    row, first = (pg.locator(s).bounding_box() for s in ("#feeds summary", "#feeds a[href='/rss.xml']"))
-    assert first["y"] >= row["y"] + row["height"] and first["width"] == row["width"]
-    pg.click("#feeds summary")
-    pg.locator("#feeds a[href='/rss.xml']").wait_for(state="hidden")
-    pg.focus("#feeds summary")  # and by keyboard: Space opens it, rather than moving to the next story
-    pg.keyboard.press(" ")
-    assert pg.locator("#feeds a[href='/exploited.xml']").is_visible() and not reading(pg)
-    pg.keyboard.press("Escape")
-    pg.click("#menu-btn")
-    assert pg.locator("#feeds a[href='/rss.xml']").is_hidden(), "shut again when the menu reopens"
+    open_settings(pg, "feeds")
+    pg.click("#settings-main [data-feed='/weekly.xml']")
+    assert until(pg, "document.getElementById('status').textContent === 'Feed link copied'")
+    assert pg.evaluate("navigator.clipboard.readText()").endswith("/weekly.xml")
     assert pg.problems == []
 
 
 def test_animations_run_under_reduced_motion(browser):
     pg = open_site(browser, viewport={"width": 412, "height": 800}, has_touch=True, is_mobile=True, reduced_motion="reduce")
     running = "s => getComputedStyle(document.querySelector(s)).transitionDuration !== '0s' && getComputedStyle(document.querySelector(s)).transitionProperty !== 'none'"
-    for selector in ("#menu", "#reader"):
-        assert pg.evaluate(running, selector), selector
-    to_topics(pg)  # the menu is the topics'
+    assert pg.evaluate(running, "#reader")
+    to_topics(pg)  # the button is the topics'
     pg.tap("#menu-btn")
-    pg.wait_for_function("() => document.getElementById('menu').getAnimations().length > 0 || getComputedStyle(document.getElementById('menu')).clipPath.includes('-40px')")
+    pg.wait_for_function("() => document.getElementById('settings').open && document.getElementById('settings').getAnimations().length > 0")  # it opens as every sheet does
+    pg.keyboard.press("Escape")
     pg.evaluate("pickTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')")
     pg.wait_for_function("() => document.getAnimations().some(a => a.effect.pseudoElement?.includes('view-transition'))")
     assert pg.problems == []
@@ -1051,8 +1041,8 @@ def test_shortcuts_wait_while_the_sync_sheet_is_open(browser):
     open_sync(pg)
     pg.keyboard.press("j")
     assert pg.evaluate("location.pathname") == story  # still the story behind the sheet
-    pg.keyboard.press("Escape")  # closes the sheet, and only the sheet
-    assert until(pg, "!document.getElementById('sync').open") and reading(pg)
+    pg.keyboard.press("Escape")  # closes Settings, and only Settings
+    assert until(pg, "!document.getElementById('settings').open") and reading(pg)
     assert pg.problems == []
 
 
@@ -1272,11 +1262,11 @@ def test_full_screen_reader(browser):
     settled()
     assert main() == 781
     pg.keyboard.press("Escape")  # the Format menu
-    pg.locator("#menu-btn").click()  # the header's menu stays reachable over the reader
-    assert pg.locator("#menu").is_visible()
+    pg.locator("#menu-btn").click()  # Settings stays reachable over the reader
+    assert until(pg, "document.getElementById('settings').open")
     pg.keyboard.press("Escape")
-    pg.locator("#menu").wait_for(state="hidden")
-    assert pg.evaluate("document.body.classList.contains('full')"), "Esc closed only the menu"
+    assert until(pg, "!document.getElementById('settings').open")
+    assert pg.evaluate("document.body.classList.contains('full')"), "Esc closed only Settings"
     pg.keyboard.press("j")  # stepping keeps full screen
     assert pg.evaluate("document.body.classList.contains('full')") and pg.evaluate("readerFor") == pg.evaluate("shown[1].url")
     pg.keyboard.press("Escape")
@@ -1308,17 +1298,15 @@ def test_the_menu_picks_light_dark_or_the_systems_theme(browser):
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     pg.locator("#reader-format").click()
     heads = pg.evaluate("[...document.querySelectorAll('#format-pop .fmt-head')].map(h => [h.textContent, h.nextElementSibling.className.split(' ')[0]])")
-    assert heads == [["Typeface", "fmt-fonts"], ["Text size", "format-sizes"], ["Display", "fmt-row"]], "each section labeled; the theme is in the menu"
-    pg.keyboard.press("Escape")
-    pg.click("#menu-btn")
-    pick = lambda t: pg.locator(f"#menu [data-pick='{t}']")
+    assert heads == [["Theme", "fmt-themes"], ["Typeface", "fmt-fonts"], ["Text size", "format-sizes"], ["Display", "fmt-row"]], "each section labeled, the theme first"
+    pick = lambda t: pg.locator(f"#format-pop [data-pick='{t}']")
     theme = lambda: pg.evaluate("document.documentElement.dataset.theme")
     assert pick("auto").get_attribute("aria-pressed") == "true" and theme() == "light", "nothing chosen: the system's"
-    assert pg.locator("#menu-themes button").all_inner_texts() == ["Auto", "Light", "Dark"], "each swatch captioned"
+    assert pg.locator("#fmt-themes button").all_inner_texts() == ["Auto", "Light", "Dark"], "each swatch captioned"
     pick("dark").click()
     assert until(pg, "document.documentElement.dataset.theme === 'dark'"), "the swap lands in a view transition, a frame later"
     assert pick("dark").get_attribute("aria-pressed") == "true" and pg.evaluate("localStorage.getItem('theme')") == "dark"
-    assert pg.locator("#menu").is_visible(), "it stays open, to see the change"
+    assert pg.locator("#format-pop").is_visible(), "it stays open, to see the change"
     pick("auto").click()
     assert until(pg, "document.documentElement.dataset.theme === 'light'") and pg.evaluate("localStorage.getItem('theme')") is None
     pg.emulate_media(color_scheme="dark")  # Auto follows the system as it changes
@@ -1328,17 +1316,16 @@ def test_the_menu_picks_light_dark_or_the_systems_theme(browser):
     assert pg.problems == []
 
 
-def test_a_phones_menu_picks_the_theme_with_no_story_open(browser):
+def test_a_phone_picks_the_theme_in_settings_with_no_story_open(browser):
+    """Display options shows only with a story open, so with none a phone picks the theme in Settings › Appearance."""
     pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, color_scheme="light")
-    pick = lambda where, t: pg.locator(f"{where} [data-pick='{t}']")
-    to_topics(pg)  # the menu is the topics'
-    pg.tap("#menu-btn")
-    assert pg.locator("#menu-themes").all_inner_texts() == ["Auto\nLight\nDark"] and pick("#menu", "auto").get_attribute("aria-pressed") == "true"
-    pick("#menu", "dark").tap()
+    open_settings(pg, "appearance")
+    pick = lambda t: pg.locator(f"#settings-main [data-pick='{t}']")
+    assert pick("auto").get_attribute("aria-pressed") == "true"
+    pick("dark").tap()
     assert until(pg, "document.documentElement.dataset.theme === 'dark'") and pg.evaluate("localStorage.getItem('theme')") == "dark"
-    assert pg.locator("#menu").is_visible(), "it stays open, to see the change"
-    pg.set_viewport_size({"width": 1300, "height": 900})
-    assert pg.locator("#menu-themes").is_visible(), "wider, the menu keeps it: the theme's one home"
+    assert pick("dark").get_attribute("aria-pressed") == "true" and pg.locator("#settings").is_visible(), "it stays open, to see the change"
+    assert pg.locator("#format-pop [data-pick='dark']").get_attribute("aria-pressed") == "true", "and Display options shows it too"
     assert pg.problems == []
 
 
@@ -1374,17 +1361,16 @@ def test_the_list_showing_is_in_the_address(browser):
     assert pg.problems == [] and ph.problems == []
 
 
-def test_hide_read_stories_from_the_menu(browser):
-    """Hide read stories is a switch in the menu. A story read while the list shows stays until the list is drawn afresh;
+def test_hide_read_stories_from_settings(browser):
+    """Hide read stories is a switch in Settings › Reading. A story read while the list shows stays until the list is drawn afresh;
     the list's end says read stories are hidden, with a way to show them; Read later ignores it; it survives a reload."""
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
     urls = pg.evaluate("shown.map(i => i.url)")
     pg.evaluate("u => markRead(u)", urls[0])
     assert pg.locator("#list-bar .bar-btn:visible").count() == 2, "the toolbar keeps Shortcuts and Read"
-    pg.click("#menu-btn")
-    switch = pg.locator("#hide-read")
+    open_settings(pg, "reading")
+    switch = pg.locator("#settings-main [data-st='hideRead']")
     assert switch.get_attribute("role") == "switch" and switch.get_attribute("aria-checked") == "false"
-    assert [e.get_attribute("id") for e in pg.locator("#menu > :visible").all()] == ["menu-themes", "hide-read", "sync-btn", "feeds", "menu-settings", None, None], "the reader's settings, Settings, then the links"
     switch.click()
     assert switch.get_attribute("aria-checked") == "true" and pg.inner_text("#status") == "Read stories hidden"
     pg.keyboard.press("Escape")
@@ -1406,7 +1392,7 @@ def test_hide_read_stories_from_the_menu(browser):
     assert until(pg, "!document.getElementById('end').hidden") and note.is_visible() and note.inner_text() == "Read stories are hidden. Show them"
     note.locator("button").click()
     assert not pg.evaluate("hideRead") and note.is_hidden() and pg.evaluate("t => shown.length === items.filter(i => cat(i.category) === t).length", topic)
-    pg.click("#menu-btn")
+    open_settings(pg, "reading")
     switch.click()
     pg.keyboard.press("Escape")
     pg.evaluate("u => { openReader(items.find(i => i.url === u)); toggleLater(); }", urls[0])
@@ -1730,16 +1716,17 @@ def test_the_reader_endpoint_reaches_the_worker(browser):
     assert res.json() == {"url": "https://x.test/not-stored", "reason": "pending"}
 
 
-def test_wide_screens_keep_the_controls_in_a_small_menu(browser):
+def test_wide_screens_open_settings_from_the_header(browser):
+    """The header's button opens Settings, a window centered over the page; with no story open there's no Display options."""
     pg = open_site(browser, viewport={"width": 1300, "height": 900})
-    assert pg.locator("#menu-btn").is_visible() and pg.locator("#hide-read").is_hidden()  # tucked away, as in Feedbin
+    assert pg.locator("#menu-btn").get_attribute("aria-label") == "Settings"
     pg.click("#menu-btn")
-    menu = pg.locator("#menu").bounding_box()
-    assert pg.locator("#feeds summary").is_visible() and pg.locator("#hide-read").is_visible()
-    assert menu["width"] < 300 and menu["x"] + menu["width"] <= 1300 and menu["y"] >= 52  # a dropdown at the top right, not a drawer
+    assert until(pg, "document.getElementById('settings').open")
+    box = pg.locator("#settings").bounding_box()
+    assert box["width"] <= 920 and abs(box["x"] + box["width"] / 2 - 650) < 2, box
     pg.keyboard.press("Escape")
-    pg.locator("#hide-read").wait_for(state="hidden")
-    assert pg.locator("#reader-format").is_hidden(), "with no story open, nothing to display: the theme is in the menu"
+    assert until(pg, "!document.getElementById('settings').open")
+    assert pg.locator("#reader-format").is_hidden(), "with no story open, nothing to display: the theme is in Settings"
     assert pg.problems == []
 
 
@@ -1759,11 +1746,13 @@ def test_wcag(browser, scheme):
     pg.tap("#list-back")  # the topics, which phones open on
     pg.wait_for_function("() => !document.getAnimations().length")  # once the pages and header have settled, as a reader sees them
     assert violations() == [] and pg.evaluate(small) == []
-    pg.tap("#menu-btn")  # the topics' menu
-    pg.wait_for_function("() => !document.getElementById('menu').getAnimations().length")  # let the drawer finish opening
+    pg.tap("#menu-btn")  # Settings, from the topics
+    pg.wait_for_function("() => document.getElementById('settings').open && !document.getElementById('settings').getAnimations().length")
     assert violations() == [] and pg.evaluate(small) == []
-    pg.keyboard.press("Escape")
-    pg.locator("#hide-read").wait_for(state="hidden")
+    pg.tap("#settings-nav [data-st-go='topics']")  # a section, with its switches
+    assert violations() == [] and pg.evaluate(small) == []
+    pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
+    assert until(pg, "!document.getElementById('settings').open")
     pg.evaluate("u => openReader(items.find(i => i.url === u))", story)  # a story, being listened to
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     pg.locator("#reader-listen").wait_for()
@@ -2892,9 +2881,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert size() > before * 1.15  # larger text scales the page
     pg.locator('#format-pop [data-size="1"]').click()
     pg.keyboard.press("Escape")
-    pg.click("#menu-btn")
-    pg.locator("#menu [data-pick='dark']").click()
-    pg.keyboard.press("Escape")
+    pg.evaluate("pickTheme('dark')")
     tags = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
     assert [(v["id"], v["nodes"][0]["html"][:80]) for v in Axe().run(pg, options=tags).response["violations"]] == []
     # Highlights: exploitation, advisories and scores at first; a kind turned off stays off for the next page.
@@ -3797,8 +3784,9 @@ SYNC_URL = (URL or "").replace("127.0.0.1", "localhost")
 
 
 def open_sync(pg):
+    """Settings › Sync, where the sync sheet is."""
     open_menu(pg)
-    pg.click("#sync-btn")
+    go_setting(pg, "sync")
     pg.locator("#sync").wait_for()
 
 
@@ -3823,7 +3811,16 @@ def join(pg, code):
     pg.click("#sync-use-code")
     pg.fill("#sync-code", code)
     pg.press("#sync-code", "Enter")
-    assert until(pg, "syncOn && !document.getElementById('sync').open"), "joining should close the sheet"
+    assert until(pg, "syncOn && document.querySelector('#sync [data-view=in]').hidden === false"), "joined: the sheet shows the devices"
+    close_settings(pg)
+
+
+def close_settings(pg):
+    """Esc until Settings closes: a phone's section goes back to the list of sections first."""
+    for _ in range(2):
+        if pg.evaluate("document.getElementById('settings').open"):
+            pg.keyboard.press("Escape")
+    assert until(pg, "!document.getElementById('settings').open")
 
 
 def test_sync_by_code_between_devices(browser):
@@ -3929,23 +3926,23 @@ def test_a_saves_card_syncs_and_big_batches_stay_under_the_limit(browser):
 
 
 def test_sync_has_no_button_of_its_own(browser):
-    """Sync runs by itself, so it takes no place in the header or the reader's bar: its state is a line under the menu's Sync
-    settings, and the menu's button carries a dot only while sync is failing. The reader's buttons and the menu stay one row."""
+    """Sync runs by itself, so it takes no place in the header or the reader's bar: its state is in Settings › Sync, and the
+    Settings button carries a dot only while sync is failing. The reader's buttons and Settings' stay one row."""
     a = open_site(browser, url=SYNC_URL, viewport={"width": 1300, "height": 900})
     turn_on(a)
     a.keyboard.press("Escape")
     assert until(a, "!pending.size && syncState === 'ok'")
     assert a.locator("#sync-ind").count() == 0
-    a.click("#menu-btn")
-    assert a.inner_text("#sync-status") == "Synced just now" and a.locator("#sync-status").is_visible()
+    open_sync(a)
+    assert a.inner_text("#sync-last").startswith("Synced just now")
     assert not a.evaluate("document.getElementById('menu-btn').classList.contains('sync-error')")
     a.keyboard.press("Escape")
     a.route("**/api/sync", lambda route: route.abort("internetdisconnected"))
     a.evaluate("syncNow()")
     assert until(a, "document.getElementById('menu-btn').classList.contains('sync-error')"), "failing: a dot on the menu"
-    assert a.get_attribute("#menu-btn", "aria-label") == "Menu. Not synced"
-    a.click("#menu-btn")
-    assert a.inner_text("#sync-status") == "Couldn\u2019t reach Upshot"
+    assert a.get_attribute("#menu-btn", "aria-label") == "Settings. Not synced"
+    open_sync(a)
+    assert a.inner_text("#sync-last").startswith("Couldn\u2019t reach Upshot")
     a.keyboard.press("Escape")
     a.unroute("**/api/sync")
     a.evaluate("syncNow()")
@@ -3961,16 +3958,16 @@ def test_sync_has_no_button_of_its_own(browser):
     assert len(a.evaluate(gaps)) == 4 and set(a.evaluate(gaps)) == {8}, f"the story's four buttons and the menu, evenly spaced: {a.evaluate(gaps)}"
     assert [p for p in a.problems if "Failed to load resource" not in p] == []
 
-def test_phones_keep_sync_in_the_menu_not_the_header(browser):
-    """Sync runs by itself, so on a phone its button doesn't take a place in the header: the menu's Sync settings is enough.
+def test_phones_keep_sync_in_settings_not_the_header(browser):
+    """Sync runs by itself, so on a phone its button doesn't take a place in the header: Settings › Sync is enough.
     Search's drawer opens under the header, with sync on too."""
     a = open_site(browser, url=SYNC_URL, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     turn_on(a)
-    a.keyboard.press("Escape")
+    close_settings(a)
     assert a.evaluate("syncOn") and a.locator("#sync-ind").count() == 0
-    a.tap("#menu-btn")  # still on the topics, where turn_on opened it
-    assert a.locator("#sync-btn .menu-label").inner_text() == "Sync settings"
-    a.keyboard.press("Escape")
+    open_sync(a)  # still on the topics, where turn_on opened it
+    assert until(a, "document.querySelector('#sync [data-view=in]').hidden === false"), "its devices"
+    close_settings(a)
     enter_list(a)
     a.tap("#search-btn")
     assert until(a, "document.body.classList.contains('searching') && !document.getAnimations().some(x => x instanceof CSSTransition)")
@@ -3992,8 +3989,7 @@ def test_sync_survives_cleared_storage_and_deletes(browser):
     enter_list(a)
     assert until(a, "syncOn"), "still syncing"
     assert until(a, "u => readSet.has(u)", url), "the read list comes back"
-    # The menu says when it last synced.
-    assert until(a, "/^Synced/.test(document.getElementById('sync-status').textContent) && !document.getElementById('sync-status').hidden")
+    # The sheet says when it last synced.
     open_sync(a)
     assert a.inner_text("#sync-last").startswith("Synced")
     assert a.problems == []
@@ -4029,17 +4025,13 @@ def test_the_sheet_says_when_upshot_cant_be_reached_and_tries_again(browser):
 def test_turning_sync_off_works_before_the_device_list_loads(browser):
     """Leaving names this device by its cookie, so a tap before the list arrives isn't lost."""
     a = open_site(browser, url=SYNC_URL, viewport={"width": 1300, "height": 900})
-    name = lambda: a.evaluate("[document.querySelector('#sync-btn .menu-label').textContent, document.getElementById('sync-title').textContent]")
-    assert name() == ["Sync your reading"] * 2, "an invitation while off"
     turn_on(a)
-    assert name() == ["Sync settings"] * 2, "settings once on: it syncs by itself"
     a.keyboard.press("Escape")
     a.route("**/api/auth/me", lambda route: None)  # never answers
     open_sync(a)
     a.click("#sync-leave")
     a.wait_for_selector("[data-view=out]:not([hidden])", timeout=5000)
     assert not a.evaluate("syncOn")
-    assert name() == ["Sync your reading"] * 2, "an invitation again"
     a.unroute_all(behavior="ignoreErrors")
     assert a.problems == []
 
@@ -4049,7 +4041,7 @@ def test_signing_out_the_last_device_deletes_the_sync(browser):
     a = open_site(browser, url=SYNC_URL)
     code = turn_on(a)
     a.click("#sync-show-back")  # Done
-    assert until(a, "!document.getElementById('sync').open"), "Done closes"
+    assert until(a, "document.querySelector('#sync [data-view=in]').hidden === false"), "Done: the devices"
     open_sync(a)
     a.wait_for_selector("#sync-devices li")
     assert a.locator("#sync-devices li").get_by_role("button").count() == 0, "this device's row has no button"
@@ -4103,7 +4095,7 @@ def test_a_device_that_turned_on_its_own_sync_can_join_another(browser):
     assert b.is_visible("#sync-code-switch"), "says it will move"
     b.fill("#sync-code", code)
     b.click("#sync-code-go")
-    assert until(b, "!document.getElementById('sync').open")
+    assert until(b, "document.querySelector('#sync [data-view=in]').hidden === false")
     assert until(a, "/syncing now/.test(document.getElementById('sync-note').textContent)", timeout=8000), "it joined the first device's sync"
     a.keyboard.press("Escape")
 
@@ -4168,7 +4160,7 @@ def test_sync_code_qr_and_typing(browser):
     phone.goto(f"{SYNC_URL.rstrip('/')}/#sync={code}")  # what scanning the QR code opens
     phone.wait_for_selector("#sync-code-go:focus")
     phone.click("#sync-code-go")
-    assert until(phone, "syncOn && !document.getElementById('sync').open"), "joins on Continue"
+    assert until(phone, "syncOn && document.querySelector('#sync [data-view=in]').hidden === false"), "joins on Continue"
     assert "#sync" not in phone.url, "and takes the code out of the address bar"
     assert until(a, "/syncing now/.test(document.getElementById('sync-note').textContent)", timeout=8000)
 
@@ -4467,7 +4459,7 @@ def test_a_mark_reaches_the_other_open_device_on_its_own(browser):
     assert a.problems == [] and b.problems == []
 
 
-PICK = "p => document.querySelector(`#menu [data-pick='${p}']`).click()"  # the theme buttons, as a click on one
+PICK = "p => document.querySelector(`#fmt-themes [data-pick='${p}']`).click()"  # the theme buttons (Display options), as a click on one
 
 
 def test_preferences_reach_the_other_open_device_and_screen_settings_stay(browser):
@@ -4476,12 +4468,12 @@ def test_preferences_reach_the_other_open_device_and_screen_settings_stay(browse
     a, b = _pair(browser)
     a.evaluate(PICK, "dark")
     a.evaluate("document.querySelector(\"#format-pop [data-font='literata']\").click()")
-    a.evaluate("$('hide-read').click()")  # the switch in the menu
+    a.evaluate("setHideRead(true); notePref('hideRead')")  # Settings' switch
     a.evaluate("document.querySelector(\"#format-pop [data-size='3']\").click(); $('format-fluid').click()")
     a.evaluate("syncNow()")
     assert until(a, "!prefsPending.size")
     assert until(b, "document.documentElement.dataset.theme === 'dark' && localStorage.getItem('theme') === 'dark'", timeout=8000), "pushed, then pulled"
-    assert until(b, "hideRead && $('hide-read').getAttribute('aria-checked') === 'true'")
+    assert until(b, "hideRead")
     assert until(b, "font === 'literata' && localStorage.getItem('font') === 'literata' && document.querySelector(\"#format-pop [data-font='literata']\").getAttribute('aria-pressed') === 'true'")
     assert b.evaluate("[textSize, fluid, prefsPending.size]") == [1, 0, 0], "screen settings stay; applying isn't a change of b's own"
     a.evaluate(PICK, "auto")  # back to the system's, which is stored as no theme at all
@@ -4510,11 +4502,11 @@ def test_every_open_tab_follows_a_synced_preference(browser):
     enter_list(a2)
     assert until(a2, "live?.readyState === 1")
     b.evaluate(PICK, "dark")
-    b.evaluate("$('hide-read').click()")
+    b.evaluate("setHideRead(true); notePref('hideRead')")
     b.evaluate("syncNow()")
     for tab in (a, a2):
         assert until(tab, "document.documentElement.dataset.theme === 'dark' && hideRead", timeout=8000)
-        assert until(tab, "document.querySelector(\"#menu [data-pick='dark']\").getAttribute('aria-pressed') === 'true'")
+        assert until(tab, "document.querySelector(\"#fmt-themes [data-pick='dark']\").getAttribute('aria-pressed') === 'true'")
     assert a.problems == [] and a2.problems == [] and b.problems == []
 
 
@@ -4524,7 +4516,7 @@ def test_a_joining_device_takes_the_syncs_preferences(browser):
     size = {"viewport": {"width": 1300, "height": 900}}
     a = open_site(browser, url=SYNC_URL, **size)
     a.evaluate(PICK, "light")
-    a.evaluate("$('hide-read').click()")
+    a.evaluate("setHideRead(true); notePref('hideRead')")
     code = turn_on(a)
     assert until(a, "!prefsPending.size"), "sent with the first sync"
     b = open_site(browser, url=SYNC_URL, color_scheme="dark", **size)
@@ -4585,7 +4577,7 @@ def test_a_scanned_code_waits_for_continue(browser):
     assert phone.input_value("#sync-code") == code, "filled in"
     assert not laptop.evaluate("/syncing now/.test(document.getElementById('sync-note').textContent)"), "not joined yet"
     phone.click("#sync-code-go")
-    assert until(phone, "syncOn && !document.getElementById('sync').open", timeout=8000), "joined on Continue"
+    assert until(phone, "syncOn && document.querySelector('#sync [data-view=in]').hidden === false", timeout=8000), "joined on Continue"
     assert until(laptop, "/syncing now/.test(document.getElementById('sync-note').textContent)", timeout=8000)
     assert laptop.problems == [] and phone.problems == []
 
@@ -4611,7 +4603,7 @@ def test_a_code_for_the_sync_a_device_is_in_keeps_what_it_hasnt_sent(browser):
     b.evaluate("syncView('code')")  # where a syncing device's sheet offers it (Enter its sync code instead)
     b.fill("#sync-code", again)
     b.press("#sync-code", "Enter")
-    assert until(b, "!document.getElementById('sync').open"), "joining closes the sheet"
+    assert until(b, "document.querySelector('#sync [data-view=in]').hidden === false"), "joined: the devices"
     assert b.evaluate("u => pending.has(u) && readSet.has(u)", url), "still to send, still read"
     assert a.problems == []
 
@@ -4686,7 +4678,7 @@ def _group(browser, n):
             code = a.inner_text("#sync-show")
         d = open_site(browser, url=SYNC_URL, **size)
         join(d, code)
-        assert until(a, "!document.getElementById('sync').open", timeout=8000), "paired: the sheet closes on both"
+        assert until(a, "document.querySelector('#sync [data-view=in]').hidden === false", timeout=8000), "paired: the devices, on both"
         devices.append(d)
     for d in devices:
         assert until(d, "live?.readyState === 1"), "connected"
@@ -4695,7 +4687,7 @@ def _group(browser, n):
 
 def _off(d, timeout=4000):
     """Stopped syncing by itself: no sync button, and the reason it'll show (in the sheet now, or the next time it opens)."""
-    assert until(d, "!syncOn && document.getElementById('sync-status').hidden", timeout=timeout), "stops by itself"
+    assert until(d, "!syncOn", timeout=timeout), "stops by itself"
     return d.evaluate("syncNotice || document.getElementById('sync-msg').textContent")
 
 
@@ -4753,7 +4745,7 @@ def test_a_device_in_the_background_catches_up_when_shown(browser):
     b.wait_for_timeout(1000)
     assert b.evaluate("syncOn"), "hidden: it hasn't heard (its connection is closed, at no cost)"
     b.evaluate(hide, False)
-    assert until(b, "!syncOn && document.getElementById('sync-status').hidden", timeout=5000), "shown: it finds out"
+    assert until(b, "!syncOn", timeout=5000), "shown: it finds out"
     open_sync(b)
     assert "Sync is off on this device" in b.inner_text("#sync-msg")
     assert a.problems == [] and b.problems == []
@@ -4849,17 +4841,17 @@ def test_the_article_leaves_the_browsers_own_shortcuts_alone(browser):
 
 def test_a_dialog_closes_on_its_backdrop_but_not_its_own_padding(browser):
     pg = open_site(browser, viewport={"width": 1300, "height": 900})
-    open_sync(pg)
-    box = pg.locator("#sync").bounding_box()
+    open_settings(pg)
+    box = pg.locator("#settings").bounding_box()
     pg.mouse.click(box["x"] + 6, box["y"] + 6)
-    assert pg.evaluate("document.getElementById('sync').open"), "a click in its padding"
+    assert pg.evaluate("document.getElementById('settings').open"), "a click in its padding"
     pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + 6)
     pg.mouse.down()
     pg.mouse.move(box["x"] - 30, box["y"] - 30)
     pg.mouse.up()
-    assert pg.evaluate("document.getElementById('sync').open"), "a drag that ends outside it"
+    assert pg.evaluate("document.getElementById('settings').open"), "a drag that ends outside it"
     pg.mouse.click(5, 5)
-    assert until(pg, "!document.getElementById('sync').open"), "a click on the backdrop"
+    assert until(pg, "!document.getElementById('settings').open"), "a click on the backdrop"
     assert pg.problems == []
 
 
@@ -5513,8 +5505,7 @@ def test_a_swipe_left_on_the_topics_brings_back_what_was_closed_there(browser):
     if not state()[0]:
         swipe(10, 330)  # open_site lands on All: over to the topics
     assert state()[0], "on the topics"
-    pg.click("#menu-btn")
-    pg.locator("#menu a[href='/about']").click()
+    pg.evaluate("openAbout()")
     pg.locator("#reader-body .about-page").wait_for()
     pg.wait_for_timeout(500)  # done sliding on
     swipe(10, 330)
@@ -5542,8 +5533,7 @@ def test_about_holds_still_as_a_swipe_takes_it_away(browser):
     """On a phone, About is centered in the pane; the step buttons coming back as it closes would shrink the pane and jump
     the page while it slides off. Its look stays until it's gone."""
     pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    open_menu(pg)
-    pg.locator("#menu a[href='/about']").click()
+    pg.evaluate("openAbout()")
     pg.locator("#reader-body .about-page .c-wrap").wait_for()
     pg.wait_for_timeout(500)
     pg.evaluate("""() => { window.tops = []; const t0 = performance.now();
@@ -5563,10 +5553,9 @@ def test_about_holds_still_as_a_swipe_takes_it_away(browser):
     assert pg.problems == []
 
 
-def test_about_opens_in_the_reader_from_the_menu_and_its_address(browser):
+def test_about_opens_in_the_reader_from_its_address(browser):
     pg = open_site(browser, viewport={"width": 1440, "height": 900})
-    pg.click("#menu-btn")
-    pg.locator("#menu a[href='/about']", has_text="About Upshot").click()
+    pg.evaluate("openAbout()")
     page = pg.locator("#reader-body .about-page")
     page.wait_for()
     assert urllib.parse.urlsplit(pg.url).path == "/about" and re.fullmatch(r"(\(\d+\) )?About · Upshot", pg.title())
@@ -5715,30 +5704,35 @@ def test_offline_reading(browser):
 
 # ---- Settings ----------------------------------------------------------------------------------------------------------
 
+def go_setting(pg, section):
+    """Settings at a section: as it is if that's showing, else picked from the list (a phone's, after back)."""
+    showing = "s => settingsAt === s && document.getElementById('settings-main').childElementCount > 0 && (!matchMedia('(max-width: 640px)').matches || document.getElementById('settings').dataset.view === 'pane')"
+    if pg.evaluate(showing, section):
+        return
+    if pg.evaluate("matchMedia('(max-width: 640px)').matches && document.getElementById('settings').dataset.view === 'pane'"):
+        pg.click("#settings-back")
+    pg.click(f"#settings-nav [data-st-go='{section}']")
+
+
 def open_settings(pg, section=None):
     """Settings, from the menu (a phone's is on the topics page), at a section if given."""
     open_menu(pg)
-    pg.click("#menu-settings")
-    assert until(pg, "document.getElementById('settings').open")
     if section:
-        pg.click(f"#settings-nav [data-st-go='{section}']")
-        pg.wait_for_selector(f"#settings-main .st-sec, #settings-main .about-page")
+        go_setting(pg, section)
+        pg.wait_for_selector("#settings-main > *", state="attached")
 
 
 def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
-    """The menu keeps every control it had and gains Settings. On a computer the sections run down the left beside the
-    first one's rows; on a phone the sections come first, a section takes the screen, and back or Esc returns to them."""
+    """The header's button opens Settings. On a computer the sections run down the left beside the first one's rows; on a
+    phone the sections come first, a section takes the screen, and back or Esc returns to them."""
     pg = open_site(browser, viewport={"width": 1300, "height": 900})
     open_menu(pg)
-    for kept in ["#menu-themes", "#hide-read", "#sync-btn", "#feeds", "#menu a[href='/about']"]:
-        assert pg.locator(kept).is_visible(), kept
-    pg.click("#menu-settings")
-    assert until(pg, "document.getElementById('settings').open")
-    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "About"]
+    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "RSS feeds", "About"]
     assert pg.locator("#settings-nav [data-st-go='appearance']").get_attribute("aria-current") == "true"
     assert pg.locator("#settings-main .st-sec").inner_text() == "Appearance"
     pg.click("#settings-nav [data-st-go='about']")
     assert pg.locator("#settings-main .about-page").inner_text().startswith("The week’s tech news, minus the noise.")
+    assert pg.locator("#settings-main .about-page a[href='https://github.com/davelevine/upshot']").count() == 1, "and the source"
     pg.keyboard.press("Escape")
     assert until(pg, "!document.getElementById('settings').open")
 
@@ -5814,6 +5808,28 @@ def test_securitys_lists_turn_off_on_their_own(browser):
     assert pg.locator("#filters .f-parent").count() == 0, "no Security heading over them"
     assert pg.evaluate("[...off].sort()") == ["security", "tracked"]
     assert pg.evaluate("localStorage.getItem('off')") == "st"
+    assert pg.problems == []
+
+
+def test_settings_lists_words_and_every_feeds_publisher_before_typing(browser):
+    """Muted words lists the words in the most headlines before anything's typed, common words left out; Muted publishers
+    lists every feed's publisher, one with no story now marked so. Typefaces come grouped, serif and sans serif."""
+    pg = open_site(browser, patch=lambda d: d.update(publishers=sorted({i["publisher"] for i in d["items"]} | {"Quiet Feed"})), viewport={"width": 1300, "height": 900})
+    open_settings(pg, "appearance")
+    groups = pg.locator("#settings-main .st-faces").evaluate_all("gs => gs.map(g => [g.querySelector('.st-kind').textContent, [...g.querySelectorAll('[data-font]')].map(b => b.dataset.font)])")
+    assert groups == [["Serif", ["serif", "literata", "domaine"]], ["Sans serif", ["system", "atkinson", "sohne"]]], groups
+    pg.click("#settings-nav [data-st-go='filters']")
+    pg.click("#settings-main [data-mute='word'] input")
+    words = pg.locator("#pick-word li[role=option]")
+    assert pg.locator("#pick-word li.head").text_content() == "In the most headlines now" and words.count() == 12
+    vals = words.evaluate_all("lis => lis.map(li => li.dataset.v.toLowerCase())")
+    assert not {"the", "and", "for", "with"} & set(vals), vals
+    pg.click("#settings-main [data-mute='pub'] input")
+    pubs = pg.locator("#pick-pub li[role=option]")
+    assert pubs.count() == pg.evaluate("new Set([...feedPublishers, ...items.map(i => i.publisher)]).size"), "every publisher"
+    assert pg.locator("#pick-pub li[data-v='Quiet Feed'] .meta").inner_text() == "None now"
+    pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter")  # the second, by keyboard
+    assert len(pg.evaluate("mutedPubs")) == 1 and pg.locator("#pick-pub").is_hidden(), "closed after a pick"
     assert pg.problems == []
 
 
@@ -5895,7 +5911,7 @@ def test_settings_and_the_menus_change_the_same_values(browser):
     open_settings(pg, "appearance")
     pg.click("#settings-main [data-pick='dark']")
     assert until(pg, "document.documentElement.dataset.theme === 'dark'")
-    assert pg.locator("#menu [data-pick='dark']").get_attribute("aria-pressed") == "true"
+    assert pg.locator("#format-pop [data-pick='dark']").get_attribute("aria-pressed") == "true"
     pg.click("#settings-main [data-font='literata']")
     assert pg.evaluate("font") == "literata" and pg.locator("#format-pop [data-font='literata']").get_attribute("aria-pressed") == "true"
     pg.click("#settings-main [data-size='3']")
