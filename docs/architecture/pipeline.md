@@ -51,7 +51,7 @@ A story is flagged in one of two ways:
 
 CVEs are taken from a story's title, excerpt, summary and upshot, never from the rest of the article, which often cites older flaws for background.
 
-**Remedies** use CISA's terms: patch, mitigation only, or no patch yet. A CISA listing rules out "no patch yet", since the catalog only takes flaws with a remedy. Only an exploited flaw with no patch yet may publish below its category's bar, and only one point below.
+**Remedies** use CISA's terms: patch, mitigation only, or no patch yet. A CISA listing rules out "no patch yet", since the catalog only takes flaws with a remedy. Only an exploited flaw with no patch yet, or one naming a CVE in CISA's catalog, may publish below its category's bar, and only one point below. Other patched flaws a point under the bar are mostly repeats of stories already on the site, while a cataloged flaw is confirmed under attack.
 
 **Compromised** follows GitHub and OSV, which keep malware apart from vulnerabilities. It has no patch status; what to do is in the upshot.
 

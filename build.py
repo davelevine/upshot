@@ -49,7 +49,7 @@ DAILY_MAX = 20        # anomaly guard (a broken feed, a scoring bug), set above 
 DEAD_AFTER_DAYS = 14  # a feed failing this long gets reported
 SILENT_AFTER_DAYS = 45  # a feed that loads but hasn't posted in this long gets reported
 BATCH = 20            # stories per repeat check
-# Urgent security news: an exploited flaw is flagged, published whatever its score, and pinned on the site for a while.
+# Urgent security news: an exploited flaw is flagged, and may publish a point under its bar (passes).
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"  # CISA: CVEs exploited in the wild
 NOT_EXPLOITED = ROOT / "not-exploited.txt"  # URLs never to flag: the way to retract a wrong one (docs/setup/configuration.md)
 CVE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.I)  # bounded: an ID becomes a file name (cves.py, save)
@@ -430,12 +430,13 @@ def kev_fix(fix):
 
 
 def passes(r, flag):
-    """The one rule: a story clears its category's bar, or it's an exploited flaw with no patch yet a point short of it (a
-    zero-day, in Qualys's sense). Only that case bends the bar: patched flaws and campaigns a point under it were mostly
-    near-duplicates, and a flaw in a product too niche to score near the bar is noise, not news."""
+    """The one rule: a story clears its category's bar, or it's an exploited flaw a point short of it that has no patch
+    yet (a zero-day, in Qualys's sense) or names a CVE in CISA's catalog. Only those cases bend the bar: other patched
+    flaws and campaigns a point under it are mostly near-duplicates, while a cataloged flaw is confirmed under attack,
+    and a flaw in a product too niche to score near the bar is noise, not news."""
     bar = MIN_RELEVANCE[r["category"]]
-    zero_day = bool(flag) and flag.get("kind") == "flaw" and flag.get("fix") == "none"
-    return r["relevance"] >= bar or (zero_day and r["relevance"] >= bar - 1)
+    bends = bool(flag) and flag.get("kind") == "flaw" and (flag.get("fix") == "none" or bool(flag.get("kev")))
+    return r["relevance"] >= bar or (bends and r["relevance"] >= bar - 1)
 
 
 def carry_flag(items, title, flag, cve_ids=()):

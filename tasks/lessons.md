@@ -609,3 +609,10 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 **Rules:**
 - In smoke tests, switch lists with taps or clicks (which keep history and the list in step), not by assigning app state; start on the right viewport instead of resizing mid-test.
 - Wait for a condition only the new state can satisfy (here, the card's `dataset.f` naming the list), never one the old state already met.
+
+## 2026-12-11 — Check a new frame test against the routed-host rule before pushing
+
+**Mistake:** The lead picture test (written 2026-12-10) loaded the picture it expected to show from a routed made-up host, `lead.test`, two days after the 2026-12-08 lesson said not to. It flaked on PR #379: the frame's process asked before the route caught it, the lookup failed, and the page dropped the lead. Removing the route reproduces the CI failure exactly.
+
+**Rules:**
+- Before pushing a smoke test that puts a picture or other resource in the reader frame, grep it for `route("https://…\.test`. A resource the test expects to load is a `data:` URL or a dev server file; only one expected to fail may stay on a routed host, since a missed route fails it all the same.

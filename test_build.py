@@ -672,12 +672,15 @@ def test_a_claim_counts_in_the_words_reporters_use():
         assert build.verified_claim({"exploited": True, "evidence": title}, {"title": title, "excerpt": ""}) == title
 
 
-def test_only_a_zero_day_bends_the_bar():
+def test_only_a_zero_day_or_a_cataloged_flaw_bends_the_bar():
     bar = build.MIN_RELEVANCE["security"]
     r = {"category": "security", "relevance": bar - 1}
-    flaw = lambda fix: {"kev": [], "at": "t", "kind": "flaw", "fix": fix}
+    flaw = lambda fix, kev=(): {"kev": list(kev), "at": "t", "kind": "flaw", "fix": fix}
     assert build.passes(r, flaw("none"))                                    # exploited, no patch yet: a point under is enough
     assert not build.passes(r, flaw("patch")) and not build.passes(r, flaw("mitigation"))
+    assert build.passes(r, flaw("patch", ["CVE-2026-1"]))                   # in CISA's catalog: confirmed, patched or not
+    assert build.passes(r, {"kev": ["CVE-2026-1"], "at": "t", "kind": "flaw"})  # remedy unknown
+    assert not build.passes({**r, "relevance": bar - 2}, flaw("patch", ["CVE-2026-1"]))
     assert not build.passes(r, {"kev": [], "at": "t", "kind": "compromise"})
     assert not build.passes({**r, "relevance": bar - 2}, flaw("none"))     # too niche: noise
     assert build.passes({**r, "relevance": bar}, None)

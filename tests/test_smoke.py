@@ -1,6 +1,7 @@
 """Browser smoke test: the feed, reader, palette and swipe work under the real CSP, with no CSP violations,
 console errors or page errors. Runs against `npx wrangler dev` (CI starts one); skipped without SMOKE_URL.
 /api/read is stubbed because it needs the articles the build stores; tests/read.test.js covers the function."""
+import base64
 import hashlib
 import html
 import io
@@ -798,14 +799,13 @@ def test_pictures_a_site_keeps_to_itself_are_never_asked_for(browser):
 
 def test_a_story_opens_with_its_lead_picture_after_the_upshot(browser):
     """The page's lead picture (the record's lead) opens the article: after the upshot, before the text, at its own shape.
-    One that won't load goes, like any picture."""
-    lead = {"src": "https://lead.test/ok.png", "alt": "The lead", "w": 1600, "h": 900}
-    pg = open_site(browser, viewport={"width": 1300, "height": 900}, article={"content": BODY, "lead": lead})
-    ctx = pg.context
+    The picture is a data URL, which the frame's CSP allows. Not a routed host: a frame's own process can request it
+    before Playwright intercepts there, and a host that isn't real then fails its lookup, so the page drops the lead."""
     def png(w, h):  # a blank picture of the given size, so it lays out at its own shape once loaded
         chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
         return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00" * (w + 1) * h)) + chunk(b"IEND", b"")
-    ctx.route("https://lead.test/**", lambda r: r.fulfill(content_type="image/png", body=png(16, 9)) if "ok" in r.request.url else r.fulfill(status=404, body=""))
+    lead = {"src": "data:image/png;base64," + base64.b64encode(png(16, 9)).decode(), "alt": "The lead", "w": 1600, "h": 900}
+    pg = open_site(browser, viewport={"width": 1300, "height": 900}, article={"content": BODY, "lead": lead})
     n = pg.evaluate("items.findIndex(i => i.tldr?.length)")
     pg.evaluate("n => openReader(items[n])", n)
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
@@ -818,6 +818,7 @@ def test_a_story_opens_with_its_lead_picture_after_the_upshot(browser):
     assert frame.locator("figure.story-lead").evaluate("e => getComputedStyle(e).marginTop") == "0px", "the hero's spacing, not another .lead's"
     assert pg.problems == []
 
+    pg.context.route("https://lead.test/**", lambda r: r.fulfill(status=404, body=""))  # a race here fails it all the same
     lead["src"] = "https://lead.test/gone.png"
     pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")  # asked again, for the changed lead
     pg.evaluate("openReader(items[0]); openReader(items[n])".replace("n]", f"{n}]"))
