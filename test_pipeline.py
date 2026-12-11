@@ -206,7 +206,7 @@ def test_two_builds_follow_every_pipeline_rule(box):
                                        fix="patch", fix_evidence="the vendor released a patch"),
         "Scoring fails here": RuntimeError("402"),
         "Security trends report": score("security", 8, exploited=True, evidence="attackers are actively exploiting this"),
-        "Widget flaw CVE-2026-2222 patched": score("security", 8),
+        "Widget flaw CVE-2026-2222 patched": score("security", 7),  # a point under, but cataloged
         "Malicious pkg releases": score("security", 8, exploited=True, kind="compromise",
                                         evidence="published by a compromised account"),
         "Busy day newcomer": score("ai", 10),
@@ -230,9 +230,10 @@ def test_two_builds_follow_every_pipeline_rule(box):
     # Score: one call per new story, each alone; a failed call is tried three times.
     assert len(set(scored)) == 11
     assert {t: scored.count(t) for t in scored if scored.count(t) > 1} == {"Scoring fails here": 3}
-    # Bars: at the bar, and an unpatched exploited flaw a point under it, publish; below it, and a patched flaw a point
-    # under it, don't, but are still seen.
+    # Bars: at the bar, and an unpatched or cataloged exploited flaw a point under it, publish; below it, and an
+    # uncataloged patched flaw a point under it, don't, but are still seen.
     assert "Cluster scheduler at the bar" in s and "Zero-day in Gizmo, no patch yet" in s
+    assert "Widget flaw CVE-2026-2222 patched" in s
     assert "Minor linter release" not in s and "Gadget flaw exploited" not in s
     assert u("below-bar") in seen and u("patched") in seen
     # A failed score is left unseen, so the next build retries it.
