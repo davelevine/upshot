@@ -3479,7 +3479,7 @@ function openSettings(k) {
   settingsAt = k;
   $('settings-nav').innerHTML = SETTINGS.map(([key, name, icon]) => `<button class="filter-btn" type="button" data-st-go="${key}"><span class="f-mark" aria-hidden="true">${icon}</span><span class="f-name">${name}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
   if (!$('settings').open) $('settings').showModal();
-  if (phone.matches && !asked) { parkSync(); $('settings-main').replaceChildren(); settingsList(); }
+  if (phone.matches && !asked) { showSetting(k, false); settingsList(); }  // the list, with the last section drawn behind it for a swipe forward
   else showSetting(k);
 }
 // One section's rows. On a phone, the section takes the screen and its name the header; the back arrow returns to the list.
@@ -3599,11 +3599,57 @@ function closeSettings() {
   // Whichever comes first, the way out ending or a timer in case none runs, closes it and cancels the other: a listener left
   // behind would close the window the next time it finished opening.
   const ended = e => { if (e.target === d) done(); };
-  const done = () => { clearTimeout(t); d.removeEventListener('animationend', ended); if (!d.classList.contains('closing')) return; d.classList.remove('closing'); d.close(); };
+  const done = () => { clearTimeout(t); d.removeEventListener('animationend', ended); if (!d.classList.contains('closing')) return; d.classList.remove('closing'); d.close(); d.style.transform = ''; };
   const t = setTimeout(done, 500);
   d.addEventListener('animationend', ended);
 }
 $('settings-close').onclick = closeSettings;
+// Phone swipes, as the app's pages have them: the page follows the finger, and past a third of the way, or on a flick, it
+// goes; otherwise it springs back. In a section, right goes back to the list; on the list, left goes forward into the
+// section last open and right closes Settings, sliding out as it does.
+let stPan = null;
+$('settings').addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  stPan = phone.matches && !e.target.closest('input, .stack-suggest') ? { x: t.screenX, y: t.screenY, lx: t.screenX, lt: performance.now(), v: 0, mode: null } : null;
+}, { passive: true });
+$('settings').addEventListener('touchmove', e => {
+  if (!stPan) return;
+  const d = $('settings'), t = e.touches[0], dx = t.screenX - stPan.x, dy = t.screenY - stPan.y, w = innerWidth;
+  if (!stPan.mode) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dy) > Math.abs(dx)) { stPan = null; return; }  // a scroll
+    const pane = d.dataset.view === 'pane';
+    stPan.mode = pane ? (dx > 0 ? 'back' : null) : dx > 0 ? 'close' : $('settings-main').childElementCount ? 'forward' : null;
+    if (!stPan.mode) { stPan = null; return; }
+    d.classList.add('swiping');
+  }
+  e.preventDefault();  // sideways now: the page moves, not the rows
+  const now = performance.now();
+  if (now > stPan.lt) stPan.v = 0.6 * stPan.v + 0.4 * (t.screenX - stPan.lx) / (now - stPan.lt);
+  stPan.lx = t.screenX; stPan.lt = now;
+  const main = $('settings-main'), nav = $('settings-nav');
+  if (stPan.mode === 'close') d.style.transform = `translateX(${Math.max(0, dx)}px)`;
+  else {
+    const p = stPan.mode === 'back' ? Math.min(1, Math.max(0, dx / w)) : Math.min(1, Math.max(0, 1 + dx / w));  // how much of the list shows
+    Object.assign(main.style, { transform: `translateX(${p * 100}%)`, visibility: 'visible' });
+    Object.assign(nav.style, { transform: `translateX(${-25 * (1 - p)}%)`, opacity: String(p), visibility: 'visible' });
+  }
+}, { passive: false });
+function stSettle(go) {
+  const d = $('settings'), mode = stPan.mode;
+  stPan = null;
+  d.classList.remove('swiping');  // from here it animates to where it settles
+  if (mode === 'close') { if (go) closeSettings(); else d.style.transform = ''; return; }
+  for (const el of [$('settings-main'), $('settings-nav')]) el.style.transform = el.style.opacity = el.style.visibility = '';
+  if (!go) return;
+  if (mode === 'back') settingsList(); else showSetting(settingsAt, false);
+}
+$('settings').addEventListener('touchend', e => {
+  if (!stPan?.mode) { stPan = null; return; }
+  const dx = e.changedTouches[0].screenX - stPan.x, v = stPan.v;
+  stSettle(Math.abs(dx) > innerWidth / 3 || Math.abs(v) > 0.4 && Math.sign(v) === Math.sign(dx));
+}, { passive: true });
+$('settings').addEventListener('touchcancel', () => { if (stPan?.mode) stSettle(false); stPan = null; });
 $('settings').addEventListener('close', () => { parkSync(); $('settings-main').replaceChildren(); });
 $('settings').addEventListener('click', e => {
   const t = e.target;

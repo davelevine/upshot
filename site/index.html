@@ -252,6 +252,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     .settings.closing { animation: st-page-out var(--slide) var(--ease) forwards; }
     @keyframes st-page-in { from { transform: translateX(100%); } }
     @keyframes st-page-out { to { transform: translateX(100%); } }
+    .settings { transition: transform var(--slide) var(--ease); }  /* back into place, when a swipe to close springs back */
+    .settings.swiping, .settings.swiping .st-main, .settings.swiping .st-nav { transition: none; }  /* under the finger */
     .st-head { padding: 6px 4px; border-bottom: 1px solid var(--border); }
     .settings .st-head h2 { font-size: 1.0625rem; text-align: center; }
     .st-back { display: inline-flex; }
@@ -274,6 +276,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     .st-main { padding: 16px 16px 32px; }
     .st-main > .st-title { display: none; }  /* the header names the section */
     .settings .fmt-fonts { grid-template-columns: repeat(2, 1fr); }
+    .settings .fmt-fonts button { min-height: 44px; }  /* a finger's reach, as every control on a phone */
     .st-btn, .st-seg button { min-height: 44px; }
     .st-main .about-page { min-height: 70vh; }
   }
@@ -1209,7 +1212,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=71def9e53e"></script>
+<script src="/app.js?v=eea7447d9e"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

@@ -1755,6 +1755,7 @@ def test_wcag(browser, scheme):
     pg.wait_for_function("() => document.getElementById('settings').open && !document.getElementById('settings').getAnimations().length")
     assert violations() == [] and pg.evaluate(small) == []
     pg.tap("#settings-nav [data-st-go='topics']")  # a section, with its switches
+    pg.wait_for_function("() => !document.getAnimations().length")  # slid in and its title faded in: a check mid-fade sees half-transparent text
     assert violations() == [] and pg.evaluate(small) == []
     pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
     assert until(pg, "!document.getElementById('settings').open")
@@ -5777,6 +5778,34 @@ def test_settings_closes_from_its_x_on_a_computer_and_a_phone(browser):
     ph.tap("#settings .st-close")
     assert until(ph, "!document.getElementById('settings').open"), "a phone's section"
     assert pg.problems == [] and ph.problems == []
+
+
+def test_settings_follows_a_swipe_on_a_phone(browser):
+    """As the app's pages do: on the list, a swipe left goes forward into the section last open and a swipe right closes
+    Settings; in a section, a swipe right goes back to the list. A short drag springs back."""
+    pg = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    cdp = pg.context.new_cdp_session(pg)
+    def swipe(x0, x1, y=500):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y}]})
+        for k in range(1, 11):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + (x1 - x0) * k / 10, "y": y + 1}]})
+            pg.wait_for_timeout(16)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        pg.wait_for_timeout(600)
+    view = lambda: pg.evaluate("document.getElementById('settings').dataset.view")
+    open_settings(pg, "reading")
+    pg.click("#settings-back")
+    assert until(pg, "document.getElementById('settings').dataset.view === 'list'")
+    swipe(360, 60)  # left, on the list: forward into Reading
+    assert view() == "pane" and pg.inner_text("#settings-title") == "Reading"
+    swipe(40, 100)  # a short drag right: springs back
+    assert view() == "pane" and pg.evaluate("getComputedStyle(document.getElementById('settings-main')).transform") in ("none", "matrix(1, 0, 0, 1, 0, 0)")
+    swipe(20, 330)  # right, in a section: back to the list
+    assert view() == "list" and pg.inner_text("#settings-title") == "Settings"
+    swipe(20, 330)  # right, on the list: Settings closes
+    assert until(pg, "!document.getElementById('settings').open")
+    assert pg.evaluate("document.getElementById('settings').style.transform") == "", "nothing left offset for next time"
+    assert pg.problems == []
 
 
 def test_a_topic_turned_off_leaves_the_sidebar_all_essentials_and_the_counts(browser):
