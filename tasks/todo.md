@@ -13,20 +13,30 @@ Finished plans (gap-analysis follow-up, Read later cards #305, Weekly Upshot #30
 - A merge to main just before the hourly build pushes refs/data/latest can deploy the previous hour's data until the next
   build (inferred, under an hour).
 
-## Settings window (2026-12-11, approved from mocks)
-Branch `feat/settings`, stacked on `feat/resume-position` (#380). Merge order: #380, then the sync PR, then this one.
-Sequential: everything touches `site/app.js`.
-- [x] Settings dialog: desktop sections down the left; phone shows the section list, then one section. Opened from a
-      new "Settings" row in the … menu; every existing control stays where it is.
-- [x] Appearance: theme, typeface, text size, fluid width, calling the same functions as the menu and Display options.
-- [x] Topics: a switch per topic, plus Exploited, Tracked and Exposure. A topic that's off leaves the sidebar, All,
-      Essentials, the counts and the Weekly Upshot's sections (Listen skips them); search still finds its stories, labeled.
-- [x] Filters: muted words (headline, whole words) and publishers, from pick lists like Exposure's. They leave every
-      list but Read later and Tracked; search labels them.
-- [x] End-of-list line where settings leave stories out, with Show them.
-- [x] Reading: Hide read stories, Pick up where you left off, Open links in the reader, Mark your last visit, Load
-      stories ahead, Listen speed. (Space-to-next-story dropped from Settings by request.)
-- [x] Sync: status and the existing flows. About: the colophon.
-- [x] Prefs sync within the server's rules (values `[a-z0-9-]{1,24}`, ≤8 per request): `off`, `reading`, `listenRate`.
-- [x] Muted words/publishers sync (#381): needs a sync-server field (`mute`), its own PR, deployed before the site PR.
-- [x] Tests (smoke + unit), docs (site.md, sync.md).
+## Stale upshots on exploited flaws (approved 2026-12-12)
+An upshot is written once, and a stored article is never fetched again, so a fix added to the article later never
+reaches the upshot or the flaw's status. A recheck of the 11 exploited flaws not marked patched (2026-12-12) found 2 stale,
+both advising the wrong action: Cacti ("until a fix is available"; the article now has fixes for every branch) and
+Rootways' Authorize.net CIM ("no patch is confirmed, disable Apple Pay"; fixed in 4.1.5 the day it was published).
+Neither had a CVE in Upshot's data, so no CVE page or follow-up story could correct it.
+
+**Design.** In one build a day, for each flagged flaw (`exploited.kind == "flaw"`) whose fix isn't `patch`, published in
+the last 30 days (about 10 today): fetch the article fresh, rewrite its upshot through the existing path (TLDR_FIX reads
+the fix in the same call, checked by verified_fix), and keep the new upshot only if the fix moved up (to patch, or none to
+mitigation). Otherwise the old upshot stays. About 10 model calls a day.
+
+**Steps** (sequential):
+- [ ] extract.mjs: a `refetch` list whose URLs are fetched even when stored at the current VERSION (the `todo` filter),
+      their text handed back like textFor's.
+- [ ] build.py: in the build at a fixed hour (no per-story state; a failed build skips a day), pass the in-scope URLs as
+      `refetch`, then in add_tldrs keep a recheck's bullets only when apply_fix moved the fix up. Mark a replaced upshot
+      with `tldr_at`.
+- [ ] audio.py: a story is due again when its `tldr_at` is newer than its audio, voiced under its next revision, as
+      editions are.
+- [ ] One test: a moved-up fix replaces the upshot and status; an unchanged fix keeps the old upshot.
+- [ ] Docs: pipeline.md step 9, site.md's upshot line, the audio section.
+- [ ] Once merged: Cacti and Rootways are in scope, so the first daily run fixes both (Cacti is 15 days old).
+
+**Left out, on purpose.** A stricter test of fix quotes: verified_fix accepted "does not end when the platform is
+patched" for PEERSTITCH, but that check already governs every new story, and the answer was right; tighten it when a
+wrong "patch" shows up. Change detection by hashing: only a verified fix triggers anything, so page noise can't.

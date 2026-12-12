@@ -169,6 +169,17 @@ def test_verify_tldr_drops_bullets_with_figures_the_article_lacks():
     assert build.verify_tldr(["Patch now.", "Upgrade to 9.9.9."], text) == []  # under two left: none at all
 
 
+def test_verify_tldr_keeps_a_figure_a_bullet_joins_or_pluralizes():
+    """The UK's under-16 ban (2026-12-11): the article says "under 16", and a lead bullet saying "under-16s" was dropped,
+    leaving an upshot that never said what the story was about."""
+    text = "The regulations would bar children under 16 from social media, enforced from May 26, 2027, and 1990s rules."
+    lead = "UK rules would bar under-16s from social media from May 26, 2027."
+    assert build.verify_tldr([lead, "Rules from the 1990s go."], text) == [lead, "Rules from the 1990s go."]
+    assert build.verify_tldr([lead.replace("16s", "18s"), "Rules from the 1990s go."], text) == []  # a wrong number still goes
+    cve = "SonicWall fixed CVE-2026-19868."
+    assert build.verify_tldr(["Fixed CVE-2026-1986.", cve], "SonicWall fixed CVE-2026-19868 (CVSS 7.1).") == []  # a wrong ID stays wrong
+
+
 def test_add_tldrs_writes_once_and_retries_failures(monkeypatch):
     calls = []
     def fake(system, user, schema):
