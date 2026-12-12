@@ -28,7 +28,7 @@ Once a device syncs, Settings › Sync lists its devices, under a line saying wh
 
 ## Managing devices
 
-**Sync settings** lists devices by browser and system ("Safari on iPhone") and when each last synced. Any device can remove any other; this device leaves with **Turn off sync on this device**, and keeps what it has read.
+**Settings › Sync** lists devices by browser and system ("Safari on iPhone") and when each last synced. Any device can remove any other; this device leaves with **Turn off sync on this device**, and keeps what it has read.
 
 A sync needs two devices. When a removal leaves one, the sync and its data are deleted. A reader no device has used for 400 days is deleted too. There's no recovery, but sync can always be turned on again.
 
