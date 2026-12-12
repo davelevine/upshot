@@ -13,40 +13,30 @@ Finished plans (gap-analysis follow-up, Read later cards #305, Weekly Upshot #30
 - A merge to main just before the hourly build pushes refs/data/latest can deploy the previous hour's data until the next
   build (inferred, under an hour).
 
-## Stale upshots on exploited flaws (draft, 2026-12-11)
-Found by the upshot audit: Cacti's 4HTTP2ROOT story still says "unpatched, until a fix is available", and its fix is
-"none", though the article has since added "Fixes for 4HTTP2ROOT Released". An upshot is written once, and nothing
-re-reads an article after that. KV's copy is already the updated one; how it got there isn't confirmed (likely a
-re-extraction after a `VERSION` bump, which stores new text without touching the upshot).
+## Stale upshots on exploited flaws (approved 2026-12-12)
+An upshot is written once, and a stored article is never fetched again, so a fix added to the article later never
+reaches the upshot or the flaw's status. A recheck of the 11 exploited flaws not marked patched (2026-12-12) found 2 stale,
+both advising the wrong action: Cacti ("until a fix is available"; the article now has fixes for every branch) and
+Rootways' Authorize.net CIM ("no patch is confirmed, disable Apple Pay"; fixed in 4.1.5 the day it was published).
+Neither had a CVE in Upshot's data, so no CVE page or follow-up story could correct it.
 
-**Scope.** Flagged flaws (`exploited.kind == "flaw"`) whose fix isn't `patch`, published in the last 30 days (Cacti is 14
-days old today, so a 14-day window would already leave it out). That's where an update changes what a reader
-should do; other stories' updates rarely do. Widen later only if a second audit finds
-stale upshots elsewhere.
+**Design.** In one build a day, for each flagged flaw (`exploited.kind == "flaw"`) whose fix isn't `patch`, published in
+the last 30 days (about 10 today): fetch the article fresh, rewrite its upshot through the existing path (TLDR_FIX reads
+the fix in the same call, checked by verified_fix), and keep the new upshot only if the fix moved up (to patch, or none to
+mitigation). Otherwise the old upshot stays. About 10 model calls a day.
 
-**Steps** (sequential: build.py, extract.mjs and audio.py share the item fields):
-- [ ] build.py: when an upshot is written, keep `text_hash` (sha256 of the normalized text it was written from:
-      lowercased, whitespace collapsed).
-- [ ] build.py: pick up to `RECHECK_LIMIT` (8) in-scope stories a build whose `rechecked` is over a day old, and pass
-      their URLs to extract.mjs as `recheck`.
-- [ ] extract.mjs: fetch and extract each `recheck` URL as for a new story, and hand back its text and hash. Write KV
-      only when the hash differs from the stored record's, so unchanged pages cost no writes (MAX_WRITES still caps them).
-- [ ] build.py: on a changed hash, rewrite the upshot through the same path as a new one (TLDR_FIX for a flaw, figure
-      check, then apply_fix: best_fix only ever moves a remedy up, so "none" becomes "patch" and the same CVE's other
-      stories follow). Set `rechecked` either way. A rewrite that fails the figure check keeps the old upshot.
-- [ ] audio.py: voice a story again, under its next revision, when its upshot changed since it was voiced (keep the
-      upshot's hash in the audio index, as editions keep `at`).
-- [ ] Tests: a changed text rewrites the upshot and moves the fix to patch; an unchanged one makes no call and no KV
-      write; a failed rewrite keeps the old upshot; a story out of scope (patched, older than 30 days) isn't fetched.
-- [ ] Docs: pipeline.md step 9 (upshots can be rewritten), site.md's upshot line, and the audio section.
+**Steps** (sequential):
+- [ ] extract.mjs: a `refetch` list whose URLs are fetched even when stored at the current VERSION (the `todo` filter),
+      their text handed back like textFor's.
+- [ ] build.py: in the build at a fixed hour (no per-story state; a failed build skips a day), pass the in-scope URLs as
+      `refetch`, then in add_tldrs keep a recheck's bullets only when apply_fix moved the fix up. Mark a replaced upshot
+      with `tldr_at`.
+- [ ] audio.py: a story is due again when its `tldr_at` is newer than its audio, voiced under its next revision, as
+      editions are.
+- [ ] One test: a moved-up fix replaces the upshot and status; an unchanged fix keeps the old upshot.
+- [ ] Docs: pipeline.md step 9, site.md's upshot line, the audio section.
+- [ ] Once merged: Cacti and Rootways are in scope, so the first daily run fixes both (Cacti is 15 days old).
 
-**Open questions**
-- Page noise: a hash of the whole text changes with a date stamp or a "related stories" block. Either compare only the
-  article body (Readability already strips most of it), or rewrite only when the new text adds a sentence that names a
-  fix, patch, update or version. Measure first: today 2 stories are in scope at 14 days and 9 at 30 or more (Cacti is just
-  outside 14). Fetch those 9 daily for a week and count hash changes with no real update.
-- Should a rewritten upshot say it was updated ("Updated December 12: …")? Readers who saw the old one would know to
-  look again; it costs a bullet.
-- Cost: at most 8 page fetches a build (about 9 stories in scope today, each fetched once a day), and model calls only on a changed
-  text (how often is what the measurement above finds). KV writes only on
-  change, within the existing budget.
+**Left out, on purpose.** A stricter test of fix quotes: verified_fix accepted "does not end when the platform is
+patched" for PEERSTITCH, but that check already governs every new story, and the answer was right; tighten it when a
+wrong "patch" shows up. Change detection by hashing: only a verified fix triggers anything, so page noise can't.
