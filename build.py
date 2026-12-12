@@ -831,7 +831,23 @@ def feed_articles(fetched):
     return out
 
 
-def add_reading_times(items, articles=None, texts=None):
+RECHECK_HOUR = 14  # the one build a day (UTC) that re-reads unpatched flaws' articles: 9 or 10 AM Eastern
+RECHECK_DAYS = 30
+
+
+def rechecks(items):
+    """The flagged flaws whose article may since say a fix is out: not marked patched, with an upshot, and published in the
+    last RECHECK_DAYS. An upshot is written once and a stored article never fetched again, so without this a fix the
+    article adds later (Cacti, Rootways in 2026-12) never reaches the story. [] but in the RECHECK_HOUR build."""
+    # ponytail: one build a day by the clock, no per-story state; a failed build at that hour skips a day.
+    if now().hour != RECHECK_HOUR:
+        return []
+    cutoff = now() - timedelta(days=RECHECK_DAYS)
+    return [i["url"] for i in items if (x := i.get("exploited")) and x.get("kind", "flaw") == "flaw"
+            and x.get("fix") != "patch" and i.get("tldr") and datetime.fromisoformat(i.get("published") or i["date"]).astimezone(timezone.utc) > cutoff]
+
+
+def add_reading_times(items, articles=None, texts=None, refetch=()):
     """Runs extract.mjs, which stores each new story's article for the reader, and fills in "minutes" from it or from whole
     articles in feeds (`articles`, {url: html}). Only the number is kept here. 0 means blocked: shown as nothing, and retried.
     Never estimated from a summary, which would make every article about a minute. Returns an error if the reader's store
@@ -842,7 +858,8 @@ def add_reading_times(items, articles=None, texts=None):
             i["minutes"] = max(1, round(words_in(articles[i["url"]]) / WORDS_PER_MINUTE))
     payload = {"items": [{k: i.get(k) for k in ("url", "publisher", "title", "minutes")} for i in items],
                "feeds": {i["url"]: articles[i["url"]] for i in items if i["url"] in articles},
-               "textFor": [i["url"] for i in items if "tldr" not in i or i.get("tldr_from") == "cves"] if texts is not None else []}
+               "textFor": [i["url"] for i in items if "tldr" not in i or i.get("tldr_from") == "cves"] if texts is not None else [],
+               "refetch": list(refetch) if texts is not None else []}
     try:
         r = subprocess.run(["node", str(ROOT / "extract.mjs")], input=json.dumps(payload), capture_output=True, text=True, timeout=1800)
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -981,13 +998,15 @@ the action, name the step specific to this product (the fixed version, the setti
 required action ("apply mitigations per vendor instructions… or discontinue use"), and never a deadline."""
 
 
-def add_tldrs(items, texts, limit=TLDR_LIMIT):
+def add_tldrs(items, texts, limit=TLDR_LIMIT, recheck=()):
     """Writes each story's TL;DR once, from its article text (`texts`, {url: text}), checked by verify_tldr. A story
     whose summary didn't survive the check gets [], so it isn't retried; a failed call leaves it for the next build.
     A story with no text that names CVEs is written from cve_facts instead, checked against them, and marked
-    `tldr_from: "cves"`, so the first build that reads its article writes it again from the text."""
+    `tldr_from: "cves"`, so the first build that reads its article writes it again from the text. A story in `recheck`
+    (rechecks: an unpatched flaw, its article fetched again) is written again too, and the new upshot kept only if its
+    article now says more is out (none to mitigation, or to a patch), marked `tldr_at`; else the old one stays."""
     def source(i):
-        if ("tldr" not in i or i.get("tldr_from") == "cves") and texts.get(i["url"]):
+        if ("tldr" not in i or i.get("tldr_from") == "cves" or i["url"] in recheck) and texts.get(i["url"]):
             return texts[i["url"]], False
         if "tldr" not in i and (facts := cve_facts(i)):
             return facts, True
@@ -1015,9 +1034,14 @@ def add_tldrs(items, texts, limit=TLDR_LIMIT):
 
     with ThreadPoolExecutor(SCORE_WORKERS) as ex:
         for item, tldr, fix, from_cves in ex.map(one, todo):
+            before = (item.get("exploited") or {}).get("fix")
             apply_fix(items, item, fix)
             if tldr is None:
                 continue
+            if item["url"] in recheck and item.get("tldr"):
+                if not tldr or FIX_RANK.get((item.get("exploited") or {}).get("fix"), -1) <= FIX_RANK.get(before, -1):
+                    continue  # nothing new is out (or the rewrite failed its check): the upshot stays as it was
+                item["tldr_at"] = now().isoformat(timespec="seconds")
             if from_cves:
                 item["tldr_from"] = "cves"
             elif item.pop("tldr_from", None) and not tldr:  # the article's didn't pass the check: the CVEs' one stays
@@ -1226,9 +1250,9 @@ def main():
         except Exception as e:
             print(f"::warning::weekly pick failed: {e}")
 
-    texts = {}
-    reader_error = add_reading_times(data["items"], feed_articles(fetched), texts)
-    print(f"TL;DRs written: {add_tldrs(data['items'], texts)}")
+    texts, recheck = {}, rechecks(data["items"])
+    reader_error = add_reading_times(data["items"], feed_articles(fetched), texts, recheck)
+    print(f"TL;DRs written: {add_tldrs(data['items'], texts, recheck=set(recheck))}")
     for i in data["items"]:  # the upshot is written from the whole article, so it names the CVEs an excerpt cuts off
         i["cves"] = own_cves(i)
     tag_kev(data["items"], kev)

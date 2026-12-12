@@ -71,13 +71,15 @@ def audio_name(key, r=0):
 
 def candidates(items, index, editions=()):
     """Editions with no audio, newest first, then stories still to voice, newest first: those with no audio, and those
-    voiced from their card (the article couldn't be stored then), whose article may be stored by now. A story waits for
+    voiced from their card (the article couldn't be stored then), whose article may be stored by now, and those whose
+    upshot the build replaced since (`tldr_at`: a fix their article added later). A story waits for
     its upshot (no "tldr" yet means the build will try again), since the upshot is read second. Editions are few and
     the newest matters most, so they go first; one is never a card, and one written again after it was voiced (its file
     deleted, to have the build rewrite it) is voiced again, under a new revision. Each comes as {url, title, edition}."""
     def due(i):
         had = index.get(key_for(i["url"]))
-        return had is None or had.get("card")  # an entry from before "card" was kept: none was a card (checked 2026-11-20)
+        return (had is None or had.get("card")  # an entry from before "card" was kept: none was a card (checked 2026-11-20)
+                or "tldr_at" in i and "at" in had and datetime.fromisoformat(i["tldr_at"]) > datetime.fromisoformat(had["at"]))
     todo = [i for i in items if "tldr" in i and due(i)]
     def stale(e):
         had = index.get(key_for(e["url"]))

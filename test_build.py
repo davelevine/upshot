@@ -760,6 +760,38 @@ def test_an_exploited_flaws_summary_also_reads_its_remedy_from_the_whole_article
     assert "fix" not in worm["exploited"]
 
 
+def test_a_recheck_keeps_a_new_upshot_only_when_its_article_now_says_more_is_out(monkeypatch):
+    """Rootways (2026-12): written "no patch is confirmed", and the article later added "released version 4.1.5 with a fix"."""
+    def fake(system, user, schema, whole=False):
+        art = json.loads(user)["article"]
+        if "4.1.5" in art:
+            return {"bullets": ["Attackers exploit the SSRF in the module.", "Update to 4.1.5."], "fix": "patch",
+                    "fix_evidence": "Rootways released version 4.1.5 with a fix"}
+        return {"bullets": ["Attackers exploit the flaw in Cacti.", "No fix is out yet."], "fix": "none", "fix_evidence": "no fix is out yet"}
+    monkeypatch.setattr(build, "llm", fake)
+    flaw = lambda u, fix: {"url": u, "title": "T", "cves": [], "tldr": ["Old one.", "Old two."], "exploited": {"kev": [], "at": "t", "kind": "flaw", "fix": fix}}
+    fixed, still, untouched = flaw("a", "mitigation"), flaw("b", "none"), flaw("c", "none")
+    texts = {"a": "Exploited. Rootways released version 4.1.5 with a fix on November 17.", "b": "Exploited. No fix is out yet.",
+             "c": "Rootways released version 4.1.5 with a fix"}
+    assert build.add_tldrs([fixed, still, untouched], texts, recheck={"a", "b"}) == 2
+    assert fixed["tldr"] == ["Attackers exploit the SSRF in the module.", "Update to 4.1.5."] and fixed["exploited"]["fix"] == "patch"
+    assert "tldr_at" in fixed
+    assert still["tldr"] == ["Old one.", "Old two."] and "tldr_at" not in still     # nothing new is out: the upshot stays
+    assert untouched["tldr"] == ["Old one.", "Old two."]                            # not rechecked: never written again
+
+
+def test_rechecks_are_unpatched_flaws_from_the_last_month_once_a_day(monkeypatch):
+    clock = datetime(2026, 12, 12, build.RECHECK_HOUR, 5, tzinfo=timezone.utc)
+    monkeypatch.setattr(build, "now", lambda: clock)
+    flaw = lambda u, days, fix=None, tldr=("x",), kind="flaw": {"url": u, "published": (clock - timedelta(days=days)).isoformat(), "tldr": list(tldr),
+                                                       "exploited": {"kind": kind, **({"fix": fix} if fix else {})}}
+    items = [flaw("new", 1), flaw("none", 15, "none"), flaw("old", 31), flaw("patched", 2, "patch"), flaw("no-upshot", 2, tldr=()),
+             flaw("worm", 2, kind="compromise"), {"url": "plain", "published": clock.isoformat(), "tldr": ["x"]}]
+    assert build.rechecks(items) == ["new", "none"]
+    clock = clock + timedelta(hours=1)
+    assert build.rechecks(items) == []  # one build a day
+
+
 def test_wrap_ends_on_an_overlong_word():
     font = build.og_font(52, 700)
     lines = build.wrap("@scope/" + "x" * 60 + " compromised in npm attack", font, 1056, 1)  # used to loop forever

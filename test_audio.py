@@ -258,6 +258,13 @@ def test_candidates_put_editions_without_audio_first():
     assert todo[0]["edition"] is eds[1] and todo[0]["title"] == "The Weekly Upshot, Week 2026-11-30"
 
 
+def test_a_story_whose_upshot_was_replaced_after_it_was_voiced_is_due_again():
+    voiced = {"v": audio.VERSION, "at": "2026-12-12T14:30:00+00:00", "card": False}
+    later, earlier = item(1) | {"tldr_at": "2026-12-13T14:05:00+00:00"}, item(2) | {"tldr_at": "2026-12-12T14:05:00+00:00"}
+    index = {audio.key_for(later["url"]): voiced, audio.key_for(earlier["url"]): voiced, audio.key_for(item(3)["url"]): voiced}
+    assert [t["url"] for t in audio.candidates([later, earlier, item(3)], index)] == [later["url"]]
+
+
 def test_an_edition_written_again_after_it_was_voiced_is_voiced_again(bucket):
     ed = edition("2026-11-30") | {"at": "2026-12-08T01:00:00-05:00"}
     bucket.site(item(3), editions=[ed])

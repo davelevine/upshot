@@ -241,6 +241,18 @@ test('run gives no story a lead another story already uses, and records each lea
   assert.deepEqual(got.filter(Boolean), ['https://x.test/banner.png']);
 });
 
+test('run fetches a refetch story again though it is stored, and hands back its text', async () => {
+  const items = [{ url: 'https://x.test/a', publisher: 'P' }];
+  const current = async () => fakeKv([[await keyFor('https://x.test/a'), { reason: 'ok', words: 300, v: 9 }]]);
+  let kv = await current();
+  await withFetch({ 'https://x.test/a': new Error('should not be fetched') }, () => run({ items, feeds: {} }, kv));
+  assert.equal(kv.puts.length, 0);  // stored and current: left alone
+  kv = await current();
+  const out = await withFetch({ 'https://x.test/a': page(200, {}, article) }, () => run({ items, feeds: {}, refetch: ['https://x.test/a'] }, kv));
+  assert.equal(kv.puts.length, 1);  // read again, and the reader gets the article as it is now
+  assert.match(out.texts['https://x.test/a'], /\w/);
+});
+
 test('run retries blocked stories, but only writes when something changed', async () => {
   const items = [{ url: 'https://x.test/a', publisher: 'P' }];
   const blocked = [[await keyFor('https://x.test/a'), { reason: 'challenge', words: 0 }]];
