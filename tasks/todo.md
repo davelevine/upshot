@@ -13,20 +13,40 @@ Finished plans (gap-analysis follow-up, Read later cards #305, Weekly Upshot #30
 - A merge to main just before the hourly build pushes refs/data/latest can deploy the previous hour's data until the next
   build (inferred, under an hour).
 
-## Settings window (2026-12-11, approved from mocks)
-Branch `feat/settings`, stacked on `feat/resume-position` (#380). Merge order: #380, then the sync PR, then this one.
-Sequential: everything touches `site/app.js`.
-- [x] Settings dialog: desktop sections down the left; phone shows the section list, then one section. Opened from a
-      new "Settings" row in the … menu; every existing control stays where it is.
-- [x] Appearance: theme, typeface, text size, fluid width, calling the same functions as the menu and Display options.
-- [x] Topics: a switch per topic, plus Exploited, Tracked and Exposure. A topic that's off leaves the sidebar, All,
-      Essentials, the counts and the Weekly Upshot's sections (Listen skips them); search still finds its stories, labeled.
-- [x] Filters: muted words (headline, whole words) and publishers, from pick lists like Exposure's. They leave every
-      list but Read later and Tracked; search labels them.
-- [x] End-of-list line where settings leave stories out, with Show them.
-- [x] Reading: Hide read stories, Pick up where you left off, Open links in the reader, Mark your last visit, Load
-      stories ahead, Listen speed. (Space-to-next-story dropped from Settings by request.)
-- [x] Sync: status and the existing flows. About: the colophon.
-- [x] Prefs sync within the server's rules (values `[a-z0-9-]{1,24}`, ≤8 per request): `off`, `reading`, `listenRate`.
-- [x] Muted words/publishers sync (#381): needs a sync-server field (`mute`), its own PR, deployed before the site PR.
-- [x] Tests (smoke + unit), docs (site.md, sync.md).
+## Stale upshots on exploited flaws (draft, 2026-12-11)
+Found by the upshot audit: Cacti's 4HTTP2ROOT story still says "unpatched, until a fix is available", and its fix is
+"none", though the article has since added "Fixes for 4HTTP2ROOT Released". An upshot is written once, and nothing
+re-reads an article after that. KV's copy is already the updated one; how it got there isn't confirmed (likely a
+re-extraction after a `VERSION` bump, which stores new text without touching the upshot).
+
+**Scope.** Flagged flaws (`exploited.kind == "flaw"`) whose fix isn't `patch`, published in the last 30 days (Cacti is 14
+days old today, so a 14-day window would already leave it out). That's where an update changes what a reader
+should do; other stories' updates rarely do. Widen later only if a second audit finds
+stale upshots elsewhere.
+
+**Steps** (sequential: build.py, extract.mjs and audio.py share the item fields):
+- [ ] build.py: when an upshot is written, keep `text_hash` (sha256 of the normalized text it was written from:
+      lowercased, whitespace collapsed).
+- [ ] build.py: pick up to `RECHECK_LIMIT` (8) in-scope stories a build whose `rechecked` is over a day old, and pass
+      their URLs to extract.mjs as `recheck`.
+- [ ] extract.mjs: fetch and extract each `recheck` URL as for a new story, and hand back its text and hash. Write KV
+      only when the hash differs from the stored record's, so unchanged pages cost no writes (MAX_WRITES still caps them).
+- [ ] build.py: on a changed hash, rewrite the upshot through the same path as a new one (TLDR_FIX for a flaw, figure
+      check, then apply_fix: best_fix only ever moves a remedy up, so "none" becomes "patch" and the same CVE's other
+      stories follow). Set `rechecked` either way. A rewrite that fails the figure check keeps the old upshot.
+- [ ] audio.py: voice a story again, under its next revision, when its upshot changed since it was voiced (keep the
+      upshot's hash in the audio index, as editions keep `at`).
+- [ ] Tests: a changed text rewrites the upshot and moves the fix to patch; an unchanged one makes no call and no KV
+      write; a failed rewrite keeps the old upshot; a story out of scope (patched, older than 30 days) isn't fetched.
+- [ ] Docs: pipeline.md step 9 (upshots can be rewritten), site.md's upshot line, and the audio section.
+
+**Open questions**
+- Page noise: a hash of the whole text changes with a date stamp or a "related stories" block. Either compare only the
+  article body (Readability already strips most of it), or rewrite only when the new text adds a sentence that names a
+  fix, patch, update or version. Measure first: today 2 stories are in scope at 14 days and 9 at 30 or more (Cacti is just
+  outside 14). Fetch those 9 daily for a week and count hash changes with no real update.
+- Should a rewritten upshot say it was updated ("Updated December 12: …")? Readers who saw the old one would know to
+  look again; it costs a bullet.
+- Cost: at most 8 page fetches a build (about 9 stories in scope today, each fetched once a day), and model calls only on a changed
+  text (how often is what the measurement above finds). KV writes only on
+  change, within the existing budget.
