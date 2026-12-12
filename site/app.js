@@ -764,6 +764,7 @@ $('col').addEventListener('scroll', noteY, { passive: true });
 addEventListener('scroll', noteY, { passive: true });
 const toTop = () => { scroller().scrollTop = 0; };
 function enterList(same) {
+  settingsBack = false;  // the list is the page just left now
   history.pushState({ list: true, pushed: true, f: filter }, '', location.pathname + location.search);
   syncHome();  // the list slides in over the topics (CSS)
   scroller().scrollTop = same ? listY[filter] || 0 : 0;  // the same list again keeps its place
@@ -2821,6 +2822,7 @@ function renderTracked() {
 // edition's address, or /cve/<ID>), which is also the row kept highlighted. reopener() opens it again, whichever it is.
 let lastClosed = null;
 let closedHome = false;  // closed over the topics (About from the menu, a search result), so a swipe left there brings it back
+let settingsBack = false;  // Settings closed over the topics, and nothing since: a swipe left there brings it back first
 function reopener(ref) {
   const cve = ref?.match(/^\/cve\/(CVE-\d{4}-\d{4,})$/)?.[1];
   if (cve) return () => openCve(cve);
@@ -2835,6 +2837,7 @@ function closeReader() {
   leaveCve();
   lastClosed = url;
   closedHome = document.body.classList.contains('home');
+  settingsBack = false;
   readerFor = null;
   edWanted = null;
   document.body.classList.remove('edition-open');
@@ -2979,7 +2982,7 @@ addEventListener('message', e => {
 
 // Phone swipes, after Feedbin's: the topics sit left of a list, and a list left of its story, and each page follows the
 // finger. In a list, right goes back to the topics and left brings back the story just closed; on the topics, left brings
-// back what was closed there (About, a search result), or else goes back into the list just left. Past a third of the way, or on a flick, it goes; otherwise it springs back.
+// back what was closed there (Settings, About, a search result), or else goes back into the list just left. Past a third of the way, or on a flick, it goes; otherwise it springs back.
 let pan = null;
 addEventListener('touchstart', e => {
   const t = e.touches[0];
@@ -2993,10 +2996,11 @@ addEventListener('touchmove', e => {
     if (Math.hypot(dx, dy) < 10) return;
     if (Math.abs(dy) > Math.abs(dx)) { pan = null; return; }  // a scroll
     const back = reopener(lastClosed);
-    pan.mode = home ? (dx >= 0 ? 'none' : closedHome && back ? 'story' : lastList !== null && exists(lastList) ? 'list' : 'none')
+    pan.mode = home ? (dx >= 0 ? 'none' : settingsBack ? 'settings' : closedHome && back ? 'story' : lastList !== null && exists(lastList) ? 'list' : 'none')
       : dx > 0 ? 'topics' : back ? 'story' : 'none';
     if (pan.mode === 'none') { pan = null; return; }
     if (pan.mode === 'story') { document.body.classList.add('dragging'); setDrag(1); back(); }  // in from the right, under the finger
+    else if (pan.mode === 'settings') { openSettings(); Object.assign($('settings').style, { animation: 'none', transform: 'translateX(100%)' }); $('settings').classList.add('swiping'); }
     else document.body.classList.add('paging');
   }
   e.preventDefault();  // sideways now: the page moves, not the list
@@ -3005,6 +3009,7 @@ addEventListener('touchmove', e => {
   pan.lx = t.screenX; pan.lt = now;
   if (pan.mode === 'topics') setPd(Math.min(1, Math.max(0, dx / w)));
   else if (pan.mode === 'list') setPd(Math.min(1, Math.max(0, 1 + dx / w)));
+  else if (pan.mode === 'settings') $('settings').style.transform = `translateX(${Math.max(0, w + dx)}px)`;
   else setDrag(Math.min(1, Math.max(0, 1 + dx / w)));
 }, { passive: false });
 addEventListener('touchend', e => {
@@ -3014,10 +3019,18 @@ addEventListener('touchend', e => {
   document.body.classList.remove('paging', 'dragging');  // from here the pages animate to where they settle
   if (mode === 'topics') { if (go) { setPd(1); leaveList(); } else setPd(null); }
   else if (mode === 'list') { if (go) enterList(true); else setPd(null); }
+  else if (mode === 'settings') settleSettings(go);
   else if (go) setDrag(0);
   else { setDrag(0); dismiss(); }
 }, { passive: true });
-addEventListener('touchcancel', () => { if (pan?.mode) { document.body.classList.remove('paging', 'dragging'); setPd(null); setDrag(0); } pan = null; });
+// Settings brought back by a swipe: on into place, or back out and closed again (still there to swipe back).
+function settleSettings(go) {
+  const d = $('settings');
+  d.classList.remove('swiping');
+  d.style.transform = go ? '' : 'translateX(100%)';
+  if (!go) setTimeout(closeSettings, slideMs());
+}
+addEventListener('touchcancel', () => { if (pan?.mode === 'settings') settleSettings(false); if (pan?.mode) { document.body.classList.remove('paging', 'dragging'); setPd(null); setDrag(0); } pan = null; });
 $('reader-close').onclick = dismiss;
 $('reader-backdrop').onclick = dismiss;
 // j/k or →/←: next/previous article (in the reader it switches articles in place); /: search bar; Cmd/Ctrl+K: search palette.
@@ -3603,6 +3616,8 @@ function closeSettings() {
   const d = $('settings');
   if (!d.open || d.classList.contains('closing')) return;
   d.classList.add('closing');
+  d.style.animation = '';  // a swipe that brought it back held its way in
+  settingsBack = document.body.classList.contains('home');
   // Whichever comes first, the way out ending or a timer in case none runs, closes it and cancels the other: a listener left
   // behind would close the window the next time it finished opening.
   const ended = e => { if (e.target === d) done(); };
