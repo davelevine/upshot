@@ -5895,7 +5895,7 @@ def test_securitys_lists_turn_off_on_their_own(browser):
 
 
 def test_settings_lists_words_and_every_feeds_publisher_before_typing(browser):
-    """Muted words lists the words in the most headlines before anything's typed, common words left out; Muted publishers
+    """The words' field (Headlines that mention) lists the words in the most headlines before anything's typed, common words left out; the publishers' (Stories from)
     lists every feed's publisher, one with no story now marked so. Typefaces come grouped, serif and sans serif."""
     pg = open_site(browser, patch=lambda d: d.update(publishers=sorted({i["publisher"] for i in d["items"]} | {"Quiet Feed"})), viewport={"width": 1300, "height": 900})
     open_settings(pg, "appearance")
@@ -5904,7 +5904,11 @@ def test_settings_lists_words_and_every_feeds_publisher_before_typing(browser):
     pg.click("#settings-nav [data-st-go='filters']")
     pg.click("#settings-main [data-mute='word'] input")
     words = pg.locator("#pick-word li[role=option]")
-    assert pg.locator("#pick-word li.head").text_content() == "In the most headlines now" and words.count() == 12
+    assert pg.locator("#pick-word li.head").first.text_content() == "Suggestions: in the most headlines now" and words.count() == 12
+    foot = pg.locator("#pick-word li.foot")  # a few suggestions mustn't read as the only choices: anything can be typed
+    assert foot.text_content() == "Or type any word or phrase to filter it out."
+    assert pg.evaluate("""() => { const ul = document.getElementById('pick-word').getBoundingClientRect(), f = document.querySelector('#pick-word li.foot').getBoundingClientRect();
+      return f.top >= ul.top && f.bottom <= ul.bottom + 1 }"""), "in view at the list's foot, unscrolled"
     vals = words.evaluate_all("lis => lis.map(li => li.dataset.v.toLowerCase())")
     assert not {"the", "and", "for", "with"} & set(vals), vals
     pg.click("#settings-main [data-mute='pub'] input")
@@ -5917,8 +5921,8 @@ def test_settings_lists_words_and_every_feeds_publisher_before_typing(browser):
 
 
 def test_muted_words_and_publishers_come_from_pick_lists(browser):
-    """Typing in Muted words offers the headlines' words that start so, with how many stories have each, and the words as
-    typed; Muted publishers offers only publishers on the site. A muted story leaves the lists, search labels it Muted,
+    """Typing in the words' field offers the headlines' words that start so, with how many stories have each, and the words as
+    typed; the publishers' field offers only publishers on the site. A muted story leaves the lists, search labels it Muted,
     and its chip's × brings it back."""
     pg = open_site(browser, viewport={"width": 1300, "height": 900})
     story = pg.evaluate("items[0]")
