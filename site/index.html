@@ -220,7 +220,15 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .settings .fmt-themes { justify-content: flex-start; gap: 14px; padding: 0; }
   .st-faces { display: flex; flex-direction: column; margin-top: 12px; }
   .st-kind { color: var(--text-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-  .settings .fmt-fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; margin-top: 4px; }
+  /* Each typeface a tile, as the Theme's swatches: "Aa" in that face over its name, three to a row (a reading app's font
+     picker). The Display options menu keeps its radios. */
+  .settings .fmt-fonts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+  .settings .fmt-fonts button { flex-direction: column; gap: 6px; min-height: 0; padding: 0; color: var(--text-muted); font-size: .8125rem; line-height: 1.25; text-align: center; }
+  .settings .fmt-fonts button:hover { background: none; color: var(--text); }
+  .settings .fmt-fonts button::before { content: "Aa"; display: grid; place-items: center; width: 100%; height: 56px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: 1.5rem; line-height: 1; }
+  .settings .fmt-fonts button[aria-pressed="true"] { color: var(--accent); }
+  .settings .fmt-fonts button[aria-pressed="true"]::before { border: 1px solid var(--border-strong); outline: 2px solid var(--accent); outline-offset: 2px; }
   .st-seg { display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); }
   .st-seg button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: calc(var(--radius-sm) - 2px); background: none; color: var(--text-muted); font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
   .st-seg button[aria-pressed="true"] { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18), inset 0 0 0 1px var(--border); }
@@ -285,8 +293,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     .st-nav .chev { display: block; margin-left: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; color: var(--text-muted); }
     .st-main { padding: 16px 16px 32px; }
     .st-main > .st-title { display: none; }  /* the header names the section */
-    .settings .fmt-fonts { grid-template-columns: repeat(2, 1fr); }
-    .settings .fmt-fonts button { min-height: 44px; }  /* a finger's reach, as every control on a phone */
     .st-btn, .st-seg button { min-height: 44px; }
     .st-main .about-page { min-height: 70vh; }
   }
@@ -1224,7 +1230,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=fc480eac08"></script>
+<script src="/app.js?v=60075f71e6"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
