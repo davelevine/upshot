@@ -173,6 +173,123 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .sync-stack button { min-height: 44px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
   .sync-stack .primary { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
   .sync-stack button:disabled { opacity: .6; cursor: default; }
+  /* Settings, after Kagi News's window and Apple's grouped settings: sections down the left, each section's title, then
+     groups, each a small label over rows on a card, as the list's stories sit on cards on the page's ground. A row is a
+     name over a line on what it does, its control at the right. One look per control: switches, a segmented control,
+     outlined buttons with a filled one for the main action. A phone gets the whole screen, the sections first. */
+  .settings { width: min(920px, calc(100vw - 48px)); height: min(680px, calc(100vh - 64px)); padding: 0; overflow: hidden; background: var(--bg); }
+  .settings[open] { display: grid; grid-template-columns: 228px 1fr; grid-template-rows: auto 1fr; }
+  /* Motion, in the app's own timing (--slide, --ease): it opens as every sheet does and now fades back out as it closes
+     (closeSettings); a section's rows rise into place (showSetting); controls ease rather than snap. */
+  .settings[open]::backdrop { animation: st-fade .2s ease; }
+  .settings.closing { animation: st-sheet-out .16s ease forwards; }
+  .settings.closing::backdrop { animation: st-fade .16s ease reverse forwards; }
+  @keyframes st-sheet-out { to { opacity: 0; transform: scale(.96); } }
+  @keyframes st-fade { from { opacity: 0; } }
+  @keyframes st-drop { from { opacity: 0; transform: translateY(-4px); } }
+  .settings .filter-btn, button.st-row, .st-btn, .st-seg button { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+  .settings .stack-suggest:not([hidden]) { animation: st-drop .14s var(--ease); }
+  .st-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 14px 12px 8px 26px; }
+  .settings .st-head h2 { flex: 1; margin: 0; font-size: 1.25rem; font-weight: 600; }
+  .st-back { display: none; }
+  .st-t-pane { display: none; }
+  .st-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 16px; }
+  .st-nav .chev { display: none; }
+  .st-main { overflow-y: auto; padding: 0 28px 40px 16px; }
+  .st-main:focus { outline: none; }
+  .st-main > * { max-width: 640px; }  /* a reading measure: a switch stays near what it names */
+  .st-title { margin: 6px 0 16px; font-size: 1.125rem; font-weight: 600; }
+  .st-intro { margin: -6px 0 18px; color: var(--text-muted); font-size: .875rem; line-height: 1.5; }
+  .st-set { margin-bottom: 24px; }
+  .st-label { margin: 0 0 8px 2px; color: var(--text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .st-group { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); overflow: hidden; }
+  .st-pad { padding: 18px; }
+  .st-note { margin: 8px 2px 0; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; }
+  .st-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; }
+  .st-group > .st-row:last-child { border-bottom: 0; }
+  button.st-row { cursor: pointer; }
+  button.st-row:focus-visible { outline-offset: -2px; }  /* inside the card, which clips its corners */
+  @media (hover: hover) { button.st-row:hover { background: var(--bg-card-hover); } }
+  .st-row > div:first-of-type { flex: 1; min-width: 0; }
+  .st-row b { display: block; font-size: .9375rem; font-weight: 500; }
+  .st-row small { display: block; margin-top: 2px; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; }
+  .st-row .f-mark { flex: none; align-self: flex-start; margin-top: 3px; }
+  .st-row .f-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); }
+  .st-row.st-block { display: block; }
+  .st-row > .fmt-themes, .st-row > .st-seg, .st-row > .st-btn { flex: none; }
+  .settings .fmt-themes { justify-content: flex-start; gap: 14px; padding: 0; }
+  .st-faces { display: flex; flex-direction: column; margin-top: 12px; }
+  .st-kind { color: var(--text-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .settings .fmt-fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; margin-top: 4px; }
+  .st-seg { display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); }
+  .st-seg button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: calc(var(--radius-sm) - 2px); background: none; color: var(--text-muted); font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
+  .st-seg button[aria-pressed="true"] { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18), inset 0 0 0 1px var(--border); }
+  .st-seg [data-size="0"] { font-size: .75rem; } .st-seg [data-size="2"] { font-size: 1rem; } .st-seg [data-size="3"] { font-size: 1.125rem; }
+  .st-btn { min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text); font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
+  @media (hover: hover) { .st-btn:hover { background: var(--bg-card-hover); } }
+  .st-url { display: block; width: 100%; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: .8125rem; }  /* a feed's link, where the browser won't copy it */
+  .st-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 16px 0; }
+  .st-chips:empty { display: none; }
+  .settings .stack-add { margin: 12px 16px; }
+  .settings .stack-field { position: relative; display: block; }
+  .settings .stack-field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: .9375rem; }
+  .settings .stack-field input:focus { border-color: var(--accent); outline: none; }
+  .settings .stack-suggest { position: static; margin-top: 8px; box-shadow: none; }  /* in place, pushing what's below down: a list over the next field could take a click meant for it */
+  /* The sync sheet, in the window's grammar: a status row, the devices as rows, leaving as its own row. */
+  .settings .sync p.st-note { margin: 8px 2px 0; font-size: .8125rem; line-height: 1.45; }
+  .settings .sync .sync-msg { margin: 0 0 14px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text); font-size: .875rem; }
+  .settings .sync .sync-lead { margin-bottom: 12px; font-size: .875rem; }
+  .settings .sync .sync-err { margin: 0 2px 14px; font-size: .875rem; }
+  .st-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .st-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
+  @media (hover: hover) { .st-btn.primary:hover { background: var(--accent); filter: brightness(1.08); } }
+  .st-row.st-danger { justify-content: flex-start; color: var(--exploited-ink); font-weight: 500; }
+  .settings .sync-devices { margin: 0; padding: 0; list-style: none; }
+  .settings .sync-devices li { min-height: 56px; padding: 10px 16px; }
+  .st-main .about-page { position: static; max-width: none; min-height: 100%; padding: 24px 0; background: none; }
+  @media (max-width: 640px) {
+    .settings { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; border-radius: 0; }
+    .settings[open] { grid-template-columns: 1fr; animation: st-page-in var(--slide) var(--ease); }  /* in from the right, as a page */
+    .settings.closing { animation: st-page-out var(--slide) var(--ease) forwards; }
+    @keyframes st-page-in { from { transform: translateX(100%); } }
+    @keyframes st-page-out { to { transform: translateX(100%); } }
+    .settings { transition: transform var(--slide) var(--ease); }  /* back into place, when a swipe to close springs back */
+    .settings.swiping, .settings.swiping .st-main, .settings.swiping .st-nav { transition: none; }  /* under the finger */
+    .st-head { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+    .settings .st-head h2 { font-size: 1.0625rem; text-align: center; }
+    /* How far into a section the window is (--sp: 0 the list, 1 a section), which a swipe sets as it goes: the titles and
+       the back arrow follow it, as the app's header follows its pages (--pd). */
+    .settings[data-view="pane"] { --sp: 1; }
+    #settings-title { display: grid; }
+    #settings-title > span { grid-area: 1 / 1; pointer-events: none; transition: opacity var(--slide) var(--ease), translate var(--slide) var(--ease); }
+    /* one title leaves before the other arrives, each drifting the way the page moves, so the two never stack */
+    .st-t-list { opacity: clamp(0, 1 - 2 * var(--sp, 0), 1); translate: calc(-32px * var(--sp, 0)) 0; }
+    .st-t-pane { display: block !important; opacity: clamp(0, 2 * var(--sp, 0) - 1, 1); translate: calc(32px * (1 - var(--sp, 0))) 0; }
+    .settings.swiping #settings-title > span, .settings.swiping .st-back { transition: none; }
+    .st-back { display: inline-flex; }
+    .st-back { opacity: var(--sp, 0); transition: opacity var(--slide) var(--ease), visibility 0s; }
+    .settings[data-view="list"]:not(.swiping) .st-back { visibility: hidden; transition: opacity var(--slide) var(--ease), visibility 0s var(--slide); }
+    /* A section slides in over the list from the right, the list easing a quarter left beneath it; back reverses it. Each
+       hides once it's slid away (visibility, after the slide), so neither can be tabbed to off screen. */
+    .st-nav, .st-main { grid-area: 2 / 1; }
+    .st-nav { align-self: start; transition: transform var(--slide) var(--ease), opacity var(--slide) var(--ease), visibility 0s; }
+    .settings[data-view="pane"] .st-nav { transform: translateX(-25%); opacity: 0; visibility: hidden;
+      transition: transform var(--slide) var(--ease), opacity var(--slide) var(--ease), visibility 0s var(--slide); }
+    .st-main { min-height: 0; background: var(--bg); transform: translateX(100%); visibility: hidden; transition: transform var(--slide) var(--ease), visibility 0s var(--slide); }
+    .settings[data-view="pane"] .st-main { transform: none; visibility: visible; box-shadow: -8px 0 24px rgba(0, 0, 0, .12); transition: transform var(--slide) var(--ease), visibility 0s; }  /* the moving edge's shadow, as the app's pages have */
+    .st-nav { gap: 0; margin: 16px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); overflow: hidden; }  /* the sections on a card, as each section's rows are */
+    .st-nav .filter-btn { min-height: 52px; padding: 0 14px; border-radius: 0; border-bottom: 1px solid var(--border); }
+    .st-nav .filter-btn:last-child { border-bottom: 0; }
+    .st-row:has(> .fmt-themes) { display: block; }  /* the swatches under the words, which would otherwise wrap a word to a line */
+    .st-row > .fmt-themes { margin-top: 12px; }
+    .st-nav .chev { display: block; margin-left: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; color: var(--text-muted); }
+    .st-main { padding: 16px 16px 32px; }
+    .st-main > .st-title { display: none; }  /* the header names the section */
+    .settings .fmt-fonts { grid-template-columns: repeat(2, 1fr); }
+    .settings .fmt-fonts button { min-height: 44px; }  /* a finger's reach, as every control on a phone */
+    .st-btn, .st-seg button { min-height: 44px; }
+    .st-main .about-page { min-height: 70vh; }
+  }
   .sync .sync-fine { margin: 14px 0 0; font-size: .8125rem; }
   .sync .sync-err { margin: 12px 0 0; color: var(--exploited-ink); }
   .sync .sync-msg { color: var(--text); }  /* news, first thing under the title; failures stay by the buttons, in red */
@@ -323,7 +440,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .card-stack svg { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .card.in-stack .card-stack { display: block; }
   .card.in-stack.tracked .card-stack { display: none; }  /* one mark for "yours": the tracked CVE's shield says more */
-  .stack-terms { min-width: 0; color: var(--text-muted); font-size: 12px; }  /* in Exposure: the product it affects, when the headline doesn't say; wraps beside the age */
+  .stack-terms { min-width: 0; color: var(--text-muted); font-size: 12px; }
+  .card-veil { color: var(--text-muted); font-size: 12px; }  /* in search: a story Settings leaves out, and why ("Hidden · AI", "Muted") */  /* in Exposure: the product it affects, when the headline doesn't say; wraps beside the age */
   .stack-terms b { color: var(--accent); font-weight: 600; }
   /* Exposure's editor, above its list: the terms as chips, then a field to add one */
   .stack-edit { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
@@ -427,57 +545,9 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .retry { display: block; margin: 14px auto 0; min-height: 40px; padding: 0 16px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: none; color: var(--accent); font-weight: 500; cursor: pointer; }
   .retry:disabled { opacity: .6; cursor: default; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  /* The header's links and theme switch live in a small menu at the top right, as in Feedbin; on phones it's a drawer.
-     The browser handles opening and dismissing it. */
-  .menu { position: fixed; inset: 56px 12px auto auto; display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 252px; height: auto; margin: 0; padding: 6px;
-    border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); color: inherit; box-shadow: 0 24px 64px rgba(0, 0, 0, .25); overflow: visible; }
-  .menu:not(:popover-open) { display: none; }
-  .menu-btn svg:not(.more-web), [data-mac] .menu-btn .more-web, [data-android] .menu-btn .more-web { display: none; }
-  [data-mac] .menu-btn .more-apple, [data-android] .menu-btn .more-android { display: block; }
-  .menu-btn:has(+ .menu:popover-open) { background: var(--bg-card-hover); color: var(--text); }
-  .menu .icon-btn { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: 40px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
-    background: none; color: var(--text-muted); font: inherit; text-align: left; }
-  .menu .icon-btn svg { width: 18px; height: 18px; flex: none; }
-  .menu .icon-btn:active { background: var(--bg-card-hover); }
-  .menu-label { color: var(--text); font-size: .9375rem; font-weight: 500; }
-  /* Sync runs by itself, so it has no button of its own: its state is a line under the menu's Sync settings, and a dot on
-     the menu's button only while it's failing. */
-  .menu #sync-btn { height: auto; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
-  .menu-text { display: flex; flex-direction: column; }
-  .menu-sub { color: var(--text-muted); font-size: .8125rem; }
-  .menu-sub.error { color: var(--exploited-ink); }
+  /* The header's button opens Settings; a dot on it says while sync is failing, since sync has no button of its own. */
   .menu-btn { position: relative; }
   .menu-btn.sync-error::after { content: ""; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border: 2px solid var(--bg); border-radius: 50%; background: var(--exploited); }
-  /* A phone has no display options until a story opens, so the menu carries the theme too; wider, the button is always there. */
-  .menu .menu-themes { position: relative; justify-content: flex-start; gap: 16px; margin-bottom: 7px; padding: 8px 4px 10px; }  /* in line with the rows, not spread across a phone */
-  .menu-themes::after { content: ""; position: absolute; inset: auto 4px -4px; border-top: 1px solid var(--border); }
-  .menu #sync-btn { position: relative; margin-bottom: 7px; }
-  .menu #sync-btn::after { content: ""; position: absolute; inset: auto 4px -4px; border-top: 1px solid var(--border); }  /* the reader's settings, apart from the links below */
-  /* RSS feeds: one row that opens the list of feeds under it, like a disclosure. */
-  .feeds > summary { list-style: none; cursor: default; }
-  .feeds > summary::-webkit-details-marker { display: none; }
-  .feeds .chev { width: 16px; height: 16px; margin-left: auto; transform: rotate(90deg); }
-  .feeds[open] .chev { transform: rotate(-90deg); }
-  .feeds-list .icon-btn { padding-left: 40px; }  /* under the row's label */
-  @media (max-width: 480px) {
-    /* A drawer: full width under the header, its bottom edge wiping down while the rows stay still. */
-    .menu { inset: 52px 0 auto; width: 100%; padding: 4px; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0;
-      background: var(--bg); box-shadow: 0 12px 24px rgba(0, 0, 0, .25); clip-path: inset(0 0 100% 0);
-      transition: clip-path .22s cubic-bezier(.2, 0, 0, 1), display .22s allow-discrete, overlay .22s allow-discrete; }
-    .menu::backdrop { top: 52px; background: transparent; transition: background .22s ease, display .22s allow-discrete, overlay .22s allow-discrete; }
-    body:has(.menu:popover-open) > :not(header) { pointer-events: none; }  /* a tap outside only closes the menu; it doesn't open the card underneath */
-    .menu:popover-open { clip-path: inset(0 0 -40px 0); }
-    .menu:popover-open::backdrop { background: rgba(0, 0, 0, .45); }
-    @starting-style {
-      .menu:popover-open { clip-path: inset(0 0 100% 0); }
-      .menu:popover-open::backdrop { background: transparent; }
-    }
-    .menu .icon-btn { height: 48px; }
-    .menu #sync-btn { min-height: 48px; }  /* its status line lets it grow, from the same height */
-    .menu .icon-btn svg { width: 22px; height: 22px; }
-    .menu-label { font-size: 16px; }
-    .feeds-list .icon-btn { padding-left: 44px; }
-  }
   @media (hover: hover) {
     .icon-btn:hover { border-color: var(--border); background: var(--bg-card-hover); color: var(--accent); }
     .filter-btn:not(.active):hover { background: var(--bg-card-hover); }
@@ -942,44 +1012,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   <h1 class="logo-h"><a class="logo" href="/"><svg viewBox="-4.00 -77.24 354.79 100.29" role="img" aria-label="Upshot"><path class="fg" d="M23.681640625 1.26953125Q17.578125 1.26953125 13.6474609375 -1.513671875Q9.716796875 -4.296875 7.8125 -9.228515625Q5.908203125 -14.16015625 5.908203125 -20.60546875V-52.734375H20.458984375V-22.314453125Q20.458984375 -15.91796875 22.65625 -12.8173828125Q24.853515625 -9.716796875 29.4921875 -9.716796875Q32.2265625 -9.716796875 34.6923828125 -11.1572265625Q37.158203125 -12.59765625 38.720703125 -15.966796875Q40.283203125 -19.3359375 40.283203125 -25.146484375V-52.734375H54.833984375V0.0H40.771484375V-12.353515625L41.11328125 -10.205078125Q38.76953125 -4.833984375 34.3505859375 -1.7822265625Q29.931640625 1.26953125 23.681640625 1.26953125Z M65.310546875 19.04296875V-52.734375H79.080078125V-42.138671875L78.93359375 -42.919921875Q81.66796875 -48.681640625 86.2333984375 -51.3427734375Q90.798828125 -54.00390625 96.462890625 -54.00390625Q103.103515625 -54.00390625 107.9619140625 -50.7080078125Q112.8203125 -47.412109375 115.45703125 -41.1865234375Q118.09375 -34.9609375 118.09375 -26.26953125Q118.09375 -17.578125 115.4326171875 -11.4013671875Q112.771484375 -5.224609375 107.8642578125 -1.9775390625Q102.95703125 1.26953125 96.21875 1.26953125Q90.359375 1.26953125 85.7939453125 -1.4404296875Q81.228515625 -4.150390625 78.396484375 -10.25390625L79.763671875 -10.3515625V19.04296875ZM91.04296875 -9.716796875Q96.365234375 -9.716796875 99.5390625 -14.1845703125Q102.712890625 -18.65234375 102.712890625 -26.5625Q102.712890625 -34.375 99.6123046875 -38.6962890625Q96.51171875 -43.017578125 91.140625 -43.017578125Q87.771484375 -43.017578125 85.0615234375 -41.2109375Q82.3515625 -39.404296875 80.7646484375 -35.7177734375Q79.177734375 -32.03125 79.177734375 -26.46484375Q79.177734375 -18.115234375 82.595703125 -13.916015625Q86.013671875 -9.716796875 91.04296875 -9.716796875Z M146.5390625 1.26953125Q140.58203125 1.26953125 135.30859375 -0.4638671875Q130.03515625 -2.197265625 126.421875 -5.859375Q122.80859375 -9.521484375 121.83203125 -15.380859375L135.11328125 -18.017578125Q135.552734375 -13.57421875 138.2626953125 -11.3037109375Q140.97265625 -9.033203125 146.001953125 -9.033203125Q150.8359375 -9.033203125 153.1796875 -10.9619140625Q155.5234375 -12.890625 155.5234375 -15.478515625Q155.5234375 -17.7734375 153.6923828125 -19.43359375Q151.861328125 -21.09375 147.369140625 -21.77734375L142.583984375 -22.55859375Q139.751953125 -22.998046875 136.5537109375 -23.7548828125Q133.35546875 -24.51171875 130.5234375 -26.0498046875Q127.69140625 -27.587890625 125.884765625 -30.322265625Q124.078125 -33.056640625 124.078125 -37.353515625Q124.078125 -42.578125 126.8857421875 -46.3134765625Q129.693359375 -50.048828125 134.673828125 -52.0263671875Q139.654296875 -54.00390625 146.05078125 -54.00390625Q151.958984375 -54.00390625 156.841796875 -52.2705078125Q161.724609375 -50.537109375 165.0205078125 -47.1923828125Q168.31640625 -43.84765625 169.29296875 -38.916015625L156.01171875 -36.181640625Q155.669921875 -38.18359375 154.7177734375 -39.94140625Q153.765625 -41.69921875 151.8125 -42.7978515625Q149.859375 -43.896484375 146.5390625 -43.896484375Q142.779296875 -43.896484375 140.5576171875 -42.431640625Q138.3359375 -40.966796875 138.3359375 -38.427734375Q138.3359375 -36.572265625 139.5810546875 -35.400390625Q140.826171875 -34.228515625 142.9990234375 -33.5205078125Q145.171875 -32.8125 147.90625 -32.32421875L153.375 -31.396484375Q157.57421875 -30.712890625 161.3583984375 -29.0283203125Q165.142578125 -27.34375 167.53515625 -24.21875Q169.927734375 -21.09375 169.927734375 -16.015625Q169.927734375 -10.400390625 166.8759765625 -6.54296875Q163.82421875 -2.685546875 158.5263671875 -0.7080078125Q153.228515625 1.26953125 146.5390625 1.26953125Z M177.279296875 0.0V-73.2421875H191.830078125V-40.380859375L191.0 -42.529296875Q193.34375 -47.94921875 197.7626953125 -50.9765625Q202.181640625 -54.00390625 208.431640625 -54.00390625Q214.583984375 -54.00390625 218.490234375 -51.220703125Q222.396484375 -48.4375 224.30078125 -43.505859375Q226.205078125 -38.57421875 226.205078125 -32.12890625V0.0H211.654296875V-30.419921875Q211.654296875 -36.9140625 209.9453125 -39.9658203125Q208.236328125 -43.017578125 203.5 -43.017578125Q197.787109375 -43.017578125 194.80859375 -38.671875Q191.830078125 -34.326171875 191.830078125 -25.634765625V0.0Z M259.630859375 1.26953125Q251.671875 1.26953125 245.5927734375 -2.24609375Q239.513671875 -5.76171875 236.095703125 -11.9873046875Q232.677734375 -18.212890625 232.677734375 -26.3671875Q232.677734375 -34.5703125 236.095703125 -40.7958984375Q239.513671875 -47.021484375 245.5927734375 -50.5126953125Q251.671875 -54.00390625 259.630859375 -54.00390625Q267.638671875 -54.00390625 273.7177734375 -50.5126953125Q279.796875 -47.021484375 283.21484375 -40.7958984375Q286.6328125 -34.5703125 286.6328125 -26.3671875Q286.6328125 -18.1640625 283.21484375 -11.9384765625Q279.796875 -5.712890625 273.693359375 -2.2216796875Q267.58984375 1.26953125 259.630859375 1.26953125ZM259.6796875 -9.423828125Q265.099609375 -9.423828125 268.2490234375 -13.9892578125Q271.3984375 -18.5546875 271.3984375 -26.3671875Q271.3984375 -34.228515625 268.2490234375 -38.76953125Q265.099609375 -43.310546875 259.630859375 -43.310546875Q254.2109375 -43.310546875 251.0615234375 -38.76953125Q247.912109375 -34.228515625 247.912109375 -26.3671875Q247.912109375 -18.505859375 251.0615234375 -13.96484375Q254.2109375 -9.423828125 259.6796875 -9.423828125Z M308.4375 0.0Q302.578125 0.0 299.4287109375 -2.8564453125Q296.279296875 -5.712890625 296.279296875 -11.083984375V-42.08984375H288.759765625V-52.734375H296.279296875V-63.0859375L310.830078125 -66.6015625V-52.734375H320.595703125V-42.08984375H310.830078125V-13.37890625Q310.830078125 -11.767578125 311.2939453125 -11.2060546875Q311.7578125 -10.64453125 313.271484375 -10.64453125H321.328125V0.0Z"/><path class="dot" d="M336.78515625 1.26953125Q332.29296875 1.26953125 329.509765625 -1.513671875Q326.7265625 -4.296875 326.7265625 -8.7890625Q326.7265625 -13.28125 329.509765625 -16.0400390625Q332.29296875 -18.798828125 336.78515625 -18.798828125Q341.27734375 -18.798828125 344.0361328125 -16.0400390625Q346.794921875 -13.28125 346.794921875 -8.7890625Q346.794921875 -4.296875 344.0361328125 -1.513671875Q341.27734375 1.26953125 336.78515625 1.26953125Z"/></svg></a></h1>
   <div class="controls">
     <button class="icon-btn search-btn" id="search-btn" type="button" aria-label="Search stories" aria-expanded="false" aria-controls="search-drawer" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-    <button class="icon-btn menu-btn" id="menu-btn" type="button" popovertarget="menu" aria-label="Menu" title="Menu">
-      <!-- Each platform's own "more" icon: Apple's ⋯ in a circle, Android's ⋮, the web's plain ⋯ (index.html's head script marks which). -->
-      <svg class="more-apple" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/><circle cx="16" cy="12" r=".6" fill="currentColor"/></svg>
-      <svg class="more-android" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
-      <svg class="more-web" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
-    </button>
-    <div class="menu" id="menu" popover>
-    <div class="fmt-themes menu-themes" id="menu-themes" role="group" aria-label="Theme"><button type="button" data-pick="auto" aria-pressed="false" title="Match the system"><span class="swatch" aria-hidden="true"></span>Auto</button><button type="button" data-pick="light" aria-pressed="false"><span class="swatch" aria-hidden="true"></span>Light</button><button type="button" data-pick="dark" aria-pressed="false"><span class="swatch" aria-hidden="true"></span>Dark</button></div>
-    <button class="icon-btn hide-read" id="hide-read" type="button" role="switch" aria-checked="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 1 0 4.2 4.2M2 2l20 20"/></svg>
-      <span class="menu-label">Hide read stories</span><span class="switch" aria-hidden="true"></span>
-    </button>
-    <button class="icon-btn" id="sync-btn" type="button" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-      <span class="menu-text"><span class="menu-label">Sync your reading</span><span class="menu-sub" id="sync-status" hidden></span></span>
-    </button>
-    <details class="feeds" id="feeds">
-      <summary class="icon-btn">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
-        <span class="menu-label">RSS feeds</span>
-        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-      </summary>
-      <div class="feeds-list">
-        <a class="icon-btn" href="/rss.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="menu-label">All stories</span></a>
-        <a class="icon-btn" href="/weekly.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V9"/><path d="M5 4v15a1 1 0 0 0 1 1h13"/><path d="M8 8h6M8 12h6M8 16h4"/></svg><span class="menu-label">The Weekly Upshot</span></a>
-        <a class="icon-btn" href="/essentials.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="menu-label">Essentials</span></a>
-        <a class="icon-btn" href="/exploited.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg><span class="menu-label">Exploited</span></a>
-      </div>
-    </details>
-    <a class="icon-btn" href="/about">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
-      <span class="menu-label">About Upshot</span>
-    </a>
-    <a class="icon-btn" href="https://github.com/davelevine/upshot" target="_blank" rel="noopener" title="Source on GitHub" aria-label="Source on GitHub">
-      <svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.75c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-      <span class="menu-label">GitHub</span>
-    </a>
-    </div>
+    <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-haspopup="dialog" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </header>
 <form class="search-drawer feed" id="search-drawer" role="search" inert>
@@ -1017,7 +1050,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     <button type="button" role="menuitem" id="more-track" hidden><svg class="send-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span></span></button>
   </span>
 </span>
-<footer class="site-foot feed" id="end" hidden><span id="end-msg"></span><span class="hidden-note" id="hidden-note" hidden>Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></span><div class="end-line" id="end-line" hidden></div></footer>
+<footer class="site-foot feed" id="end" hidden><span id="end-msg"></span><span class="hidden-note" id="hidden-note" hidden>Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button></span><span class="hidden-note" id="veil-note" hidden></span><div class="end-line" id="end-line" hidden></div></footer>
 </div>
 </div>
 <div class="resizer" id="resize-side" role="separator" aria-orientation="vertical" aria-label="Resize the topics" title="Drag to resize; double-click to reset" tabindex="0"></div>
@@ -1043,6 +1076,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     <div class="format-wrap">
       <button class="icon-btn" id="reader-format" type="button" title="Display options" aria-label="Display options" aria-expanded="false" aria-controls="format-pop"><svg class="format-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 9a3.5 3.5 0 1 1 0 7h-9c1.19 0 2.24-.593 2.872-1.5H12.5a2 2 0 1 0 0-4H7V9zM7.707 3.344a3.5 3.5 0 0 1 4.95 4.95L11.95 9H9.83l1.767-1.768a2 2 0 0 0-2.83-2.828L7 6.173V4.05z"/><path d="M5.5 12.5v-9a2 2 0 1 0-4 0v9a2 2 0 0 0 2 2V16A3.5 3.5 0 0 1 0 12.5v-9a3.5 3.5 0 1 1 7 0v9A3.5 3.5 0 0 1 3.5 16v-1.5a2 2 0 0 0 2-2"/><path d="M4.5 12.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg></button>
       <div class="popover send-pop format-pop" id="format-pop" role="group" aria-label="Display options" hidden>
+        <h3 class="fmt-head" id="fmt-theme-h">Theme</h3>
+        <div class="fmt-themes" id="fmt-themes" role="group" aria-labelledby="fmt-theme-h"><button type="button" data-pick="auto" aria-pressed="false" title="Match the system"><span class="swatch" aria-hidden="true"></span>Auto</button><button type="button" data-pick="light" aria-pressed="false"><span class="swatch" aria-hidden="true"></span>Light</button><button type="button" data-pick="dark" aria-pressed="false"><span class="swatch" aria-hidden="true"></span>Dark</button></div>
         <h3 class="fmt-head" id="fmt-font-h">Typeface</h3>
         <div class="fmt-fonts" role="group" aria-labelledby="fmt-font-h"><button type="button" data-font="system" aria-pressed="false">System</button><button type="button" data-font="serif" aria-pressed="false">System serif</button><button type="button" data-font="atkinson" aria-pressed="false" title="Atkinson Hyperlegible Next">Atkinson</button><button type="button" data-font="literata" aria-pressed="false">Literata</button><button type="button" data-font="sohne" aria-pressed="false">Söhne</button><button type="button" data-font="domaine" aria-pressed="false">Domaine</button></div>
         <h3 class="fmt-head" id="fmt-size-h">Text size</h3>
@@ -1127,43 +1162,56 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   </div>
   <p class="sc-foot">Press <kbd>Esc</kbd> or click outside to close</p>
 </dialog>
-<dialog class="keys sync" id="sync" aria-labelledby="sync-title">
-  <form method="dialog"><button class="icon-btn keys-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form>
-  <h2 id="sync-title">Sync your reading</h2>
+<!-- The sync sheet, shown in Settings › Sync (app.js moves it there), and parked here meanwhile. -->
+<div hidden id="sync-park"><div class="sync" id="sync">
+  <!-- Settings › Sync, in the window's groups and rows. One view at a time (app.js, syncView). -->
   <p class="sync-msg" id="sync-msg" role="status" hidden></p>
-  <!-- One view at a time (app.js, syncView). -->
   <div class="sync-view" data-view="out">
-    <p class="sync-lead">Pick up where you left off on any device.</p>
-    <div class="sync-stack">
-      <button type="button" class="primary" id="sync-create">Generate a sync code</button>
-      <button type="button" id="sync-use-code">Already have a sync code?</button>
-    </div>
-    <p class="sync-fine">No account, email or password. Upshot keeps only what you’ve read and saved, and your settings.</p>
+    <section class="st-set"><div class="st-group">
+      <div class="st-row"><div><b>Turn on sync</b><small>Keep what you’ve read and saved, and your settings, the same on every device.</small></div><button type="button" class="st-btn primary" id="sync-create">Generate a code</button></div>
+      <div class="st-row"><div><b>Already have a code?</b><small>Enter the one your other device shows.</small></div><button type="button" class="st-btn" id="sync-use-code">Enter a code</button></div>
+    </div><p class="st-note">No account, email or password. Upshot keeps only what you’ve read and saved, and your settings.</p></section>
   </div>
   <div class="sync-view" data-view="code" hidden>
-    <p class="sync-lead">Enter the sync code shown on your other device.</p>
-    <p id="sync-code-switch" hidden>This device will join that device’s sync instead of its own and take its read state. What it’s saved comes along.</p>
-    <p id="sync-code-inapp" hidden>This opened in an app’s built-in browser, which keeps its own data. To sync your browser, open Upshot there and enter this code.</p>
-    <input class="sync-input" id="sync-code" type="text" placeholder="XXXX-XXXX" maxlength="9" aria-label="Sync code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
-    <div class="sync-stack"><button type="button" class="primary" id="sync-code-go">Continue</button><button type="button" data-to="home">Back</button></div>
+    <section class="st-set"><h4 class="st-label">Enter a code</h4><div class="st-group st-pad">
+      <p class="sync-lead">Enter the sync code shown on your other device.</p>
+      <p id="sync-code-switch" hidden>This device will join that device’s sync instead of its own and take its read state. What it’s saved comes along.</p>
+      <p id="sync-code-inapp" hidden>This opened in an app’s built-in browser, which keeps its own data. To sync your browser, open Upshot there and enter this code.</p>
+      <input class="sync-input" id="sync-code" type="text" placeholder="XXXX-XXXX" maxlength="9" aria-label="Sync code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
+      <div class="st-actions"><button type="button" class="st-btn" data-to="home">Back</button><button type="button" class="st-btn primary" id="sync-code-go">Continue</button></div>
+    </div></section>
   </div>
   <div class="sync-view" data-view="in" hidden>
     <!-- As WhatsApp and Signal list linked devices: the way to add one first, then the devices, then the rarer actions. -->
-    <p class="sync-lead"><span id="sync-last"></span> <button type="button" class="sync-link-btn" id="sync-retry" hidden>Try again</button></p>
-    <div class="sync-stack"><button type="button" class="primary" id="sync-add-device">Generate a sync code</button></div>
-    <h3 class="sync-sub">Devices</h3>
-    <ul class="sync-devices" id="sync-devices"></ul>
-    <div class="sync-more"><button type="button" class="sync-link-btn danger" id="sync-leave">Turn off sync on this device</button></div>
+    <section class="st-set"><div class="st-group">
+      <div class="st-row"><div><b>Status</b><small id="sync-last"></small></div><button type="button" class="st-btn" id="sync-retry" hidden>Try again</button></div>
+      <div class="st-row"><div><b>Add a device</b><small>Generate a code here, then enter it on the other device.</small></div><button type="button" class="st-btn primary" id="sync-add-device">Generate a code</button></div>
+    </div></section>
+    <section class="st-set"><h4 class="st-label">Devices</h4><ul class="st-group sync-devices" id="sync-devices"></ul></section>
+    <section class="st-set"><div class="st-group"><button type="button" class="st-row st-danger" id="sync-leave">Turn off sync on this device</button></div><p class="st-note">This device keeps what it has read and saved.</p></section>
   </div>
   <div class="sync-view" data-view="show" hidden>
-    <p class="sync-lead" id="sync-show-how"><span id="sync-show-on" hidden>Sync is on. </span>On your other device, open <b>Sync your reading</b>, choose <b>Already have a sync code?</b> and enter:</p>
-    <output class="sync-show" id="sync-show"></output>
-    <div class="sync-qr" id="sync-qr" hidden><span id="sync-qr-img"></span><p>Or point your phone’s camera at this.</p></div>
-    <p class="sync-note" id="sync-note" aria-live="polite"></p>
-    <div class="sync-stack"><button type="button" data-to="in" id="sync-show-back">Back</button></div>
-    <p class="sync-fine" id="sync-show-other" hidden>Meant to join another device? <button type="button" class="sync-link-btn" data-to="code">Enter its sync code instead</button></p>
+    <section class="st-set"><h4 class="st-label">Add a device</h4><div class="st-group st-pad">
+      <p class="sync-lead" id="sync-show-how"><span id="sync-show-on" hidden>Sync is on. </span>On your other device, open <b>Settings › Sync</b>, choose <b>Enter a code</b> and enter:</p>
+      <output class="sync-show" id="sync-show"></output>
+      <div class="sync-qr" id="sync-qr" hidden><span id="sync-qr-img"></span><p>Or point your phone’s camera at this.</p></div>
+      <p class="sync-note" id="sync-note" aria-live="polite"></p>
+      <div class="st-actions"><button type="button" class="st-btn" data-to="in" id="sync-show-back">Back</button></div>
+      <p class="sync-fine" id="sync-show-other" hidden>Meant to join another device? <button type="button" class="sync-link-btn" data-to="code">Enter its sync code instead</button></p>
+    </div></section>
   </div>
   <p class="sync-err" id="sync-err" role="alert" hidden></p>
+</div></div>
+<!-- Settings (app.js): sections down the left on a computer; on a phone, the sections, then one at a time. -->
+<dialog class="keys settings" id="settings" aria-labelledby="settings-title" data-view="list">
+  <div class="st-head">
+    <button class="icon-btn st-back" id="settings-back" type="button" aria-label="All settings" title="All settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <!-- Two titles in one place: "Settings" and, on a phone, the section showing, crossfading with the slide (--sp). -->
+    <h2 id="settings-title"><span class="st-t-list">Settings</span><span class="st-t-pane" id="settings-section" aria-hidden="true"></span></h2>
+    <button class="icon-btn st-close" id="settings-close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <nav class="st-nav" id="settings-nav" aria-label="Settings"></nav>
+  <div class="st-main" id="settings-main" tabindex="-1"></div>
 </dialog>
 <dialog class="keys confirm" id="confirm-read" aria-labelledby="confirm-msg">
   <form method="dialog">
@@ -1175,7 +1223,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=838631fbea"></script>
+<script src="/app.js?v=914613a4de"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
