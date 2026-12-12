@@ -871,8 +871,12 @@ straight away. Return 2 to 4 bullets, each under 25 words. Lead with what happen
 then the fix or action if the article gives one (if it gives none, leave action out: never write that it gives none). If the
 article identifies the flaw it reports by CVE ID, name it (at most two), not CVEs it cites for background. Use only facts stated in the article: never add a version, CVE,
 number, date or name that isn't in the text, and copy any you use exactly, but write dates month first ("December 5")
-even where the article writes "5 December". No hype, no speculation, no "this article" framing. Plain sentences, no
-markdown."""
+even where the article writes "5 December". Keep the article's limits: what it says "may" or "could" happen, holds "in
+certain circumstances", is "reported" or "claimed", or applies to only some users, products or setups (on-premises only,
+one investigated system), say the same way, and keep any caveat it puts on a claim (that attempts may not have worked,
+that no compromise is confirmed). Say what caused what only as the article does, in its direction. Credit a claim to
+whoever the article credits it to (the vendor, the researchers, a regulator), never to "the article". No hype, no
+speculation. Plain sentences, no markdown."""
 BULLETS = {"type": "array", "items": STR, "minItems": 2, "maxItems": 4}
 TLDR_SCHEMA = obj(bullets=BULLETS)
 # For an exploited flaw, the same call says whether its fix is out: the whole article knows what a feed's excerpt may not.
@@ -928,13 +932,23 @@ def add_late_fixes(items, limit=LATE_FIX_LIMIT):
     return len(todo)
 
 
+def figure_forms(f):
+    """A figure as the article may write it: as is, and when a bullet joins or pluralizes it ("under-16s"), with its
+    hyphens as spaces and the plural of a number ("16s") dropped. A CVE ID or version only matches as written: spaced,
+    it's a different string the article won't have."""
+    plain = f[:-1] if len(f) > 1 and f.endswith("s") and f[-2].isdigit() else f
+    return {f, plain, f.replace("-", " "), plain.replace("-", " ")}
+
+
 def verify_tldr(bullets, text):
     """Keeps the bullets whose every figure (anything with a digit: CVE IDs, versions, counts, dates, amounts) appears
-    word for word in the article. A wrong number in an "act now" summary is worse than no summary. [] under two left."""
+    word for word in the article, in one of figure_forms, and not as part of a longer number (CVE-2026-1986 isn't in
+    CVE-2026-19868, nor 2.1 in 12.1). A wrong number in an "act now" summary is worse than no summary. [] under two left."""
     flat = " ".join(text.lower().split())
     def grounded(b):
         figures = (t.strip("()[]{}\"'“”‘’.,;:!?") for t in b.split())
-        return all(f.lower() in flat for f in figures if any(c.isdigit() for c in f))
+        return all(any(re.search(rf"(?<!\d)(?<!\d\.){re.escape(g)}(?!\d)", flat) for g in figure_forms(f.lower()))
+                   for f in figures if any(c.isdigit() for c in f))
     kept = [b.strip() for b in bullets if b.strip() and grounded(b)]
     return kept if len(kept) >= 2 else []
 
