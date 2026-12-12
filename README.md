@@ -41,7 +41,8 @@ Upshot is a news digest for AI, security, infrastructure, software engineering a
 - **The Weekly Upshot.** Each Monday, the week before in a few minutes: the upshot, then a short section per topic, every line linked to the stories it comes from, with a lead image and Listen.
 - **Weekly essentials.** Five picks from the last seven days, each with what to do about it.
 - **Built-in reader.** Articles open in a clean pane that starts with the upshot: what happened, who's affected and what to do, followed by the article's lead picture. Set them in a serif or a sans, from six typefaces, or listen to one: each story is voiced after it's published.
-- **Read state, Read later and sync.** Read stories are dimmed (or hidden, if you'd rather), the reader's bookmark sets a story aside in Read later, and sync keeps both, and the theme and typeface, the same across your devices with a code. No account.
+- **Read state, Read later and sync.** Read stories are dimmed (or hidden, if you'd rather), the reader's bookmark sets a story aside in Read later, and sync keeps both the same across your devices with a code, along with your settings. No account.
+- **Settings.** Turn off the topics you don't want, and they leave the lists, the essentials and the Weekly Upshot; search still finds them. Mute words and publishers, pick up a story where you left off, and choose the theme and typeface.
 - **Phone and desktop.** Install it as an app on a phone, where it also works offline, with every story you've opened and everything in Read later; `⌘K` search, `j`/`k` and `Space` to move through stories, and a full-screen reader on a desktop. Light, dark or the system's theme, and RSS feeds for every story, the Weekly Upshot, the essentials, and exploited flaws.
 
 ## A closer look
