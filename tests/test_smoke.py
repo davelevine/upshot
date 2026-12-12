@@ -257,7 +257,7 @@ def test_feed_renders(browser):
 
 def test_phone_settings_button(browser):
     """On a phone the topics' header button opens Settings over the whole screen, the sections first; RSS feeds lists the
-    four feeds with their addresses; closing it leaves the topics as they were."""
+    four feeds with Copy link; closing it leaves the topics as they were."""
     pg = open_site(browser, viewport={"width": 320, "height": 700}, has_touch=True, is_mobile=True)
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
     to_topics(pg)  # the button is the topics'
