@@ -3498,7 +3498,7 @@ function showSetting(k, focus = true) {
   if (k === 'sync') { $('sync-slot').append($('sync')); renderSync(); catchUp(); }
   if (k === 'about') {
     const page = aboutPage();
-    page.querySelector('.c-wrap').insertAdjacentHTML('beforeend', '<p class="c-small"><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub ↗</a></p>');
+    page.querySelector('.c-wrap').insertAdjacentHTML('beforeend', `<p class="c-small"><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub${EXT_MARK.replace('viewBox="0 0 24 24"', 'viewBox="6 6 12 12"')}</a></p>`);
     main.append(page);
   }
   main.scrollTop = 0;
