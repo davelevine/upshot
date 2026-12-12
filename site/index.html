@@ -379,6 +379,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     background: none; color: var(--text); font-size: .9375rem; font-weight: 500; text-align: left; cursor: pointer; }
   .f-mark { flex: none; display: grid; place-items: center; width: 16px; height: 16px; color: var(--text-muted); }
   .f-mark svg { width: 16px; height: 16px; }
+  .f-mark .t-ico, .st-row .f-mark .t-ico { stroke-width: 1.75; }  /* a topic's icon: colored and a little denser, so a touch lighter to sit level with the gray ones */
   .f-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .f-count { flex: none; color: var(--text-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
   .filter-btn.active { background: var(--accent-soft); color: var(--tag-text); }  /* a tint: a solid block outweighed the headlines */
@@ -1230,7 +1231,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=9cbce4aa4b"></script>
+<script src="/app.js?v=6240aa1d5d"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

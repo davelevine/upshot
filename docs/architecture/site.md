@@ -12,6 +12,8 @@ The layout follows desktop feed readers such as Feedbin:
 
 From 641px up, the list stays live while an article is open, so `j`/`k` and clicks move through it. Full screen (`Shift F`, or the reader's display options) hides the topics and the list until it's turned off, `Esc` is pressed or the story closes.
 
+Topics are marked by an icon in the topic's color (AI sparkles, Infrastructure a server, Engineering code, Security a lock, Regulation scales, Other an ellipsis), in the sidebar, Settings and the Weekly Upshot's section headings. Color means a topic: the lists above them and Security's own lists have gray icons.
+
 ## Lists and labels
 
 The sidebar starts with All, the Weekly Upshot, Essentials and Read later, then the topics. Security's own lists, Exploited, Tracked and Exposure, sit under it, indented. The chevron beside its name folds them away; the choice is kept on this device, and the group opens while one of its lists shows.
@@ -108,7 +110,7 @@ An edition opens in the reader at `/week/<monday>`, which the Worker names with 
 
 - **Masthead:** "The Weekly Upshot" and the edition's number, over its headline, then the week and read time.
 - **Lead image,** when it has one, at a share image's 1.91:1 so nothing in it is cut, edge to edge on a phone, credited to its story. One that won't load is left out.
-- **The upshot,** then a section per topic, its heading in the topic's color, each paragraph under its lead.
+- **The upshot,** then a section per topic, its heading led by the topic's icon in the topic's color, each paragraph under its lead.
 - **Sources:** each bullet and paragraph ends with its publishers and their icons, linking to the stories, which open in the reader; a story already read is gray. Under a paragraph, a flagged story's label shows as on its row ("Exploited · Patch available").
 
 Display options apply as to an article, and Listen reads the edition. The reader's bar hides Read later and Mark as unread, as an edition is read whole rather than saved. The shared `edition.js` is also what audio.mjs times Listen by, so the block highlighted is the one being read.

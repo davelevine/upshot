@@ -465,6 +465,20 @@ const SEC_LISTS = ['exploited', 'tracked', 'stack'];
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const EDITION_ICON = '<svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V9"/><path d="M5 4v15a1 1 0 0 0 1 1h13"/><path d="M8 8h6M8 12h6M8 16h4"/></svg>';
 // Each list's icon: the sidebar's, and above the list's name in the empty pane.
+// Each topic's icon (Lucide: sparkles, server, code-xml, lock, scale, circle-ellipsis), in the topic's color: the color says
+// which topic, the icon what it covers. A lock for Security, since Tracked has the shield. Security's lists and the lists
+// above the topics stay gray: color means a topic. The Weekly Upshot's section headings draw the same icons (topicMask).
+const TOPIC_ICONS = {
+  ai: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+  infrastructure: '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/>',
+  engineering: '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
+  security: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  regulation: '<path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/>',
+  other: '<circle cx="12" cy="12" r="10"/><path d="M17 12h.01"/><path d="M12 12h.01"/><path d="M7 12h.01"/>',
+};
+const topicMark = c => `<svg class="t-ico" viewBox="0 0 24 24" style="color:var(--cat-${c})" aria-hidden="true">${TOPIC_ICONS[c] || TOPIC_ICONS.other}</svg>`;
+// The icon as a mask for the frame's CSS, where markup can't change (edition.js draws the headings, and Listen reads them).
+const topicMask = c => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>${TOPIC_ICONS[c]}</svg>`)}")`;
 const MARKS = {
   all: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
   weekly: EDITION_ICON,
@@ -494,7 +508,7 @@ function renderFilters() {
     (shows('tracked') ? btn('tracked', trackedIds().filter(cveUnread).length, MARKS.tracked) : '') +
     (shows('stack') ? btn('stack', items.filter(i => inList(i, 'stack') && isUnread(i)).length, MARKS.stack) : '');
   const secOpen = localStorage.getItem('secFold') !== '1' || SEC_LISTS.includes(filter);
-  const security = n => `<div class="f-parent">${btn('security', 0, '<span class="dot" style="--c:var(--cat-security)"></span>', n ? `<span class="sr-only">, ${n} unread</span>` : '')}`
+  const security = n => `<div class="f-parent">${btn('security', 0, topicMark('security'), n ? `<span class="sr-only">, ${n} unread</span>` : '')}`
     + `<button type="button" class="f-fold" aria-expanded="${secOpen}" aria-controls="f-sec" aria-label="Security’s lists">${CHEVRON}</button>${n ? `<span class="f-count" aria-hidden="true">${n}</span>` : ''}</div>`
     + `<div class="f-sub" id="f-sec" role="group" aria-label="Security’s lists"${secOpen ? '' : ' hidden'}>${secLists}</div>`;
   $('filters').innerHTML = btn('all', unreadAll, MARKS.all) +
@@ -507,7 +521,7 @@ function renderFilters() {
       saved ? `<span class="f-count">${saved}<span class="sr-only"> saved</span></span>` : '') +
     // A topic turned off in Settings leaves, unless it's the list showing. With Security off, its lists that are on stand alone.
     '<h2 class="f-head">Topics</h2>' + Object.keys(CATS).filter(c => (counts[c] || filter === c || c === 'security') && (shows(c) || c === 'security'))
-      .map(c => c === 'security' ? (shows('security') ? security(unread[c] || 0) : secLists) : btn(c, unread[c] || 0, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join('');
+      .map(c => c === 'security' ? (shows('security') ? security(unread[c] || 0) : secLists) : btn(c, unread[c] || 0, topicMark(c))).join('');
   if (focused) $('filters').querySelector(`[data-f="${focused}"]`)?.focus();
   $('list-label').textContent = label(filter);  // phones: the list's name above it, so a filter never makes stories look missing
   syncIntro();
@@ -2147,7 +2161,7 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 /* Listen: the block being read, in a soft wash a little wider than its text; a click on any block reads from there */
 .sayable:not(.todo) { border-radius: .25em; } .sayable { transition: background-color .2s, box-shadow .2s; } .listening .sayable { cursor: pointer; }
 .said { background: var(--accent-soft); box-shadow: 0 0 0 .35em var(--accent-soft); } .todo.said { box-shadow: none; }
-/* The Weekly Upshot (site/edition.js): a masthead over the headline, the topics' colors on its sections, and under each
+/* The Weekly Upshot (site/edition.js): a masthead over the headline, the topics' icons and colors on its sections, and under each
    paragraph its labels and sources, as a story's row has them; sources already read are gray */
 .mast { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 1.1em; padding-bottom: .55em; border-bottom: 1px solid var(--border-strong); color: var(--accent); font: 700 .8em/1.4 Sohne, system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; }
 .mast .no { color: var(--text-muted); font-weight: 500; letter-spacing: .04em; text-transform: none; }
@@ -2162,8 +2176,8 @@ a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in sv
 .veiled { display: none !important; }  /* a section whose topic Settings turned off: still a block, so Listen's timings line up, and skipped */
 .ed-veil { margin-top: 2.4em; }
 .ed-sec { display: flex; align-items: center; gap: .55em; margin: 2.4em 0 .9em; padding-bottom: .45em; border-bottom: 2px solid var(--c, var(--border-strong)); font: 700 .86em/1.5 Sohne, system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
-.ed-sec::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--c, var(--text-muted)); }
-${Object.keys(CATS).map(c => `.ed-sec[data-cat="${c}"] { --c: var(--cat-${c}); }`).join(' ')}
+.ed-sec::before { content: ""; flex: none; width: .6em; height: .6em; border-radius: 50%; background: var(--c, var(--text-muted)); }
+${Object.keys(CATS).map(c => `.ed-sec[data-cat="${c}"] { --c: var(--cat-${c}); } .ed-sec[data-cat="${c}"]::before { width: 1.05em; height: 1.05em; border-radius: 0; -webkit-mask: ${topicMask(c)} center / contain no-repeat; mask: ${topicMask(c)} center / contain no-repeat; }`).join(' ')}
 .lead { margin: 1.5em 0 .2em; font: 700 .94em/1.35 Sohne, system-ui, sans-serif; } .ed-sec + .lead { margin-top: 0; } .lp { margin-top: 0; }
 .pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; margin-top: .45em; } .pfoot .cites { font-size: .76em; }
 .pflag { font: 370 .76em/1 Sohne, system-ui, sans-serif; } .pflag .exploited { gap: 4px; }
@@ -3464,7 +3478,7 @@ function settingsPane(k) {
   if (k === 'topics') {
     const row = (c, mark) => switchRow(`data-off="${c}"`, !off.has(c), NAMES[c], TOPIC_LINES[c], `<span class="f-mark" aria-hidden="true">${mark}</span>`);
     return stHead(k) + '<p class="st-intro">Turn off a topic to leave it out of your lists, Essentials and the Weekly Upshot. Search still finds its stories, marked as hidden.</p>'
-      + group('Topics', Object.keys(CATS).map(c => row(c, `<span class="dot" style="--c:var(--cat-${c})"></span>`)).join(''))
+      + group('Topics', Object.keys(CATS).map(c => row(c, topicMark(c))).join(''))
       + group('Security’s lists', SEC_LISTS.map(l => row(l, MARKS[l])).join(''), 'These stay in the sidebar when Security is off.');
   }
   if (k === 'filters') return stHead(k)
