@@ -180,7 +180,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .settings { width: min(920px, calc(100vw - 48px)); height: min(680px, calc(100vh - 64px)); padding: 0; overflow: hidden; background: var(--bg); }
   .settings[open] { display: grid; grid-template-columns: 228px 1fr; grid-template-rows: auto 1fr; }
   /* Motion, in the app's own timing (--slide, --ease): it opens as every sheet does and now fades back out as it closes
-     (closeSettings); a section's rows rise into place (showSetting); controls ease rather than snap. */
+     (closeSettings); a section fades in where it stands (showSetting); controls ease rather than snap. */
   .settings[open]::backdrop { animation: st-fade .2s ease; }
   .settings.closing { animation: st-sheet-out .16s ease forwards; }
   .settings.closing::backdrop { animation: st-fade .16s ease reverse forwards; }
@@ -1223,7 +1223,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=914613a4de"></script>
+<script src="/app.js?v=55d818bbbf"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

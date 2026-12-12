@@ -3503,7 +3503,7 @@ function showSetting(k, focus = true) {
   }
   main.scrollTop = 0;
   drawSettings();
-  if (!phone.matches && $('settings').open) main.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.25, .6, .25, 1)' });
+  if (!phone.matches && $('settings').open) main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });  // a fade in place: content that moves as it arrives reads as a bounce
   if (phone.matches) { $('settings').dataset.view = 'pane'; retitle(SETTINGS.find(x => x[0] === k)[1]); }
   if (focus && k !== 'sync') (phone.matches ? main : $('settings-nav').querySelector('.active')).focus({ preventScroll: true });  // the sync sheet places its own
 }
