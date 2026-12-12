@@ -3409,6 +3409,7 @@ const SETTINGS = [
 const FEEDS = [['/rss.xml', 'All stories', 'Every story, as it arrives.'], ['/weekly.xml', 'The Weekly Upshot', 'Each Monday’s edition, in full.'],
   ['/essentials.xml', 'Essentials', 'The week’s five picks, each with what to do.'], ['/exploited.xml', 'Exploited', 'Flaws under attack, and supply-chain compromises.']];
 // The typefaces by kind, as a reading app sets them out (Display options lists them in one row).
+// Grouped by kind, so "System serif" is just System here; Display options, which has no groups, keeps the full name.
 const FACE_GROUPS = [['Serif', ['serif', 'literata', 'domaine']], ['Sans serif', ['system', 'atkinson', 'sohne']]];
 // Words too common in headlines to be worth muting, kept out of Muted words' list.
 const STOP = new Set('the and for with from that this into over your you are was were has have had its not but out new how why what when who will can now after about more than our their they them his her says said use using via just also all one two get gets per amid up off of to in on at by as an or is be it we vs'.split(' '));
@@ -3444,7 +3445,7 @@ function settingsPane(k) {
   if (k === 'appearance') return stHead(k)
     + group('', ctlRow('Theme', 'Follows this device, or stays light or dark.', `<div class="fmt-themes" role="group" aria-label="Theme">${$('fmt-themes').innerHTML}</div>`))
     + group('Articles', `<div class="st-row st-block"><b>Typeface</b><small>For articles and the Weekly Upshot.</small>${FACE_GROUPS.map(([kind, keys]) =>
-        `<div class="st-faces"><span class="st-kind">${kind}</span><div class="fmt-fonts" role="group" aria-label="${kind}">${keys.map(f => $('format-pop').querySelector(`[data-font="${f}"]`).outerHTML).join('')}</div></div>`).join('')}</div>`
+        `<div class="st-faces"><span class="st-kind">${kind}</span><div class="fmt-fonts" role="group" aria-label="${kind}">${keys.map(f => $('format-pop').querySelector(`[data-font="${f}"]`).outerHTML.replace('System serif', 'System')).join('')}</div></div>`).join('')}</div>`
       + ctlRow('Text size', 'Applies to this device only.', seg('Text size', 'data-size', [0, 1, 2, 3], n => n === textSize, n => ({ html: 'A', label: SIZES[n][0].toUpperCase() + SIZES[n].slice(1) })))
       + switchRow('data-st="fluid"', !!fluid, 'Fluid width', 'Articles fill the reader on wider screens. Applies to this device only.'));
   if (k === 'topics') {
@@ -3498,12 +3499,12 @@ function showSetting(k, focus = true) {
   if (k === 'sync') { $('sync-slot').append($('sync')); renderSync(); catchUp(); }
   if (k === 'about') {
     const page = aboutPage();
-    page.querySelector('.c-wrap').insertAdjacentHTML('beforeend', '<p class="c-small"><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub ↗</a></p>');
+    page.querySelector('.c-wrap').insertAdjacentHTML('beforeend', `<p class="c-small"><a href="https://github.com/davelevine/upshot" target="_blank" rel="noopener">Source on GitHub${EXT_MARK.replace('viewBox="0 0 24 24"', 'viewBox="6 6 12 12"')}</a></p>`);
     main.append(page);
   }
   main.scrollTop = 0;
   drawSettings();
-  if (!phone.matches && $('settings').open) main.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.25, .6, .25, 1)' });
+  if (!phone.matches && $('settings').open) main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });  // a fade in place: content that moves as it arrives reads as a bounce
   if (phone.matches) { $('settings').dataset.view = 'pane'; retitle(SETTINGS.find(x => x[0] === k)[1]); }
   if (focus && k !== 'sync') (phone.matches ? main : $('settings-nav').querySelector('.active')).focus({ preventScroll: true });  // the sync sheet places its own
 }
