@@ -1,6 +1,7 @@
 // Pulls each story's article during the build and stores it in Cloudflare KV, where /api/read serves it from.
 // Parsing happens here because it costs far more CPU than the Worker is allowed per request.
-// stdin: {items: [{url, publisher, title, minutes}], feeds: {url: whole article from its feed}, textFor: [url]}.
+// stdin: {items: [{url, publisher, title, minutes}], feeds: {url: whole article from its feed}, textFor: [url],
+// refetch: [url] (fetched again even when stored, for the build's daily recheck of unpatched flaws)}.
 // stdout: {words: {url: n}, texts: {url: plain text, for the TL;DRs}, error}.
 import { lookup } from 'node:dns/promises';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -532,17 +533,17 @@ export const allText = html => (parseHTML(`<!doctype html><html><body>${html
 export const plainText = html => allText(html).slice(0, MAX_TEXT);
 
 // Stores what's new or was blocked last time, and reports every story's word count. 0 means blocked; no entry means try again.
-export async function run({ items, feeds = {}, textFor = [] }, kv) {
+export async function run({ items, feeds = {}, textFor = [], refetch = [] }, kv) {
   const stored = kv ? await kv.list() : new Map();
   const keys = new Map(await Promise.all(items.map(async i => [i.url, await keyFor(i.url)])));
-  const words = {}, entries = [], counts = {}, texts = {}, wantText = new Set(textFor);
+  const words = {}, entries = [], counts = {}, texts = {}, wantText = new Set([...textFor, ...refetch]), again = new Set(refetch);
   // Leads other stories already use: a picture a site puts on many of its stories (a category banner, a logo card) isn't
   // any one story's, so a story whose lead is one of these gets none (Feedbin skips reused share images the same way).
   const usedLeads = new Map([...stored].filter(([, m]) => m.lead).map(([k, m]) => [m.lead, k]));
   const todo = items.filter(i => {
     const had = stored.get(keys.get(i.url));
     if (had?.reason === 'ok') words[i.url] = had.words;
-    if (had?.reason === 'ok' && had.v === VERSION) return false;
+    if (had?.reason === 'ok' && had.v === VERSION && !again.has(i.url)) return false;
     return kv || !i.minutes;  // with nowhere to store it, only a missing reading time is worth a fetch
   });
   const queue = [...todo];
