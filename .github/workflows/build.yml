@@ -158,10 +158,10 @@ jobs:
         run: |
           [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::warning::No CF_API_TOKEN, so the site deploys only on a push to main"; exit 0; }  # a fork without the token
           git pull -q --ff-only origin main
-          npx --yes wrangler@4.171.1 versions upload --message "Build run $GITHUB_RUN_ID"
+          npx --yes wrangler@4.172.1 versions upload --message "Build run $GITHUB_RUN_ID"
           version=$(jq -r 'select(.type == "version-upload") | .version_id' "$WRANGLER_OUTPUT_FILE_PATH")
           [ -n "$version" ] && [ "$version" != null ] || { echo "versions upload wrote no version id"; exit 1; }
-          npx --yes wrangler@4.171.1 versions deploy "$version@100%" --yes --message "Build run $GITHUB_RUN_ID"
+          npx --yes wrangler@4.172.1 versions deploy "$version@100%" --yes --message "Build run $GITHUB_RUN_ID"
 
       - name: Fail if the reader's articles couldn't be stored
         run: |
