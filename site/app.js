@@ -3438,7 +3438,7 @@ const FEEDS = [['/rss.xml', 'All stories', 'Every story, as it arrives.'], ['/we
 // The typefaces by kind, as a reading app sets them out (Display options lists them in one row).
 // Grouped by kind, so "System serif" is just System here; Display options, which has no groups, keeps the full name.
 const FACE_GROUPS = [['Serif', ['serif', 'literata', 'domaine']], ['Sans serif', ['system', 'atkinson', 'sohne']]];
-// Words too common in headlines to be worth muting, kept out of Muted words' list.
+// Words too common in headlines to be worth muting, kept out of the words' pick list (Headlines that mention).
 const STOP = new Set('the and for with from that this into over your you are was were has have had its not but out new how why what when who will can now after about more than our their they them his her says said use using via just also all one two get gets per amid up off of to in on at by as an or is be it we vs'.split(' '));
 const TOPIC_LINES = {
   ai: 'Models, agents and the companies making them.',
@@ -3481,11 +3481,12 @@ function settingsPane(k) {
       + group('Topics', Object.keys(CATS).map(c => row(c, topicMark(c))).join(''))
       + group('Security’s lists', SEC_LISTS.map(l => row(l, MARKS[l])).join(''), 'These stay in the sidebar when Security is off.');
   }
+  // The purpose first, as Kagi News's Filters opens, then headings that read on into their chips ("Headlines that
+  // mention crypto"), not names for what's stored.
   if (k === 'filters') return stHead(k)
-    + group('Muted words', `<div class="st-chips" data-chips="word">${chipList(mutedWords, 'word')}</div>${pickField('word', 'Add a word or phrase')}`,
-      'Stories with these words in the headline leave your lists. Search still finds them, marked as muted.')
-    + group('Muted publishers', `<div class="st-chips" data-chips="pub">${chipList(mutedPubs, 'pub')}</div>${pickField('pub', 'Add a publisher')}`,
-      'Stories from these publishers leave your lists. Search still finds them, marked as muted.');
+    + '<p class="st-intro">Filter out stories by what their headline says or who published them. Search still finds them, marked as muted.</p>'
+    + group('Headlines that mention', `<div class="st-chips" data-chips="word">${chipList(mutedWords, 'word')}</div>${pickField('word', 'Type any word or phrase')}`)
+    + group('Stories from', `<div class="st-chips" data-chips="pub">${chipList(mutedPubs, 'pub')}</div>${pickField('pub', 'Add a publisher')}`);
   if (k === 'reading') {
     const read = c => { const [, name, line] = READING_ROWS.find(x => x[0] === c); return switchRow(`data-read="${c}"`, reads(c), name, line); };
     return stHead(k)
@@ -3606,11 +3607,13 @@ function pickOptions(kind, q) {
 function showPicks(input) {
   const kind = input.closest('[data-mute]').dataset.mute, ul = $(`pick-${kind}`), q = input.value, ql = q.trim().toLowerCase();
   const list = pickOptions(kind, q);
-  const head = ql ? '' : `<li class="head" role="presentation">${kind === 'pub' ? 'Every publisher in the feeds' : 'In the most headlines now'}</li>`;
+  // Words: a few suggestions, said to be suggestions, and that any word works (a short list reads as the only choices).
+  const head = ql ? '' : `<li class="head" role="presentation">${kind === 'pub' ? 'Every publisher in the feeds' : 'Suggestions: in the most headlines now'}</li>`;
+  const foot = ql || kind === 'pub' ? '' : '<li class="head foot" role="presentation">Or type any word or phrase to filter it out.</li>';
   ul.innerHTML = head + list.map((x, k) => {
     const name = x.label || (ql && x.v.toLowerCase().startsWith(ql) ? `<b>${esc(x.v.slice(0, ql.length))}</b>${esc(x.v.slice(ql.length))}` : esc(x.v));
     return `<li role="option" id="pick-${kind}-${k}" data-v="${esc(x.v)}" aria-selected="${k === 0}"${x.label ? ' class="keyword"' : ''}><span class="nm">${name}</span><span class="meta">${x.meta}</span></li>`;
-  }).join('');
+  }).join('') + foot;
   ul.hidden = !list.length;
   input.setAttribute('aria-expanded', String(!!list.length));
   list.length ? input.setAttribute('aria-activedescendant', `pick-${kind}-0`) : input.removeAttribute('aria-activedescendant');

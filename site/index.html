@@ -485,6 +485,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-suggest li.rule { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 11px; }
   .stack-suggest li.head { padding: 10px 12px 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; cursor: default; }
   .stack-suggest li.head:hover { background: none; }
+  .stack-suggest li.head.foot { position: sticky; bottom: -6px; margin-top: 4px; padding: 9px 12px 10px; border-top: 1px solid var(--border); background: var(--bg-card); font-size: 12.5px; font-weight: 400; letter-spacing: 0; text-transform: none; }  /* pinned to the list's foot, in view however far it scrolls: anything can be typed */
   .stack-suggest li.none .nm { color: var(--text-muted); }
   .stack-add input { flex: 1; width: 100%; min-width: 0; text-overflow: ellipsis; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-field); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
   .stack-add input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
@@ -1231,7 +1232,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=5a1b948e02"></script>
-<script src="/app.js?v=6240aa1d5d"></script>
+<script src="/app.js?v=40282ef1e5"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
