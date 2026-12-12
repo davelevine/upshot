@@ -6,7 +6,7 @@ The site is what a reader sees: the topics, the story list and the reader pane. 
 
 The layout follows desktop feed readers such as Feedbin:
 
-- **Phones (up to 640px)** use pages. Upshot opens on the topics, a topic opens its list, and a story covers the list. Pages slide and follow a swipe; Back, the chevron and a swipe right step back. The topics' header has the wordmark, search and Settings; a list's has a chevron, the list's name centered on the screen, and search at the right edge. Settings' button lives on the topics, and fades out with the wordmark as a list slides in. The header's search opens All with search started from the topics.
+- **Phones (up to 640px)** use pages. Upshot opens on the topics, a topic opens its list, and a story covers the list. Pages slide and follow a swipe; Back, the chevron and a swipe right step back, and on the topics a swipe left brings back the page last left there: Settings, a story or About closed over the topics, else the list. The topics' header has the wordmark, search and Settings; a list's has a chevron, the list's name centered on the screen, and search at the right edge. Settings' button lives on the topics, and fades out with the wordmark as a list slides in. The header's search opens All with search started from the topics.
 - **641–1023px** docks the reader on the right, with the topics and the list as two pages of one left pane, scrolled or swiped sideways. On the list's page the header names the list, as on a phone: its chevron brings the topics back, and a search icon beside Settings' button opens search.
 - **1024px and up** puts the sidebar, list and reader side by side. Dragging an edge resizes a column, and a double-click resets it.
 

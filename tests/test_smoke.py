@@ -5782,7 +5782,8 @@ def test_settings_closes_from_its_x_on_a_computer_and_a_phone(browser):
 
 def test_settings_follows_a_swipe_on_a_phone(browser):
     """As the app's pages do: on the list, a swipe left goes forward into the section last open and a swipe right closes
-    Settings; in a section, a swipe right goes back to the list. A short drag springs back."""
+    Settings; in a section, a swipe right goes back to the list. A short drag springs back. Closed over the topics, a swipe
+    left there brings Settings back, until a list is entered."""
     pg = open_site(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     cdp = pg.context.new_cdp_session(pg)
     def swipe(x0, x1, y=500):
@@ -5814,6 +5815,24 @@ def test_settings_follows_a_swipe_on_a_phone(browser):
     swipe(20, 330)  # right, on the list: Settings closes
     assert until(pg, "!document.getElementById('settings').open")
     assert pg.evaluate("document.getElementById('settings').style.transform") == "", "nothing left offset for next time"
+    # Back on the topics, a swipe left brings Settings back, as it does a story closed there, following the finger.
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 360, "y": 500}]})
+    for k in range(1, 6):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 360 - 20 * k, "y": 501}]})
+        pg.wait_for_timeout(80)
+    left = pg.evaluate("document.getElementById('settings').getBoundingClientRect().left")
+    assert 250 < left < 320, f"in part-way, under the finger: {left}"
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})  # short and slow: out again, still closed
+    assert until(pg, "!document.getElementById('settings').open")
+    swipe(360, 60)  # all the way: Settings, as it was left
+    assert pg.evaluate("document.getElementById('settings').open") and view() == "list"
+    assert pg.evaluate("document.getElementById('settings').getBoundingClientRect().left") == 0
+    pg.click("#settings .st-close")  # closed with ✕, it comes back by a swipe too
+    assert until(pg, "!document.getElementById('settings').open")
+    enter_list(pg)  # then into a list and back: the list is what a swipe left brings now
+    to_topics(pg)
+    swipe(360, 60)
+    assert until(pg, "!document.body.classList.contains('home')") and not pg.evaluate("document.getElementById('settings').open")
     assert pg.problems == []
 
 
