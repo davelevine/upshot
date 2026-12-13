@@ -2785,6 +2785,27 @@ def open_cve_site(browser, **context):
     return pg, *pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.flagged)")
 
 
+def test_space_on_a_cve_page_pages_it_not_the_story_beneath(browser):
+    """A CVE opened from a story keeps the story's frame under it; Space pages the CVE page, never that hidden article, and
+    never leaves it for another story. The keyboard leaves the frame the CVE link was clicked in."""
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1300, "height": 500})
+    pg.context.route("**/api/read?*", lambda r: r.fulfill(json={"content": f'<p>Widget fixed {CVE_ID}.</p>{BODY}'}))
+    pg.evaluate("articles.clear(); fetching.clear()")
+    pg.locator(f'a.card[href="{newer}"]').click()
+    doc = pg.frame_locator("#reader-body iframe:not(.loading)")
+    doc.locator("main p", has_text="Widget fixed").locator("a.cve-link").click()
+    pg.wait_for_url(f"**/cve/{CVE_ID}")
+    pg.locator(".cve-page h1").wait_for()
+    assert until(pg, "document.hasFocus() && !document.getElementById('reader-body').contains(document.activeElement)"), "out of the frame"
+    for _ in range(12):
+        pg.keyboard.press(" ")
+        pg.wait_for_timeout(150)
+    assert pg.evaluate("readerCve") == CVE_ID, "still on the CVE page"
+    assert until(pg, "document.querySelector('.cve-page').scrollTop > 0"), "the CVE page paged"
+    assert doc.locator("html").evaluate("() => scrollY") == 0, "the story beneath didn't move"
+    assert pg.problems == []
+
+
 def test_a_storys_cves_are_links_in_its_upshot_and_article(browser):
     # Nothing goes between the headline and the article: the CVE is a link where the story names it, in the upshot and the text.
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
