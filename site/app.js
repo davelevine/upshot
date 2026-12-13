@@ -11,7 +11,7 @@ const PAGE = 40;
 const STALE_MINUTES = 105;  // builds land every hour (the Worker's cron starts them on time): this is one running 45+ minutes late
 // Offline: the browser says so, or data.json came from sw.js's cache because the network failed. Sync, audio and
 // prefetches wait for the 'online' event, so nothing fails in the console meanwhile.
-let fromCache = false;
+let fromCache = false, cachedRetry;
 const isOffline = () => !navigator.onLine || fromCache;
 // Past phone widths the reader is docked beside the list, as Feedbin does, and the list scrolls on its own; on phones the window scrolls it.
 const docked = matchMedia('(min-width: 641px)');
@@ -1230,12 +1230,17 @@ document.addEventListener('visibilitychange', () => {
   disconnectLive();
   if (pending.size || laterPending.size || prefsPending.size || stackPending || mutePending) syncNow();
 });
-addEventListener('online', () => {
-  fromCache = false;
+// What going offline stopped starts again: on the online event, or when data.json answers from the network after an
+// answer from the offline cache (load), which a fetch on waking can get while the browser still says it's online.
+function backOnline() {
   if (generatedAt) showUpdated();
   loadVoiced(audioBase);
-  load().catch(() => {});
   document.hidden ? syncNow() : connectLive();
+}
+addEventListener('online', () => {
+  fromCache = false;
+  backOnline();
+  load().catch(() => {});
 });
 addEventListener('offline', () => { if (generatedAt) showUpdated(); });
 
@@ -1770,7 +1775,14 @@ function load() {
   // is max-age=0, so that one revalidates too); later loads ask afresh.
   const res = window.firstData || fetch('/data.json', { cache: 'no-cache' });  // absolute: the page is also served at /read/…
   window.firstData = null;
-  return res.then(r => { fromCache = r.headers.has('X-From-Cache'); return r.json(); }).then(data => {
+  return res.then(r => {
+    const was = fromCache;
+    fromCache = r.headers.has('X-From-Cache');
+    if (was && !fromCache) backOnline();
+    // Cached while the browser says it's online (a fetch on waking, before the network is up): asked again soon, not in 15 minutes.
+    if (fromCache && navigator.onLine) { clearTimeout(cachedRetry); cachedRetry = setTimeout(check, 30e3); }
+    return r.json();
+  }).then(data => {
     if (generatedAt !== null && !(Date.parse(data.generated_at) > Date.parse(generatedAt))) return;  // the same build, or an older one answering late
     const refresh = generatedAt !== null;
     generatedAt = data.generated_at;
