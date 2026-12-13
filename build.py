@@ -960,11 +960,11 @@ def figure_forms(f):
 def verify_tldr(bullets, text):
     """Keeps the bullets whose every figure (anything with a digit: CVE IDs, versions, counts, dates, amounts) appears
     word for word in the article, in one of figure_forms, and not as part of a longer number (CVE-2026-1986 isn't in
-    CVE-2026-19868, nor 2.1 in 12.1). A wrong number in an "act now" summary is worse than no summary. [] under two left."""
+    CVE-2026-19868, nor 2.1 in 12.1 or 2.1.9). A wrong number in an "act now" summary is worse than no summary. [] under two left."""
     flat = " ".join(text.lower().split())
     def grounded(b):
         figures = (t.strip("()[]{}\"'“”‘’.,;:!?") for t in b.split())
-        return all(any(re.search(rf"(?<!\d)(?<!\d\.){re.escape(g)}(?!\d)", flat) for g in figure_forms(f.lower()))
+        return all(any(re.search(rf"(?<!\d)(?<!\d\.){re.escape(g)}(?!\.?\d)", flat) for g in figure_forms(f.lower()))
                    for f in figures if any(c.isdigit() for c in f))
     kept = [b.strip() for b in bullets if b.strip() and grounded(b)]
     return kept if len(kept) >= 2 else []
