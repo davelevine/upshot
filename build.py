@@ -1139,7 +1139,7 @@ def feed_health_report(names, dead, silent, moved, suggestions):
 
 def add_chunk(data, chunk, dups, recent, kept, repeated):
     """Puts one repeat-checked batch on the site: new stories are added, repeats hand their flag (or, from the original
-    source, their URL) to the copy already there. Appends to `kept`, `repeated` and `recent`."""
+    source, their URL) to the copy already there. Appends to `kept` and `repeated`, and keeps `recent` the headlines on the site."""
     recent_titles, covered = {norm(t) for t in recent}, set()
     headline = {}  # batch index -> the headline its story has on the site, so a repeat of a repeat finds it
     renamed = {}  # norm(headline) -> the original source's, once it took the story over: later repeats still find it
@@ -1154,7 +1154,8 @@ def add_chunk(data, chunk, dups, recent, kept, repeated):
             if upgrade_source(data["items"], target, item, r, data.get("weekly")):
                 renamed[norm(target)] = item["title"]
                 kept.append((item, r))
-                recent.append(item["title"])
+                # The story's headline is now this one: a later batch is shown it, and quotes it, in place of the old
+                recent[:] = [t for t in recent if norm(t) != norm(target)] + [item["title"]]
                 carry_flag(data["items"], item["title"], item["exploited"], item["cves"])
             else:
                 headline[n] = target
