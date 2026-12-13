@@ -282,6 +282,20 @@ def grounded(text, sources):
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 DAY_FIRST = re.compile(rf"\b(\d{{1,2}}) ({MONTHS})(?: (\d{{4}}))?\b")
+# After a name, the number is the name's: "Windows 11 May 2026 update", "Android 16 December patch". A date follows a
+# lowercase word, punctuation, a weekday, or one of these at the start of a sentence.
+DATE_LEADS = set("on by from since until till before after through between and or to of in for".split()) | {
+    d.lower() for d in "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()}
+
+
+def day_first(m):
+    before = m.string[:m.start()].split()
+    word = before[-1] if before else ""
+    if word[:1].isupper() and word[-1:] not in ".!?:;,)" and word.lower() not in DATE_LEADS:
+        return m[0]
+    return f"{m[2]} {m[1]}" + (f", {m[3]}" if m[3] else "")
+
+
 # British spellings the model copies from its sources, as whole words. -ise stems take -ize's endings; a general -ise
 # rule would also catch "advise", "raised" and "enterprise".
 IZE_STEMS = ("organ recogn real priorit optim initial author util standard custom minim maxim modern summar emphas critic "
@@ -305,7 +319,7 @@ def typeset(s):
     "don’t"), dates month first ("5 December 2026" is "December 5, 2026"), and British spellings American. Runs after
     any check against sources, which hold the original wording."""
     s = re.sub(r"(?<=\w)'(?=\w)", "’", s or "")
-    s = DAY_FIRST.sub(lambda m: f"{m[2]} {m[1]}" + (f", {m[3]}" if m[3] else ""), s)
+    s = DAY_FIRST.sub(day_first, s)
     american = lambda m: SPELLINGS[m[1].lower()].capitalize() if m[1][0].isupper() else SPELLINGS[m[1].lower()]
     return SPELLING.sub(american, s)
 
