@@ -981,6 +981,10 @@ def test_written_text_gets_curly_apostrophes_and_leaves_quotes_alone():
 def test_written_text_gets_month_first_dates_and_american_spellings():
     t = build.typeset
     assert t("On 5 December, and 16 November 2026") == "On December 5, and November 16, 2026"
+    assert t("Friday 5 December. 5 December, it ships; By 6 May") == "Friday December 5. December 5, it ships; By May 6"
+    # a number after a name is the name's: product versions stay as written
+    keep = "Microsoft pulls the Windows 11 May 2026 update; Google ships the Android 16 December patch"
+    assert t(keep) == keep
     assert t("Initialisation, annualised, practising, behaviour") == "Initialization, annualized, practicing, behavior"
     assert t("Modelled signalling at 178 organisations") == "Modeled signaling at 178 organizations"
     # left alone: British names, the plural of "analysis", and -ise words that are American too
