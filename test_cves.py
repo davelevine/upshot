@@ -493,3 +493,21 @@ def test_stack_names_carry_the_aliases(tmp_path, monkeypatch):
     assert all(isinstance(n, str) and n and n.strip() == n for n in names)
     assert all(isinstance(a, list) and a for a in cves.ALIASES.values())
     assert len({n.lower() for n in names}) == len(names)  # each name in one entry, once
+
+
+def test_an_empty_nvd_answer_for_a_cve_nvd_had_keeps_its_timeline(monkeypatch, tmp_path):
+    """NVD answering with no record for a CVE it already had is NVD's hiccup: the page keeps NVD's events, so the next check,
+    with the record back and unchanged, has nothing to restore."""
+    src = Sources(monkeypatch, tmp_path)
+    page = {}
+    cves.refresh(CVE, page, [0], 0)
+    events = page["record_events"]
+    assert any(e["g"] != "record" for e in events), "NVD's events, beyond CVE.org's"
+    real = src.get
+    src.get = lambda url: {"vulnerabilities": []} if url.startswith(cves.NVD_URL) else real(url)
+    monkeypatch.setattr(cves, "get_json", src.get)
+    cves.refresh(CVE, page, [0], 0)
+    assert page["record_events"] == events
+    monkeypatch.setattr(cves, "get_json", real)
+    cves.refresh(CVE, page, [0], 0)
+    assert page["record_events"] == events
