@@ -881,8 +881,12 @@ let since = localStorage.getItem('since');
 // here, so a reader from before it never sees one.
 if (!since) localStorage.setItem('welcome', '1');
 const kept = new Set(storedList('kept'));
-// Stores a value as JSON, a Set as its list.
-const put = (k, v) => localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v));
+// Stores a value as JSON, a Set as its list. A browser's storage holds about 5 million characters, which a long Read later
+// can fill: the value stays as it was, the reader is told, and false says so.
+const put = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v)); return true; }
+  catch { say('This browser\u2019s storage is full, so that change isn\u2019t kept. Removing some Read later saves makes room.'); return false; }
+};
 const saveKept = () => put('kept', kept);
 // An edition counts from the Monday after its week (end + a day, near enough); the newest stays unread until opened, so a
 // first visit starts with one edition unread rather than the whole back catalog.
@@ -954,7 +958,7 @@ const loadSync = () => {
 };
 loadSync();
 const saveMarks = () => { put('marks', marks); put('syncPending', pending); };
-const saveLater = () => { put('later', later); put('laterPending', laterPending); keepOffline(); };
+const saveLater = () => { const ok = put('later', later) && put('laterPending', laterPending); keepOffline(); return ok; };
 const savePrefs = () => { put('prefAt', prefAt); put('prefsPending', prefsPending); };
 const isSaved = url => later[url]?.[0] === 1;
 // A save keeps the story's card, [saved, when, card], so it outlives the story on the site (90 days, build.py KEEP_DAYS):
@@ -1532,7 +1536,7 @@ function toggleLater() {
   const story = readerStory?.url === url ? readerStory : storyOf(url);
   if (on || syncOn) later[url] = on ? [1, Date.now(), ...(story ? [cardOf(story)] : [])] : [0, Date.now()]; else delete later[url];
   if (syncOn) { laterPending.add(url); queuePush(); }
-  saveLater();
+  if (!saveLater()) return void loadSync();  // storage full (put said so): back to what's stored
   cardFor(url)?.classList.toggle('saved', !!on);
   renderFilters();
   syncLater();
@@ -2715,7 +2719,7 @@ function setSaved(url, on) {
   if (on && laterFull()) return false;
   if (on || syncOn) later[url] = [on, Date.now()]; else delete later[url];
   if (syncOn) { laterPending.add(url); queuePush(); }
-  saveLater();
+  if (!saveLater()) { loadSync(); return false; }  // storage full: put said so
   return true;
 }
 function toggleTrack(id) {
@@ -3317,7 +3321,10 @@ document.addEventListener('click', e => {
 // which tells a device already syncing that it would move to that sync.
 const scanned = location.hash.match(/^#sync=([0-9A-Za-z]{4}-?[0-9A-Za-z]{4})$/)?.[1];
 if (scanned) history.replaceState(history.state, '', location.pathname + location.search);
-load().then(() => { keepOffline(!controlled); return document.hidden ? syncNow() : connectLive(); }).then(() => {  // connectLive syncs first
+// Only a failed load says the news couldn't load: a sync's failure doesn't take the list away.
+const loaded = load();
+loaded.catch(loadFailed);
+loaded.then(() => { keepOffline(!controlled); return document.hidden ? syncNow() : connectLive(); }).then(() => {  // connectLive syncs first
   if (!scanned) return;
   openSettings('sync'); syncView('code');
   $('sync-code').value = scanned.toUpperCase().replace(/^(.{4})-?/, '$1-');
@@ -3327,7 +3334,7 @@ load().then(() => { keepOffline(!controlled); return document.hidden ? syncNow()
   // Filled in, never sent: a link can't be told from a scan, and a link from someone else would join their sync and send
   // them this device's reading. Continue is the choice.
   $('sync-code-go').focus();
-}).catch(loadFailed);
+}).catch(() => {});
 // Offline reading: sw.js keeps the page, the data and the articles opened, and the page tells it which stories are in
 // Read later, so their text is fetched if it isn't kept yet and is never evicted. On the first visit the page loaded
 // before the worker took over, so what it loaded (`warm`) is handed over to be kept too, and so is each story it opens

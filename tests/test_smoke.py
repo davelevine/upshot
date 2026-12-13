@@ -2966,6 +2966,25 @@ def test_a_save_outlives_its_story_on_the_site(browser):
     assert pg.problems == []
 
 
+def test_a_full_storage_refuses_a_save_and_keeps_the_list(browser):
+    """A browser's storage can fill (a long Read later): a save that can't be stored is refused, saying why, and a reload of
+    the stories, which tidies what's stored, still draws them."""
+    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    card = pg.locator("a.card").nth(2)
+    url = card.get_attribute("href")
+    card.click()
+    pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    pg.evaluate("""() => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {
+      if (k === 'later') throw new DOMException('full', 'QuotaExceededError'); return real.call(this, k, v); }; }""")
+    pg.locator("#reader-later").click()
+    assert until(pg, "document.getElementById('status').textContent.includes('storage is full')")
+    assert pg.evaluate("u => isSaved(u)", url) is False, "not saved, as stored"
+    assert pg.locator("#reader-later").get_attribute("aria-pressed") == "false"
+    assert pg.evaluate("generatedAt = '2000-01-01T00:00:00Z'; load().then(() => 'drawn')") == "drawn"
+    assert pg.locator("a.card").count() > 3 and pg.locator("#items .retry").count() == 0
+    assert pg.problems == []
+
+
 def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     """Tracked is only the CVEs followed, by the day of their last event; empty, it points to Exploited. Read later links
     elsewhere too, and back returns."""
