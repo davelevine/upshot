@@ -7,7 +7,7 @@
 // h: { esc, text(s) -> HTML for a sentence (the page links CVEs), cite(url) -> HTML for a source, flag(urls) -> a
 // label or '', image: whether to draw the lead image }. Section names are SECTIONS'.
 (() => {
-  const SECTIONS = { security: 'Security', ai: 'AI', infrastructure: 'Infrastructure', engineering: 'Software engineering', regulation: 'Regulation' };
+  const SECTIONS = { security: 'Security', ai: 'AI', infrastructure: 'Infrastructure', engineering: 'Engineering', regulation: 'Regulation' };
   const sources = (p, h) => p.cites.map(u => h.cite(u)).filter(Boolean).join('<span class="sep">, </span>');
   function body(ed, h) {
     const image = h.image && ed.image

@@ -283,7 +283,7 @@ def update(data, now_local, weeks_dir, llm, judge, get, remedy, site_url, keep_f
     return written
 
 
-NAMES = {"security": "Security", "ai": "AI", "infrastructure": "Infrastructure", "engineering": "Software engineering", "regulation": "Regulation"}
+NAMES = {"security": "Security", "ai": "AI", "infrastructure": "Infrastructure", "engineering": "Engineering", "regulation": "Regulation"}
 
 
 def rss_body(ed):
