@@ -61,6 +61,9 @@ FIX_TERMS = {  # what a quote must say for the model's claim about a fix to coun
     "mitigation": re.compile(r"mitigat|workaround|disabl|block|restrict|rotat|revok|remov|uninstall|turn off|limit", re.I),
     "none": re.compile(r"\b(no|without an?|yet to|not yet|unpatched|hasn't|has not|hasn’t)\b.*\b(patch|fix|update|patched|fixed)|unpatched", re.I),
 }
+# A quote that denies it: "not exploited in attacks", "no evidence of exploitation", "hasn't been exploited". Checked before
+# EXPLOIT_TERMS, which those words also satisfy; a sentence that only denies a patch ("exploited, not yet patched") passes.
+EXPLOIT_DENIED = re.compile(r"(\b(no|not|never|without)|n['’]t)\s+(\w+\s+){0,3}(exploit|attack|abus|in the wild)", re.I)
 EXPLOIT_TERMS = re.compile(r"exploit|zero[- ]?day|0[- ]?day|in the wild|attack|breach|compromis|hijack|abus|backdoor|malicious|"
                            r"emergency (patch|update|fix)|out[- ]of[- ]band", re.I)  # how reporters say it: "attackers chain", "hijacked"
 SCORE_WORKERS = 6     # parallel scoring calls (each is a CLI process)
@@ -376,7 +379,8 @@ def fetch_kev():
 def verified_claim(r, item):
     """The model's "exploited" claim, if its evidence is really in the story and really about exploitation: the model
     claims, the code checks, as with repeats. Returns the quote, or None."""
-    return in_story(r.get("evidence"), item, EXPLOIT_TERMS, least=15) if r.get("exploited") else None
+    quote = in_story(r.get("evidence"), item, EXPLOIT_TERMS, least=15) if r.get("exploited") else None
+    return None if quote and EXPLOIT_DENIED.search(quote) else quote
 
 
 def in_story(quote, item, terms, least=10):
@@ -397,7 +401,12 @@ def verified_fix(r, item):
     has some remedy (the catalog only takes flaws with a clear remediation) but which, its boilerplate doesn't say: so a
     listing rules out "none" (see kev_fix) and claims nothing else."""
     status = r.get("fix")
-    return status if status in FIX_TERMS and in_story(r.get("fix_evidence"), item, FIX_TERMS[status]) else None
+    quote = in_story(r.get("fix_evidence"), item, FIX_TERMS[status]) if status in FIX_TERMS else None
+    # "No patch is available yet" names a patch too: a quote saying there's none never proves one. A mitigation's quote
+    # often says so as well ("no patch yet; disable the service"), so only "patch" is held to it.
+    if status == "patch" and quote and FIX_TERMS["none"].search(quote):
+        return None
+    return status if quote else None
 
 
 def retracted():
