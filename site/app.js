@@ -2436,6 +2436,8 @@ const syncPaneDisplay = () => {
 };
 syncPaneDisplay();
 const toFrame = msg => $('reader-body').querySelector('iframe[srcdoc]')?.contentWindow.postMessage(msg, '*');
+// A CVE page pages as an article does; the story's frame left beneath it isn't what's showing.
+const pageCve = up => { const pg = $('reader-body').querySelector('.cve-page'); pg?.scrollBy({ top: (up ? -1 : 1) * (pg.clientHeight - 40), behavior: 'smooth' }); };
 // The typeface: the open article changes in place once its fonts are in (they're fetched on first use, frameFontsReady).
 const markFont = () => $('format-pop').querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.font === font)));
 // With no article showing, nothing is fetched: the next story fetches its typeface as it opens.
@@ -2701,6 +2703,7 @@ async function openCve(id, { fromHash = false } = {}) {
   if ((fresh || fromStory) && !fromHash) history.pushState({ reader: true, pushed: true }, '', `/cve/${id}${location.search}`);
   else history.replaceState({ ...history.state, reader: true }, '', `/cve/${id}${location.search}`);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });
+  else if ($('reader-body').contains(document.activeElement)) $('reader').focus({ preventScroll: true });  // out of the story's frame (a CVE link in it), whose keys would page the article beneath
   // Drawn once, with its data and fonts in (prefetched as its story opened, so usually at once); a slow fetch shows the
   // summary meanwhile.
   const ready = Promise.all([cvePage(id), cveFonts()]).then(([p]) => p);
@@ -2982,7 +2985,7 @@ addEventListener('message', e => {
   else if (e.data.tw === 'end') dragEnd();
   else if (e.data.tw === 'key') { lastInput = 'key'; onKey(e.data.key, !!e.data.mod, { shiftKey: !!e.data.shift, preventDefault() {} }); }  // a key in the article: the keyboard's in use
   else if (e.data.tw === 'themed') frameThemed?.();
-  else if (e.data.tw === 'next') nextUnread();  // Space at the article's end
+  else if (e.data.tw === 'next' && e.source === frameNow() && !readerCve) nextUnread();  // Space at the article's end, not one under a CVE page
   else if (e.data.tw === 'sayable' && e.source === frameNow()) heardBlocks(e.data.blocks);
   else if (e.data.tw === 'at' && e.source === frameNow() && readerFor && Number.isInteger(e.data.n)) leaveOff('readAt', readerFor, e.data.n > 0 ? [e.data.n, e.data.of] : null);
   else if (e.data.tw === 'seek' && Number.isInteger(e.data.n)) seekBlock(e.data.n);  // a click on a block
@@ -3115,7 +3118,7 @@ function onKey(key, mod, e) {
   else if (key === 's' && reading) { e?.preventDefault(); toggleLater(); }
   else if (key === 'l' && reading) { e?.preventDefault(); toggleListen(); }
   else if (key === 'a' && e?.shiftKey) { e.preventDefault(); confirmReadAll(); }  // Feedbin's: the list's Read button
-  else if (key === ' ' && (reading || !e?.shiftKey)) { e?.preventDefault(); if (reading) toFrame({ tw: 'page', up: e?.shiftKey }); else nextUnread(); }  // Shift Space on the list scrolls it, as usual
+  else if (key === ' ' && (reading || !e?.shiftKey)) { e?.preventDefault(); if (readerCve) pageCve(e?.shiftKey); else if (reading) toFrame({ tw: 'page', up: e?.shiftKey }); else nextUnread(); }  // Shift Space on the list scrolls it, as usual
   else if (key === 'v' && url) { e?.preventDefault(); window.open(url, '_blank', 'noopener'); }
   else if (key === 'c' && e?.shiftKey && url) { e.preventDefault(); copyLink(url); }
   else if (key === 'f' && e?.shiftKey && reading && docked.matches) { e.preventDefault(); setFull(!document.body.classList.contains('full')); }
