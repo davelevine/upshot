@@ -5966,6 +5966,25 @@ def test_muted_words_and_publishers_come_from_pick_lists(browser):
     assert pg.problems == []
 
 
+def test_mutes_stop_at_what_sync_allows(browser):
+    """Sync refuses more than 50 muted words or publishers, and the marks and saves sent with them; a 51st is refused here, saying why."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    pg.evaluate("setMutes(Array.from({ length: 50 }, (_, k) => `zqx${k}`), [])")
+    open_settings(pg, "filters")
+    field = pg.locator("#settings-main [data-mute='word'] input")
+    field.click()
+    field.fill("zqxmore")
+    pg.locator("#pick-word li").first.click()
+    assert pg.evaluate("mutedWords.length") == 50
+    assert until(pg, "document.getElementById('status').textContent.startsWith('Mute up to 50 words')")
+    pg.locator("#settings-main [data-chips='word'] [data-unmute]").first.click()
+    assert pg.evaluate("mutedWords.length") == 49
+    field.fill("zqxmore")
+    pg.locator("#pick-word li").first.click()
+    assert pg.evaluate("mutedWords.includes('zqxmore')"), "room again after an unmute"
+    assert pg.problems == []
+
+
 def test_reading_switches_turn_off_what_they_name(browser):
     """Pick up where you left off, Open links in the reader, Mark your last visit and Load stories ahead each turn off
     what they say: no resume, links left to the browser, no last-visit line, no article fetched ahead."""
