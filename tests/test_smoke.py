@@ -3026,6 +3026,23 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     assert pg.problems == []
 
 
+def test_tracked_rows_stay_unread_when_a_sync_redraws_read_state(browser):
+    """A sync or another tab redraws only which rows are read (refreshRead); a CVE with an event not yet seen stays bold."""
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate("""() => {
+      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', new Date().toISOString()], latest: new Date().toISOString() };
+      toggleTrack('CVE-2098-0001');
+      later[nvdUrl('CVE-2098-0001')][1] = Date.now() - 864e5; saveLater(); readSet.delete(seenKey('CVE-2098-0001')); }""")  # tracked a day before an event not yet seen
+    pg.locator("#filters [data-f='tracked']").click()
+    row = pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]')
+    assert "read" not in row.get_attribute("class").split()
+    pg.evaluate("refreshRead()")
+    assert "read" not in row.get_attribute("class").split(), "still unseen after a redraw"
+    pg.evaluate("readSet.add(seenKey('CVE-2098-0001')); refreshRead()")
+    assert "read" in row.get_attribute("class").split(), "and read once seen"
+    assert pg.problems == []
+
+
 def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     assert pg.locator("#filters [data-f='tracked']").count() == 1  # always listed
@@ -5984,6 +6001,25 @@ def test_muted_words_and_publishers_come_from_pick_lists(browser):
     assert pg.evaluate("[mutedWords, mutedPubs]") == [[], []]
     pg.keyboard.press("Escape")
     assert pg.evaluate("u => shown.some(i => i.url === u)", story["url"])
+    assert pg.problems == []
+
+
+def test_mutes_stop_at_what_sync_allows(browser):
+    """Sync refuses more than 50 muted words or publishers, and the marks and saves sent with them; a 51st is refused here, saying why."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    pg.evaluate("setMutes(Array.from({ length: 50 }, (_, k) => `zqx${k}`), [])")
+    open_settings(pg, "filters")
+    field = pg.locator("#settings-main [data-mute='word'] input")
+    field.click()
+    field.fill("zqxmore")
+    pg.locator("#pick-word li").first.click()
+    assert pg.evaluate("mutedWords.length") == 50
+    assert until(pg, "document.getElementById('status').textContent.startsWith('Mute up to 50 words')")
+    pg.locator("#settings-main [data-chips='word'] [data-unmute]").first.click()
+    assert pg.evaluate("mutedWords.length") == 49
+    field.fill("zqxmore")
+    pg.locator("#pick-word li").first.click()
+    assert pg.evaluate("mutedWords.includes('zqxmore')"), "room again after an unmute"
     assert pg.problems == []
 
 

@@ -444,7 +444,7 @@ const SAVED_MARK = '<span class="card-saved"><svg viewBox="0 0 24 24" aria-hidde
 // A sync or another tab changes only which stories are read, never which are listed, so the rows stay: rebuilding them would
 // abort every icon still loading and fetch it again.
 const refreshRead = () => $('items').querySelectorAll('a.card').forEach(a => {
-  a.classList.toggle('read', isRead(a.getAttribute('href')));
+  a.classList.toggle('read', a.dataset.cve ? !cveUnread(a.dataset.cve) : isRead(a.getAttribute('href')));  // Tracked's rows are CVEs, unread by their own rule
   a.classList.toggle('saved', isSaved(a.getAttribute('href')));
   const i = storyOf(a.getAttribute('href'));
   if (i) { a.classList.toggle('tracked', tracksStory(i)); a.classList.toggle('in-stack', marked(i)); }
@@ -3621,11 +3621,15 @@ function showPicks(input) {
   input.setAttribute('aria-expanded', String(!!list.length));
   list.length ? input.setAttribute('aria-activedescendant', `pick-${kind}-0`) : input.removeAttribute('aria-activedescendant');
 }
+const MAX_MUTES = 50;  // of each, as sync allows
 function pickMute(kind, v) {
   if (!v) return;
-  if (kind === 'word') setMutes([...mutedWords, v], mutedPubs); else setMutes(mutedWords, [...mutedPubs, v]);
   const input = $('settings-main').querySelector(`[data-mute="${kind}"] input`);
-  input.value = ''; $(`pick-${kind}`).hidden = true; input.setAttribute('aria-expanded', 'false');  // closed after a pick, as Exposure's is
+  $(`pick-${kind}`).hidden = true; input.setAttribute('aria-expanded', 'false');  // closed after a pick, as Exposure's is
+  // Sync refuses more (MAX_MUTES in sync/account.js), and with them the marks and saves sent alongside.
+  if ((kind === 'word' ? mutedWords : mutedPubs).length >= MAX_MUTES) return say(`Mute up to ${MAX_MUTES} ${kind === 'word' ? 'words' : 'publishers'}: unmute one to add another`);
+  if (kind === 'word') setMutes([...mutedWords, v], mutedPubs); else setMutes(mutedWords, [...mutedPubs, v]);
+  input.value = '';
   $('status').textContent = `Muted ${v}`;
 }
 $('menu-btn').onclick = () => openSettings();
