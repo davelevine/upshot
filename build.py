@@ -1271,7 +1271,7 @@ def main():
         if i["url"] in gone:
             i.pop("exploited", None)  # retracted by hand: not-exploited.txt
     print(f"Remedies read from upshots: {add_late_fixes(data['items'])}")  # flaws flagged after they were published
-    print(f"CVE pages, NVD calls: {update_cves(data, kev, repeated, llm=llm)}")
+    print(f"CVE pages, NVD calls: {update_cves(data, kev, repeated, llm=llm, today=today)}")
     written = editions.update(data, now().astimezone(SITE_TZ), SITE / "weeks", llm,
                               lambda title, jpeg: llm_image(editions.JUDGE_PROMPT, f"Story: {title}", jpeg, editions.JUDGE_SCHEMA),
                               get, REMEDY, SITE_URL, (today - timedelta(days=KEEP_DAYS)).isoformat(), state)
