@@ -11,7 +11,7 @@ const PAGE = 40;
 const STALE_MINUTES = 105;  // builds land every hour (the Worker's cron starts them on time): this is one running 45+ minutes late
 // Offline: the browser says so, or data.json came from sw.js's cache because the network failed. Sync, audio and
 // prefetches wait for the 'online' event, so nothing fails in the console meanwhile.
-let fromCache = false;
+let fromCache = false, cachedRetry;
 const isOffline = () => !navigator.onLine || fromCache;
 // Past phone widths the reader is docked beside the list, as Feedbin does, and the list scrolls on its own; on phones the window scrolls it.
 const docked = matchMedia('(min-width: 641px)');
@@ -444,7 +444,7 @@ const SAVED_MARK = '<span class="card-saved"><svg viewBox="0 0 24 24" aria-hidde
 // A sync or another tab changes only which stories are read, never which are listed, so the rows stay: rebuilding them would
 // abort every icon still loading and fetch it again.
 const refreshRead = () => $('items').querySelectorAll('a.card').forEach(a => {
-  a.classList.toggle('read', isRead(a.getAttribute('href')));
+  a.classList.toggle('read', a.dataset.cve ? !cveUnread(a.dataset.cve) : isRead(a.getAttribute('href')));  // Tracked's rows are CVEs, unread by their own rule
   a.classList.toggle('saved', isSaved(a.getAttribute('href')));
   const i = storyOf(a.getAttribute('href'));
   if (i) { a.classList.toggle('tracked', tracksStory(i)); a.classList.toggle('in-stack', marked(i)); }
@@ -881,8 +881,12 @@ let since = localStorage.getItem('since');
 // here, so a reader from before it never sees one.
 if (!since) localStorage.setItem('welcome', '1');
 const kept = new Set(storedList('kept'));
-// Stores a value as JSON, a Set as its list.
-const put = (k, v) => localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v));
+// Stores a value as JSON, a Set as its list. A browser's storage holds about 5 million characters, which a long Read later
+// can fill: the value stays as it was, the reader is told, and false says so.
+const put = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v instanceof Set ? [...v] : v)); return true; }
+  catch { say('This browser\u2019s storage is full, so that change isn\u2019t kept. Removing some Read later saves makes room.'); return false; }
+};
 const saveKept = () => put('kept', kept);
 // An edition counts from the Monday after its week (end + a day, near enough); the newest stays unread until opened, so a
 // first visit starts with one edition unread rather than the whole back catalog.
@@ -954,7 +958,7 @@ const loadSync = () => {
 };
 loadSync();
 const saveMarks = () => { put('marks', marks); put('syncPending', pending); };
-const saveLater = () => { put('later', later); put('laterPending', laterPending); keepOffline(); };
+const saveLater = () => { const ok = put('later', later) && put('laterPending', laterPending); keepOffline(); return ok; };
 const savePrefs = () => { put('prefAt', prefAt); put('prefsPending', prefsPending); };
 const isSaved = url => later[url]?.[0] === 1;
 // A save keeps the story's card, [saved, when, card], so it outlives the story on the site (90 days, build.py KEEP_DAYS):
@@ -1230,12 +1234,17 @@ document.addEventListener('visibilitychange', () => {
   disconnectLive();
   if (pending.size || laterPending.size || prefsPending.size || stackPending || mutePending) syncNow();
 });
-addEventListener('online', () => {
-  fromCache = false;
+// What going offline stopped starts again: on the online event, or when data.json answers from the network after an
+// answer from the offline cache (load), which a fetch on waking can get while the browser still says it's online.
+function backOnline() {
   if (generatedAt) showUpdated();
   loadVoiced(audioBase);
-  load().catch(() => {});
   document.hidden ? syncNow() : connectLive();
+}
+addEventListener('online', () => {
+  fromCache = false;
+  backOnline();
+  load().catch(() => {});
 });
 addEventListener('offline', () => { if (generatedAt) showUpdated(); });
 
@@ -1532,7 +1541,7 @@ function toggleLater() {
   const story = readerStory?.url === url ? readerStory : storyOf(url);
   if (on || syncOn) later[url] = on ? [1, Date.now(), ...(story ? [cardOf(story)] : [])] : [0, Date.now()]; else delete later[url];
   if (syncOn) { laterPending.add(url); queuePush(); }
-  saveLater();
+  if (!saveLater()) return void loadSync();  // storage full (put said so): back to what's stored
   cardFor(url)?.classList.toggle('saved', !!on);
   renderFilters();
   syncLater();
@@ -1770,7 +1779,14 @@ function load() {
   // is max-age=0, so that one revalidates too); later loads ask afresh.
   const res = window.firstData || fetch('/data.json', { cache: 'no-cache' });  // absolute: the page is also served at /read/…
   window.firstData = null;
-  return res.then(r => { fromCache = r.headers.has('X-From-Cache'); return r.json(); }).then(data => {
+  return res.then(r => {
+    const was = fromCache;
+    fromCache = r.headers.has('X-From-Cache');
+    if (was && !fromCache) backOnline();
+    // Cached while the browser says it's online (a fetch on waking, before the network is up): asked again soon, not in 15 minutes.
+    if (fromCache && navigator.onLine) { clearTimeout(cachedRetry); cachedRetry = setTimeout(check, 30e3); }
+    return r.json();
+  }).then(data => {
     if (generatedAt !== null && !(Date.parse(data.generated_at) > Date.parse(generatedAt))) return;  // the same build, or an older one answering late
     const refresh = generatedAt !== null;
     generatedAt = data.generated_at;
@@ -2440,6 +2456,8 @@ const syncPaneDisplay = () => {
 };
 syncPaneDisplay();
 const toFrame = msg => $('reader-body').querySelector('iframe[srcdoc]')?.contentWindow.postMessage(msg, '*');
+// A CVE page pages as an article does; the story's frame left beneath it isn't what's showing.
+const pageCve = up => { const pg = $('reader-body').querySelector('.cve-page'); pg?.scrollBy({ top: (up ? -1 : 1) * (pg.clientHeight - 40), behavior: 'smooth' }); };
 // The typeface: the open article changes in place once its fonts are in (they're fetched on first use, frameFontsReady).
 const markFont = () => $('format-pop').querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.font === font)));
 // With no article showing, nothing is fetched: the next story fetches its typeface as it opens.
@@ -2705,6 +2723,7 @@ async function openCve(id, { fromHash = false } = {}) {
   if ((fresh || fromStory) && !fromHash) history.pushState({ reader: true, pushed: true }, '', `/cve/${id}${location.search}`);
   else history.replaceState({ ...history.state, reader: true }, '', `/cve/${id}${location.search}`);
   if (fresh && !docked.matches) (lastInput === 'key' ? $('reader-close') : $('reader')).focus({ preventScroll: true });
+  else if ($('reader-body').contains(document.activeElement)) $('reader').focus({ preventScroll: true });  // out of the story's frame (a CVE link in it), whose keys would page the article beneath
   // Drawn once, with its data and fonts in (prefetched as its story opened, so usually at once); a slow fetch shows the
   // summary meanwhile.
   const ready = Promise.all([cvePage(id), cveFonts()]).then(([p]) => p);
@@ -2719,7 +2738,7 @@ function setSaved(url, on) {
   if (on && laterFull()) return false;
   if (on || syncOn) later[url] = [on, Date.now()]; else delete later[url];
   if (syncOn) { laterPending.add(url); queuePush(); }
-  saveLater();
+  if (!saveLater()) { loadSync(); return false; }  // storage full: put said so
   return true;
 }
 function toggleTrack(id) {
@@ -2986,7 +3005,7 @@ addEventListener('message', e => {
   else if (e.data.tw === 'end') dragEnd();
   else if (e.data.tw === 'key') { lastInput = 'key'; onKey(e.data.key, !!e.data.mod, { shiftKey: !!e.data.shift, preventDefault() {} }); }  // a key in the article: the keyboard's in use
   else if (e.data.tw === 'themed') frameThemed?.();
-  else if (e.data.tw === 'next') nextUnread();  // Space at the article's end
+  else if (e.data.tw === 'next' && e.source === frameNow() && !readerCve) nextUnread();  // Space at the article's end, not one under a CVE page
   else if (e.data.tw === 'sayable' && e.source === frameNow()) heardBlocks(e.data.blocks);
   else if (e.data.tw === 'at' && e.source === frameNow() && readerFor && Number.isInteger(e.data.n)) leaveOff('readAt', readerFor, e.data.n > 0 ? [e.data.n, e.data.of] : null);
   else if (e.data.tw === 'seek' && Number.isInteger(e.data.n)) seekBlock(e.data.n);  // a click on a block
@@ -3119,7 +3138,7 @@ function onKey(key, mod, e) {
   else if (key === 's' && reading) { e?.preventDefault(); toggleLater(); }
   else if (key === 'l' && reading) { e?.preventDefault(); toggleListen(); }
   else if (key === 'a' && e?.shiftKey) { e.preventDefault(); confirmReadAll(); }  // Feedbin's: the list's Read button
-  else if (key === ' ' && (reading || !e?.shiftKey)) { e?.preventDefault(); if (reading) toFrame({ tw: 'page', up: e?.shiftKey }); else nextUnread(); }  // Shift Space on the list scrolls it, as usual
+  else if (key === ' ' && (reading || !e?.shiftKey)) { e?.preventDefault(); if (readerCve) pageCve(e?.shiftKey); else if (reading) toFrame({ tw: 'page', up: e?.shiftKey }); else nextUnread(); }  // Shift Space on the list scrolls it, as usual
   else if (key === 'v' && url) { e?.preventDefault(); window.open(url, '_blank', 'noopener'); }
   else if (key === 'c' && e?.shiftKey && url) { e.preventDefault(); copyLink(url); }
   else if (key === 'f' && e?.shiftKey && reading && docked.matches) { e.preventDefault(); setFull(!document.body.classList.contains('full')); }
@@ -3321,7 +3340,10 @@ document.addEventListener('click', e => {
 // which tells a device already syncing that it would move to that sync.
 const scanned = location.hash.match(/^#sync=([0-9A-Za-z]{4}-?[0-9A-Za-z]{4})$/)?.[1];
 if (scanned) history.replaceState(history.state, '', location.pathname + location.search);
-load().then(() => { keepOffline(!controlled); return document.hidden ? syncNow() : connectLive(); }).then(() => {  // connectLive syncs first
+// Only a failed load says the news couldn't load: a sync's failure doesn't take the list away.
+const loaded = load();
+loaded.catch(loadFailed);
+loaded.then(() => { keepOffline(!controlled); return document.hidden ? syncNow() : connectLive(); }).then(() => {  // connectLive syncs first
   if (!scanned) return;
   openSettings('sync'); syncView('code');
   $('sync-code').value = scanned.toUpperCase().replace(/^(.{4})-?/, '$1-');
@@ -3331,7 +3353,7 @@ load().then(() => { keepOffline(!controlled); return document.hidden ? syncNow()
   // Filled in, never sent: a link can't be told from a scan, and a link from someone else would join their sync and send
   // them this device's reading. Continue is the choice.
   $('sync-code-go').focus();
-}).catch(loadFailed);
+}).catch(() => {});
 // Offline reading: sw.js keeps the page, the data and the articles opened, and the page tells it which stories are in
 // Read later, so their text is fetched if it isn't kept yet and is never evicted. On the first visit the page loaded
 // before the worker took over, so what it loaded (`warm`) is handed over to be kept too, and so is each story it opens
@@ -3622,11 +3644,15 @@ function showPicks(input) {
   input.setAttribute('aria-expanded', String(!!list.length));
   list.length ? input.setAttribute('aria-activedescendant', `pick-${kind}-0`) : input.removeAttribute('aria-activedescendant');
 }
+const MAX_MUTES = 50;  // of each, as sync allows
 function pickMute(kind, v) {
   if (!v) return;
-  if (kind === 'word') setMutes([...mutedWords, v], mutedPubs); else setMutes(mutedWords, [...mutedPubs, v]);
   const input = $('settings-main').querySelector(`[data-mute="${kind}"] input`);
-  input.value = ''; $(`pick-${kind}`).hidden = true; input.setAttribute('aria-expanded', 'false');  // closed after a pick, as Exposure's is
+  $(`pick-${kind}`).hidden = true; input.setAttribute('aria-expanded', 'false');  // closed after a pick, as Exposure's is
+  // Sync refuses more (MAX_MUTES in sync/account.js), and with them the marks and saves sent alongside.
+  if ((kind === 'word' ? mutedWords : mutedPubs).length >= MAX_MUTES) return say(`Mute up to ${MAX_MUTES} ${kind === 'word' ? 'words' : 'publishers'}: unmute one to add another`);
+  if (kind === 'word') setMutes([...mutedWords, v], mutedPubs); else setMutes(mutedWords, [...mutedPubs, v]);
+  input.value = '';
   $('status').textContent = `Muted ${v}`;
 }
 $('menu-btn').onclick = () => openSettings();
