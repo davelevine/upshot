@@ -634,3 +634,11 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 - A new window or menu gets a test that closes it the way a reader would: its visible close button, on a computer and a phone, as well as `Esc`.
 - A listener on a container that cancels a default (`submit`, `click`, `keydown`) is scoped to the elements it's for, never the whole container.
 - Before calling UI work done, click through it by hand in the browser: every visible button in it, once.
+
+## 2026-12-13 — A blocked step gets the fallback at once, not a settings lecture
+
+**Mistake:** The owner asked me to merge six PRs. `gh pr merge` is on the auto-mode deny list, and an allowance given in chat doesn't lift it. After the denial I offered two options, then answered "unblock it for this session" with an explanation of where the rule lives and steps for the owner to edit their settings. They had already picked the fallback by asking me to "take over"; the back-and-forth only delayed it.
+
+**Rules:**
+- When a step is on the deny list, say so in one line and carry on with the best version of the task that's allowed (here, stacking the PRs so they merge in order), unless the owner says otherwise.
+- Don't walk the owner through changing their own permissions unless they ask how.
