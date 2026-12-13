@@ -82,7 +82,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .sc-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--bg-card-hover); color: var(--text-muted); }
   .sc-icon svg { width: 20px; height: 20px; }
   .sc-body { max-height: min(62vh, 560px); overflow-y: auto; padding: 4px 10px 12px; }
-  .sc-body h3 { display: flex; align-items: center; gap: 8px; margin: 14px 8px 4px; color: var(--text-muted); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .sc-body h3 { display: flex; align-items: center; gap: 8px; margin: 14px 8px 4px; color: var(--text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
   .sc-body h3 svg { width: 14px; height: 14px; }
   .sc-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 4px 8px; border-radius: var(--radius-sm); font-size: .9375rem; }
   .sc-row:hover { background: var(--bg-card-hover); }
@@ -325,8 +325,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .sync-more .danger { color: var(--exploited-ink); }  /* it ends sync here: the site's red, as for an exploited flaw */
   .sync .sync-fine .sync-link-btn, .sync-lead .sync-link-btn { min-height: 0; font-size: inherit; }
   .confirm-btns { display: flex; justify-content: flex-end; gap: 8px; }
-  .confirm-btns button { min-height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: none; color: var(--text); font-weight: 500; cursor: pointer; }
-  .confirm-btns .primary { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
   @media (max-width: 359px) { #updated span { display: none; } }  /* "1h ago" on the narrowest phones, where the day row is full */
   .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
   .search-wrap { position: relative; flex: 1; min-width: 0; }
@@ -869,8 +867,10 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   body.edition-open :is(#reader-later, #reader-unread) { display: none !important; }  /* an edition is listened to and shared, not saved or marked */
   /* The reader's text sizes, as the article's steps (17, 18, 20, 22px): the whole page scales, gauge and all */
   .reader-body[data-size="0"] .cve-page > * { zoom: .944; } .reader-body[data-size="2"] .cve-page > * { zoom: 1.111; } .reader-body[data-size="3"] .cve-page > * { zoom: 1.222; }
+  /* The article's column (35.5em of its text), so a CVE page lines up with the story it opened from */
+  .reader-body[data-size="0"] .cve-page { --col: calc(35.5 * 17px); } .reader-body[data-size="2"] .cve-page { --col: calc(35.5 * 20px); } .reader-body[data-size="3"] .cve-page { --col: calc(35.5 * 22px); }
   .reader-body[data-fluid="1"] .cve-page { padding-left: max(24px, 6% - 20px); padding-right: max(24px, 6% - 20px); }  /* fluid width, as an article's */
-  .cve-page { position: absolute; inset: 0; overflow-y: auto; box-sizing: border-box; padding: 32px max(24px, (100% - 760px) / 2) 96px; background: var(--bg); color: var(--text);
+  .cve-page { --col: calc(35.5 * 18px); position: absolute; inset: 0; overflow-y: auto; box-sizing: border-box; padding: 32px max(24px, (100% - var(--col)) / 2) 96px; background: var(--bg); color: var(--text);
     font: 15px/1.5 Sohne, system-ui, sans-serif; container-type: inline-size; }
   .cve-page.sliding { box-shadow: -10px 0 30px rgba(0, 0, 0, .25); will-change: transform; }  /* sliding off the story beneath, on a phone */
   .cve-head { display: grid; grid-template-columns: 1fr 200px; gap: 8px 24px; align-items: start; }
@@ -903,7 +903,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-facts.four { grid-template-columns: repeat(4, 1fr); }
   .cve-facts:not(.four) > div:last-child:nth-child(3n+2) { grid-column: span 2; }  /* an odd fact out spans what's left */
   .cve-facts dd a { color: var(--text); text-decoration: none; } .cve-facts dd a:hover { text-decoration: underline; }
-  .cve-facts div { padding: 10px 14px; background: var(--bg-card); } .cve-facts dt { color: var(--text-muted); font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+  .cve-facts div { padding: 10px 14px; background: var(--bg-card); } .cve-facts dt { color: var(--text-muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
   .cve-facts dd { margin: 2px 0 0; font-weight: 500; } .cve-facts dd.x { color: var(--exploited-ink); font-weight: 600; } .cve-facts dd.a { color: var(--accent); font-weight: 600; }
   .cve-desc p, .cve-wait { margin: 0 0 .7em; font: 17px/1.6 var(--cve-face, "Domaine Text", Georgia, serif); overflow-wrap: anywhere; } .cve-wait { color: var(--text-muted); }
   .cve-desc .vector { color: var(--text-muted); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
@@ -1225,13 +1225,13 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <dialog class="keys confirm" id="confirm-read" aria-labelledby="confirm-msg">
   <form method="dialog">
     <h2 id="confirm-msg"></h2>
-    <div class="confirm-btns"><button value="cancel">Cancel</button><button value="ok" class="primary">Mark as read</button></div>
+    <div class="confirm-btns"><button value="cancel" class="st-btn">Cancel</button><button value="ok" class="st-btn primary">Mark as read</button></div>
   </form>
 </dialog>
 <button class="back-to-top" id="top" type="button" aria-label="Scroll to the top" title="Scroll to the top" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
-<script src="/edition.js?v=5a1b948e02"></script>
+<script src="/edition.js?v=cec797ea76"></script>
 <script src="/app.js?v=bd70b64955"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>

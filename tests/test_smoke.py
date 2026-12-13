@@ -2945,6 +2945,9 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert set(lit()) == {"exploitation"}
     ring = lambda g: page.locator(f'.ev.lit[data-g="{g}"]').first.evaluate("e => getComputedStyle(e, '::before').borderTopColor")
     assert ring("exploitation") == page.locator('.hl-menu .dot[data-g="exploitation"]').evaluate("e => getComputedStyle(e).borderTopColor")  # the menu is the legend
+    # Scrolled into view first, and a frame let pass: the page's scroll event, which closes the menu, would otherwise land after the click.
+    page.locator(".hl summary").scroll_into_view_if_needed()
+    pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     page.locator(".hl summary").click()
     page.locator('.hl input[data-g="exploitation"]').uncheck()
     assert lit() == [] and pg.evaluate("JSON.parse(localStorage.getItem('cveHighlight'))") == ["advisories", "scores"]
