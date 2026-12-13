@@ -98,6 +98,7 @@ function withNonce(res) {
   const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
   const out = new Response(res.body, res);
   out.headers.set('Content-Security-Policy', csp.replace('script-src ', `script-src 'nonce-${nonce}' `));
+  out.headers.delete('ETag');  // index.html's, which no rewritten page or nonce matches (fetch below)
   return out;
 }
 
@@ -266,7 +267,13 @@ export default {
     if (path === '/api/sync' || path.startsWith('/api/auth/')) return toSync(request, env);
     if (path.startsWith(FONT_PREFIX)) return font(request, path, env);
     if (path === '/stack-feed') return stackFeed(request, env, ctx);
-    const res = await withOgVersion(await env.ASSETS.fetch(request), env, request.url);
+    // Every page is index.html (or 404.html) rewritten per request, with a fresh nonce. Answered by the asset's ETag, a
+    // revalidation would be an empty 304 carrying the new nonce for the old page, blocking the script tagged with the old
+    // one, and keeping a page's old title and description. So a page is always sent whole.
+    const page = new Request(request);
+    page.headers.delete('If-None-Match');
+    page.headers.delete('If-Modified-Since');
+    const res = await withOgVersion(await env.ASSETS.fetch(page), env, request.url);
     return withNonce(path.startsWith('/read/') ? await storyPage(request, env, res) : path.startsWith('/cve/') ? await cvePage(request, env, res)
       : path.startsWith('/week/') ? await weekPage(request, env, res)
       : path === '/about' ? named(res, new URL(request.url), 'About', ABOUT_LEDE) : res);

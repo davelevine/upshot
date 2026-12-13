@@ -663,6 +663,23 @@ test('a page\'s og:image gets a version from og.png\'s ETag, asked for once per 
   }
 });
 
+test('a page is always sent whole, without an ETag, so a revalidation never pairs a new nonce with an old page', async () => {
+  const seen = [];
+  const ASSETS = { fetch: async req => {
+    const r = new Request(req);
+    if (new URL(r.url).pathname === '/og.png') return new Response(null, { status: 404 });  // no og.png: the page is left as is
+    seen.push(r.headers.get('If-None-Match'));
+    return r.headers.get('If-None-Match') === '"idx"' ? new Response(null, { status: 304, headers: { ETag: '"idx"', 'Content-Type': 'text/html', 'Content-Security-Policy': "script-src 'self'" } })
+      : new Response('<p>page</p>', { headers: { ETag: '"idx"', 'Content-Type': 'text/html', 'Content-Security-Policy': "script-src 'self'" } });
+  } };
+  const res = await worker.fetch(new Request('https://site.test/', { headers: { 'If-None-Match': '"idx"', 'If-Modified-Since': 'Sat, 12 Dec 2026 00:00:00 GMT' } }), { ASSETS });
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), '<p>page</p>');
+  assert.equal(res.headers.get('ETag'), null);
+  assert.match(res.headers.get('Content-Security-Policy'), /script-src 'nonce-[^']+' 'self'/);
+  assert.deepEqual(seen, [null], 'the asset is asked for unconditionally');
+});
+
 test('the cron dispatches the Build workflow on main, skips without a token, and throws on a refusal', async () => {
   const real = globalThis.fetch, calls = [];
   let status = 204;
