@@ -849,6 +849,22 @@ def test_a_repeat_still_finds_a_story_the_original_source_took_over_in_the_same_
     assert on_site["exploited"]["quote"] == "q" and on_site["cves"] == ["CVE-2026-1234"]  # and item 2's signal still lands
 
 
+def test_a_later_batch_sees_and_finds_a_story_by_the_headline_its_original_source_gave_it():
+    """Over 20 passing stories go to the repeat check in batches; the next batch is shown the headline the original source
+    gave a story, not the outlet's, so a repeat there still hands it its flag and CVEs."""
+    on_site = {"title": "Outlet: Foo flaw", "url": "a", "publisher": "Ars Technica", "date": "2026-11-12", "cves": []}
+    data = {"items": [on_site], "weekly": None}
+    flag = {"kev": [], "at": "t", "kind": "flaw", "quote": "q"}
+    item = lambda n, title, pub, f=None, cves=(): ({"url": f"u{n}", "title": title, "publisher": pub, "date": "2026-11-12",
+                                                   "published": "p", "cves": list(cves), "exploited": f},
+                                                  {"category": "security", "relevance": 9, "summary": "s"})
+    recent = ["Outlet: Foo flaw"]
+    build.add_chunk(data, [item(0, "Vendor advisory: Foo flaw", "Vendor")], {"u0": "Outlet: Foo flaw"}, recent, [], [])
+    assert on_site["title"] == "Vendor advisory: Foo flaw" and recent == ["Vendor advisory: Foo flaw"]
+    build.add_chunk(data, [item(1, "Foo flaw exploited", "Blog", flag, ["CVE-2026-1234"])], {"u1": recent[0]}, recent, [], [])
+    assert on_site["exploited"]["quote"] == "q" and on_site["cves"] == ["CVE-2026-1234"]
+
+
 def test_rss_drops_control_characters_xml_forbids():
     item = {"title": "Bad\x08 title\x1b", "url": "https://e.com/a", "summary": "s\x00", "category": "security",
             "date": "2026-11-12", "published": "2026-11-12T10:00:00+00:00", "publisher": "P"}
