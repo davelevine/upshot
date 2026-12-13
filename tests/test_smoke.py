@@ -3005,6 +3005,23 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     assert pg.problems == []
 
 
+def test_tracked_rows_stay_unread_when_a_sync_redraws_read_state(browser):
+    """A sync or another tab redraws only which rows are read (refreshRead); a CVE with an event not yet seen stays bold."""
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate("""() => {
+      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', new Date().toISOString()], latest: new Date().toISOString() };
+      toggleTrack('CVE-2098-0001');
+      later[nvdUrl('CVE-2098-0001')][1] = Date.now() - 864e5; saveLater(); readSet.delete(seenKey('CVE-2098-0001')); }""")  # tracked a day before an event not yet seen
+    pg.locator("#filters [data-f='tracked']").click()
+    row = pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]')
+    assert "read" not in row.get_attribute("class").split()
+    pg.evaluate("refreshRead()")
+    assert "read" not in row.get_attribute("class").split(), "still unseen after a redraw"
+    pg.evaluate("readSet.add(seenKey('CVE-2098-0001')); refreshRead()")
+    assert "read" in row.get_attribute("class").split(), "and read once seen"
+    assert pg.problems == []
+
+
 def test_tracking_a_cve_lists_it_marks_its_stories_and_flags_new_events(browser):
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
     assert pg.locator("#filters [data-f='tracked']").count() == 1  # always listed

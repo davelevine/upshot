@@ -444,7 +444,7 @@ const SAVED_MARK = '<span class="card-saved"><svg viewBox="0 0 24 24" aria-hidde
 // A sync or another tab changes only which stories are read, never which are listed, so the rows stay: rebuilding them would
 // abort every icon still loading and fetch it again.
 const refreshRead = () => $('items').querySelectorAll('a.card').forEach(a => {
-  a.classList.toggle('read', isRead(a.getAttribute('href')));
+  a.classList.toggle('read', a.dataset.cve ? !cveUnread(a.dataset.cve) : isRead(a.getAttribute('href')));  // Tracked's rows are CVEs, unread by their own rule
   a.classList.toggle('saved', isSaved(a.getAttribute('href')));
   const i = storyOf(a.getAttribute('href'));
   if (i) { a.classList.toggle('tracked', tracksStory(i)); a.classList.toggle('in-stack', marked(i)); }
