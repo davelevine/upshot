@@ -32,7 +32,11 @@ env:
 jobs:
   voice:
     # A fork's PR is skipped: its branch isn't in this repo for checkout to find, and it gets no secrets to read articles with.
-    if: (github.event_name != 'pull_request' && vars.AUDIO_URL != '') || github.event.pull_request.head.repo.full_name == github.repository
+    # After a Build, only one that succeeded and wasn't a PR's (whose branch may be named main) brought new stories.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && vars.AUDIO_URL != '')
+      || (github.event_name == 'workflow_run' && vars.AUDIO_URL != '' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     # The secrets that can push to main, score with Claude and write to Cloudflare are in the production environment,
     # which only main may use, so a branch can't get them even by editing this file. A PR's dry run uses no environment
