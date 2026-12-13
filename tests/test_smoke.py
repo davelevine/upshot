@@ -1112,6 +1112,35 @@ def scrolled_from(pg, start, timeout=5000):
     return last
 
 
+def test_an_older_storys_frame_loading_late_never_shows_under_a_newer_one(browser):
+    """Each article loads behind what's showing and takes over once its pictures are in. If story A's are still coming when
+    B opens, A's frame finishing first is dropped, not shown under B's header."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 800})
+    pg.locator("a.card").first.click()
+    pg.wait_for_selector("#reader-body iframe:not(.loading)")  # fonts in, so showInReader builds at once
+    held = {}
+    pg.route("**/held-*.png", lambda r: held.__setitem__(r.request.url.rsplit("/", 1)[1], r))
+    pg.evaluate("""() => {
+      const [a, b] = [items[1], items[2]];
+      readerFor = a.url; showInReader(a, '<p>Story A</p><img src="/held-a.png" alt="">');
+      readerFor = b.url; showInReader(b, '<p>Story B</p><img src="/held-b.png" alt="">'); }""")
+    assert until(pg, "document.querySelectorAll('#reader-body iframe.loading').length === 2")
+    for _ in range(50):
+        if len(held) == 2:
+            break
+        pg.wait_for_timeout(100)
+    assert sorted(held) == ["held-a.png", "held-b.png"], "both pictures held"
+    pixel = base64.b64decode(PIXEL.split(",", 1)[1])
+    held["held-a.png"].fulfill(body=pixel, content_type="image/gif")  # A's finishes first
+    a_shows = "[...document.querySelectorAll('#reader-body iframe:not(.loading)')].some(f => f.title === items[1].title)"
+    assert until(pg, "![...document.querySelectorAll('#reader-body iframe')].some(f => f.title === items[1].title)"), "A's frame dropped"
+    assert not pg.evaluate(a_shows), "never shown under B"
+    held["held-b.png"].fulfill(body=pixel, content_type="image/gif")
+    assert until(pg, "document.querySelector('#reader-body iframe:not(.loading)')?.title === items[2].title"), "B shows"
+    assert pg.locator("#reader-body iframe").count() == 1
+    assert pg.problems == []
+
+
 def test_space_pages_the_article_then_opens_the_next_unread(browser):
     """Space scrolls the open article a screen at a time, from the list or from inside the article; at its end it opens the
     next unread story, skipping read ones. Shift Space scrolls back. With nothing open, Space opens the next unread."""
