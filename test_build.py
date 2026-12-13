@@ -167,6 +167,10 @@ def test_verify_tldr_drops_bullets_with_figures_the_article_lacks():
     good = ["SonicWall fixed CVE-2026-19868, rated CVSS 7.1.", "Upgrade to SonicOS 7.3.4-7013 by November 20."]
     assert build.verify_tldr(good + ["Also fixes CVE-2026-99999 in version 8.0."], text) == good  # invented figures go
     assert build.verify_tldr(["Patch now.", "Upgrade to 9.9.9."], text) == []  # under two left: none at all
+    # The front of a longer version isn't that version: "fixed in 10.3.4" would send readers to the wrong release.
+    fixed = "The fix ships in 10.3.4.44 and 2.1.9. Older 3.0 builds stay vulnerable."
+    assert build.verify_tldr(["Fixed in version 10.3.4.", "Update now to 2.1 today."], fixed) == []
+    assert build.verify_tldr(["Fixed in 10.3.4.44 and 2.1.9.", "Builds on 3.0 stay vulnerable."], fixed) == ["Fixed in 10.3.4.44 and 2.1.9.", "Builds on 3.0 stay vulnerable."]
 
 
 def test_verify_tldr_keeps_a_figure_a_bullet_joins_or_pluralizes():
