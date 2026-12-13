@@ -5687,6 +5687,21 @@ KEPT_SHELL = """async () => {
 }"""
 
 
+def test_a_cached_answer_while_online_doesnt_leave_the_page_offline(browser):
+    """A fetch on waking can get data.json from the offline cache before the network is up, with the browser still saying
+    it's online. The next answer from the network ends offline mode at once, though the build is the same."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    body = pg.evaluate("fetch('/data.json').then(r => r.text())")
+    pg.route("**/data.json", lambda r: r.fulfill(body=body, headers={"Content-Type": "application/json", "X-From-Cache": "1"}))
+    pg.evaluate("load().then(() => showUpdated())")  # the footer's minute tick
+    assert pg.evaluate("isOffline()") and pg.inner_text(".side-foot #updated").startswith("Offline")
+    pg.unroute("**/data.json")
+    pg.evaluate("load()")
+    assert pg.evaluate("isOffline()") is False
+    assert not pg.inner_text(".side-foot #updated").startswith("Offline"), "online again, though nothing new came"
+    assert pg.problems == []
+
+
 def test_offline_reading(browser):
     """The installed app offline (site/sw.js): after a visit that opened story A and saved story B, a reload with no network
     lists the stories and says it's offline; A and B open with their text, an unopened story C with its summary and upshot;
