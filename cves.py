@@ -568,6 +568,8 @@ def refresh(cve, page, calls, pause):
     rec = nvd_record(cve)
     calls[0] += 1
     if rec is None:  # NVD doesn't have it yet: CVE.org may, and the next check tries NVD again
+        if "modified" in page:  # it did before: an empty answer is NVD's, and the page keeps what NVD last said
+            return
         try:
             org = cve_org(cve)
         except Exception:  # reserved IDs aren't public there either
