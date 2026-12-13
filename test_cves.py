@@ -493,3 +493,15 @@ def test_stack_names_carry_the_aliases(tmp_path, monkeypatch):
     assert all(isinstance(n, str) and n and n.strip() == n for n in names)
     assert all(isinstance(a, list) and a for a in cves.ALIASES.values())
     assert len({n.lower() for n in names}) == len(names)  # each name in one entry, once
+
+
+def test_story_windows_go_by_the_sites_date_not_utcs(monkeypatch, tmp_path):
+    """Stories are dated in the site's time zone. At 8 PM Eastern on December 6 it's already December 7 in UTC, and a
+    story from November 29 is still inside the week that makes a CVE trending."""
+    Sources(monkeypatch, tmp_path)
+    monkeypatch.setattr(cves, "now", lambda: datetime(2026, 12, 7, 1, tzinfo=timezone.utc))
+    data = {"items": [story("2026-11-29"), story("2026-12-05", url="https://a.test/2")]}
+    cves.update_cves(data, {}, pause=0, today=date(2026, 12, 6))
+    assert data["cves"][CVE]["trending"]
+    cves.update_cves(data, {}, pause=0)  # by UTC's date, the older story has left the week
+    assert not data["cves"][CVE].get("trending")

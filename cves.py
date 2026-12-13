@@ -743,13 +743,15 @@ def written(raw, affected, vendor=False, casing=None):
     return name.capitalize() if vendor and re.fullmatch(r"[a-z]+", name) else name
 
 
-def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=None, briefs=BRIEF_LIMIT):
+def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=None, briefs=BRIEF_LIMIT, today=None):
     """Brings every CVE page up to date and writes data["cves"]: records checked within the NVD budget (never-read CVEs
     first, then the longest unchecked of those due), EPSS once a day, CISA's entry every build, and outlets this build's
     repeats came from; then, with `llm`, the briefs whose sources changed (at most `briefs`). Pages no story names any more
-    are deleted. Returns how many NVD calls were made."""
+    are deleted. Returns how many NVD calls were made. `today` is the site's date, which stories are dated by (build.py
+    site_date); EPSS publishes by the UTC day, so its daily check goes by that."""
     DIR.mkdir(parents=True, exist_ok=True)
-    today = now().date()
+    utc_day = now().date()
+    today = today or utc_day
     casing = word_casing(kev or {})
     by_cve = {}
     for i in data["items"]:
@@ -787,7 +789,7 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
             failed += 1
             if getattr(e, "code", None) in (403, 429, 503):
                 break
-    if pages and any(p.get("epss_checked") != today.isoformat() for p in pages.values()):
+    if pages and any(p.get("epss_checked") != utc_day.isoformat() for p in pages.values()):
         try:
             for c, e in fetch_epss(list(pages)).items():
                 if c in pages:
@@ -803,11 +805,11 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
                     per_day[j["day"]] = per_day.get(j["day"], 0) + 1
             least, share = EPSS_SHIFT
             shifts = set(data.get("epss_shifts", [])) | {d for d, n in per_day.items() if n >= max(least, share * len(pages))}
-            data["epss_shifts"] = sorted(d for d in shifts if d >= (today - timedelta(days=EPSS_KEEP)).isoformat())
+            data["epss_shifts"] = sorted(d for d in shifts if d >= (utc_day - timedelta(days=EPSS_KEEP)).isoformat())
             for c, p in pages.items():
                 kept = {j["day"]: j for j in p.get("epss_jumps", []) + found[c] if j["day"] not in shifts}
                 p["epss_jumps"] = [kept[d] for d in sorted(kept)]
-                p["epss_checked"] = today.isoformat()
+                p["epss_checked"] = utc_day.isoformat()
         except Exception as e:
             print(f"::warning::EPSS couldn't be read: {e}")
     for c, p in pages.items():
