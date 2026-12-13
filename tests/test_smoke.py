@@ -2785,6 +2785,27 @@ def open_cve_site(browser, **context):
     return pg, *pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.flagged)")
 
 
+def test_space_on_a_cve_page_pages_it_not_the_story_beneath(browser):
+    """A CVE opened from a story keeps the story's frame under it; Space pages the CVE page, never that hidden article, and
+    never leaves it for another story. The keyboard leaves the frame the CVE link was clicked in."""
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1300, "height": 500})
+    pg.context.route("**/api/read?*", lambda r: r.fulfill(json={"content": f'<p>Widget fixed {CVE_ID}.</p>{BODY}'}))
+    pg.evaluate("articles.clear(); fetching.clear()")
+    pg.locator(f'a.card[href="{newer}"]').click()
+    doc = pg.frame_locator("#reader-body iframe:not(.loading)")
+    doc.locator("main p", has_text="Widget fixed").locator("a.cve-link").click()
+    pg.wait_for_url(f"**/cve/{CVE_ID}")
+    pg.locator(".cve-page h1").wait_for()
+    assert until(pg, "document.hasFocus() && !document.getElementById('reader-body').contains(document.activeElement)"), "out of the frame"
+    for _ in range(12):
+        pg.keyboard.press(" ")
+        pg.wait_for_timeout(150)
+    assert pg.evaluate("readerCve") == CVE_ID, "still on the CVE page"
+    assert until(pg, "document.querySelector('.cve-page').scrollTop > 0"), "the CVE page paged"
+    assert doc.locator("html").evaluate("() => scrollY") == 0, "the story beneath didn't move"
+    assert pg.problems == []
+
+
 def test_a_storys_cves_are_links_in_its_upshot_and_article(browser):
     # Nothing goes between the headline and the article: the CVE is a link where the story names it, in the upshot and the text.
     pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
@@ -3021,6 +3042,23 @@ def test_empty_tracked_and_read_later_offer_somewhere_to_start(browser):
     pg.locator("#filters [data-f='exploited']").click()  # a sidebar pick is a step too
     pg.go_back()
     assert until(pg, "filter === 'later'"), "back returns to the list picked before"
+    assert pg.problems == []
+
+
+def test_tracked_rows_stay_unread_when_a_sync_redraws_read_state(browser):
+    """A sync or another tab redraws only which rows are read (refreshRead); a CVE with an event not yet seen stays bold."""
+    pg, newer, older = open_cve_site(browser, viewport={"width": 1440, "height": 900})
+    pg.evaluate("""() => {
+      cveInfo['CVE-2098-0001'] = { name: 'Today flaw', kev: { added: '2098-01-01' }, last: ['exploitation', 'Added to CISA\u2019s KEV list', new Date().toISOString()], latest: new Date().toISOString() };
+      toggleTrack('CVE-2098-0001');
+      later[nvdUrl('CVE-2098-0001')][1] = Date.now() - 864e5; saveLater(); readSet.delete(seenKey('CVE-2098-0001')); }""")  # tracked a day before an event not yet seen
+    pg.locator("#filters [data-f='tracked']").click()
+    row = pg.locator('#items a.cve-row[data-cve="CVE-2098-0001"]')
+    assert "read" not in row.get_attribute("class").split()
+    pg.evaluate("refreshRead()")
+    assert "read" not in row.get_attribute("class").split(), "still unseen after a redraw"
+    pg.evaluate("readSet.add(seenKey('CVE-2098-0001')); refreshRead()")
+    assert "read" in row.get_attribute("class").split(), "and read once seen"
     assert pg.problems == []
 
 
@@ -5668,6 +5706,21 @@ KEPT_SHELL = """async () => {
 }"""
 
 
+def test_a_cached_answer_while_online_doesnt_leave_the_page_offline(browser):
+    """A fetch on waking can get data.json from the offline cache before the network is up, with the browser still saying
+    it's online. The next answer from the network ends offline mode at once, though the build is the same."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    body = pg.evaluate("fetch('/data.json').then(r => r.text())")
+    pg.route("**/data.json", lambda r: r.fulfill(body=body, headers={"Content-Type": "application/json", "X-From-Cache": "1"}))
+    pg.evaluate("load().then(() => showUpdated())")  # the footer's minute tick
+    assert pg.evaluate("isOffline()") and pg.inner_text(".side-foot #updated").startswith("Offline")
+    pg.unroute("**/data.json")
+    pg.evaluate("load()")
+    assert pg.evaluate("isOffline()") is False
+    assert not pg.inner_text(".side-foot #updated").startswith("Offline"), "online again, though nothing new came"
+    assert pg.problems == []
+
+
 def test_offline_reading(browser):
     """The installed app offline (site/sw.js): after a visit that opened story A and saved story B, a reload with no network
     lists the stories and says it's offline; A and B open with their text, an unopened story C with its summary and upshot;
@@ -5982,6 +6035,25 @@ def test_muted_words_and_publishers_come_from_pick_lists(browser):
     assert pg.evaluate("[mutedWords, mutedPubs]") == [[], []]
     pg.keyboard.press("Escape")
     assert pg.evaluate("u => shown.some(i => i.url === u)", story["url"])
+    assert pg.problems == []
+
+
+def test_mutes_stop_at_what_sync_allows(browser):
+    """Sync refuses more than 50 muted words or publishers, and the marks and saves sent with them; a 51st is refused here, saying why."""
+    pg = open_site(browser, viewport={"width": 1300, "height": 900})
+    pg.evaluate("setMutes(Array.from({ length: 50 }, (_, k) => `zqx${k}`), [])")
+    open_settings(pg, "filters")
+    field = pg.locator("#settings-main [data-mute='word'] input")
+    field.click()
+    field.fill("zqxmore")
+    pg.locator("#pick-word li").first.click()
+    assert pg.evaluate("mutedWords.length") == 50
+    assert until(pg, "document.getElementById('status').textContent.startsWith('Mute up to 50 words')")
+    pg.locator("#settings-main [data-chips='word'] [data-unmute]").first.click()
+    assert pg.evaluate("mutedWords.length") == 49
+    field.fill("zqxmore")
+    pg.locator("#pick-word li").first.click()
+    assert pg.evaluate("mutedWords.includes('zqxmore')"), "room again after an unmute"
     assert pg.problems == []
 
 
