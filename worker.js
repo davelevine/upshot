@@ -31,6 +31,12 @@ async function read(request, env) {
 // that article is fetched, so this can't be used to fetch anything else, and the page comes back as plain text in a
 // sandbox: it never runs as a page of this site.
 const MAX_LINK_HTML = 3_000_000;  // extract.mjs's MAX_HTML
+// A page sent without Content-Length (chunked), or compressed, is held to it as it streams: past it, the stream fails,
+// and the page says the page can't be shown.
+export const capped = (body, max) => {
+  let n = 0;
+  return body.pipeThrough(new TransformStream({ transform(chunk, out) { (n += chunk.byteLength) > max ? out.error(new Error('too large')) : out.enqueue(chunk); } }));
+};
 async function link(request, env) {
   const params = new URL(request.url).searchParams, from = params.get('from'), url = params.get('url');
   const stored = (from && url && /^https?:\/\//.test(url) && env.ARTICLES && await env.ARTICLES.get(await keyFor(from))) || '';
@@ -41,7 +47,7 @@ async function link(request, env) {
   if (!res?.ok || !/html/i.test(type) || +res.headers.get('Content-Length') > MAX_LINK_HTML) {
     return Response.json({ reason: !res ? 'timeout' : !res.ok ? 'error' : /html/i.test(type) ? 'too_large' : 'not_html' }, { status: 502 });
   }
-  return new Response(res.body, {
+  return new Response(capped(res.body, MAX_LINK_HTML), {
     headers: {
       'Content-Type': `text/plain; charset=${/charset=([\w-]+)/i.exec(type)?.[1] || 'utf-8'}`,
       'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'",

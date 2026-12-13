@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, imageSize, kvClient, leadCandidate, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
-import worker, { cveText, dispatchBuild, keyFor, ogVersioned, siteData, storyFor, weekText } from '../worker.js';
+import worker, { capped, cveText, dispatchBuild, keyFor, ogVersioned, siteData, storyFor, weekText } from '../worker.js';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -514,6 +514,12 @@ test('/api/link fetches only links the stored article holds, and passes the page
     kv[await keyFor(story)] = JSON.stringify({ url: story, reason: 'ok', content: '<a href="https://y.test/own">own</a>' });
     assert.equal((await ask('https://y.test/own')).headers.get('X-No-Embed'), 'https://y.test');
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('a linked page without Content-Length is held to the size cap as it streams', async () => {
+  const chunks = n => new ReadableStream({ start(c) { for (let k = 0; k < n; k++) c.enqueue(new Uint8Array(1000)); c.close(); } });
+  assert.equal((await new Response(capped(chunks(3), 3000)).arrayBuffer()).byteLength, 3000, 'up to the cap: whole');
+  await assert.rejects(new Response(capped(chunks(4), 3000)).arrayBuffer(), /too large/);
 });
 
 test('linkShare tells prose from a list of links', () => {
