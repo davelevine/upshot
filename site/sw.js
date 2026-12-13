@@ -21,14 +21,9 @@ async function trim(name, max, keep = () => false) {
 }
 
 async function networkFirst(req, name, max) {
+  let res;
   try {
-    const res = await fetch(req);
-    // The Worker marks an answer that may be an article later (pending) no-store.
-    if (res.ok && res.type === 'basic' && !/no-store/.test(res.headers.get('Cache-Control') || '')) {
-      await (await caches.open(name)).put(req, res.clone());
-      if (max) await trim(name, max, name === DATA ? isData : undefined);
-    }
-    return res;
+    res = await fetch(req);
   } catch {
     const hit = await (await caches.open(name)).match(req);
     if (!hit) return null;
@@ -36,13 +31,22 @@ async function networkFirst(req, name, max) {
     headers.set('X-From-Cache', '1');  // the page says it's offline (app.js, load)
     return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
   }
+  // The Worker marks an answer that may be an article later (pending) no-store. A cache that can't take it (full) doesn't
+  // make the network's answer wrong: it's still the one given.
+  if (res.ok && res.type === 'basic' && !/no-store/.test(res.headers.get('Cache-Control') || '')) {
+    try {
+      await (await caches.open(name)).put(req, res.clone());
+      if (max) await trim(name, max, name === DATA ? isData : undefined);
+    } catch {}
+  }
+  return res;
 }
 
 async function cacheFirst(req) {
   const cache = await caches.open(SHELL), hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) await cache.put(req, res.clone());
+  if (res.ok) await cache.put(req, res.clone()).catch(() => {});  // not kept, but loaded all the same
   return res;
 }
 
