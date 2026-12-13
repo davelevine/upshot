@@ -575,6 +575,14 @@ def test_a_claim_counts_only_if_its_quote_is_in_the_story_and_about_exploitation
     assert claim("against a small number of customers") is None         # in the story, but says nothing of exploitation
     assert claim("exploited") is None                                    # too short to check
     assert claim("is being exploited in the wild", exploited=False) is None
+    # a quote that denies it isn't evidence of it, though it names attacks; one that only denies a patch still is
+    denied = {"title": "Cloud flaw fixed", "excerpt": "The company says the bug was not exploited in attacks and there is no evidence of exploitation. "
+              "A second flaw hasn't been exploited. A third is being exploited, not yet patched."}
+    said = lambda q: build.verified_claim({"exploited": True, "evidence": q}, denied)
+    assert said("was not exploited in attacks") is None
+    assert said("there is no evidence of exploitation") is None
+    assert said("A second flaw hasn't been exploited") is None
+    assert said("A third is being exploited, not yet patched") == "A third is being exploited, not yet patched"
 
 
 def test_a_story_is_flagged_by_cisas_catalog_or_a_checked_claim():
@@ -704,6 +712,7 @@ def test_a_remedy_claim_counts_only_if_its_quote_is_in_the_story_and_says_so():
     assert fix("mitigation", "disable the SSL-VPN as a workaround") == "mitigation"
     assert fix("patch", "FortiOS 7.4.9 fixes it next week") == "patch"   # the code checks the quote, not the tense
     assert fix("patch", "disable the SSL-VPN as a workaround") is None     # a workaround isn't a patch
+    assert fix("patch", "No patch is available yet") is None               # names a patch, to say there's none
     assert fix("none", "Fortinet zero-day exploited") is None              # doesn't say there's no fix
     assert fix("unknown", "") is None
     assert build.best_fix("none", "mitigation", None) == "mitigation" and build.best_fix("patch", "none") == "patch" and build.best_fix(None) is None

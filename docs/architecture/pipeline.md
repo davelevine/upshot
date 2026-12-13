@@ -47,7 +47,7 @@ A story about a flaw under active attack is tagged **Exploited**, with its remed
 A story is flagged in one of two ways:
 
 - **CISA lists it.** A CVE the story names is in CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) catalog.
-- **The story says so, and the quote checks out.** The model says a security story reports exploitation, a zero-day, an emergency patch or a supply-chain compromise, and quotes the words that say so. The code checks the quote is really in the story before trusting it, since a model can read a trend piece as an attack.
+- **The story says so, and the quote checks out.** The model says a security story reports exploitation, a zero-day, an emergency patch or a supply-chain compromise, and quotes the words that say so. The code checks the quote is really in the story before trusting it, since a model can read a trend piece as an attack. A quote that denies exploitation ("not exploited in attacks") doesn't count, and a patch's quote can't say there's no patch.
 
 CVEs are taken from a story's title, excerpt, summary and upshot, never from the rest of the article, which often cites older flaws for background.
 
