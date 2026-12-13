@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const sandbox = { self: { addEventListener() {} }, URL, location: { origin: 'https://upshot.me' } };
 vm.runInNewContext(readFileSync(new URL('../site/sw.js', import.meta.url), 'utf8'), sandbox);
-const { evictable, storyOf, isData, MAX_ARTICLES, MAX_DATA } = vm.runInNewContext('({ evictable, storyOf, isData, MAX_ARTICLES, MAX_DATA })', sandbox);
+const { evictable, storyOf, isData, networkFirst, cacheFirst, MAX_ARTICLES, MAX_DATA } = vm.runInNewContext('({ evictable, storyOf, isData, networkFirst, cacheFirst, MAX_ARTICLES, MAX_DATA })', sandbox);
 
 const key = n => `https://upshot.me/api/read?url=${encodeURIComponent(`https://example.com/${n}`)}`;
 const keys = n => Array.from({ length: n }, (_, i) => key(i));
@@ -31,4 +31,20 @@ test('saves alone can exceed the limit', () => {
 test('data files are capped, but data.json stays however old', () => {
   const data = ['https://upshot.me/data.json', ...Array.from({ length: MAX_DATA + 1 }, (_, i) => `https://upshot.me/cves/CVE-2026-${i}.json`)];
   assert.deepEqual(evictable(data, isData, MAX_DATA), [data[1], data[2]]);
+});
+
+test('a cache that can\'t take a fresh answer (full) still gives it, never the stale copy as if offline', async () => {
+  const stale = new Response('old', { headers: { 'Content-Type': 'application/json' } });
+  const full = { match: async () => stale.clone(), put: async () => { throw new DOMException('full', 'QuotaExceededError'); }, keys: async () => [], delete: async () => {} };
+  Object.assign(sandbox, { caches: { open: async () => full }, Response, Headers, fetch: async () => { const r = new Response('new'); Object.defineProperty(r, 'type', { value: 'basic' }); return r; } });
+  const res = await networkFirst(new Request('https://upshot.me/data.json'), 'upshot-data-1', MAX_DATA);
+  assert.equal(await res.text(), 'new');
+  assert.equal(res.headers.get('X-From-Cache'), null);
+  assert.equal(await (await cacheFirst(new Request('https://upshot.me/app.js?v=1'))).text(), 'old', 'a hit is a hit');
+  full.match = async () => undefined;
+  assert.equal(await (await cacheFirst(new Request('https://upshot.me/app.js?v=2'))).text(), 'new', 'loaded, though not kept');
+  sandbox.fetch = async () => { throw new TypeError('offline'); };
+  full.match = async () => stale.clone();
+  const off = await networkFirst(new Request('https://upshot.me/data.json'), 'upshot-data-1', MAX_DATA);
+  assert.equal(off.headers.get('X-From-Cache'), '1', 'offline: the cached copy, marked');
 });
