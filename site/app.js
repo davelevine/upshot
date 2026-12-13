@@ -2238,6 +2238,7 @@ function showInReader(i, html, why, minutes, byline) {
   const frame = document.createElement('iframe');
   frame.sandbox = FRAME_SANDBOX;
   frame.title = i.title;
+  frame.dataset.url = i.url;
   const built = font;
   const body = items.some(o => o.url === i.url) ? linkArticleCves(html) : html;
   frame.srcdoc = articleDoc(i, isOffline() ? withoutMedia(body) : body, newNonce(), why, minutes, byline);
@@ -2249,6 +2250,9 @@ function showInReader(i, html, why, minutes, byline) {
   const reveal = () => {
     removeEventListener('message', drawn);
     if (!frame.parentNode || !frame.classList.contains('loading')) return;
+    // A newer story's frame came in behind it while it loaded: it isn't shown (it would sit under that story's header, take
+    // its keys and its place). A newer frame of the same story (its article after its card) lets it show until then.
+    if ([...frame.parentNode.querySelectorAll('iframe')].at(-1).dataset.url !== i.url) return void frame.remove();
     const typing = frame.parentNode.contains(document.activeElement) && document.activeElement !== frame;  // the keyboard is in the article going out
     while (frame.previousSibling) frame.previousSibling.remove();
     // Not left in the removed frame: Chrome gives it its own process and can send it the next key and never answer.
