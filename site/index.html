@@ -1007,6 +1007,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 </style>
 </head>
 <body class="home">
+<!-- A reload in a list or a story starts there, before the first paint: app.js arrives later, and home would show a phone the topics until then. -->
+<script>if (history.state?.list || history.state?.reader) document.body.classList.remove('home');</script>
 <noscript><p class="noscript">Upshot needs JavaScript to show its stories. You can still read them in the <a href="/rss.xml">RSS feed</a>.</p></noscript>
 <header class="feed">
   <button class="icon-btn list-back" id="list-back" type="button" aria-label="Topics" title="Topics"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>

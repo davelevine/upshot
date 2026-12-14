@@ -2412,6 +2412,25 @@ def test_reader_opens_a_story_where_it_was_left(browser):
     assert pg.problems == []
 
 
+def test_a_phone_reload_in_a_list_never_shows_the_topics(browser):
+    """A reload in a list starts on the list, before the stories arrive; one on the topics stays there."""
+    pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    enter_list(pg)
+    held = []
+    pg.route("**/data.json*", lambda r: held.append(r))  # the stories wait, so the page is drawn without them
+    pg.reload(wait_until="domcontentloaded")
+    assert not pg.evaluate("document.body.classList.contains('home')"), "the list, not the topics, while the stories load"
+    for r in held:
+        r.continue_()
+    pg.unroute("**/data.json*")
+    pg.wait_for_selector("a.card")
+    assert not pg.evaluate("document.body.classList.contains('home')")
+    to_topics(pg)
+    pg.reload(wait_until="domcontentloaded")
+    assert pg.evaluate("document.body.classList.contains('home')"), "from the topics, the topics"
+    assert pg.problems == []
+
+
 def test_listen_shows_only_for_stories_with_audio(browser):
     """No bucket, or a story the bucket's index doesn't list: no button, and no request for timings that aren't there."""
     pg = open_site(browser, patch=lambda data: data.update(audio=None), viewport={"width": 1300, "height": 900})
