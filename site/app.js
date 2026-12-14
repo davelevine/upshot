@@ -600,6 +600,9 @@ function cveSince(i) {
 }
 // A CVE ID kept on one line ("CVE-2026-" / "145693" reads as two things); for text already escaped.
 const wholeCves = html => html.replace(/CVE-\d{4}-\d{4,}/g, '<span class="nw">$&</span>');
+// A headline's word-final f, given room before the next word: Domaine Display's f reaches 0.11em past its own width, and the font
+// has no kerning for f and a space, so "spoof 100" or "of the" all but touch. The gap shows only in Domaine (the frame's .f-gap).
+const fGaps = html => html.replace(/f(?=[ \u00a0])/g, 'f<span class="f-gap"></span>');
 // A story's row, as every list draws it.
 function cardHtml(i) {
   const ess = picks.has(i.url), why = filter === 'essentials' && picks.get(i.url), preview = why || i.summary;
@@ -2136,6 +2139,7 @@ main { --pad: 24px; box-sizing: border-box; max-width: calc(35.5em + 2 * var(--p
 .glide main { transition: max-width .3s ease, padding .3s ease; }  /* a change of text size or fluid width glides, as Feedbin's; a resize (full screen, the columns) doesn't, or the padding that changes at 600px would slide the story into place */
 a { color: var(--accent); }
 h1 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0 -.1em .4em; padding: 0 .1em; font-size: clamp(1.2444em, .8889em + 2vw, 1.5556em); font-weight: 600; line-height: 1.25; }  /* the clamp's overflow clips, so Domaine Display's ascent-override (below) keeps g, p and y inside the line; the side padding, canceled by the margin, is for a line-initial f, whose tip reaches left of its box; em, so it follows the text size (22.4–28px at the default 18px) */
+:root[data-font="domaine"] .f-gap { margin-left: .12em; }  /* fGaps: the space after a word-final f, back to its width beside other letters */
 h1 a { color: inherit; text-decoration: none; } h1 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 h1 { font-family: var(--face-head); text-wrap: pretty; }  /* no last word alone; balance would split a long title unevenly */
 [data-size="0"] body { font-size: 1.0625rem; } [data-size="2"] body { font-size: 1.25rem; } [data-size="3"] body { font-size: 1.375rem; }  /* sized for an x-height of about half the em: Domaine Text's is 0.486, which size-adjust: 104% above brings to 0.505 */
@@ -2197,7 +2201,7 @@ ${Object.keys(CATS).map(c => `.ed-sec[data-cat="${c}"] { --c: var(--cat-${c}); }
 .lead { margin: 1.5em 0 .2em; font: 700 .94em/1.35 Sohne, system-ui, sans-serif; } .ed-sec + .lead { margin-top: 0; } .lp { margin-top: 0; }
 .pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .8em; margin-top: .45em; } .pfoot .cites { font-size: .76em; }
 .pflag { font: 370 .76em/1 Sohne, system-ui, sans-serif; } .pflag .exploited { gap: 4px; }
-</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main>${i.edition ? editionHead(i.edition) : `<h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${wholeCves(esc(i.title))}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}`}${html}</main></body></html>`;
+</style><script nonce="${nonce}">${SWIPE_REPORTER}<\/script></head><body><main>${i.edition ? editionHead(i.edition) : `<h1><a href="${esc(i.url)}" target="_blank" rel="noopener" title="Open the original">${fGaps(wholeCves(esc(i.title)))}</a></h1>${storyMeta(i, byline, minutes || i.minutes)}${summaryBox(i.tldr, why)}`}${html}</main></body></html>`;
 }
 // What we already know about a story, from data.json: shown at once, and all that's left if the article can't be fetched.
 // While loading, the body holds back a moment: most articles arrive before the panel has landed, and then just appear.
@@ -3398,7 +3402,7 @@ function renderWeekly() {
 }
 // The masthead, the edition's headline (the edition itself, so no link out) and its week, in the frame.
 const editionHead = ed => `<div class="mast"><span>${NAMES.weekly}</span><span class="no">No. ${ed.no}</span></div>`
-  + `<h1>${esc(ed.headline)}</h1><div class="meta ed-line">${edRange(ed, true)}\u00a0· <span class="nw">${editions.find(e => e.url === ed.url)?.minutes || 1} min read</span></div>`;
+  + `<h1>${fGaps(esc(ed.headline))}</h1><div class="meta ed-line">${edRange(ed, true)}\u00a0· <span class="nw">${editions.find(e => e.url === ed.url)?.minutes || 1} min read</span></div>`;
 // An edition's file, fetched once: on opening it, or ahead, while the Weekly list shows (renderWeekly).
 const edFiles = new Map();
 const edFile = week => edFiles.get(week) ?? edFiles.set(week, fetch(`/weeks/${week}.json`).then(r => r.json())

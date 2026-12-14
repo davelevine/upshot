@@ -971,6 +971,25 @@ def test_a_typeface_set_with_no_story_open_downloads_nothing_until_one_opens(bro
     assert pg.problems == []
 
 
+def test_a_headline_word_ending_in_f_keeps_its_space_in_domaine(browser):
+    """Domaine Display's f reaches past its own width into the space after it ("spoof 100", "of the"): the headline gives
+    that space back in Domaine only, and its text stays as written."""
+    title = "Proof of a spoof\u00a0100 & more of a fix for half"
+    pg = open_site(browser, patch=lambda d: d["items"][0].update(title=title), viewport={"width": 1440, "height": 900})
+    pg.evaluate("t => openReader(items.find(i => i.title === t))", title)
+    frame = pg.frame_locator("#reader-body iframe:not(.loading)")
+    h1 = frame.locator("h1")
+    assert h1.inner_text() == title
+    gaps = h1.locator(".f-gap")
+    assert gaps.count() == 4, "Proof, of, spoof, of: not fix's f, nor half's at the end"
+    margin = lambda: gaps.first.evaluate("e => parseFloat(getComputedStyle(e).marginLeft)")
+    assert margin() > 0
+    pg.click("#reader-format")
+    pg.click("#format-pop [data-font='literata']")
+    assert any(margin() == 0 or pg.wait_for_timeout(50) for _ in range(40)), "other typefaces keep their own spacing"
+    assert pg.problems == []
+
+
 def test_a_typeface_changes_the_open_article_in_place_and_is_kept(browser):
     """Picking a typeface sets the open article in it without a new frame, so it keeps its place; the choice is kept on this
     device, and the menu shows it."""
