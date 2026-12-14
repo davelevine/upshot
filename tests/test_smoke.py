@@ -3886,6 +3886,8 @@ def open_sync(pg):
 
 
 def read_one(pg, n):
+    # Settings on its way out (Esc starts a short animation) is still modal and would take the Esc meant for the reader.
+    assert until(pg, "!document.getElementById('settings').open")
     pg.evaluate("n => openReader(items[n])", n)
     pg.wait_for_selector("#reader-body iframe:not(.loading)")
     pg.keyboard.press("Escape")
