@@ -3828,7 +3828,11 @@ function showWelcome() {
   sheet.focus();  // the sheet, not its first link, which would show a ring
 }
 $('welcome-sheet').addEventListener('close', () => { localStorage.removeItem('welcome'); syncIntro(); });
-syncIntro();  // before the stories arrive, so a first visit never sees the mark first
+// Before the stories arrive, so a first visit never sees the mark first; not when the address names a page (a shared
+// story, say), which would show the welcome and then swap it for the page. The list's name, too, from the history entry
+// or the address, so a reload in Security never reads "All" first.
+if (!/^\/(read|cve|week)\/|^\/about$/.test(location.pathname)) syncIntro();
+{ const f = history.state?.f ?? new URLSearchParams(location.search).get('topic'); $('list-label').textContent = label(Object.hasOwn(NAMES, f ?? '') ? f : 'all'); }
 
 function aboutPage() {
   const page = Object.assign(document.createElement('div'), { className: 'about-page' });
