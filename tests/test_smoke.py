@@ -2413,13 +2413,16 @@ def test_reader_opens_a_story_where_it_was_left(browser):
 
 
 def test_a_phone_reload_in_a_list_never_shows_the_topics(browser):
-    """A reload in a list starts on the list, before the stories arrive; one on the topics stays there."""
+    """A reload in a list starts on the list, named, before the stories arrive; one on the topics stays there."""
     pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    enter_list(pg)
+    to_topics(pg)
+    pg.tap("#filters [data-f='security']")
+    pg.wait_for_selector("a.card")
     held = []
     pg.route("**/data.json*", lambda r: held.append(r))  # the stories wait, so the page is drawn without them
     pg.reload(wait_until="domcontentloaded")
     assert not pg.evaluate("document.body.classList.contains('home')"), "the list, not the topics, while the stories load"
+    assert until(pg, "document.getElementById('list-label').textContent === 'Security'"), "named as it was, never All first"
     for r in held:
         r.continue_()
     pg.unroute("**/data.json*")
@@ -2429,6 +2432,28 @@ def test_a_phone_reload_in_a_list_never_shows_the_topics(browser):
     pg.reload(wait_until="domcontentloaded")
     assert pg.evaluate("document.body.classList.contains('home')"), "from the topics, the topics"
     assert pg.problems == []
+
+
+def test_a_link_to_a_page_never_shows_the_topics_or_the_welcome_first(browser):
+    """A link to a list, story, CVE or edition opens a phone on that page's list, not the topics, before the stories
+    arrive; on a computer, a first visit's link to a story leaves the empty pane blank rather than drawing the welcome."""
+    pg = open_site(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    story = pg.evaluate("readPath(items[0].url)")
+    held = []
+    pg.route("**/data.json*", lambda r: held.append(r))
+    for path in ["/?topic=security", story, "/cve/CVE-2024-0001", "/week/2026-01-05", "/about"]:
+        pg.goto(URL + path, wait_until="domcontentloaded")
+        assert not pg.evaluate("document.body.classList.contains('home')"), path
+    pg.goto(URL + "/", wait_until="domcontentloaded")
+    assert pg.evaluate("document.body.classList.contains('home')"), "the site itself opens on the topics"
+    pg.unroute_all(behavior="ignoreErrors")
+    desk = open_site(browser, viewport={"width": 1300, "height": 900})
+    desk.evaluate("localStorage.setItem('welcome', '1')")  # a first visit
+    desk.route("**/data.json*", lambda r: None)  # never arrives
+    desk.goto(URL + story, wait_until="domcontentloaded")
+    assert until(desk, "typeof syncIntro === 'function'"), "app.js ran"
+    assert desk.evaluate("document.getElementById('pane-intro').dataset.k ?? ''") == "", "no welcome before the story"
+    desk.unroute_all(behavior="ignoreErrors")
 
 
 def test_listen_shows_only_for_stories_with_audio(browser):
