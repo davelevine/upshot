@@ -123,7 +123,7 @@ Display options apply as to an article, and Listen reads the edition. The reader
 
 ## Status
 
-What an action did ("Added Siemens to Exposure", "Saved to Read later", "Tracking CVE-…") goes to a status line screen readers announce, and shows for 2.5 seconds as a small toast at the bottom, centered under the list on a desktop and above the toolbar on a phone. A menu's own announcements and copies that confirm in place (the CVE's copy button, Copy link) aren't shown again, nor is "Opened" with the title of a story, CVE or edition, which tells a screen reader what the reader pane now holds without reading all of it.
+What an action did ("Added Siemens to Exposure", "Saved to Read later", "Tracking CVE-…") goes to a status line screen readers announce, and shows for 2.5 seconds as a small toast at the bottom, centered under the list on a desktop and above the toolbar on a phone. A menu's own announcements and copies aren't shown again: a copy confirms on the control that made it (Share's Copy link with Copied beside it, a feed's Copy link reading Copied, the CVE's copy button showing a check), since the toast would sit far from the control and behind Settings, nor is "Opened" with the title of a story, CVE or edition, which tells a screen reader what the reader pane now holds without reading all of it.
 
 ## Offline
 
