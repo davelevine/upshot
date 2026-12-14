@@ -169,7 +169,7 @@ The stack is kept on this device and syncs as a whole, the newest edit winning (
 
 ## Typography
 
-Articles are set in Domaine by default: Domaine Text for the article and Domaine Display for its headline. Everything else is in Söhne, Upshot's own, including the upshot and the date line whatever the article's typeface.
+Articles are set in Domaine by default: Domaine Text for the article and Domaine Display for its headline. Domaine Display's f reaches past its own width, and the font has no kerning for an f before a space, so a headline word ending in f ("of the") would all but touch the next; the reader adds that space back in Domaine only. Everything else is in Söhne, Upshot's own, including the upshot and the date line whatever the article's typeface.
 
 **Typeface** in Display options (and Settings › Appearance, as tiles that show "Aa" in each face, grouped by kind, where System Serif is just System) offers six, after Feedbin's: System, Atkinson Hyperlegible Next and Söhne in sans; System Serif, Literata and Domaine in serif. Each name is set in its own face, and those fonts download only when the menu first shows them. Every typeface but Söhne is brought to Domaine's x-height (0.505em), so a text size reads the same in each: Domaine with `size-adjust`, the rest with `font-size-adjust`, which also reaches the system's fonts. Söhne keeps the page's tuning, since at that x-height it reads small. Picking a typeface changes the open article in place, holding the paragraph in view.
 
