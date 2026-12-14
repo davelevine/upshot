@@ -43,21 +43,26 @@ def no_audio(route):
     route.fulfill(json={}, headers={"Access-Control-Allow-Origin": "*"})
 
 
+def launch(browser_type, args=()):
+    b = browser_type.launch(executable_path=os.environ.get("PW_CHROMIUM") or None, args=list(args))
+    new_context = b.new_context
+    def with_fonts(**kwargs):  # every context the tests open, however they open it
+        # Without the service worker (site/sw.js) unless a test asks for it, so a worker taking over mid-test doesn't
+        # change what each request meets.
+        kwargs.setdefault("service_workers", "block")
+        ctx = new_context(**kwargs)
+        ctx.route("**/fonts/licensed/*", serve_stand_in_font)
+        ctx.route("https://audio.upshot.me/**", no_audio)
+        return ctx
+    b.new_context = with_fonts
+    return b
+
+
 @pytest.fixture(scope="module")
 def browser():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM") or None)
-        new_context = b.new_context
-        def with_fonts(**kwargs):  # every context the tests open, however they open it
-            # Without the service worker (site/sw.js) unless a test asks for it, so a worker taking over mid-test doesn't
-            # change what each request meets.
-            kwargs.setdefault("service_workers", "block")
-            ctx = new_context(**kwargs)
-            ctx.route("**/fonts/licensed/*", serve_stand_in_font)
-            ctx.route("https://audio.upshot.me/**", no_audio)
-            return ctx
-        b.new_context = with_fonts
+        b = launch(p.chromium)
         yield b
         b.close()
 
@@ -1134,7 +1139,17 @@ def scrolled_from(pg, start, timeout=5000):
 def test_an_older_storys_frame_loading_late_never_shows_under_a_newer_one(browser):
     """Each article loads behind what's showing and takes over once its pictures are in. If story A's are still coming when
     B opens, A's frame finishing first is dropped, not shown under B's header."""
-    pg = open_site(browser, viewport={"width": 1300, "height": 800})
+    # Chrome gives a sandboxed frame its own process, and a loaded runner can let the frame ask for its picture before
+    # Playwright's routing reaches that process: the picture goes past the hold, 404s, and A's frame finishes at once.
+    # This test is about which frame shows, so its browser keeps the frames in the page's process.
+    shared = launch(browser.browser_type, ["--disable-features=IsolateSandboxedIframes"])
+    try:
+        frame_loading_late(open_site(shared, viewport={"width": 1300, "height": 800}))
+    finally:
+        shared.close()
+
+
+def frame_loading_late(pg):
     pg.locator("a.card").first.click()
     pg.wait_for_selector("#reader-body iframe:not(.loading)")  # fonts in, so showInReader builds at once
     held = {}
