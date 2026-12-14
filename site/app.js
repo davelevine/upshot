@@ -2846,7 +2846,7 @@ function renderTracked() {
   const mine = trackedIds().sort((a, b) => cveUnread(b) - cveUnread(a) || newest(a, b));
   // Exploited is where CVEs are found; this is only the ones followed, and empty, it points there.
   $('items').innerHTML = mine.length ? byDay(mine)
-    : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track a CVE from its page, or from a story’s <b>…</b> menu<span class="kbd-hint"> or <kbd>T</kbd></span>. It turns unread here when an advisory, exploit code, a CISA listing or a new story appears.</p></div>${items.some(listed) ? goRow('exploited', EXPLOITED_NOTE) : ''}`;
+    : `<div class="lead"><h2>Follow a CVE as it develops</h2><p>Track a CVE from its page, or from a story’s <b>…</b> menu<span class="kbd-hint"> or <kbd>T</kbd></span>. It turns unread here when an advisory, exploit code, a CISA listing or a new story appears.</p></div>${items.some(listed) ? `<div class="go-rows">${goRow('exploited', EXPLOITED_NOTE)}</div>` : ''}`;
   $('items').removeAttribute('aria-busy');
   $('end-msg').textContent = '';
   $('hidden-note').hidden = $('veil-note').hidden = true;
