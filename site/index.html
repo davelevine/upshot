@@ -209,7 +209,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .st-row b { display: block; font-size: .9375rem; font-weight: 500; }
   .st-row small { display: block; margin-top: 2px; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; }
   .st-row .f-mark { flex: none; align-self: flex-start; margin-top: 3px; }
-  .st-row .f-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); }
+  .st-row .f-mark svg { width: 16px; height: 16px; color: var(--text-muted); }  /* as in the sidebar */
   .st-row.st-block { display: block; }
   .st-row > .fmt-themes, .st-row > .st-seg, .st-row > .st-btn { flex: none; }
   .settings .fmt-themes { justify-content: flex-start; gap: 14px; padding: 0; }
@@ -235,8 +235,6 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .st-chips:empty { display: none; }
   .settings .stack-add { margin: 12px 16px; }
   .settings .stack-field { position: relative; display: block; }
-  .settings .stack-field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: .9375rem; }
-  .settings .stack-field input:focus { border-color: var(--accent); outline: none; }
   .settings .stack-suggest { position: static; margin-top: 8px; box-shadow: none; }  /* in place, pushing what's below down: a list over the next field could take a click meant for it */
   /* The sync sheet, in the window's grammar: a status row, the devices as rows, leaving as its own row. */
   .settings .sync p.st-note { margin: 8px 2px 0; font-size: .8125rem; line-height: 1.45; }
@@ -465,7 +463,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-add { display: flex; gap: 8px; }
   .stack-field { position: relative; flex: 1; min-width: 0; display: flex; }
   .stack-suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; max-height: 380px; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none;
-    border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }  /* as the site's other menus */
+    border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: 0 24px 64px rgba(0, 0, 0, .25); }  /* as the site's other menus */
   .stack-suggest li { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; cursor: pointer; }  /* name over details, so a narrow column cuts neither */
   .stack-suggest li:hover, .stack-suggest li[aria-selected="true"] { background: var(--bg-card-hover); }
   .stack-suggest .nm { min-width: 0; overflow: hidden; color: var(--text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; } .stack-suggest .nm b { font-weight: 650; }
@@ -480,8 +478,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-suggest li.head:hover { background: none; }
   .stack-suggest li.head.foot { position: sticky; bottom: -6px; margin-top: 4px; padding: 9px 12px 10px; border-top: 1px solid var(--border); background: var(--bg-card); font-size: 12.5px; font-weight: 400; letter-spacing: 0; text-transform: none; }  /* pinned to the list's foot, in view however far it scrolls: anything can be typed */
   .stack-suggest li.none .nm { color: var(--text-muted); }
-  .stack-add input { flex: 1; width: 100%; min-width: 0; text-overflow: ellipsis; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-field); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
-  .stack-add input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  .stack-add input { flex: 1; width: 100%; min-width: 0; text-overflow: ellipsis; height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: .9375rem; }  /* Exposure's and Settings' Filters: one field, ringed on focus as every control is */
   .cve-mark { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }  /* a tracked CVE's row: a shield where a story has its publisher */
   .cve-mark svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
   .card.read .card-title { color: var(--text-muted); }  /* read: muted, at the same weight, so a title never rewraps and moves the rows below */
@@ -516,7 +513,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .lead { padding: 32px 20px 4px; text-align: center; }
   .lead h2 { margin: 0 0 6px; color: var(--text); font-size: .9375rem; font-weight: 650; }
   .lead p { max-width: 36ch; margin: 0 auto; color: var(--text-muted); font-size: .875rem; line-height: 1.5; text-wrap: pretty; }
-  .lead kbd { padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 4px; font: 600 .75rem Sohne, system-ui, sans-serif; }
+  .lead kbd { padding: 0 6px; font: 600 .75rem Sohne, system-ui, sans-serif; }  /* in a line of text: the key cap's edge and raised bottom, less height */
   /* Tracked's rows: CVEs, bordered, but otherwise as story rows (radius, gap, weight, icon at the top), names in two lines. */
   a.card.cve-row { align-items: flex-start; gap: 12px; padding: 12px; border-radius: var(--radius-md); font-weight: inherit; }
   a.card.cve-row + a.card.cve-row { margin-top: 6px; }
@@ -832,13 +829,12 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .listen-rates { position: fixed; display: flex; flex-direction: column; min-width: 112px; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-md);
     background: var(--bg-card); color: inherit; box-shadow: 0 24px 64px rgba(0, 0, 0, .25); }
   .listen-rates:not(:popover-open) { display: none; }
-  .listen-rates button { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
+  .listen-rates button { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-sm);
     background: none; color: var(--text); font: inherit; font-size: .9375rem; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
   .listen-rates button:hover, .listen-rates button:active { background: var(--bg-card-hover); }
   .listen-rates svg { width: 18px; height: 18px; color: var(--accent); }
   .listen-rates [aria-pressed="false"] svg { visibility: hidden; }
   .listen-rate:has(+ .listen-rates:popover-open) { background: var(--bg-card-hover); }
-  @media (max-width: 640px) { .listen-rates button { height: 44px; } }
   #reader-listen[aria-pressed="true"] { color: var(--accent); }
   /* Phones: between a list and its story the top bar stays put, as a navigation bar does, and crossfades: the list's header
      fades out and the story's bar fades in over it, while only the content beneath slides. The bar rides inside the sliding
@@ -904,7 +900,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .tl-head h2 { margin: 0; color: var(--text); font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; } .tl-head .rule { flex: 1; height: 1px; background: var(--border); }
   .hl { position: relative; color: var(--text-muted); font-size: 13px; } .hl summary { cursor: pointer; list-style: none; } .hl summary::-webkit-details-marker { display: none; } .hl summary::after { content: " \25BE"; }
   .hl-menu { position: absolute; right: 0; top: 24px; z-index: 2; display: grid; gap: 8px; min-width: 200px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md);
-    background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); color: var(--text); white-space: nowrap; } .hl-menu input { accent-color: var(--accent); }
+    background: var(--bg-card); box-shadow: 0 24px 64px rgba(0, 0, 0, .25); color: var(--text); white-space: nowrap; } .hl-menu input { accent-color: var(--accent); }
   .cve-timeline ol { position: relative; margin: 0; padding: 0; list-style: none; }
   .cve-timeline ol::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
   .ev { position: relative; padding: 0 0 18px 30px; }
@@ -1227,7 +1223,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=cec797ea76"></script>
-<script src="/app.js?v=c6e99cfcee"></script>
+<script src="/app.js?v=059b698f65"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
