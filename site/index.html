@@ -242,6 +242,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .settings .sync .sync-lead { margin-bottom: 12px; font-size: .875rem; }
   .settings .sync .sync-err { margin: 0 2px 14px; font-size: .875rem; }
   .st-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .st-btn.done { border-color: var(--accent); color: var(--accent); }  /* a copy, confirmed on its button (showCopied) */
   .st-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
   @media (hover: hover) { .st-btn.primary:hover { background: var(--accent); filter: brightness(1.08); } }
   .st-row.st-danger { justify-content: flex-start; color: var(--exploited-ink); font-weight: 500; }
@@ -313,7 +314,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .sync-devices button { grid-row: 1 / 3; grid-column: 3; min-height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; color: var(--text-muted); font: inherit; font-size: .8125rem; cursor: pointer; }
   /* The rarer actions, quieter than the rest, under a rule. */
   .sync-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
-  .sync-link-btn { min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: .875rem; cursor: pointer; }
+  .sync-link-btn { min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; }  /* left: Copied keeps a copy link's width (showCopied) */
   .sync-more .sync-link-btn { color: var(--text-muted); font-size: .8125rem; }
   .sync-more .danger { color: var(--exploited-ink); }  /* it ends sync here: the site's red, as for an exploited flaw */
   .sync .sync-fine .sync-link-btn, .sync-lead .sync-link-btn { min-height: 0; font-size: inherit; }
@@ -879,7 +880,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-actions :is(button, a) { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px;
     background: none; color: var(--text); font: 600 13px Sohne, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
   .cve-actions :is(button, a):hover { background: var(--bg-card-hover); } .cve-track:not([aria-pressed="true"]):hover { background: var(--accent-soft) !important; }
-  .cve-actions .icon { width: 34px; padding: 0; justify-content: center; } .cve-copy.done { border-color: var(--accent); color: var(--accent); }
+  .cve-actions .icon { width: 34px; padding: 0; justify-content: center; } .cve-copy.done { border-color: var(--accent); color: var(--accent); }  /* its icon a check (showCopied) */
   .cve-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .cve-track { min-width: 8.5em; justify-content: center; border-color: var(--accent) !important; color: var(--accent) !important; }  /* "Tracking" as wide as "Track CVE" */
   .cve-track[aria-pressed="true"] { background: var(--accent) !important; color: var(--accent-contrast) !important; } .cve-track[aria-pressed="true"] svg { fill: currentColor; }
@@ -1223,7 +1224,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=cec797ea76"></script>
-<script src="/app.js?v=059b698f65"></script>
+<script src="/app.js?v=94945feca8"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

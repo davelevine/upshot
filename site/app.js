@@ -309,6 +309,14 @@ const say = text => { $('status').textContent = text; };
 // What #status says is shown for a moment too (#toast), but for a menu's own announcements and copies that confirm in place.
 let quietStatus = false;
 const sayQuietly = text => { quietStatus = true; $('status').textContent = text; };
+// A copy confirms on the control that made it: it reads Copied (or shows a check) for a moment, at its own width. The
+// toast would sit under the list, far from the control, and behind Settings, a modal.
+function showCopied(b, html = 'Copied') {
+  if (b.copied == null) { b.copied = b.innerHTML; b.style.minWidth = `${b.offsetWidth}px`; }
+  b.innerHTML = html; b.classList.add('done');
+  clearTimeout(b.copiedTimer);
+  b.copiedTimer = setTimeout(() => { b.innerHTML = b.copied; b.copied = null; b.style.minWidth = ''; b.classList.remove('done'); }, 1600);
+}
 let toastTimer;
 new MutationObserver(() => {
   if (quietStatus) { quietStatus = false; return; }
@@ -427,7 +435,7 @@ $('items').addEventListener('click', e => {
   if (b.matches('.stack-feed')) {
     const url = new URL(`/stack-feed?${Stack.toQuery(stackNow())}`, location.href).href;
     // Copied, or, where the browser won't, the link in a field to copy by hand.
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => {
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { sayQuietly('Feed link copied'); showCopied(b); }, () => {
       b.closest('.stack-foot').insertAdjacentHTML('beforeend', `<input class="stack-feed-url" readonly aria-label="Feed link" value="${esc(url)}">`);
       const f = b.closest('.stack-foot').querySelector('.stack-feed-url'); f.focus(); f.select(); b.remove(); say('Copy the feed link from the field');
     });
@@ -2768,7 +2776,7 @@ $('reader-body').addEventListener('click', e => {
   if (more) { const open = more.previousElementSibling.classList.toggle('open'); more.textContent = open ? 'Show less' : 'Show more'; }
   if (find) { e.preventDefault(); openPalette(); $('palette-q').value = find.dataset.cveSearch; renderPalette(); }  // the site's stories on it
   if (track) toggleTrack(track.dataset.cve);
-  if (copy) navigator.clipboard.writeText(copy.dataset.cve).then(() => { sayQuietly(`Copied ${copy.dataset.cve}`); copy.classList.add('done'); setTimeout(() => copy.classList.remove('done'), 1500); }, () => {});
+  if (copy) navigator.clipboard.writeText(copy.dataset.cve).then(() => { sayQuietly(`Copied ${copy.dataset.cve}`); showCopied(copy, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'); }, () => {});
   if (story && !(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
     const i = items.find(x => x.url === story.getAttribute('href'));
     if (i) { e.preventDefault(); openReader(i); }
@@ -3741,7 +3749,7 @@ $('settings').addEventListener('click', e => {
   const li = t.closest('[data-mute] li[data-v]'); if (li) return pickMute(li.closest('[data-mute]').dataset.mute, li.dataset.v);
   const fd = t.closest('[data-feed]'); if (fd) {
     const url = new URL(fd.dataset.feed, location.href).href;
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Feed link copied'), () => {
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { sayQuietly('Feed link copied'); showCopied(fd); }, () => {
       const row = fd.closest('.st-row');  // the browser won't: the link in a field under its name, selected, to copy by hand
       if (!row.querySelector('.st-url')) row.querySelector('div').insertAdjacentHTML('beforeend', `<input class="st-url" readonly aria-label="${esc(row.querySelector('b').textContent)} feed link" value="${esc(url)}">`);
       const f = row.querySelector('.st-url'); f.focus(); f.select(); say('Copy the feed link from the field');

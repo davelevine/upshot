@@ -286,8 +286,13 @@ def test_rss_feeds_in_settings(browser):
     pg = open_site(browser, viewport={"width": 1280, "height": 800}, permissions=["clipboard-read", "clipboard-write"])
     assert pg.evaluate("[...document.querySelectorAll('link[rel=alternate]')].map(l => l.getAttribute('href'))") == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"]
     open_settings(pg, "feeds")
-    pg.click("#settings-main [data-feed='/weekly.xml']")
+    btn = pg.locator("#settings-main [data-feed='/weekly.xml']")
+    width = btn.bounding_box()["width"]
+    btn.click()
     assert until(pg, "document.getElementById('status').textContent === 'Feed link copied'")
+    assert btn.inner_text() == "Copied" and abs(btn.bounding_box()["width"] - width) < 1, "confirmed on the button, at its width"
+    assert pg.locator("#toast").is_hidden(), "not a toast, which would sit behind Settings"
+    assert until(pg, "document.querySelector(\"#settings-main [data-feed='/weekly.xml']\").textContent === 'Copy link'"), "and back"
     assert pg.evaluate("navigator.clipboard.readText()").endswith("/weekly.xml")
     assert "http" not in pg.inner_text("#settings-main"), "no addresses written out"
     pg.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); }")  # a browser that won't
@@ -2890,6 +2895,29 @@ def open_cve_site(browser, **context):
     pg = open_site(browser, patch=cve_stories, **context)
     pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=CVE_PAGE))
     return pg, *pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.flagged)")
+
+
+def test_copies_confirm_on_their_own_control(browser):
+    """Copying a CVE ID turns its button's icon into a check for a moment, and Exposure's Copy feed link reads Copied; the
+    status says so for screen readers, and no toast shows, far from the control."""
+    pg, _, _ = open_cve_site(browser, viewport={"width": 1300, "height": 820}, permissions=["clipboard-read", "clipboard-write"])
+    pg.goto(f"{URL.rstrip('/')}/cve/{CVE_ID}")
+    copy = pg.locator(".cve-copy")
+    copy.click()
+    assert until(pg, "document.getElementById('status').textContent === 'Copied CVE-2026-1234'")
+    assert pg.evaluate("navigator.clipboard.readText()") == CVE_ID
+    assert copy.locator("path").get_attribute("d") == "M20 6 9 17l-5-5" and "done" in copy.get_attribute("class").split(), "a check"
+    assert pg.locator("#toast").is_hidden()
+    assert until(pg, "!document.querySelector('.cve-copy').classList.contains('done') && !!document.querySelector('.cve-copy rect')"), "and back"
+    pg.evaluate("() => { stack = ['Microsoft']; saveStack(); renderFilters(); }")
+    pg.locator("#filters [data-f='stack']").click()
+    feed = pg.locator(".stack-feed")
+    feed.click()
+    assert until(pg, "document.getElementById('status').textContent === 'Feed link copied'")
+    assert feed.inner_text() == "Copied" and pg.locator("#toast").is_hidden()
+    assert "/stack-feed?" in pg.evaluate("navigator.clipboard.readText()")
+    assert until(pg, "document.querySelector('.stack-feed').textContent === 'Copy feed link'"), "and back"
+    assert pg.problems == []
 
 
 def test_space_on_a_cve_page_pages_it_not_the_story_beneath(browser):
