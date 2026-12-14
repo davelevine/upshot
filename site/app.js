@@ -478,7 +478,7 @@ const TOPIC_ICONS = {
 };
 const topicMark = c => `<svg class="t-ico" viewBox="0 0 24 24" style="color:var(--cat-${c})" aria-hidden="true">${TOPIC_ICONS[c] || TOPIC_ICONS.other}</svg>`;
 // The icon as a mask for the frame's CSS, where markup can't change (edition.js draws the headings, and Listen reads them).
-const topicMask = c => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>${TOPIC_ICONS[c]}</svg>`)}")`;
+const topicMask = c => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'>${TOPIC_ICONS[c]}</svg>`)}")`;
 const MARKS = {
   all: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
   weekly: EDITION_ICON,
@@ -2059,7 +2059,7 @@ function frameVars(theme) {
   probe.dataset.theme = theme;
   document.body.append(probe);
   const cs = getComputedStyle(probe);
-  const out = `color-scheme: ${theme}; ` + ["--accent", "--accent-soft", "--bg", "--bg-card", "--border", "--border-strong", "--text", "--text-muted", "--exploited", "--exploited-text", "--exploited-ink", "--accent-contrast", "--caution-ink", ...Object.keys(CATS).map(c => `--cat-${c}`)].map(v => `${v}: ${cs.getPropertyValue(v).trim()};`).join(' ');
+  const out = `color-scheme: ${theme}; ` + ["--accent", "--accent-soft", "--bg", "--bg-card", "--bg-card-hover", "--border", "--border-strong", "--text", "--text-muted", "--exploited", "--exploited-text", "--exploited-ink", "--accent-contrast", "--caution-ink", ...Object.keys(CATS).map(c => `--cat-${c}`)].map(v => `${v}: ${cs.getPropertyValue(v).trim()};`).join(' ');
   probe.remove();
   return out;
 }
@@ -2167,9 +2167,9 @@ hr { border: 0; border-top: 1px solid var(--border); }
 a.cve-in:hover, .cve-in summary:hover { text-decoration: underline; } .cve-in svg { width: .95em; height: .95em; margin-right: .25em; fill: currentColor; vertical-align: -.12em; }
 .cve-in summary { display: inline; list-style: none; } .cve-in summary::-webkit-details-marker { display: none; } .cve-in summary::after { content: " \\25BE"; font-size: .8em; }
 .cve-menu ul { position: absolute; z-index: 2; left: 0; top: calc(100% + 6px); box-sizing: border-box; width: min(28em, 100%); margin: 0; padding: 6px 0; list-style: none;
-  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); white-space: normal; }
+  border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); box-shadow: 0 24px 64px rgba(0, 0, 0, .25); white-space: normal; }
 .cve-menu li + li { margin: 0; } .cve-menu a { display: flex; align-items: baseline; gap: 10px; padding: 6px 14px; color: var(--text); text-decoration: none; }
-.cve-menu a:hover { background: var(--border); } .cve-menu b { flex: none; font-weight: 600; }
+.cve-menu a:hover { background: var(--bg-card-hover); } .cve-menu b { flex: none; font-weight: 600; }
 .cve-menu .nm { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; } .cve-menu .sc { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .in-stack { color: var(--accent); font-weight: 600; }
 .cve-link { color: var(--accent); text-decoration: none; white-space: nowrap; } .cve-link:hover { text-decoration: underline; }
