@@ -926,7 +926,7 @@ LATE_FIX_LIMIT = 20  # upshots read per build: the first build after this shippe
 def apply_fix(items, item, fix):
     """Records a flagged flaw's remedy, read from its whole article or its upshot: over the excerpt's, but a remedy once out
     stays out, and a listed flaw is never "no patch yet". The same CVE's other stories move up with it: one article may
-    say what another doesn't."""
+    say what another doesn't. Returns the remedy this story's own text gives."""
     x = item.get("exploited") or {}
     if x.get("kev"):
         fix = kev_fix(fix)
@@ -934,6 +934,7 @@ def apply_fix(items, item, fix):
         x["fix"] = best_fix(x.get("fix"), fix) if fix != "none" else x.get("fix") or "none"
     if fix in ("patch", "mitigation"):
         mark_fixed(items, item.get("cves", []), fix)
+    return fix
 
 
 def add_late_fixes(items, limit=LATE_FIX_LIMIT):
@@ -1043,14 +1044,16 @@ def add_tldrs(items, texts, limit=TLDR_LIMIT, recheck=()):
             bullets = [b for b in bullets if not CISA_STOCK.search(b)]
         return item, verify_tldr(bullets, text), fix, from_cves
 
+    # Every remedy as it was, and each compared with what its own article says: a story earlier in the loop raises the
+    # others that share its CVE (apply_fix), which mustn't make their own news look old.
+    before = {item["url"]: (item.get("exploited") or {}).get("fix") for item, *_ in todo}
     with ThreadPoolExecutor(SCORE_WORKERS) as ex:
         for item, tldr, fix, from_cves in ex.map(one, todo):
-            before = (item.get("exploited") or {}).get("fix")
-            apply_fix(items, item, fix)
+            own = apply_fix(items, item, fix)
             if tldr is None:
                 continue
             if item["url"] in recheck and item.get("tldr"):
-                if not tldr or FIX_RANK.get((item.get("exploited") or {}).get("fix"), -1) <= FIX_RANK.get(before, -1):
+                if not tldr or FIX_RANK.get(own, -1) <= FIX_RANK.get(before[item["url"]], -1):
                     continue  # nothing new is out (or the rewrite failed its check): the upshot stays as it was
                 item["tldr_at"] = now().isoformat(timespec="seconds")
             if from_cves:

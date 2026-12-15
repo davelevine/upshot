@@ -3477,9 +3477,12 @@ def test_exposure_takes_long_names_odd_keys_and_its_limits(browser):
     pg.evaluate("n => { setStack({ signals: [] }); const k = items.findIndex(x => x.category === 'security'); items[k] = { ...items[k], title: `${n} flaw` }; stackMemo.clear(); }", long)
     pg.evaluate("n => addTerms([n])", long)
     assert pg.evaluate("stack") == [long] and pg.evaluate("items.filter(inStack).length") >= 1, "a long name goes in whole, and matches"
-    pg.evaluate("setStack({ signals: ['exploited'] })")
+    pg.evaluate("setStack({ terms: [], signals: ['exploited'] })")
     pg.locator("#filters [data-f='stack']").click()
     field = pg.locator(".stack-add input")
+    field.fill(long)
+    pg.locator("#stack-suggest li.rule").first.dispatch_event("click")
+    assert pg.evaluate("stack") == [long], "typed, it goes in whole too"
     field.click()
     pg.locator("#stack-suggest li.preset", has_text="Act now").dispatch_event("click")
     assert pg.evaluate("stackSignals") == ["exploited", "cvss9"], "a preset adds to the signals set"
@@ -6080,6 +6083,10 @@ def test_a_topic_turned_off_leaves_the_sidebar_all_essentials_and_the_counts(bro
     hit = pg.locator("#items a.card").filter(has_text=title).first
     assert hit.locator(".card-veil").inner_text() == f"Hidden · {name}", "search finds it, labeled"
     pg.evaluate("query = ''; renderItems()")
+    pg.keyboard.press("/")  # the desktop's panel too, which names the topic already
+    pg.locator("#palette-q").fill(title)
+    assert pg.locator("#palette-list li").filter(has_text=title).first.locator(".p-meta").inner_text().endswith(" · Hidden")
+    pg.keyboard.press("Escape")
     open_settings(pg, "topics")
     pg.click(f"#settings-main [data-off='{topic}']")
     pg.keyboard.press("Escape")
@@ -6169,6 +6176,10 @@ def test_muted_words_and_publishers_come_from_pick_lists(browser):
     pg.evaluate("q => { query = q; renderItems(); }", story["title"].split()[0])
     assert pg.locator(f'#items a.card[href="{story["url"]}"] .card-veil').inner_text() == "Muted"
     pg.evaluate("query = ''; renderItems()")
+    pg.keyboard.press("/")
+    pg.locator("#palette-q").fill(story["title"])
+    assert pg.locator("#palette-list li").filter(has_text=story["title"]).first.locator(".p-meta").inner_text().endswith(" · Muted")
+    pg.keyboard.press("Escape")
     open_settings(pg, "filters")
     pg.click("#settings-main [data-chips='pub'] [data-unmute]")
     pg.click("#settings-main [data-chips='word'] [data-unmute]")
