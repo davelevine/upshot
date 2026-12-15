@@ -1,4 +1,4 @@
-"""CVE pages: for every CVE a story on the site names, what its page in the reader shows (docs/architecture/pipeline.md).
+"""CVE pages: for every CVE a story on the site names, what its page in the reader shows (docs/architecture/security.md).
 
 Each CVE gets site/cves/<CVE>.json, read only when its page opens, and a short summary in data.json under `cves` for the
 list. The file is also the build's cache: a CVE is checked again after a day while a story on it is new, else after a
@@ -553,7 +553,7 @@ def load(cve):
 
 
 def save(cve, page):
-    """Writes the page only if it changed, so an unchanged CVE makes no commit."""
+    """Writes the page only if it changed."""
     text = json.dumps(page, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     path = DIR / f"{cve}.json"
     if not path.exists() or path.read_text() != text:
@@ -821,6 +821,7 @@ def update_cves(data, kev, repeated=(), limit=NVD_CALLS, pause=NVD_PAUSE, llm=No
                     per_day[j["day"]] = per_day.get(j["day"], 0) + 1
             least, share = EPSS_SHIFT
             shifts = set(data.get("epss_shifts", [])) | {d for d, n in per_day.items() if n >= max(least, share * len(pages))}
+            # Kept, because a CVE added later fetches 30 days of scores and must skip these days too.
             data["epss_shifts"] = sorted(d for d in shifts if d >= (utc_day - timedelta(days=EPSS_KEEP)).isoformat())
             for c, p in pages.items():
                 kept = {j["day"]: j for j in p.get("epss_jumps", []) + found[c] if j["day"] not in shifts}

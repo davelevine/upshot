@@ -21,11 +21,11 @@ ROOT = Path(__file__).parent
 BUCKET = "upshot-audio"
 INDEX = "_index.json"    # which stories (and editions) have audio: {key: {v, at, card, r?}}, rewritten after each story; the page reads it too
 INDEX_CACHE = "public, max-age=300"  # five minutes: new audio shows soon, and a visit's read is mostly served from cache
-VERSION = 1              # the audio's format. A bump voices every story again, under new names, so no cache serves the old
+VERSION = 1              # the audio's format. A bump voices every story again, under new names, so no cache serves the old. site/app.js's AUDIO_VERSION must match
 VOICE = "af_heart"
 RATE = 24000             # Kokoro's samples a second
 PAUSE = 0.35             # seconds of quiet between blocks, as between paragraphs
-MAX_READING_MIN = 20     # longer stories get their headline and upshot only (about 94% of stories are within it)
+MAX_READING_MIN = 20     # longer stories get their headline and upshot only (about 94% of stories are within it); it also keeps the bucket within R2's free 10 GB
 BUDGET_MIN = 20          # no story starts after this many minutes of a run; the rest wait for the next one
 DRY_STORIES = 2          # what a dry run voices
 MODEL = ROOT / "kokoro-v1.0.int8.onnx"  # audio.yml downloads both, checking their hashes
