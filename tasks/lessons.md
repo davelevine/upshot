@@ -642,3 +642,12 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 **Rules:**
 - When a step is on the deny list, say so in one line and carry on with the best version of the task that's allowed (here, stacking the PRs so they merge in order), unless the owner says otherwise.
 - Don't walk the owner through changing their own permissions unless they ask how.
+
+## 2026-12-14 — Docs rot by accretion, so don't add a sentence per change
+
+**Mistake:** `site.md` went from 678 words to about 7,300 in a month, because nearly every UI PR added a sentence to an existing paragraph. The docs reached 17,500 words, with 43 paragraphs over 100 words, and the user called them completely unreadable. An audit also found about 30 claims the code contradicted, so the detail wasn't even reliable.
+
+**Rules:**
+- Update the docs only when a change affects how someone understands, runs or safely changes Upshot. Buttons, menus, motion and exact wording don't qualify; a reason the code can't show goes in a comment beside it.
+- Rewrite the paragraph a new fact belongs in, or cut something; never append to it.
+- Keep to the rules in `docs/development.md` (Writing docs). `tests/docs.test.js` fails on a block over 80 words or a broken link.

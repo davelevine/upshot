@@ -1,52 +1,84 @@
-# Running your own copy
+# Getting started
 
-This guide sets up your own copy of Upshot: a fork that builds every hour on GitHub Actions and serves from Cloudflare Workers.
+This guide sets up your own copy of Upshot: a fork that builds every hour on GitHub Actions and is served by Cloudflare Workers. It takes about fifteen minutes.
 
 ## Before you start
 
-- **A GitHub account**, to fork the repository and run the build.
-- **A Cloudflare account.** The Workers, KV namespace and Durable Objects Upshot uses fit in the free plan.
-- **A Claude Pro or Max subscription.** The build calls Claude through the Claude Code CLI with a token from your subscription, so there's no API key or per-token bill.
-- **The Claude Code CLI**, signed in to that subscription, to create the token in step 3.
-- **About fifteen minutes.**
+You need:
 
-## Setup
+- **A GitHub account.**
+- **A Cloudflare account.** The free plan is enough.
+- **A Claude Pro or Max subscription.** The build uses it through a token, so there's no API key or separate bill.
+- **The [Claude Code](https://claude.com/claude-code) CLI,** signed in to that subscription.
 
-1. **Fork the repository** and enable workflows in the fork's **Actions** tab (GitHub turns them off in new forks).
+## 1. Fork the repository
 
-2. **Create the `production` environment.** Under **Settings → Environments → New environment**, name it `production`, and under **Deployment branches and tags** choose **Selected branches and tags** and add `main`. The secrets below that can change things go in it, so only `main` can use them ([Hosting](../architecture/hosting.md#secrets)). Repository secrets work too, but any branch can read those.
+1. Fork it on GitHub.
+2. In the fork's **Actions** tab, enable workflows. GitHub turns them off in new forks.
 
-3. **Create the Claude token.** Where you're signed in to Claude Code, run:
+## 2. Create the production environment
 
-   ```bash
-   claude setup-token
-   ```
+This keeps the important secrets available only to `main` ([Hosting](../architecture/hosting.md#secrets)).
 
-   Add the token as the secret `CLAUDE_CODE_OAUTH_TOKEN` in the `production` environment (**Settings → Environments → production → Add environment secret**). It lasts about a year; when builds start failing with "every scoring call failed", run it again and replace the secret.
+1. Go to **Settings → Environments → New environment** and name it `production`.
+2. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`.
 
-4. **Create a Workers KV namespace** for article text, before connecting Cloudflare, so the first deploy doesn't point at someone else's. Put its ID in both `kv_namespaces` entries in [`wrangler.jsonc`](../../wrangler.jsonc); it isn't a secret.
+## 3. Connect Claude
 
-   Create a Cloudflare API token with **Workers KV Storage: Edit** (the build stores articles) and **Workers Scripts: Edit** (Actions deploys the site every hour, and `upshot-sync`), and **Workers R2 Storage: Edit** if you'll turn on Listen's audio ([Configuration](configuration.md#audio)). Add it as `CF_API_TOKEN` in the `production` environment, and `CF_ACCOUNT_ID` and `CF_KV_NAMESPACE_ID` as repository secrets (**Settings → Secrets and variables → Actions**). Without them the site deploys only when you push to `main`, so it doesn't pick up each hour's stories, and the reader only shows summaries.
+1. Run `claude setup-token` in a terminal.
+2. Add the token to the `production` environment as the secret `CLAUDE_CODE_OAUTH_TOKEN`.
 
-5. **Connect Cloudflare Workers.** In `wrangler.jsonc`, set `routes` to your domain, or delete it and set `workers_dev` to `true`.
+The token lasts about a year. When builds fail with "every scoring call failed", repeat this step.
 
-   The site's Worker binds to `upshot-sync`, so deploy that first: **Actions → Deploy sync → Run workflow**. Then, in Cloudflare, go to **Workers & Pages → Create → Import a repository**, pick your fork, and name the Worker `upshot` (it must match `name` in `wrangler.jsonc`). Set the build command to `node data.mjs` and leave the deploy commands at their defaults. `main` holds only code: the build keeps its data in your fork's `refs/data/latest`, and `node data.mjs` lays it over the clone ([Hosting](../architecture/hosting.md#the-data-ref)). Add the build variable `DATA_REPO` set to `<you>/upshot` (used when the clone has no git remote).
+## 4. Set up article storage
 
-   The ref doesn't exist until the first build in step 8 creates it, so until then this deploy fails at `node data.mjs`. That's expected.
+1. In Cloudflare, create a Workers KV namespace.
+2. In [`wrangler.jsonc`](../../wrangler.jsonc), put its ID in both `kv_namespaces` entries. Do this before connecting Cloudflare, so your site doesn't point at someone else's storage.
+3. Create a Cloudflare API token with **Workers KV Storage: Edit** and **Workers Scripts: Edit**.
+4. Add these secrets:
 
-6. **Set `SITE_URL`** as a repository variable (**Settings → Secrets and variables → Actions → Variables**), for example `https://news.example.com`. The build uses it for the RSS feeds' links and the link-preview image.
+| Secret | Value | Where |
+| ------ | ----- | ----- |
+| `CF_API_TOKEN` | The API token | `production` environment |
+| `CF_ACCOUNT_ID` | Your Cloudflare account ID | **Settings → Secrets and variables → Actions** |
+| `CF_KV_NAMESPACE_ID` | The namespace's ID | **Settings → Secrets and variables → Actions** |
 
-7. **Make it yours:** the GitHub links, `og:url`, `og:image` and the canonical link in `site/index.html`, the README badges, and [`feeds.opml`](../../feeds.opml).
+## 5. Set the site's address
 
-8. **Run the first build** from **Actions → Build → Run workflow** on `main`, with `backfill_days` set to `30` to fill in the last month (as far back as each feed still lists). The build creates `refs/data/latest` and deploys the site itself.
+1. In `wrangler.jsonc`, set `routes` to your domain. To use a free `workers.dev` address instead, delete `routes` and set `workers_dev` to `true`.
+2. In GitHub, add the repository variable `SITE_URL` with the full address, for example `https://news.example.com`.
+
+## 6. Make it yours
+
+1. In `site/index.html`, change the canonical link, `og:url` and `og:image`. Change the GitHub link on the About page in `site/app.js`, then run `node --test tests/assets.test.js`, which prints the new script address to put in `index.html`.
+2. Change the README's badges.
+3. Choose your feeds in [`feeds.opml`](../../feeds.opml). A new publisher also needs [a test page](configuration.md#feeds).
+
+## 7. Deploy the sync Worker
+
+The site's Worker depends on this one, so it goes first. Run **Actions → Deploy sync → Run workflow**.
+
+## 8. Connect Cloudflare
+
+1. In Cloudflare, go to **Workers & Pages → Create → Import a repository** and pick your fork.
+2. Name the Worker `upshot`, to match `wrangler.jsonc`.
+3. Set the build command to `node data.mjs`. Leave the deploy commands as they are.
+4. Add the build variable `DATA_REPO`, set to `<you>/upshot`.
+
+This first deploy fails at `node data.mjs`, because there's no data until the first build.
+
+## 9. Run the first build
+
+Run **Actions → Build → Run workflow** on `main`, with `backfill_days` set to `30` to fill in the last month. The build creates the data and deploys the site.
 
 ## Check that it worked
 
-- The Build run finishes, having pushed `site/data.json`, the RSS feeds and the rest of its output to `refs/data/latest`, and its Deploy step succeeds. Each hourly run does the same, and a failed deploy fails the run, so GitHub emails you.
-- Your site loads with the last month's stories.
-- Opening a story shows the article in the reader. If it shows only the summary, check the three `CF_` secrets from step 4.
+- The Build run finishes without errors.
+- Your site loads, with the last month's stories.
+- Opening a story shows its article. If it shows only a summary, check the three `CF_` secrets.
 
 ## Next
 
-- [Configuration](configuration.md): settings, keeping the hourly schedule on time, feeds and fonts.
-- [Hosting](../architecture/hosting.md): deploys, workflows and secrets.
+- [Keep the hourly build on time](configuration.md#schedule), since GitHub's own schedule often runs late.
+- [Protect `main`](configuration.md#protecting-main).
+- [Add fonts](configuration.md#fonts) or [turn on audio](configuration.md#audio).

@@ -1,8 +1,10 @@
 # Development
 
-This page is for working on Upshot's code: running the build and the site locally, running the tests, and the conventions to follow when you change things. Deploys and CI are in [Hosting](architecture/hosting.md).
+This page covers running Upshot locally, testing it, and the conventions to follow when changing it. Deploys and CI are in [Hosting](architecture/hosting.md).
 
 ## Setup
+
+You need Python, Node.js and git.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
@@ -10,33 +12,29 @@ npm ci
 node data.mjs
 ```
 
-`main` doesn't track the build's data files, so `node data.mjs` lays the latest from the data ref over the checkout ([Hosting](architecture/hosting.md#the-data-ref)). The site, the build and the tests all need it; run it again to pick up a newer build.
+`node data.mjs` downloads the latest build's data, which `main` doesn't track ([Hosting](architecture/hosting.md#the-data-ref)). Run it again whenever you want newer stories.
 
-To run the build, install the Claude Code CLI (`npm i -g @anthropic-ai/claude-code`). It adds to the data files in your checkout, which git ignores, and neither pushes nor deploys them:
-
-```bash
-CLAUDE_CODE_OAUTH_TOKEN=... .venv/bin/python build.py
-```
-
-## Serving the site
-
-The site needs the build's data files, from `node data.mjs` above. The reader needs the Workers runtime, so use Wrangler:
+## Running the site
 
 ```bash
 npx wrangler dev -c wrangler.jsonc -c sync/wrangler.jsonc --infer-origin-from-routes=false --port 8788
 ```
 
-The two `-c` flags run the site's Worker and `upshot-sync` together, bound as they are when deployed. `--infer-origin-from-routes=false` lets the Worker see the address you opened, which its same-origin check needs.
+This runs the site's Worker and `upshot-sync` together at `http://localhost:8788`. The `--infer-origin-from-routes=false` flag lets the Worker see the address you opened, which its same-origin check needs.
 
-Sync's session cookie is `Secure`, which browsers waive only for `localhost`. To try sync on another device, serve the site over HTTPS (add `--local-protocol https --upstream-protocol https`) at an address that device can reach.
+- **Articles.** The local article store is empty, so stories show their summary.
+- **Fonts.** The local font bucket is empty too, so the site shows system fonts. If you have the [font files](setup/configuration.md#fonts), upload them with `--local` in place of `--remote`.
+- **Sync on another device.** Sync needs HTTPS everywhere but `localhost`. Add `--local-protocol https --upstream-protocol https`, and use an address the device can reach.
 
-**Fonts.** `wrangler dev` uses an empty local copy of the R2 bucket, so the site shows system fonts. To see the real ones, load the files once (the list is in [Configuration](setup/configuration.md#fonts)):
+## Running the build
+
+The build needs the Claude Code CLI (`npm i -g @anthropic-ai/claude-code`) and a token from `claude setup-token`:
 
 ```bash
-for f in /path/to/fonts/{Sohne,Domaine,Literata,AtkinsonNext}-*.woff2; do npx wrangler r2 object put "upshot-fonts/$(basename "$f")" --file "$f" --content-type font/woff2 --local; done
+CLAUDE_CODE_OAUTH_TOKEN=... .venv/bin/python build.py
 ```
 
-They stay in `.wrangler/state`. A server started with its own `--persist-to` needs the same step with that flag.
+It updates the data files in your checkout, and doesn't push or deploy anything.
 
 ## Tests
 
@@ -45,28 +43,45 @@ They stay in `.wrangler/state`. A server started with its own `--persist-to` nee
 node --test 'tests/*.test.js'
 ```
 
-[`test_pipeline.py`](../test_pipeline.py) runs whole builds, two in a row, over scripted feeds, a scripted model, a scripted CISA catalog and empty CVE sources, and checks the files they write against [the pipeline](architecture/pipeline.md)'s rules and the `data.json` fields `app.js` reads. The Build workflow runs it before every hourly build, so it has to stay offline and deterministic: script anything new that `main()` reaches out to.
+These run offline, with feeds, the model and outside services scripted. CI runs them on every pull request.
 
-[`test_cves.py`](../test_cves.py) checks [`cves.py`](../cves.py) against scripted NVD, CVE.org, EPSS, PoC-in-GitHub and Hacker News answers: the timeline it builds from NVD's history, its caching and NVD budget, trending, and the brief's figure check.
+| Tests | What they cover |
+| ----- | --------------- |
+| [`test_pipeline.py`](../test_pipeline.py) | Whole builds, checked against [the pipeline](architecture/pipeline.md)'s rules |
+| `test_build.py`, `test_cves.py`, `test_editions.py`, `test_audio.py` | Each script's own rules |
+| `tests/*.test.js` | The Worker, extraction, sync, offline caching, asset versions and these docs |
+| [`tests/test_smoke.py`](../tests/test_smoke.py) | The site in a real browser |
 
-[`test_editions.py`](../test_editions.py) checks [`editions.py`](../editions.py) with a scripted model and scripted share images: which weeks are due, the per-sentence check, the headline's tie to the first bullet, the lead image's pick, retries and `weekly.xml`.
-
-[`test_audio.py`](../test_audio.py) runs `audio.py` with the voice, the encoder, the bucket and the stored articles scripted, so it needs neither Kokoro nor Cloudflare; [`tests/audio.test.js`](../tests/audio.test.js) checks the blocks `audio.mjs` makes of a story and of a Weekly Upshot edition. Voicing for real needs `pip install -r requirements-audio.txt` and the two model files the Audio workflow downloads.
-
-Sync's Durable Object rules are unit-tested against a real SQLite with a controllable clock, in `tests/reader.test.js`.
-
-The browser smoke test runs against the dev server above:
+The browser tests need the dev server running:
 
 ```bash
-.venv/bin/pip install playwright axe-playwright-python pytest-xdist && .venv/bin/python -m playwright install chromium
+.venv/bin/pip install playwright axe-playwright-python pytest-xdist
+.venv/bin/python -m playwright install chromium
 SMOKE_URL=http://127.0.0.1:8788 .venv/bin/pytest -q -n auto tests/test_smoke.py
 ```
 
-It loads the site in Chromium under its real CSP and checks the feed, the reader, search, swipe-back, sync between two browsers, and WCAG 2.2 AA with axe. It fails on any CSP violation, console error or page error. It serves Public Sans from `fonts/` in place of every font in R2. Drop `-n auto` to run tests one at a time when debugging.
+They fail on any console error, CSP violation or WCAG 2.2 AA problem. Drop `-n auto` to debug one test at a time.
+
+## Conventions
+
+- **Changing a script.** Scripts are cached for a year under an address that includes their hash. After a change, `node --test` fails and prints the new address, or the new CSP hash for an inline script.
+- **Changing a reader rule.** Every publisher has a test page in `tests/fixtures/`. When a page breaks the reader, [save it the same way](setup/configuration.md#feeds), then fix `tidy()`. Match what the element is, never a site's name or class.
+- **Renaming a topic.** Its id is used in `build.py`, `editions.py`, `app.js`, `stack.js` and the `--cat-*` colors, so change them all together. Map the old name to the new one in `build.py` and `app.js` until a build has rewritten every stored story.
+- **Adding a synced setting.** The sync server accepts any short name and value, but at most 8 in one request (`MAX_PREFS` in `sync/account.js`). The page sends them all when sync is turned on.
+- **Changing sync's storage.** Tables are made with `CREATE TABLE IF NOT EXISTS`, so a new column also needs an `ALTER TABLE`. A new Durable Object class needs an entry in `migrations` in [`sync/wrangler.jsonc`](../sync/wrangler.jsonc).
+
+## Writing docs
+
+The docs explain what Upshot does, why it's built that way, and how to run it. They describe the current state, not its history.
+
+- **Update the docs** when a change affects how someone understands, runs or safely changes Upshot. A change to a button, menu or animation doesn't need one.
+- **Put implementation details in a code comment,** beside the code they describe.
+- **State each fact on one page** and link to it from the others.
+- **Keep paragraphs and list items to 80 words.** `tests/docs.test.js` checks this, and that every link works.
 
 ## The architecture diagram
 
-[`docs/architecture/diagram/upshot_architecture.py`](architecture/diagram/upshot_architecture.py) writes `upshot-architecture.drawio`, using the cards, lines and boxes in `drawio_lib.py` and icons from the pinned `lucide-static` and `simple-icons` packages. Change the diagram by editing the script, never the `.drawio` file. Regenerate it, then export the SVG the overview embeds and the 1.5× PNG it links to with draw.io's headless exporter:
+The diagram is drawn by [`upshot_architecture.py`](architecture/diagram/upshot_architecture.py). Edit the script, never the `.drawio` file, then regenerate it and export the images:
 
 ```bash
 npm ci
@@ -77,12 +92,4 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v /tmp/diagram:/data rlespi
 cp /tmp/diagram/export/upshot-architecture.{svg,png} docs/architecture/diagram/
 ```
 
-Every color is set in the script, which is why the SVG exports with `--svg-theme light` (the dark theme inverts them); fonts stay unembedded so it stays small. The alt text in [the overview](architecture/overview.md) describes the diagram card by card, so update it with any change.
-
-## Things to know
-
-- **CSP hashes.** If you change the theme script in `index.html` or the relay script in `app.js`, `node --test` prints the new hash for `site/_headers`.
-- **`app.js` version.** Any change to `app.js` changes its hash, and `node --test` fails with the `/app.js?v=…` to put in `index.html`. Browsers keep it for a year, so a stale version would leave them on the old file.
-- **Reader fixtures.** Every publisher in `feeds.opml` has a scrambled test page under `tests/fixtures/` (see [Configuration](setup/configuration.md) for how to add one). When a page breaks the reader, save it the same way and fix the rule in `tidy()`, keyed on what the element is, never on a site's name or class.
-- **Category names.** A category has one name everywhere: its label in `app.js`, its id in `build.py` (`CATEGORIES`, the bars, the scoring prompt), `data.json` and the `--cat-*` colors. To rename one, change them all, and map the old id to the new one in `build.py` (on loading `data.json`) and `app.js` until a build has rewritten every stored story; then delete the mapping.
-- **Durable Object storage.** Tables are created with `CREATE TABLE IF NOT EXISTS`: a reader's when its first device joins (`#schema`, so a request for a reader that doesn't exist stores nothing), the codes' in the constructor. A new column needs an `ALTER TABLE` there too; a new Durable Object class needs a new entry in `migrations` in [`sync/wrangler.jsonc`](../sync/wrangler.jsonc). Changes to `sync/` deploy only from `main`, so try them locally first.
+Update the alt text in [the overview](architecture/overview.md) to match, since it describes the diagram for screen readers.

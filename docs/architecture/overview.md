@@ -1,6 +1,6 @@
 # Architecture
 
-Upshot is a static site whose data is rebuilt every hour. This page shows how the pieces fit together; the pages it links to explain each one.
+Upshot is a static site whose data is rebuilt every hour. This page shows how the pieces fit together.
 
 ## How it fits together
 
@@ -8,6 +8,8 @@ Upshot is a static site whose data is rebuilt every hour. This page shows how th
 
 There's no server or database to look after. Upshot has three pieces:
 
-1. **The build.** A GitHub Actions job runs `build.py` every hour. It fetches the feeds, has Claude Haiku score each new story, extracts the article text, and writes the stories worth reading as a small JSON file and RSS feeds, with a page for each CVE they name. It keeps them in the repository as the single commit of a ref that each build replaces, so history doesn't grow, and deploys the site with them. Each Monday it also has Claude Haiku write the Weekly Upshot, an edition of the week before. The build's work all happens in that one job, so nothing needs to stay running between builds. After each build, a second workflow voices the new stories and editions for Listen. See [The pipeline](pipeline.md).
-2. **The Workers.** The build deploys the Site Worker every hour, and Cloudflare deploys it on each push to `main`. It serves the site and answers the reader from the article text the build stored in KV. Because the build does the extraction, the Worker parses nothing; for a link opened from an article, it fetches the page and the browser extracts it. A second Worker, `upshot-sync`, keeps read state the same across a reader's devices. See [Hosting](hosting.md) and [Sync](sync.md).
-3. **The page.** Plain HTML and JavaScript render the JSON in a layout modeled on desktop feed readers. Read state stays in the browser unless the reader turns on sync. See [The site](site.md).
+1. **The build.** A GitHub Actions job runs [`build.py`](../../build.py) every hour. It fetches the feeds, has Claude Haiku score each new story, stores the articles, and deploys the site with the new data. A second workflow then voices new stories. See [The pipeline](pipeline.md).
+2. **The Workers.** The Site Worker serves the static page and the stored articles from Cloudflare. A second Worker, `upshot-sync`, keeps a reader's devices in step. See [Hosting](hosting.md) and [Sync](sync.md).
+3. **The page.** Plain HTML and JavaScript, with no framework, show the stories. What you've read stays in your browser unless you turn on sync. See [The site](site.md), [The reader](reader.md) and [Security coverage](security.md).
+
+Articles are extracted during the build, not when a story is opened, because parsing a page takes more CPU than a Worker gets per request on the free plan.
