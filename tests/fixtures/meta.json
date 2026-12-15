@@ -118,6 +118,13 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "DuckDB": {
+  "file": "duckdb.html",
+  "url": "https://duckdb.org/2026/12/09/jooq-duckdb-dynamic-analytical-queries",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
  "EFF": {
   "file": "eff.html",
   "url": "https://www.eff.org/deeplinks/2026/11/outage-chaos-who-turned-all-computer",
@@ -412,6 +419,20 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "Spotify Engineering": {
+  "file": "spotify-engineering.html",
+  "url": "https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
+ "StateScoop": {
+  "file": "statescoop.html",
+  "url": "https://statescoop.com/social-security-disables-connections-with-state-unemployment-insurance-systems-following-slew-of-cyberattacks/",
+  "status": 200,
+  "contentType": "text/html; charset=UTF-8",
+  "mitigated": null
+ },
  "Tailscale": {
   "file": "tailscale.html",
   "url": "https://tailscale.com/blog/100x-more-programmers",
@@ -461,6 +482,13 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "Understanding AI": {
+  "file": "understanding-ai.html",
+  "url": "https://www.understandingai.org/p/the-ai-encryption-scare-explained",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
  "Unit 42": {
   "file": "unit-42.html",
   "url": "https://unit42.paloaltonetworks.com/active-exploitation-of-pan-os-cve-2026-0257/",
@@ -499,6 +527,13 @@
  "noyb": {
   "file": "noyb.html",
   "url": "https://noyb.eu/en/noyb-win-french-electronics-retailer-fnac-darty-fined-eu7-million",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
+ "vLLM": {
+  "file": "vllm.html",
+  "url": "https://vllm.ai/blog/2026-12-14-atlas-950-superpod-deepseek-v41-flash",
   "status": 200,
   "contentType": "text/html; charset=utf-8",
   "mitigated": null

@@ -19,6 +19,7 @@
     <outline type="rss" text="Datadog Engineering" xmlUrl="https://www.datadoghq.com/blog/engineering/index.xml"/>
     <outline type="rss" text="Docker" xmlUrl="https://www.docker.com/feed/"/>
     <outline type="rss" text="DoublePulsar" xmlUrl="https://doublepulsar.com/feed"/>
+    <outline type="rss" text="DuckDB" xmlUrl="https://duckdb.org/feed.xml"/>
     <outline type="rss" text="EFF" xmlUrl="https://www.eff.org/rss/updates.xml"/>
     <outline type="rss" text="ElevenLabs" xmlUrl="https://elevenlabs.io/blog/rss.xml"/>
     <outline type="rss" text="Epoch AI" xmlUrl="https://epoch.ai/atom.xml"/>
@@ -60,6 +61,8 @@
     <outline type="rss" text="Shopify Engineering" xmlUrl="https://shopify.engineering/blog.atom"/>
     <outline type="rss" text="Simon Willison" xmlUrl="https://simonwillison.net/atom/everything/"/>
     <outline type="rss" text="Socket" xmlUrl="https://socket.dev/api/blog/feed.atom"/>
+    <outline type="rss" text="Spotify Engineering" xmlUrl="https://engineering.atspotify.com/feed"/>
+    <outline type="rss" text="StateScoop" xmlUrl="https://statescoop.com/feed/"/>
     <outline type="rss" text="Tailscale" xmlUrl="https://tailscale.com/blog/index.xml"/>
     <outline type="rss" text="Tech Policy Press" xmlUrl="https://www.techpolicy.press/rss/feed.xml"/>
     <outline type="rss" text="The GitHub Blog" xmlUrl="https://blog.github.com/feed/"/>
@@ -67,7 +70,9 @@
     <outline type="rss" text="The Record" xmlUrl="https://therecord.media/feed"/>
     <outline type="rss" text="Trail of Bits" xmlUrl="https://blog.trailofbits.com/index.xml"/>
     <outline type="rss" text="UK AISI" xmlUrl="https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_aisi.xml"/>
+    <outline type="rss" text="Understanding AI" xmlUrl="https://www.understandingai.org/feed"/>
     <outline type="rss" text="Unit 42" xmlUrl="https://unit42.paloaltonetworks.com/feed/"/>
+    <outline type="rss" text="vLLM" xmlUrl="https://vllm.ai/blog/rss.xml"/>
     <outline type="rss" text="Warp" xmlUrl="https://www.warp.dev/blog/feed.xml"/>
     <outline type="rss" text="watchTowr Labs" xmlUrl="https://labs.watchtowr.com/rss/"/>
     <outline type="rss" text="Wiz" xmlUrl="https://www.wiz.io/feed/rss.xml"/>
