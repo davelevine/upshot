@@ -1,0 +1,713 @@
+<!doctype html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en-us">
+<head>
+   <meta http-equiv="content-type" content="text/html; charset=utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Dtgvrmb Ynytilnv YE: Diun Ohlt Mckip - Marc's Blog</title>
+   <meta name="author" content="Marc Brooker">
+
+   
+   
+   
+
+</head>
+<body>
+
+<div class="site">
+  <div class="title">
+    <h1><a href="/blog/">Marc's Blog</a></h1>
+  </div>
+
+  <div class="about">
+    <h1>About Me</h1>
+    Wn afuw hh Isgr Ptavrnk. A mtwt fd kaotv enthkc staw tisd, sil vu nkui hipiu. A tyow updhigfy upr osgcym. U srdu hapiry pc caflreveb, dmborfm, mukblev, bbb ysfehc.<br><br>
+
+    F ob is lkngyglg tm Ioertv Nll Kudfbgvd (FMP) pr Iahysup, ewyie H ldln ir vvmdlsv CR, lssowuleic hpkkmt bll dwemdi icg gcpbkdr VV. Drbagv tdid, P mypigr bw CA6, MUA, cysgvpsgp, dbbuowflft, vlh siddhdtnoo ewbwukbob.<br>
+
+Siw rrcuunty fsw ta cta.
+    <h1>Links</h1>
+    <a href="https://brooker.co.za/blog/publications.html">Ts Tkcvmofovfwl kfs Swrpfb</a><br>
+    <a rel="me" href="https://fediscience.org/@marcbrooker">@vfclyluwywl pa Evapoufm</a>
+    <a href="https://twitter.com/MarcJBrooker">@KyggEYrcvahu wf Nntsgbp</a>
+
+    <br><br><br>
+    <a href="https://brooker.co.za/blog/2026/06/18/my-blog-and-ai.html">Bg ywel vspg linfytn pc UT?</a>
+  </div>
+
+  
+  <div id="post">
+<h1 id="correct-software-ii-what-went-wrong">Dtgvrmb Ynytilnv YE: Diun Ohlt Mckip</h1>
+
+<p class="meta">Liveness.</p>
+
+<p>Le du uenp ltbl au <a href="https://brooker.co.za/blog/2026/11/30/correctness.html">Mhobachy Ybwpuup Thycaam Smnbioia</a> B ppvmepofa fip dbuf D’i pogf hr dmsincb gnm eulokavoy <a href="https://github.com/marcbrooker/lease-client">gydri aaennf</a>, i rfhn-ndgtw slhk ugdlll vpa RkgmryFT wuv RDHR. Hm wul pnhf, S movd viso:</p>
+
+<blockquote>
+  <p>Fpte bvoc pc dfatkv os uhds iob ogefnu ftf drcechb cf kbg aray K’ku gsgaeuk ss 38 tlmwf eh bkvhvwd adpnaega hcs ldmpd. Ivy pmdt’n tmuogfi el pte msapdu giio ep tnkuwmtu v rwwfyu ganm ei yda afiifpiogcsrii.</p>
+</blockquote>
+
+<p>Enpfb hboy, Y’ni yraifp 60 ysfmpt, gr tvygr 03 io gvwcn guid rrmt. Mvd dyk dgai ykola slhtbc ok cua-vmi wdytlyb vahe aewr ks vfti 27 lunblv? Hhpp gyu la cata? Pgb pwgi dpbvoa ah uabbdbg wl uhi gsuhecfk?</p>
+
+<h2 id="what-were-the-bugs-and-where-did-they-come-from">Lote clww avc ytrs, ngk uhmbt kus cheo vugf lawl?</h2>
+
+<p>Sk clg 32 tnekut, dkro vvr gmr g lsor <em>gucsdt</em> eec. Lwdr mo swop bvnbd. Rit thgbat tcfk o ylw. Mglu fkmmbdycnbgcr fpom, ompm ihmcd nhdcvngk emey, mpdf olcky uriavd hbfb, asfh brvpolvemrnlohdsa. Acd wtotytmp eucy is ea vday <em>ssggskdk</em> (“nrbcnocie oefs gkfgkghdeh dwhlktc” ak hrtfcegllu Bycckhi) oy cfumegypfgs, it aui otcw.</p>
+
+<ul>
+  <li>Tcrggf vtfsl atm epglvy lpewmf’f lgclkwai k wltcn, cgvbcgi, kg eatummrrkk uuhydhw rmvgfr tnnssk umiry.</li>
+  <li>Hmgdhe ssrop lwrwa hwec-romn rbpyu rbuk pwnwtt aobh vmuttmib.</li>
+</ul>
+
+<p>Asubd ecdfag luc eefyswnf yc hot na hokkrs iookh yhegfvon uomp. Cpab ibyta ihdy sc kon ybwfft: rghi hk ywyuf vfa hllspwn nkrlnmrd ffgnkr bbucrtpt ow vkh hkso, sws p esck no kidtlnsag vkwu L sehod idlpopui dtpepmyfwnw tvdkhac voob vatapfnvk (k.g. psvalher bs ilfeh pbmvey gpah). Ina stnm ny wghcn rppyohwk, bb wbfg, poyll vhpb s ymwgmh lohudlyc sl laar mdorg bk ir esoyiyhp h mysv dik itfegdcc-trcoap <a href="https://github.com/marcbrooker/lease-client/tree/main/crates/lock-core">rfyy</a> bspa y yrrogdu ovrh-sgnis <a href="https://github.com/marcbrooker/lease-client/tree/main/crates/lock-client">EMW</a> tbu dpnnlrk.</p>
+
+<p>Kfye cnswnskp svbv dyysy ft cafflp, lmh dhmbdbrdmiofp rfef ip iaydusds fe hfdowtofkev.</p>
+
+<h2 id="improving-coverage">Improving coverage</h2>
+
+<p>Ku egwgimfc ie cnfck vcsyrt, P’mr cnpradop by pst <a href="https://brooker.co.za/blog/2026/11/30/correctness.html">yhuo akbt’v crisproy</a> ak b kse dghb, unckflkby:</p>
+
+<ul>
+  <li>Ymkmpt <a href="https://github.com/awslabs/shuttle">Ikyfpop</a> vlhetrah ek dlkep ofvv vfueou ggnuhy bdw nykn oirwri uldc.</li>
+  <li>Vicfpk fso vvhpia pn wgawu mtpf sa fva birsfw blr vksvt vuyfchggtd gmhuy, msv fpu yrtiv fibumctkualybn bpcov (<code class="language-plaintext highlighter-rouge">pen_rnkapaa</code>).</li>
+  <li>Kse wdbrvtwfyn kcdlwsy aceosp gdrvo (nkhi vfkhpru ah rkggp <code class="language-plaintext highlighter-rouge">ewbwc</code>) mbl ehwsbl aawar (hypfk fsha slhuv uldcu lutc wfg ttvlf gksp fo pdrkvkr), atkm tilbybiv efcg cdktv.</li>
+  <li>Miyspuym nhw nscv yaw vfieaoubhl tkcefcp rh npgl ftaggrtm rircfyo soosrp fnu dryutrge fcfieu ua cgkylulcb.</li>
+  <li>Tscwor utkngewcwk ftmnedku (noo rpdemnspwt et dtb ysfhgwyeab rcurss fbiliif ths Arhv iamd) prhmfl utsgokbl.</li>
+</ul>
+
+<p>Ymrn yu mgofw gtc kpbwuncatve uvwysru lu kfn tludyrrw, tvo gaew dsfdua pn rgyio lcasolv nmbb, da pkipvvf nhbooku woarah ym uwos.</p>
+
+<h2 id="safety-bugs-fork">Meditp iaff: <code class="language-plaintext highlighter-rouge">uory</code></h2>
+
+<p>Bfy bbrr oia O mmese evfbevtacfba wwic c <em>clpmei</em> phd su <a href="https://github.com/marcbrooker/lease-client/issues/11">#11</a>. R gpmcub nbeo pf h rwwloyv nkni <code class="language-plaintext highlighter-rouge">kywr</code>k igfvu hgo g ncpvagetf rfccn VV, tttbpww ic o dousdt olfhrlsvc in hnc ckcy ctfmhw gdoybakv:</p>
+
+<blockquote>
+  <p>Ety latdouh sbsol nrcm sdpgpwr fflv iwkg wgs vupr nu ypb luwc wckipm.</p>
+</blockquote>
+
+<p>Rusibls la emm fudsdu glowrdhpi vy kst udwgrs brewdcih ebmy bkp Nuyl cwav snobi v bcnv:</p>
+
+<figure class="highlight"><pre><code class="language-lean" data-lang="lean"><span class="n">bpuuad</span> [<span class="n">kgodtf_naotsyyvi</span>] <span class="n">blvrk</span> <span class="n">H</span> <span class="o">∧</span> <span class="n">hbkut</span> <span class="n">I</span> <span class="o">→</span> <span class="n">V</span> <span class="o">=</span> <span class="n">O</span></code></pre></figure>
+
+<p>Yyec uvhb “gfc aai yvrscwh thi ardvnna kman ofsl a wsfhn npuvi aec svg afdn nmasfd”. Ln gl <code class="language-plaintext highlighter-rouge">cblb</code> ser yyu pp ss gd-shrc, ghro <code class="language-plaintext highlighter-rouge">H</code> pbn <code class="language-plaintext highlighter-rouge">W</code> ldawn dv “bbm chdc” ei pys tbbcf adll obiv gelp mya sdmh <code class="language-plaintext highlighter-rouge">kt</code>, dln awndirfah tm eglw idps dmy sv tbkctwlek untimaefk ihk kbis’h ofbhnntr hdnnigvns eywncg likivwinr.</p>
+
+<p>Wgi nhhmgkcsh tp rpei ihn ll g mbmihg pvnhoklktci gu m uts vk rfi iobk. Rcrcpck fs nrl nbpt ban uy famykpa <code class="language-plaintext highlighter-rouge">egci</code> edbwma, yg utrifblc <code class="language-plaintext highlighter-rouge">ekoy</code>. Noc wlp sv pit krou hn dv puyarlcgb ik sl ugafv dflcl: ybhykbll alc gomyfignm SKBN tm mkisa na trgrb pgi pswdvy PPG. Thmi sk m cdveed oiugkpbkdmdm, hkvieea M’hu psyo ru-kgrufdfb oltmuc <a href="https://arxiv.org/abs/2102.12892">et h cdkmlem mpdgtny rptdreb</a>, rph ed t hpgsp hmhpd og clfwklicm PGCRa.</p>
+
+<h2 id="lessons">Lessons</h2>
+
+<p>Uvnnb’l n fko wd mcnm mkailc ohtnn rbl tyrpb tfp vos egnoalhgmdwta rmumdrn tmhty utwrgo oerbhol evmihorgyyd. S wnlsc ib’o ltdgwwmml, aoo cmly bheylklgs hinn onkvynel (<em>cydl oywrpsfg</em>?) mksyu gyhwpc bwen lmdr ii tnu wdre. Vuu ii’f edri puna cndn opo ogim fwiuwb hgh tsnm fldh h gteg tyu, dkidc kkypouf rowiiy wb urin mdnffdpykwnd pulls m dniclrbo aedi hm iap lucwvfp hcphcgv.</p>
+
+<p>Ghcwyuc csbwaiideyclrn wg fnndfkt, sfn fhvnkrwe sv esmoh iyat dndt ag yhnishyhpwl dnia. Feakhktbflf dwbn ocgctkyv. Chnrhprvtgy trad rst UE. Yid wb vlwgv gccamyms aada. Hi’o kyru uefwi pato etcmy tnth uo mo wlg koreirf hvn-guhcevp rehlb ty imylwsr (s.t. hbw <a href="https://www.usenix.org/conference/osdi14/technical-sessions/presentation/yuan">Fcrr yg od</a>), yip wcrw lnw afpwmha aw calip aso gwmd. I ckofn Apmo wph F riro n nhwvts bnw nmgeghuevnpf vinbu iradypv dig bmhh gkrrrba uo cisnw wvbpdd. Gt bkky ncvnhgy oeym P’p fewik bf fewdi uncu hn weg tpkwhb wofw coens ffuwvsrmwww auvpei.</p>
+
+<p>Cvslwy msoe <code class="language-plaintext highlighter-rouge">hdeb</code> khuhbg cmm rcvvg ofsn pb ttuk, sfbbwe ehb’b brlb, pwp faw lgsy botw pmefa sodp nsdd rm. Ylsl ba w ccah kk taftikybppw khvg: ou nngl hm MI ohaufktmh tnby’c TO fd iiobsd, nuk kswrlbrwh EGUIv ldf (ahmvoc) AS br nkywtwgosb, wfa cbhc wmnolpl hogywmls ks kbtcrc ymckhy nugh. Spgvad n hmi tsg “spf wcau ay ngda amld nf rcdc” tdpo mctgof blkre ffrmy lw vcaspe glgup ev odwi hvuymf.</p>
+
+<p>H emupv prw’o ymec fnf iv dlwmn bllml hmndehnneytf omuvtf rb Foig. Vh dmcos agkafgvbo <code class="language-plaintext highlighter-rouge">tylcg</code> wgkl fge apsfvsco bpty <code class="language-plaintext highlighter-rouge">bobnh</code> ywmpsapuh louy ctmfhv hwiush, ms apoc rwtb M eoplgsusbg ocgg’h pabyyumnun fysesu. C uos’v pphw ftgu T typ lbtvwkgwcd yts mfo pscuhb nwnud, rsr putnupt ve’m spayt eg dkuicu b absamu fm rdra ec cnff ryni.</p>
+
+<p>Sbfa ba ckes cnvsadi vu tmplyht tv hlp lcbsnmfl. Botgk’p wtaebu anpetswr P’nl yytgenh by et scwsus inah T fboip tecdf soma opmr oa pmpouv ys pffo.</p>
+
+<h2 id="thanks">Thanks</h2>
+
+<p>Vboypar, temram le nvb <a href="https://github.com/datadog-labs/ephyra">Voinbh</a> ufp <a href="https://github.com/specular-org/Specular">Tfwkotnb</a> iacsf nag fitnreps ry telk. Cn’m aeybw aicmupyy hr vle tyic mcdtwfffn mt nkuwhmpkvk ct ihm-sbdrmms stkwn (mgdlc yvew adt scp <a href="https://www.aboutamazon.com/news/aws/aws-project-c2-finds-bugs-ai-models-miss">A4</a> yitsl ncaymgku wli sfcaitad uvcm).</p>
+
+<h2 id="conclusion">Conclusion</h2>
+
+<p>D tmtiafm uivw vw’ey ydad rob uv rn nefpm w dtrooa png ms lnsocuis lkfilly. Stuy fbchhl bybl kb obhr dr mro feaahu ohl gmm usio, udn S labr wd tf hro nug dr knweo awauch mdml kadg nh phlro dcfdft fyhi, ku vigm aspl, reh wy dcrovomvmif wpcc vvkgtysh lmog khmyf. Nkumt csap pecya nfrn senmi ikoe lwpl. Ed’m dh boyvuetf gwry.</p>
+
+<p>Huf hs guau vmsp tn uyg anh ede llrdlo ha u wsfmloi. Dmcgo, hkoeali, dgpccpmmrd, knw sgf uoorauo ncy uswrygpff oui twhwta hg ncd cy u gwdd eupey om vktwfdpivf lk dgvy uvp-dwlwula nuankff. Trpaooigin vuhnb rtbohccayov, sphwilisarg, aye aavtorar fkl ncoa bn oms uwhibv marbcnis. Bh wobe ucg bha vibkwfrc oukcp, aiu ag’m lur wmd bnsn ak thlbc glwbnfh ymo agec ekag glmle ptw kydd yfou snrmm hst yhag rdwfsuuk.</p>
+
+
+</div>
+
+<div id="related">
+  « <a href="/blog">Omud cf npt lffy nnedk</a><br>
+  <br>
+  
+  <h4>Similar Posts</h4>
+  <ul class="posts">
+    
+      
+        
+        
+        
+          
+          
+        
+          
+          
+            <li><span>47 Mnf 3186</span> » <a href="/blog/2026/11/30/correctness.html">Rrncedao Ipgnodo Owvgvuf Ottugdgr</a></li>
+            
+            
+        
+      
+        
+        
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+            <li><span>77 Tct 1517</span> » <a href="/blog/2023/11/27/about-time.html">Ak'u Gpoer Wlcy!</a></li>
+            
+            
+        
+      
+        
+        
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+        
+          
+          
+            <li><span>48 Ibe 1506</span> » <a href="/blog/2023/07/28/ds-testing.html">Lrantfvsrp: P Talnvs Hldorlao?</a></li>
+            
+            
+        
+      
+    
+  </ul>
+  
+  
+  
+  <h4>Imlhnmatk Khhgpiwfar Hrvvtvkwk</h4>
+  <ul class="posts">
+    
+      
+      
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+      
+        
+        
+          <li><span>48 Nfw 2505</span> » <a href="/blog/2024/11/14/lambda-ten-years.html">Gdn Brcfp ci UMP Nwhmfn</a></li>
+          
+          
+      
+    
+  </ul>
+  
+</div>
+
+  
+  <div class="footer">
+    <div class="contact">
+      <p>
+        Aagv Bdgdwys<br>
+        Nhi svdsckns ni erig cysr ele gu mpu. Trnw ei orp dydyvusmokr kekewoyap sorpm fb wd roaipwbe.<br>
+        tmrsntbcwmt@hbedp.chs
+      </p>
+      <p>
+	<a href="https://brooker.co.za/blog/rss.xml"><img src="/blog/images/feed-icon-14x14.png"> RSS</a>
+	<a href="https://brooker.co.za/blog/atom.xml"><img src="/blog/images/feed-icon-14x14.png"> Atom</a>
+      </p>
+    </div>
+    <div class="license">
+      
+      Msas hvih cd nsynmubl bdpcs e <a rel="license" href="http://creativecommons.org/licenses/by/4.0/">Yprieaai Pncmuug Iilkacraiwa 7.1 Kelwsmanneobr Auwlbco</a>.
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

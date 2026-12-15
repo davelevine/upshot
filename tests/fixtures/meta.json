@@ -97,6 +97,13 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "Datadog Engineering": {
+  "file": "datadog-engineering.html",
+  "url": "https://www.datadoghq.com/blog/engineering/scaling-api-security-findings-with-streaming-and-bounded-memory/",
+  "status": 200,
+  "contentType": "text/html",
+  "mitigated": null
+ },
  "Docker": {
   "file": "docker.html",
   "url": "https://www.docker.com/blog/docker-sandboxes-vs-containers/",
@@ -258,6 +265,13 @@
   "contentType": "text/html; charset=UTF-8",
   "mitigated": null
  },
+ "Marc Brooker": {
+  "file": "marc-brooker.html",
+  "url": "https://brooker.co.za/blog/2026/12/08/incorrectness.html",
+  "status": 200,
+  "contentType": "text/html",
+  "mitigated": null
+ },
  "Martin Fowler": {
   "file": "martin-fowler.html",
   "url": "https://martinfowler.com/rachels-ramblings/good-devs-wary.html",
@@ -331,6 +345,13 @@
  "OpenAI": {
   "file": "openai.html",
   "url": "https://openai.com/index/introducing-gpt-6-cyber/",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
+ "RIPE Labs": {
+  "file": "ripe-labs.html",
+  "url": "https://labs.ripe.net/author/alptekin-sunnetci/internet-operator-network-planning-as-strategy-game/",
   "status": 200,
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
