@@ -130,7 +130,7 @@ const hasWord = (text, w) => {
   return re.test(text);
 };
 const mutedBy = i => (mutedPubs.includes(i.publisher) ? i.publisher : mutedWords.find(w => hasWord(i.title, w)));
-// Why a story is left out, for search's label: its topic is off ("AI"), or it's muted; '' when it isn't.
+// Why a story is left out, for search's labels: its topic is off ("AI"), or it's muted; '' when it isn't.
 const veil = i => (off.has(cat(i.category)) ? CATS[cat(i.category)] : mutedBy(i) ? 'Muted' : '');
 // "Show them" at a list's end brings its hidden stories back into that list, until another list draws.
 let unveiledFor = null;
@@ -247,7 +247,7 @@ function stackSuggestions(q) {
   const asName = x => ({ ...x, type: x.kind, kind: 'name' });
   if (ql) {
     const rank = name => (name.toLowerCase().startsWith(ql) ? 2 : name.toLowerCase().includes(ql) ? 1 : 0);
-    const typed = q.trim().replace(/\s+/g, ' ').slice(0, 40), same = stackPool.find(x => x.name.toLowerCase() === typed.toLowerCase());
+    const typed = q.trim().replace(/\s+/g, ' ').slice(0, Stack.MAX_TERM), same = stackPool.find(x => x.name.toLowerCase() === typed.toLowerCase());
     const word = same?.name || typed, used = inUse(word);
     // Signals and names ranked together, a name first on a tie: "trend" is Trend Micro before Trending.
     const found = [...stackPool.filter(x => rank(x.name)).map(asName), ...free.filter(k => rank(S[k].name)).map(sig)];
@@ -3236,7 +3236,7 @@ function renderPalette() {
   $('palette-list').innerHTML = head + (pal.results.length ? pal.results.map((i, n) => { const c = cat(i.category); return `
     <li role="option" id="p-${n}" data-n="${n}" aria-selected="${n === 0}">
       ${iconHtml(i.publisher)}
-      <div><div class="p-title">${highlight(i.title, q)}</div><div class="p-meta">${esc(source(i))} · ${CATS[c]} · ${age(i)}</div>${searchLabel(i)}</div>
+      <div><div class="p-title">${highlight(i.title, q)}</div><div class="p-meta">${esc(source(i))} · ${CATS[c]} · ${age(i)}${veil(i) && ` · ${veil(i) === 'Muted' ? 'Muted' : 'Hidden'}`}</div>${searchLabel(i)}</div>
     </li>`; }).join('') : `<li class="palette-empty">No stories match “${esc(q)}”.</li>`);
   $('palette-q').setAttribute('aria-activedescendant', pal.results.length ? 'p-0' : '');
 }
