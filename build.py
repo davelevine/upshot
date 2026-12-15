@@ -36,7 +36,7 @@ AUDIO_URL = (os.environ.get("AUDIO_URL") or "").rstrip("/") or None  # Listen's 
 MODEL = os.environ.get("UPSHOT_MODEL", "claude-haiku-5-5")
 CLAUDE = os.environ.get("CLAUDE_BIN", "claude")  # Claude Code CLI
 CATEGORIES = ["ai", "security", "infrastructure", "engineering", "regulation", "other"]
-KEEP_DAYS = 90        # items and seen-URLs older than this are pruned
+KEEP_DAYS = 90        # items and seen-URLs older than this are pruned; stored articles and audio are deleted after 100 days, so keep it under that
 FRESH_DAYS = int(os.environ.get("FRESH_DAYS", 3))  # ignore feed entries published longer ago than this
 PER_FEED = int(os.environ.get("PER_FEED", 10))     # newest N entries per feed per run (caps huge feeds)
 # The one rule: a story is published if it clears its category's bar and isn't a repeat. The bars differ only to
@@ -45,7 +45,7 @@ MIN_RELEVANCE = {"ai": 7, "security": 8, "infrastructure": 6, "engineering": 6, 
 # Report on stories first published elsewhere: the original source wins ties and replaces their copy of a repeat.
 NEWS_SOURCES = {"Ars Technica", "BleepingComputer", "InfoQ", "SecurityWeek", "The Hacker News", "The Record"}
 DEDUPE_DAYS = 7       # new items are checked for repeats of the last N days' headlines
-DAILY_MAX = 20        # anomaly guard (a broken feed, a scoring bug), set above the busiest real day
+DAILY_MAX = 20        # anomaly guard (a broken feed, a scoring bug), set above the busiest real day; it also keeps the audio within R2's free 10 GB
 DEAD_AFTER_DAYS = 14  # a feed failing this long gets reported
 SILENT_AFTER_DAYS = 45  # a feed that loads but hasn't posted in this long gets reported
 BATCH = 20            # stories per repeat check
@@ -499,6 +499,7 @@ def find_repeats(batch, recent):
 
 
 WEEKLY_PICKS, WEEKLY_PER_CATEGORY = 5, 3  # a heavy week in one topic still leads, without crowding out the rest
+# The prompt asks for 12: spares, so the per-topic cap still leaves five.
 WEEKLY_PROMPT = """From this week's tech news, pick the 12 items a busy senior engineer most needs to know about, most
 important first. Prefer concrete releases, incidents and shifts over opinion. Avoid picking two items about the same story.
 For each give the item id and "why": what a reader should do or what the consequence is, in one sentence of at
@@ -847,7 +848,8 @@ RECHECK_DAYS = 30
 def rechecks(items):
     """The flagged flaws whose article may since say a fix is out: not marked patched, with an upshot, and published in the
     last RECHECK_DAYS. An upshot is written once and a stored article never fetched again, so without this a fix the
-    article adds later (Cacti, Rootways in 2026-12) never reaches the story. [] but in the RECHECK_HOUR build."""
+    article adds later (Cacti, Rootways in 2026-12) never reaches the story. Flaws with no CVE count too: later stories
+    pass on a fix by CVE, so this is the only way one of those learns of it. [] but in the RECHECK_HOUR build."""
     # ponytail: one build a day by the clock, no per-story state; a failed build at that hour skips a day.
     if now().hour != RECHECK_HOUR:
         return []
@@ -1272,6 +1274,7 @@ def main():
             i.pop("exploited", None)  # retracted by hand: not-exploited.txt
     print(f"Remedies read from upshots: {add_late_fixes(data['items'])}")  # flaws flagged after they were published
     print(f"CVE pages, NVD calls: {update_cves(data, kev, repeated, llm=llm, today=today)}")
+    # Last: an edition is written from the upshots and the CVEs' scores above.
     written = editions.update(data, now().astimezone(SITE_TZ), SITE / "weeks", llm,
                               lambda title, jpeg: llm_image(editions.JUDGE_PROMPT, f"Story: {title}", jpeg, editions.JUDGE_SCHEMA),
                               get, REMEDY, SITE_URL, (today - timedelta(days=KEEP_DAYS)).isoformat(), state)

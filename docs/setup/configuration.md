@@ -1,6 +1,6 @@
 # Configuration
 
-A fork runs fine on the defaults. This page is for changing them: how many stories get through, when the build runs, which feeds it reads, and the optional fonts and audio.
+A fork runs on the defaults. This page covers how to change them, and how to add the optional fonts and audio.
 
 ## Settings
 
@@ -25,21 +25,25 @@ Constants at the top of [`build.py`](../../build.py); the defaults are what the 
 
 ## Schedule
 
-GitHub's scheduler runs late and skips slots, so a cron trigger in [`wrangler.jsonc`](../../wrangler.jsonc) dispatches the Build workflow instead. GitHub's schedule stays as a fallback and skips an hour the Worker already started (the `gate` job in `build.yml`).
+GitHub's scheduler often runs late, so a cron trigger in the Worker starts the build on time. GitHub's own schedule stays as a fallback, and skips an hour the Worker already started.
 
-To turn it on in a fork:
+To turn the cron on in a fork:
 
-1. Create a fine-grained personal access token for the fork with **Actions: read and write**.
-2. Set `BUILD_REPO` in `wrangler.jsonc` to `<you>/upshot`.
-3. Store the token: `npx wrangler secret put GITHUB_DISPATCH_TOKEN`. In the dashboard, add it under **Settings → Variables and secrets** as a **Secret** for **Production** only; the cron never runs on a Preview.
+1. Create a fine-grained personal access token for the fork, with **Actions: read and write**.
+2. Set `BUILD_REPO` in [`wrangler.jsonc`](../../wrangler.jsonc) to `<you>/upshot`.
+3. Store the token with `npx wrangler secret put GITHUB_DISPATCH_TOKEN`.
+4. After the next cron time, check that a new Build run appears in the **Actions** tab. Without the token the cron does nothing, and reports no error.
 
-Without the secret the cron silently does nothing (Workers Logs still say `ok`). Check that `npx wrangler secret list` lists `GITHUB_DISPATCH_TOKEN` and that a `workflow_dispatch` run appears within seconds of the cron.
+To change how often the build runs, update each of these:
 
-To change the schedule, change the `cron` in `build.yml` and the cron in `wrangler.jsonc`, and `STALE_MINUTES` in [`site/app.js`](../../site/app.js), which marks a build as late.
+- The `cron` in both `build.yml` and `wrangler.jsonc`.
+- The 50-minute window in the `gate` job in `build.yml`, which stops the two schedules from building twice.
+- `STALE_MINUTES` in [`site/app.js`](../../site/app.js), which decides when the page calls its data old.
+- `MAX_MINUTES` in [`watch.yml`](../../.github/workflows/watch.yml), which decides when the Watch workflow fails.
 
 ## Protecting main
 
-A ruleset on `main` requires a pull request with passing `build` and `smoke` checks, and blocks force-pushes and deletion. The hourly build never pushes to `main`: it force-pushes only `refs/data/latest`, which the ruleset doesn't cover, with a deploy key. The deploy key is also the ruleset's only bypass. The ruleset is in [`main-ruleset.json`](main-ruleset.json).
+The ruleset in [`main-ruleset.json`](main-ruleset.json) requires a pull request with passing checks, and blocks force-pushes to `main`. A deploy key lets the build push its data; without one, it uses the workflow's own token.
 
 To set it up:
 
@@ -48,49 +52,65 @@ To set it up:
 3. Add the private key `upshot-data-push` as the secret `DATA_PUSH_KEY` in the `production` environment, then delete both files.
 4. Import `main-ruleset.json` under **Settings → Rules → Rulesets → New ruleset → Import a ruleset**.
 
-Without the secret, the build pushes the data ref with the workflow token.
-
 ## Feeds
 
-Each feed is one `<outline>` line in [`feeds.opml`](../../feeds.opml); its `text` is the publisher name shown on the site. Publishers without RSS come from community feeds or the Hacker News 300+ feed.
+Each feed is one `<outline>` line in [`feeds.opml`](../../feeds.opml). Its `text` is the publisher's name on the site.
 
-CI fails until a new feed has a test page proving the reader works on it:
+To add one:
 
-```bash
-node tests/fixtures/fetch.mjs "Publisher name"              # the name from feeds.opml
-UPDATE_EXPECTED=1 node --test tests/fixtures.test.js        # records what the reader makes of it
-```
+1. Add its line to `feeds.opml`.
+2. Save a test page, which proves the reader works on that publisher. The page's text is scrambled.
 
-The saved page's text is scrambled. Check the diff of `tests/fixtures/expected.json` and commit it with the page and `tests/fixtures/meta.json`.
+   ```bash
+   node tests/fixtures/fetch.mjs "Publisher name"
+   UPDATE_EXPECTED=1 node --test tests/fixtures.test.js
+   ```
 
-**Backfilling.** Builds look back three days. To pull in a new feed's older posts, or a new fork's history, run **Actions → Build → Run workflow** with `backfill_days` set to `30`; a backfill also reads up to 100 entries per feed instead of `PER_FEED`'s 10. Only unseen stories are scored, so it's safe to rerun. For the Weekly Upshot, set `edition_weeks` (say `8`) to write any missing editions that many weeks back, as far as the site's stories reach.
+3. Check the diff of `tests/fixtures/expected.json`, and commit it with the page and `meta.json`. CI fails for a feed without a test page.
 
-**Retracting a wrong flag.** Add the story's URL to [`not-exploited.txt`](../../not-exploited.txt), one per line. The next build drops its Exploited or Compromised flag and never sets it again. How flags are set is in [The pipeline](../architecture/pipeline.md).
+### Backfilling
+
+Builds look back three days. To pull in older posts, run **Actions → Build → Run workflow** with `backfill_days` set to `30`. To write missing Weekly Upshot editions, set `edition_weeks` to the number of weeks. Both are safe to repeat, since only new stories and missing editions are processed.
+
+### Wrong Exploited flags
+
+Add the story's address to [`not-exploited.txt`](../../not-exploited.txt), one per line. The next build removes its Exploited or Compromised label and never sets it again.
 
 ## Fonts
 
-Söhne, Domaine Text and Domaine Display are licensed, so a fork shows system fonts. Literata and Atkinson Hyperlegible Next are open, but are served from the same bucket so no font request leaves the site; without them, those two typefaces fall back to the system's.
+A fork shows system fonts. Söhne and Domaine need a license from Klim; Literata and Atkinson Hyperlegible Next are free. To add any of them:
 
-To use them, create a private R2 bucket named `upshot-fonts`, used for nothing else (the Worker's binding can write to all of it). Upload the `.woff2` files at the top level: `Sohne-Buch`, `Sohne-Kraftig`, `Sohne-Halbfett`, `Sohne-BuchKursiv`, `Sohne-HalbfettKursiv`, `Domaine-DisplayMedium`, `Domaine-TextRegular`, `Domaine-TextItalic`, `Domaine-TextBold` and `Domaine-TextBoldItalic`.
+1. Create a private R2 bucket named `upshot-fonts`, and keep nothing else in it: the Worker can write to the whole bucket.
+2. Name the files as below.
+3. Upload them:
 
-The open fonts are Google Fonts' latin and latin-ext subsets, each roman and italic, named `Literata-Roman-Latin`, `Literata-Roman-LatinExt`, `Literata-Italic-Latin`, `Literata-Italic-LatinExt`, and the same four for `AtkinsonNext`. Google picks files by browser, so ask as a current Chrome; the CSS lists each subset's file under a `/* latin */` or `/* latin-ext */` comment:
+   ```bash
+   for f in Sohne-*.woff2 Domaine-*.woff2 Literata-*.woff2 AtkinsonNext-*.woff2; do npx wrangler r2 object put "upshot-fonts/$f" --file "$f" --content-type font/woff2 --remote; done
+   ```
+
+| Typeface | File names, each ending in `.woff2` |
+| -------- | ----------------------------------- |
+| Söhne | `Sohne-Buch`, `Sohne-Kraftig`, `Sohne-Halbfett`, `Sohne-BuchKursiv`, `Sohne-HalbfettKursiv` |
+| Domaine | `Domaine-DisplayMedium`, `Domaine-TextRegular`, `Domaine-TextItalic`, `Domaine-TextBold`, `Domaine-TextBoldItalic` |
+| Literata | `Literata-Roman-Latin`, `Literata-Roman-LatinExt`, `Literata-Italic-Latin`, `Literata-Italic-LatinExt` |
+| Atkinson | `AtkinsonNext-Roman-Latin`, `AtkinsonNext-Roman-LatinExt`, `AtkinsonNext-Italic-Latin`, `AtkinsonNext-Italic-LatinExt` |
+
+**Never upload a changed font under an existing name.** Browsers keep each one for a year without checking. Give it a new name, and update `site/index.html`, `site/404.html` and `site/app.js`.
+
+### Downloading the free fonts
+
+Google Fonts lists the files in this stylesheet, under `/* latin */` and `/* latin-ext */` comments. It picks formats by browser, so the request has to look like a current Chrome:
 
 ```bash
 curl -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' \
   'https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400..700'
 ```
 
-Their `unicode-range` values are in `site/app.js` (`LATIN`, `LATIN_EXT`); a new download with different ranges needs them updated there.
-
-Browsers keep each font for a year without checking it again, so never upload a changed font over an existing name: give it a new one, and update its references in `site/index.html`, `site/404.html` and `site/app.js`.
-
-```bash
-for f in Sohne-*.woff2 Domaine-*.woff2 Literata-*.woff2 AtkinsonNext-*.woff2; do npx wrangler r2 object put "upshot-fonts/$f" --file "$f" --content-type font/woff2 --remote; done
-```
+If a file's `unicode-range` has changed, update `LATIN` and `LATIN_EXT` in `site/app.js`.
 
 ## CVE pages
 
-Constants at the top of [`cves.py`](../../cves.py), which builds a page for each CVE a story names ([The pipeline](../architecture/pipeline.md#cve-pages)). Every source it reads is free and needs no key.
+Constants at the top of [`cves.py`](../../cves.py), which builds the [CVE pages](../architecture/security.md#cve-pages):
 
 | Setting | Default | What it does |
 | ------- | ------- | ------------ |
@@ -104,7 +124,7 @@ Constants at the top of [`cves.py`](../../cves.py), which builds a page for each
 
 ## Audio
 
-Listen plays audio the Audio workflow makes ([The pipeline](../architecture/pipeline.md#audio)). A fork without it has no Listen button. To turn it on:
+[Audio](../architecture/pipeline.md#audio) is off in a fork until these steps are done, and the Listen button doesn't show:
 
 1. **Create the bucket.** In Cloudflare, **R2 → Create bucket**, named `upshot-audio` (the name is `BUCKET` in [`audio.py`](../../audio.py)).
 2. **Give it a domain.** In the bucket's **Settings → Custom Domains**, connect a subdomain of the site's zone, for example `audio.example.com`.
@@ -126,4 +146,4 @@ Constants at the top of `audio.py`:
 | `BUDGET_MIN` | 20 | Minutes into a run after which no story starts (env: `AUDIO_BUDGET_MIN`) |
 | `MAX_READING_MIN` | 20 | Longer stories get their headline and upshot only |
 | `VOICE` | `af_heart` | Kokoro's voice |
-| `VERSION` | 1 | The audio's format; a bump voices every story again, under new names |
+| `VERSION` | 1 | The audio's format; a bump voices every story again, and needs the same change to `AUDIO_VERSION` in `site/app.js` |

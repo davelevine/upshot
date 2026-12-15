@@ -1,6 +1,6 @@
 """Whole builds: build.main() over scripted feeds, a scripted model, CISA's catalog and the reader's extract step, checked
-against the rules in docs/architecture/pipeline.md. test_build.py proves each rule alone; this proves main() wires them
-together. It runs before every hourly build (.github/workflows/build.yml), so it stays offline and deterministic."""
+against the rules in docs/architecture/pipeline.md and security.md. test_build.py proves each rule alone; this proves main() wires them
+together. It runs on every PR (build.yml's smoke job), and stays offline and deterministic."""
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
