@@ -651,3 +651,12 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 - Update the docs only when a change affects how someone understands, runs or safely changes Upshot. Buttons, menus, motion and exact wording don't qualify; a reason the code can't show goes in a comment beside it.
 - Rewrite the paragraph a new fact belongs in, or cut something; never append to it.
 - Keep to the rules in `docs/development.md` (Writing docs). `tests/docs.test.js` fails on a block over 80 words or a broken link.
+
+## 2026-12-14 — Read a feed's posts before recommending or describing it
+
+**Mistake:** Asked which publications were missing, I called StepSecurity a clear add. The user pointed out that its blog mostly sells its platform. I then described Spotify Engineering as adding outage reports, which made no sense to the user and had to be corrected in the PR.
+
+**Rules:**
+- Before recommending a feed, read its recent posts and say how many would clear the bar and how many are pitches.
+- Describe a feed by what most of its posts are, not by one that stood out.
+- When adding a news outlet, add it to `NEWS_SOURCES` in `build.py` too, so the original source wins a tie.
