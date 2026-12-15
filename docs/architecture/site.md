@@ -42,7 +42,7 @@ Saved stories stay until the reader removes them, read or not. A save keeps its 
 
 ## Settings
 
-Settings gathers everything a reader can change: the theme and typeface, which topics show, muted words and publishers, reading behavior, sync and the RSS feeds.
+Settings gathers everything a reader can change: the theme and typeface, which topics show, muted words and publishers, reading behavior, sync and the RSS feeds. It also lists every source, with a link to its site.
 
 - **They filter the page, not the build.** Every topic is still scored, stored and included in the feeds.
 - **Search still finds hidden and muted stories.**

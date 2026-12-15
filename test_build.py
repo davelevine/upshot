@@ -50,6 +50,9 @@ def test_candidates_skip_links_with_nothing_to_read():
 def test_opml_parses():
     feeds = build.read_opml(build.ROOT / "feeds.opml")
     assert feeds and all(url.startswith("https://") for _, url in feeds)
+    sources = build.read_sources(build.ROOT / "feeds.opml")
+    assert [s["name"] for s in sources] == sorted((name for name, _ in feeds), key=str.lower)
+    assert [s["name"] for s in sources if not (s["url"] or "").startswith("https://")] == [], "a feed without its site's htmlUrl"
 
 
 def test_candidates_filters_and_caps():

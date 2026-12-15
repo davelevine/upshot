@@ -54,7 +54,7 @@ To set it up:
 
 ## Feeds
 
-Each feed is one `<outline>` line in [`feeds.opml`](../../feeds.opml). Its `text` is the publisher's name on the site.
+Each feed is one `<outline>` line in [`feeds.opml`](../../feeds.opml). Its `text` is the publisher's name on the site, and its `htmlUrl` is the page that **Settings → Sources** links to.
 
 To add one:
 

@@ -78,6 +78,12 @@ def read_opml(path):
     return [(o.get("text"), o.get("xmlUrl")) for o in ET.parse(path).iter("outline") if o.get("xmlUrl")]
 
 
+def read_sources(path):
+    """Every publisher's name and its site, by name, for the page's Settings › Sources."""
+    sources = [{"name": o.get("text"), "url": o.get("htmlUrl")} for o in ET.parse(path).iter("outline") if o.get("xmlUrl")]
+    return sorted(sources, key=lambda s: s["name"].lower())
+
+
 def normalize_url(url):
     """The URL less its fragment and tracking parameters, the host in lower case. "" for a link that can't be parsed
     (an unclosed IPv6 bracket), which is no story's URL, so every caller passes over it."""
@@ -1352,6 +1358,7 @@ def main():
     data["audio"] = AUDIO_URL
     data["icons"] = fetch_icons({i["publisher"] for i in data["items"]} | set(SITE_LINKS))
     data["iconArt"] = {s: art for s in data["icons"] if (art := icon_art(ICONS / f"{s}.png"))}
+    data["sources"] = read_sources(ROOT / "feeds.opml")
     data["publishers"] = sorted({name for name, _ in feeds if name})  # every feed's name, for the page's Settings › Muted publishers
     data_path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     for name, xml in feeds_for(data["items"], data.get("weekly")).items():
