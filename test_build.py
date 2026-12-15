@@ -349,6 +349,46 @@ def test_score_each_reports_failures_as_none(monkeypatch):
     assert build.score_each([{"url": "https://x.test/a", "title": "T", "publisher": "P", "excerpt": "E"}]) == {"https://x.test/a": None}
 
 
+def test_every_story_but_a_security_one_is_scored_again_from_its_article(monkeypatch):
+    def item(name):
+        return {"url": f"https://x.test/{name}", "title": name, "publisher": "P", "excerpt": "E"}
+    items = [item(n) for n in ("analysis", "flaw", "blocked", "fails", "unscored")]
+    first = {i["url"]: {"category": "security" if i["title"] == "flaw" else "ai", "relevance": 6} for i in items}
+    first["https://x.test/unscored"] = None
+    long = "word " * build.SCORE_CHARS
+    calls = fake_extract(monkeypatch, {"words": {}, "texts": {"https://x.test/analysis": long, "https://x.test/fails": long}})
+    def fake_classify(item, article):
+        assert article == long
+        if item["title"] == "fails":
+            raise RuntimeError("402")
+        return {"category": "ai", "relevance": 8}
+    monkeypatch.setattr(build, "classify", fake_classify)
+    out = build.score_articles(items, first, {"https://x.test/analysis": "<p>feed body</p>", "https://x.test/flaw": "<p>b</p>"})
+    assert out == first | {"https://x.test/analysis": {"category": "ai", "relevance": 8}}  # the rest keep their first score
+    [sent] = calls
+    assert sent["store"] is False  # most of these are never published
+    assert sent["textFor"] == ["https://x.test/analysis", "https://x.test/blocked", "https://x.test/fails"]
+    assert sent["feeds"] == {"https://x.test/analysis": "<p>feed body</p>"}
+
+
+def test_stories_keep_their_first_score_when_articles_cant_be_read(monkeypatch):
+    def broken(*a, **kw):
+        raise OSError("no node")
+    monkeypatch.setattr(build.subprocess, "run", broken)
+    first = {"https://x.test/a": {"category": "ai", "relevance": 6}}
+    assert build.score_articles([{"url": "https://x.test/a", "title": "T", "publisher": "P", "excerpt": "E"}], first, {}) == first
+
+
+def test_the_article_goes_to_the_model_cut_to_length(monkeypatch):
+    sent = []
+    monkeypatch.setattr(build, "llm", lambda system, user, schema: sent.append((system, json.loads(user)[0])) or [{}])
+    story = {"url": "u", "title": "T", "publisher": "P", "excerpt": "E"}
+    build.classify(story)
+    build.classify(story, "x" * 50000)
+    assert sent[0] == (build.CLASSIFY_PROMPT, {"id": 0, "title": "T", "publisher": "P", "excerpt": "E"})
+    assert sent[1][0] == build.ARTICLE_PROMPT and len(sent[1][1]["article"]) == build.SCORE_CHARS
+
+
 def fake_extract(monkeypatch, out, returncode=0):
     calls = []
     def run(cmd, input, **kw):

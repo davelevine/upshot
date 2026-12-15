@@ -586,15 +586,16 @@ export async function run({ items, feeds = {}, textFor = [], refetch = [] }, kv)
 
 async function main() {
   const input = JSON.parse(readFileSync(0, 'utf8'));
-  const kv = kvClient(process.env);
-  if (!kv) console.error('::warning::no KV credentials: the reader has nothing to serve');
+  const keep = input.store !== false;  // false: only the text is wanted, to score a story that may never be published
+  const kv = keep ? kvClient(process.env) : null;
+  if (keep && !kv) console.error('::warning::no KV credentials: the reader has nothing to serve');
   let out = { words: {} };
   try {
     const { words, texts, counts, stored, deferred, total } = await run(input, kv);
     out = { words, texts };
     const line = `**Reader:** ${stored} articles written${deferred ? `, ${deferred} left for the next build (write cap)` : ''}, ${total} already in KV, this run ${JSON.stringify(counts)}`;
-    console.error(line);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`);
+    if (keep) console.error(line);
+    if (keep && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`);
   } catch (e) {
     out.error = e.message;
   }

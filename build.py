@@ -66,6 +66,7 @@ FIX_TERMS = {  # what a quote must say for the model's claim about a fix to coun
 EXPLOIT_DENIED = re.compile(r"(\b(no|not|never|without)|n['’]t)\s+(\w+\s+){0,3}(exploit|attack|abus|in the wild)", re.I)
 EXPLOIT_TERMS = re.compile(r"exploit|zero[- ]?day|0[- ]?day|in the wild|attack|breach|compromis|hijack|abus|backdoor|malicious|"
                            r"emergency (patch|update|fix)|out[- ]of[- ]band", re.I)  # how reporters say it: "attackers chain", "hijacked"
+SCORE_CHARS = 12000    # of an article, for its second score: all of a typical one, the argument and evidence of a long one
 SCORE_WORKERS = 6     # parallel scoring calls (each is a CLI process)
 UA = "upshot/1.0 (+https://github.com/davelevine/upshot)"
 WORDS_PER_MINUTE = 230
@@ -315,6 +316,29 @@ For each item return:
 - fix_evidence: when fix isn't "unknown", the words from the title or excerpt that say so, copied exactly; else "".
 Return JSON: {{"items": [{{"id", "category", "relevance", "summary", "exploited", "kind", "evidence", "fix", "fix_evidence"}}, ...]}} covering every input id."""
 
+
+def article_prompt():
+    """CLASSIFY_PROMPT for a story read in full: it judges the article, and credits analysis for its evidence."""
+    prompt = CLASSIFY_PROMPT
+    for old, new in (
+        ("For each item return:", """An item's "article" is the start of the article itself, when it could be read. Judge the category and relevance, and write
+the summary, from it rather than from how the title or excerpt sells it. The evidence fields still quote only the
+title or excerpt.
+For each item return:"""),
+        ("a substantive research result;", """a substantive research result, or
+       independent analysis with original evidence (its own data, experiments or close technical reading) that changes
+       how a practitioner would understand or decide something. Judge its substance, not its author's fame;"""),
+        ("corporate PR (investments,", """explainers, opinion and advice with no new evidence, a vendor's recap of its own
+        talk or event, an article that leads to a pitch for its publisher's product, corporate PR (investments,"""),
+    ):
+        assert prompt.count(old) == 1, f"CLASSIFY_PROMPT no longer has {old!r}"
+        prompt = prompt.replace(old, new)
+    return prompt
+
+
+ARTICLE_PROMPT = article_prompt()
+
+
 # A separate call, so the recent headlines can't skew relevance: shown alongside scoring, the model
 # graded new items against the week's biggest stories and scored borderline ones a point low.
 REPEATS_PROMPT = """You check a batch of tech news items for repeats of stories already on a digest.
@@ -333,10 +357,13 @@ CLASSIFY_SCHEMA = obj(items={"type": "array", "items": obj(
 REPEATS_SCHEMA = obj(items={"type": "array", "items": obj(id=INT, duplicate_of={"anyOf": [STR, {"type": "null"}]})})
 
 
-def classify(item):
-    """The model's {category, relevance, summary, exploited, kind, evidence, fix, fix_evidence} for one story."""
-    payload = [{"id": 0, "title": item["title"], "publisher": item["publisher"], "excerpt": item["excerpt"]}]
-    return llm(CLASSIFY_PROMPT, json.dumps(payload), CLASSIFY_SCHEMA)[0]
+def classify(item, article=None):
+    """The model's {category, relevance, summary, exploited, kind, evidence, fix, fix_evidence} for one story, from its
+    title and excerpt, or from its `article` text too."""
+    payload = {"id": 0, "title": item["title"], "publisher": item["publisher"], "excerpt": item["excerpt"]}
+    if article:
+        return llm(ARTICLE_PROMPT, json.dumps([payload | {"article": article[:SCORE_CHARS]}]), CLASSIFY_SCHEMA)[0]
+    return llm(CLASSIFY_PROMPT, json.dumps([payload]), CLASSIFY_SCHEMA)[0]
 
 
 def score_each(items):
@@ -352,6 +379,37 @@ def score_each(items):
         return item["url"], None
     with ThreadPoolExecutor(SCORE_WORKERS) as ex:
         return dict(ex.map(one, items))
+
+
+def article_texts(items, articles):
+    """{url: text} of the stories' articles, read by extract.mjs and not stored: most of these are never published. {} if
+    it fails, so they keep the score from their excerpts."""
+    # ponytail: a published story's article is fetched again to store it; hand these over if builds get slow.
+    payload = {"items": [{k: i[k] for k in ("url", "publisher", "title")} for i in items], "store": False,
+               "feeds": {i["url"]: articles[i["url"]] for i in items if i["url"] in articles}, "textFor": [i["url"] for i in items]}
+    try:
+        r = subprocess.run(["node", str(ROOT / "extract.mjs")], input=json.dumps(payload), capture_output=True, text=True, timeout=600)
+        return json.loads(r.stdout).get("texts") or {}
+    except (OSError, subprocess.TimeoutExpired, ValueError) as e:
+        print(f"::warning::couldn't read articles to score: {e!r}")
+        return {}
+
+
+def score_articles(items, scores, articles):
+    """Scores every story but the security ones again, from its article: a title and excerpt say how a post is sold, not
+    what's in it, which hid good analysis. Security keeps its first score: news of a flaw is all in the excerpt, and read
+    in full, twice as much of it cleared the bar. A story whose article can't be read, or whose call fails, keeps its first
+    score too."""
+    todo = [i for i in items if (r := scores.get(i["url"])) and r["category"] != "security"]
+    texts = article_texts(todo, articles) if todo else {}
+    def one(item):
+        try:
+            return item["url"], classify(item, texts[item["url"]])
+        except Exception as e:
+            print(f"::warning::scoring the article failed for {item['url']}: {e}")
+            return item["url"], scores[item["url"]]
+    with ThreadPoolExecutor(SCORE_WORKERS) as ex:
+        return scores | dict(ex.map(one, [i for i in todo if texts.get(i["url"])]))
 
 
 def cves(text):
@@ -1224,7 +1282,8 @@ def main():
 
     week_ago = (today - timedelta(days=DEDUPE_DAYS)).isoformat()
     recent = [i["title"] for i in data["items"] if i["date"] >= week_ago]
-    scores = score_each(new)
+    articles = feed_articles(fetched)
+    scores = score_articles(new, score_each(new), articles)
     failed = sum(1 for r in scores.values() if r is None)
     kev = fetch_kev()
     passing = []
@@ -1266,7 +1325,7 @@ def main():
             print(f"::warning::weekly pick failed: {e}")
 
     texts, recheck = {}, rechecks(data["items"])
-    reader_error = add_reading_times(data["items"], feed_articles(fetched), texts, recheck)
+    reader_error = add_reading_times(data["items"], articles, texts, recheck)
     print(f"TL;DRs written: {add_tldrs(data['items'], texts, recheck=set(recheck))}")
     for i in data["items"]:  # the upshot is written from the whole article, so it names the CVEs an excerpt cuts off
         i["cves"] = own_cves(i)

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, imageSize, kvClient, leadCandidate, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
@@ -765,4 +766,13 @@ test('a CVE page link unfurls as the CVE, its name and its scores', () => {
 test('an edition is named by its headline and first bullet', () => {
   assert.deepEqual(weekText({ headline: 'Drupal core flaws under active exploitation', lead: 'Update Drupal now.' }),
     { title: 'Drupal core flaws under active exploitation \u00b7 The Weekly Upshot', description: 'Update Drupal now.' });
+});
+
+test('text wanted only for scoring is never stored', () => {
+  // With credentials set, anything but store: false would list the KV namespace and report the failure.
+  const out = execFileSync('node', [new URL('../extract.mjs', import.meta.url).pathname], {
+    input: JSON.stringify({ items: [], store: false }),
+    env: { PATH: process.env.PATH, CF_API_TOKEN: 'x', CF_ACCOUNT_ID: 'x', CF_KV_NAMESPACE_ID: 'x' },
+  });
+  assert.deepEqual(JSON.parse(out), { words: {}, texts: {} });
 });

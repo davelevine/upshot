@@ -49,6 +49,7 @@ class Sandbox:
         monkeypatch.setattr(build, "now", lambda: self.now)
         self.feeds = {}    # publisher -> [entries], or an exception to raise
         self.scores = {}   # title -> score(), or an exception
+        self.article_scores = {}  # the same, for the score from a story's article; left out, the first score again
         self.repeats = {}  # title -> the title it repeats (a headline on the site, or an earlier story in its batch)
         self.repeat_error = None
         self.weekly_error = None
@@ -79,10 +80,15 @@ class Sandbox:
 
     def llm(self, system, user, schema, whole=False, model=None):
         payload = json.loads(user)
-        if system == build.CLASSIFY_PROMPT:
+        if system in (build.CLASSIFY_PROMPT, build.ARTICLE_PROMPT):
             assert len(payload) == 1, "each story is scored alone"
-            self.scored.append(payload[0]["title"])
-            got = self.scores[payload[0]["title"]]
+            title = payload[0]["title"]
+            if system == build.ARTICLE_PROMPT:
+                assert payload[0]["article"], "the article goes with its prompt"
+                got = self.article_scores.get(title, self.scores[title])
+            else:
+                self.scored.append(title)
+                got = self.scores[title]
             if isinstance(got, Exception):
                 raise got
             return [got | {"id": 0}]
@@ -382,3 +388,13 @@ def test_a_failed_essentials_pick_keeps_last_weeks(box):
     data, _ = box.run()
     check_contract(data)
     assert data["weekly"] == old
+
+
+def test_analysis_is_published_on_its_articles_score(box):
+    """A post that sounds routine clears the bar on what its article says, and one that only sounds notable doesn't."""
+    box.feeds = {"Blog": [entry("https://blog.test/measured", "What we measured"), entry("https://blog.test/future", "The future of everything")]}
+    box.scores = {"What we measured": score("ai", 5), "The future of everything": score("ai", 8)}
+    box.article_scores = {"What we measured": score("ai", 8), "The future of everything": score("ai", 4)}
+    box.extract["texts"] = {"https://blog.test/measured": "Our data.", "https://blog.test/future": "Buy our product."}
+    data, _ = box.run()
+    assert [i["title"] for i in data["items"]] == ["What we measured"]
