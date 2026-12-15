@@ -110,6 +110,11 @@ def test_og_image_is_a_preview_card_with_or_without_picks():
     assert a == b  # the same inputs draw the same card, so an unchanged day commits nothing
 
 
+def test_icons_are_found_in_pages_that_leave_out_quotes():
+    page = "<link rel=icon type=image/png sizes=32x32 href=/icons/32.png><link rel=apple-touch-icon-180x180 href=/icons/180.png>"
+    assert build.icon_candidates(page, "https://x.test/")[:2] == ["https://x.test/icons/180.png", "https://x.test/icons/32.png"]
+
+
 def test_icon_candidates_prefer_big_touch_icons_and_skip_svg():
     page = """<link rel="icon" href="/favicon-16.png" sizes="16x16"><link rel="icon" type="image/svg+xml" href="/icon.svg">
     <link rel="mask-icon" href="/mask.png"><link rel="apple-touch-icon" href="/touch.png"><link rel="icon" href="/big.png" sizes="96x96">"""

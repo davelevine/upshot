@@ -701,18 +701,24 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def attr(tag, name):
+    """A tag's attribute, unescaped, or "". HTML lets a value go without quotes, as minified pages (kubernetes.io) do."""
+    m = re.search(rf"""\s{name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""", tag, re.I)
+    return html.unescape(next(filter(None, m.groups()), "")) if m else ""
+
+
 def link_tags(page_html):
     """Each <link> tag in a page that has an href, with the href unescaped."""
     for tag in re.findall(r"<link\b[^>]*>", page_html, re.I):
-        if href := re.search(r'href=["\']([^"\']+)', tag, re.I):
-            yield tag, html.unescape(href[1])
+        if href := attr(tag, "href"):
+            yield tag, href
 
 
 def icon_candidates(page_html, base):
     """Icon URLs to try for a site, best first: apple-touch-icon, then the largest declared icon, then the usual paths."""
     found = []
     for tag, href in link_tags(page_html):
-        rel = (re.search(r'rel=["\']([^"\']+)', tag, re.I) or [None, ""])[1].lower()
+        rel = attr(tag, "rel").lower()
         if "icon" not in rel or "mask" in rel or href.lower().split("?")[0].endswith(".svg"):
             continue
         size = max((int(n) for n in re.findall(r"(\d+)x\d+", tag)), default=180 if "apple" in rel else 16)
