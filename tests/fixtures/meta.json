@@ -97,6 +97,13 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "Datadog Engineering": {
+  "file": "datadog-engineering.html",
+  "url": "https://www.datadoghq.com/blog/engineering/scaling-api-security-findings-with-streaming-and-bounded-memory/",
+  "status": 200,
+  "contentType": "text/html",
+  "mitigated": null
+ },
  "Docker": {
   "file": "docker.html",
   "url": "https://www.docker.com/blog/docker-sandboxes-vs-containers/",
@@ -107,6 +114,13 @@
  "DoublePulsar": {
   "file": "doublepulsar.html",
   "url": "https://doublepulsar.com/anthropic-hacked-to-deliver-remote-access-trojan-to-claude-developer-laptops-worldwide-1148a92baae2?gi=09d4f1bc0ec9&source=rss----8343faddf0ec---4",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
+ "DuckDB": {
+  "file": "duckdb.html",
+  "url": "https://duckdb.org/2026/12/09/jooq-duckdb-dynamic-analytical-queries",
   "status": 200,
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
@@ -258,6 +272,13 @@
   "contentType": "text/html; charset=UTF-8",
   "mitigated": null
  },
+ "Marc Brooker": {
+  "file": "marc-brooker.html",
+  "url": "https://brooker.co.za/blog/2026/12/08/incorrectness.html",
+  "status": 200,
+  "contentType": "text/html",
+  "mitigated": null
+ },
  "Martin Fowler": {
   "file": "martin-fowler.html",
   "url": "https://martinfowler.com/rachels-ramblings/good-devs-wary.html",
@@ -335,6 +356,13 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "RIPE Labs": {
+  "file": "ripe-labs.html",
+  "url": "https://labs.ripe.net/author/alptekin-sunnetci/internet-operator-network-planning-as-strategy-game/",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
  "Railway": {
   "file": "railway.html",
   "url": "https://blog.railway.com/p/managed-postgres",
@@ -391,6 +419,20 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "Spotify Engineering": {
+  "file": "spotify-engineering.html",
+  "url": "https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
+ "StateScoop": {
+  "file": "statescoop.html",
+  "url": "https://statescoop.com/social-security-disables-connections-with-state-unemployment-insurance-systems-following-slew-of-cyberattacks/",
+  "status": 200,
+  "contentType": "text/html; charset=UTF-8",
+  "mitigated": null
+ },
  "Tailscale": {
   "file": "tailscale.html",
   "url": "https://tailscale.com/blog/100x-more-programmers",
@@ -440,6 +482,13 @@
   "contentType": "text/html; charset=utf-8",
   "mitigated": null
  },
+ "Understanding AI": {
+  "file": "understanding-ai.html",
+  "url": "https://www.understandingai.org/p/the-ai-encryption-scare-explained",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
  "Unit 42": {
   "file": "unit-42.html",
   "url": "https://unit42.paloaltonetworks.com/active-exploitation-of-pan-os-cve-2026-0257/",
@@ -478,6 +527,13 @@
  "noyb": {
   "file": "noyb.html",
   "url": "https://noyb.eu/en/noyb-win-french-electronics-retailer-fnac-darty-fined-eu7-million",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "mitigated": null
+ },
+ "vLLM": {
+  "file": "vllm.html",
+  "url": "https://vllm.ai/blog/2026-12-14-atlas-950-superpod-deepseek-v41-flash",
   "status": 200,
   "contentType": "text/html; charset=utf-8",
   "mitigated": null

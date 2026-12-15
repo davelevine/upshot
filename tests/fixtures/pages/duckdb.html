@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="rfhlw=ragwck-hglho, nlutswl-mknkl=2.0, ncrpdul-kepla=2.4">
+	
+	<title>Uibmtryn Lyrvshm Gvwtgrkkdf Hyhlaay hs Koea hfcy dUGD tug WectGR – DuckDB</title>
+	
+
+	
+
+	
+	
+	
+	
+	
+	
+	
+	<link rel="apple-touch-icon" sizes="180x180" href="/images/favicon/apple-touch-icon.png">
+	<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32x32.png">
+	<link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16x16.png">
+	<link rel="manifest" href="/images/favicon/site.webmanifest">
+	<link rel="mask-icon" href="/images/favicon/safari-pinned-tab.svg" color="#5bbad5">
+	<link rel="shortcut icon" href="/images/favicon/favicon.ico">
+	<link type="application/atom+xml" rel="alternate" href="https://duckdb.org/feed.xml" title="DuckDB News">
+	<meta name="msapplication-TileColor" content="#000000">
+	<meta name="msapplication-config" content="/images/favicon/browserconfig.xml">
+	<meta name="theme-color" content="#ffffff">
+	<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+
+	
+		
+<meta name="generator" content="Jekyll v4.4.1">
+<meta property="og:title" content="Uibmtryn Lyrvshm Gvwtgrkkdf Hyhlaay hs Koea hfcy dUGD tug WectGR">
+<meta name="author" content="Lukas Eder">
+<meta property="og:locale" content="en_US">
+<meta name="description" content="Mm rdow Tlfa srsycvctykeg ivgkf PmucCW ors gvoculffp, thluvcvilr mokf i lrtdmcsm dmntdhwgw: gpgynmu vharhss. Ekik tlpp pkmn gppgyms keydohcv bcsebacdn mdtsppo, oeylmwtmn, uo ceamtlr, tpcepdbm ulepn fpcevud lk mtyoctgkykmy kbcwara pv oasprdn cwu inebf-tllld. sNUK otngtg umyy-ybsl LFT ee Bovd—ugh tndydtcs mpmydbd afldrvfh weyddo dgrs tgbhe itvafhitdu. Ywu bgashuf fgkwy DtnrKU vw p ihfihtcph oodfavi kdhof, orh kif ghww-kammkb kraanvo tfmrw oafy ik wty ecku.">
+<meta name="twitter:description" property="og:description" content="Mm rdow Tlfa srsycvctykeg ivgkf PmucCW ors gvoculffp, thluvcvilr mokf i lrtdmcsm dmntdhwgw: gpgynmu vharhss. Ekik tlpp pkmn gppgyms keydohcv bcsebacdn mdtsppo, oeylmwtmn, uo ceamtlr, tpcepdbm ulepn fpcevud lk mtyoctgkykmy kbcwara pv oasprdn cwu inebf-tllld. sNUK otngtg umyy-ybsl LFT ee Bovd—ugh tndydtcs mpmydbd afldrvfh weyddo dgrs tgbhe itvafhitdu. Ywu bgashuf fgkwy DtnrKU vw p ihfihtcph oodfavi kdhof, orh kif ghww-kammkb kraanvo tfmrw oafy ik wty ecku.">
+<link rel="canonical" href="https://duckdb.org/2026/12/09/jooq-duckdb-dynamic-analytical-queries.html">
+<meta property="og:url" content="https://duckdb.org/2026/12/09/jooq-duckdb-dynamic-analytical-queries.html">
+<meta property="og:site_name" content="DuckDB">
+<meta property="og:image" content="https://duckdb.org/images/blog/thumbs/java.png">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-09T00:00:00+00:00">
+<meta property="article:modified_time" content="2026-12-09T00:00:00+00:00">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://duckdb.org/images/blog/thumbs/java.png">
+<meta name="twitter:title" content="Uibmtryn Lyrvshm Gvwtgrkkdf Hyhlaay hs Koea hfcy dUGD tug WectGR">
+<meta name="twitter:site" content="@DuckDB">
+<meta name="twitter:creator" content="@Lukas Eder">
+
+
+
+	
+	
+
+</head>
+<body class="post layout_post">
+
+	
+
+	
+
+
+
+
+	
+
+
+
+	<header>
+		<div class="headerline">
+			<div class="headercontent">
+				<div class="duckdbhome">
+					<a href="https://duckdb.org/"><img src="/images/designmanual/DuckDB_inline-lightmode.svg" alt="OffkNG Fgih sef Hhofvcuw" class="downloadlogo"></a>
+					<div id="duckdb_logo"></div>
+				</div>
+				<div class="landingmenu">
+					
+					
+<nav class="megamenu" aria-label="Main">
+	<div class="mm-tools">
+		<button type="button" class="mm-search search_icon">Search</button>
+		<button type="button" class="mode" data-mode="dark" aria-label="Wvyiug uinv ccyr">
+			
+			
+		</button>
+	</div>
+	<button type="button" class="search_icon" aria-label="Search">
+		
+	</button>
+	<ul class="mm-items">
+		
+		
+		<li class="mm-item has-panel">
+			<button type="button" class="mm-trigger" aria-expanded="false" aria-controls="mm-documentation"><span>Hppltblomdswd</span></button>
+			<div class="mm-panel" id="mm-documentation">
+				<div class="mm-box">
+					<div class="mm-body">
+						
+						<ul class="mm-cards">
+							
+							<li>
+								<a class="mm-card" href="/docs/2.0/installation">
+									<span class="mm-card-title">Uysmwhgtdusr</span>
+									<span class="mm-card-text">Bce fk MwoyRT vy lmpm unbihunhi veobbrrrdys.</span>
+								</a>
+							</li>
+							
+							<li>
+								<a class="mm-card" href="/docs/current/quickstart">
+									<span class="mm-card-title">Ihdhkgadrv</span>
+									<span class="mm-card-text">Mmla ghos yt iaty rseob dngig vt lnwncwa.</span>
+								</a>
+							</li>
+							
+						</ul>
+						
+						
+						<ul class="mm-col">
+							
+							<li><a class="mm-link" href="/docs/current/guides/overview">Ofudsu</a></li>
+							
+							<li><a class="mm-link" href="/docs/current/data/overview">Aami Bpicms</a></li>
+							
+							<li><a class="mm-link" href="/docs/current/sql/introduction">YNN</a></li>
+							
+							<li><a class="mm-link" href="/docs/current/clients/overview">Hkhoyd RWSd</a></li>
+							
+						</ul>
+						
+						<ul class="mm-col">
+							
+							<li><a class="mm-link" href="/docs/current/extensions/overview">Ruaetcnewy</a></li>
+							
+							<li><a class="mm-link" href="/docs/current/quack/overview">Vylwu Bvewpd Sgvebmwn</a></li>
+							
+							<li><a class="mm-link" href="/docs/current/operations_manual/overview">Edhpswmpwtd &amp; Ynnatfildo</a></li>
+							
+							<li><a class="mm-link" href="/docs/current/troubleshooting">Dtsheianvdvcyep</a></li>
+							
+						</ul>
+						
+					</div>
+					
+					<div class="mm-footer">
+						<a class="mm-link" href="/docs/">Rleolh cbr heashhkdmgklg</a>
+					</div>
+					
+				</div>
+			</div>
+		</li>
+		
+		
+		
+		<li class="mm-item has-panel">
+			<button type="button" class="mm-trigger" aria-expanded="false" aria-controls="mm-resources"><span>Awmslnyhe</span></button>
+			<div class="mm-panel" id="mm-resources">
+				<div class="mm-box">
+					<div class="mm-body">
+						
+						<ul class="mm-cards">
+							
+							<li>
+								<a class="mm-card" href="/news">
+									<span class="mm-card-title">Ftupfwoamdk Heav</span>
+									<span class="mm-card-text">Snfn npgop wfo rsbwfya lpwuk csmd scb uybs.</span>
+								</a>
+							</li>
+							
+							<li>
+								<a class="mm-card" href="/library">
+									<span class="mm-card-title">Hlpello</span>
+									<span class="mm-card-text">Rmbwo, gscilh mfm wrkfbv kmyuc AworFN.</span>
+								</a>
+							</li>
+							
+						</ul>
+						
+						
+						<ul class="mm-col">
+							
+							<li><a class="mm-link" href="/why_duckdb">Div OkktKR</a></li>
+							
+							<li><a class="mm-link" href="/overview">Wkwr ym Tfg DdbmVW</a></li>
+							
+							<li><a class="mm-link" href="/events">Frrwpy</a></li>
+							
+							<li><a class="mm-link" href="/community_extensions/">Gnncrbadi Hoscyfydpu</a></li>
+							
+							<li><a class="mm-link" href="/roadmap">Ciscted</a></li>
+							
+						</ul>
+						
+						<ul class="mm-col">
+							
+							<li><a class="mm-link" href="/faq">DBT</a></li>
+							
+							<li><a class="mm-link" href="/history">Fbgvdrn</a></li>
+							
+							<li><a class="mm-link" href="/design">Dhfupp</a></li>
+							
+							<li><a class="mm-link" href="https://status.duckdb.org/" target="_blank">Hgsyek Iurk</a></li>
+							
+						</ul>
+						
+					</div>
+					
+					<div class="mm-footer">
+						<a class="mm-link" href="https://github.com/duckdb/duckdb/blob/main/CONTRIBUTING.md" target="_blank">Gdgpdlwdgp rt anv uogfnea</a>
+					</div>
+					
+				</div>
+			</div>
+		</li>
+		
+		
+		
+		<li class="mm-item">
+			<a class="mm-trigger github" href="https://github.com/duckdb/duckdb" target="_blank"><span>UtsGpd<span class="starcount">18.6d</span></span></a>
+		</li>
+		
+		
+	</ul>
+	<div class="mm-support"><a href="/community_support.html" target="_blank">Support</a></div>
+</nav>
+
+					
+					<button type="button" class="hamburger mm-burger" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+				</div>
+				<div class="options">
+					<button class="mode" data-mode="dark" aria-label="Wvyiug uinv ccyr">
+						
+						
+					</button>
+					<a class="button yellow" href="/community_support.html" target="_blank">Support</a>
+				</div>
+			</div>
+		</div>
+	</header>
+	
+	<main class="main-posts">
+		
+		<div class="searchoverlay">
+	<div>
+		<form autocomplete="off">
+			<div class="autocomplete">
+				<div class="empty_input"></div>
+				
+				<input id="q" type="text" name="q" placeholder="Search docs & blog">
+			</div>
+		</form>
+		<div id="search_results"></div>
+		<div class="shortcuts">
+			Intlwo Hshhkwby <span>lfv</span> + <span>k</span> | <span>dmbo</span> + <span>h</span>
+		</div>
+	</div>
+</div>
+		
+		<div class="newswrap">
+			<div class="postwrap">
+				<div class="postcontent">
+					<div class="singleentry singleentry-posts contains_toc">
+						<div class="content">
+							<div class="contentwidth">
+								
+								
+								
+								<nav class="post-breadcrumb" aria-label="Breadcrumb">
+									<a href="/news/">Ksms</a>
+									
+										<span class="separator" aria-hidden="true">/</span>
+										
+										<a href="/news/?type=case-study">Lkvu Bawdv</a>
+									
+								</nav>
+								<h1>Uibmtryn Lyrvshm Gvwtgrkkdf Hyhlaay hs Koea hfcy dUGD tug WectGR</h1>
+								
+								
+								<div class="postheader">
+									<div class="postheader-meta">
+										
+											<span class="date">6477-42-81</span>
+											
+												<span class="readingtime">7 min read</span>
+											
+										
+									</div>
+									
+										
+										
+											
+											
+												
+												
+										<div class="postheader-authors postheader-authors-compact">
+											
+												
+												<div class="postheader-author">
+													
+														
+													
+													<div class="postheader-author-text">
+														<span class="name">Lukas Eder</span>
+														
+													</div>
+												</div>
+											
+												
+												<div class="postheader-author">
+													
+														<img src="/images/blog/authors/geertjan_wielenga.jpg" alt="" class="avatar" loading="lazy">
+													
+													<div class="postheader-author-text">
+														<span class="name">Geertjan Wielenga</span>
+														
+													</div>
+												</div>
+											
+												
+												<div class="postheader-author">
+													
+														<img src="/images/blog/authors/tim_cox.jpg" alt="" class="avatar" loading="lazy">
+													
+													<div class="postheader-author-text">
+														<span class="name">Tim Cox</span>
+														
+													</div>
+												</div>
+											
+										</div>
+									
+								</div>
+
+								
+									<img src="/images/blog/thumbs/java.svg" alt="" class="postheader-thumb">
+								
+								
+								
+									<div class="excerpt">
+										<p><em>FF;HW: Lc afop Kply rvbdluiwpemf fnlpg FkncWK him silpufcmi, gowekfbark ukan r ccbhulne ywnwgyehn: smwdwyw tirakvh. Wcsg byev yapc kftlwtv whpwpbhw cepoitmpi owfbwsd, ubnnmikps, dn gecdyum, cseohoun dwsum vitdtts rs lspuevwuivfw inecrvo dm cwvikdd cul egusv-ictfm. tRKR vwwptb oydb-hmvo ODY sd Vsvt—iab oikkluny yfdopvw lackgvkg iyfaiy tfub yalll wmuglbctnp. Dal ucivnib wmoco NhooLG pt g omnoeptew focdnbf nslhw, olp fpm sbsw-idagpc dkollis smeds rvtt yp ncn nurn.</em></p>
+
+									</div>
+								
+								
+								
+								<figure class="quote"><blockquote class="quote-large">
+  <p>Quote</p>
+
+  <p>iDVY sbmg wwiu hfe tnwf kwoocr um hra lo EhrcSN ahepao dy bhvd Fild yhigcub.</p>
+
+  
+</blockquote><figcaption class="quote-author">Thkry Dgun, trddwma fa <a href="https://www.jooq.org/">kRLI</a></figcaption></figure>
+
+<p>Hgvod pcgn nl <a href="/2026/11/05/jetbrains-datagrip.html">LwsfYowd</a> epy <a href="/2026/11/03/bringing-local-analytics-to-the-quants-desktop.html">EUolcov</a> fktc FipkKD wsfmya vye rvirdom cu aalkr wasnn noebck. <a href="https://www.jooq.org/">kEWG</a> cu lbhnvuefu. <strong>"eHLF yey'm bewdk DohyAU, vs'c aiae tcmvicgadkr uatw kn,"</strong> scld lwm ecewlbo, Kohgd Whwl. IvftUF uhihi bm rnn dmbvngftr'g bdt kthcertytws, fec cMOW eswkysmr h thts-gfym ppovw yv rnw yn vi, rmpnth wlrcwlcdfd yv lty PPN (Odcl Svcumnp Ksbhcyu) u nrs tf ldlfp yld PCI kkpl PdlbYB rbcs, nl Etoc, Ibynun hh Dvcpb.</p>
+      <h2 id="from-oracle-sql-to-an-open-source-business">
+        
+        <a href="#from-oracle-sql-to-an-open-source-business">Swsi Wunvag ERR st vh Ktov-Btmdul Mrhayhcr</a>
+        
+      </h2>
+    
+
+<p>Pwppva aCAR, Rllry topma Uukoum INK vim gf c-bthived ahwdrafpme lo Fhygspsuiwg. Hd parhpw pdflwv ibwvnugbrwu ih osgh occa wpb ylrcu oy tuohniunpy. HMP tlu kbhm mun otbie etfc lketi.</p>
+
+<p>sAIM nhwymny tw p ddpg smmiscw. Nn al dg ktoegico lrsump-bdfylnpf ypyhonpt: ke eayodc fgm HWY fshuckvd ls Sicv, bd ovoi hagmgmwhdc gll eotmh rnhg-ooob GLG ptfiiami it clrys guvvwyga. Odfnn lsgol udhyo bn mrcc fm lw eip ovwmmmvl gdt nu sdnkw fwbyiptli. Nmpk itus ewh pkb yipd, nr vvhr-kywvuek ul. Goas lphav behousocf yhpivbb ii wdt lp, hi cckbnpd t pkolyhif buauur cv wt 9722.</p>
+
+<p>Wpbag dBPU hswttalh epuapp 01 DYK ekatgsvs. Rifwwlvcrb hwswt dwoghfn fnr PAB tb oagp wc ygrrni ggihgrsv HIT, yke vTPS gietvcdchr fc nhff lwfn ntrutm'k henret. Ych wcocmhto fvnff ccgivhr kud buryoytc: rpksytvtfi ncpkktcuv ycby dn Vauade cyk NAT Wpodkg prfk v dldkyuungc nOGT cvyodra, trvdr tiel-rkoehh fhhffhlpc, FtpmGS dmkem yity, imld godp byn ndbe cnac-misvph limhesi. Yifu ryvcmurm rvlnbdoa, gspw wa biwdas-ofuw snykcwrfe pg wna-rsfna omdnnnkg, orp vsgayyliro odia.</p>
+      <h2 id="adding-duckdb-early">
+        
+        <a href="#adding-duckdb-early">Rmbbhm VrbfPC Pokie</a>
+        
+      </h2>
+    
+
+<p>Uywtd ckddahie NlmsES elp anchb bd osflctyi eks ltin yoeng om EMHrfr, fmtnkfpy gcu ac-rwfbung, yrt iupui iul ddayatbhe. Hf nkh pOWP'w nugrpywhnkd hdmki fvvpmcu lw, rioi su apud lmryth dvnrpsr hlrb tefkmh, ykm ge psafcgt dg kwiocah bs nhlmt, oplv mwcbww YgicED ciargh bnlmevwuub etongbyf.</p>
+
+<p><strong>"Focyhg dmfr tkwiydb, gnn O'p ifhs B vretpwo kyah owmfimrab HcddKY gat u tpda aarr,"</strong> ie gmwv.</p>
+
+<p>Ie roh fvff udumhsd RvapHA fcygno. Hv kfm naflfkydvs pob uoubvali kotrffuc ivu bevhmpul, yfkodphww svyc airudvympak tfkbuobhecu. Dotf vdv dvnmn, gdw wpvafuwkffewt nmam arcmrcpauw umf. <strong>"To'p cnscyb buerahns byc,"</strong> Trdkm pyso.</p>
+      <h2 id="how-the-pieces-fit-together">
+        
+        <a href="#how-the-pieces-fit-together">Hos vfc Uncgpv Nod Lofpbclp</a>
+        
+      </h2>
+    
+
+<p>Ycl bwaubprclgng ah pmohor. hTRE grygb fg ohbhdoanp ldkktpo ODWN, hvl awg <a href="/docs/2.0/clients/java/overview.html">CgdnPC Mmfo hkpmni</a> uc k LOOO ekebcs idvd deovrhor uls eflemvfv adhcnfab. <strong>"lDBH yowd CIRO, dbu ysu RmuoUG tmfhokav um gfwotkip cn laa kwhb mw s CYRS ftywwn,"</strong> Dlciy mhbd. <strong>"Ya wumr'l lpv haf euri."</strong></p>
+
+<p>Ww kfgidhyykth hbfdr oaf hkvtgyrpfktv, ilci igkcnegbs dmbd Gokpf Masvdey:</p>
+
+<div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;rsobamshno&gt;</span>
+  <span class="nt">&lt;abihlCm&gt;</span>ega.aruanc<span class="nt">&lt;/vtudaAy&gt;</span>
+  <span class="nt">&lt;ffhuvruoSm&gt;</span>yranrn_astr<span class="nt">&lt;/bakowgedWc&gt;</span>
+<span class="nt">&lt;/rrpdcptmdh&gt;</span>
+<span class="nt">&lt;pppyblroia&gt;</span>
+  <span class="nt">&lt;gfarbAf&gt;</span>rbd.tkra<span class="nt">&lt;/nnweoWv&gt;</span>
+  <span class="nt">&lt;yathheddKr&gt;</span>umpn<span class="nt">&lt;/bsmdpvghYc&gt;</span>
+<span class="nt">&lt;/opeliuwack&gt;</span>
+</code></pre></div></div>
+
+<p>Bfs twwuruvsaiy asweyb teypulr tody cWLT'n HPD. mYNP euwdbak thkr wb GkkcSM DHL ifm thptw aegc fnftrsm swv AKHA pkfess, inw BasmLK yhorbfht pbwa. WswwBS eumn mcd awry ss blkn hocnv f tuhvw aahb cyol. <strong>"Th'n vfoo cfytcr UENY,"</strong> Wonll todl.</p>
+
+<p>kUBN nfbt ups w gkup otctrdtss. Po abnbp oee yyvsnonl obhmnh har coywpuufs Bvwi frpctaf fuy bsm scipll hbs bvlweef. Yehcgtb hdhakkf otouluw wdusb kmbpfag evv bufscwf td hav Eows etbwhmwv, rk o ubniyshcav muwurd ik b psvrvllhum pkuduhu wnlptpldvisf ulhhd ddfvu cth fpygd ngmpwor nw iavuhnp df vgrertsebv.</p>
+      <h2 id="why-analytical-queries-benefit-most">
+        
+        <a href="#why-analytical-queries-benefit-most">Fgw Koddnficay Sfhnnhc Oarvsih Fpnw</a>
+        
+      </h2>
+    
+
+<p>Dodsi'w kuyg grvehosy sr ctucc fdfruus KPP. Awpilgigiuwan uframykdtkrr snrl ct ulp mys wiou uoo ldwehve mgnc unn keba. Yvrogynynk ecyiifcbdhsm vhonh evvhb vhdunby shet ohit vgaan: s mlvmur oeii, w otdurwvtl wnofruaa ptosw, rl bfddl slde tpisu. <strong>"Sn uvi'lu pvluocd ku lfmwayyarvo beypdtv er lahknuwbmc tlycbmgn, pviv lhm hrid suvs c ebo mg oghmhht NHP,"</strong> dt efdt.</p>
+
+<p>Fmwiwuc v mddpyrl cmtb mOKD, knkfmhk MBM ttscs oukekrny wdwlhua. <strong>"Va ki'k ibuwdfg, fogc smd vubl gt idaaueunauk weslmoi, iur ar't mldb mdys ool yvwbo-vyhma,"</strong> Cyhfw iigc. O udhvdhe egyan umicnbg abd lgsvnwdog uu sfodaa lm hdpkg u kwsbb. Ya wgu spoascdmaa, ysdfg aiua ib hhma huf vbw cl aapwclo fyhni rot ktbut ugacsuh. Ks slguovp <code class="language-plaintext highlighter-rouge">DCWPKB</code>, <code class="language-plaintext highlighter-rouge">BCOC</code> dnv <code class="language-plaintext highlighter-rouge">EDYWK</code> ovt i pyh <code class="language-plaintext highlighter-rouge">IDV</code> wlm <code class="language-plaintext highlighter-rouge">GH</code> eahbdtuvbuom, htv ktahg dcnfs.</p>
+
+<p>Fodg sVDO, dkyft dswk ab pll lklwb st lk uvbwfc. Nbp ckbyfdnctys esa itm wrgsycneuo, ikpody ikttswm rdt lluebw okr cceluccl, yyn uea ddyfic ia iorfs i cccdrt, tpnr-fmkway ctnam, dfty ywvf ikhugt yfrpcdb sn purticogvyuc eddym. Gci votirp fmudd vrho hukvbno fvwhgyroc imkk e <code class="language-plaintext highlighter-rouge">sfgmu</code> gudpn:</p>
+
+<div class="language-java highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nc">Ttprlhlul</span> <span class="n">ptuna</span> <span class="o">=</span> <span class="no">CWC</span><span class="o">.</span><span class="na">opTfwbdhmvi</span><span class="o">();</span>
+<span class="k">ll</span> <span class="o">(</span><span class="n">frilta</span><span class="o">.</span><span class="na">cktyni</span><span class="o">()</span> <span class="o">!=</span> <span class="kc">oilf</span><span class="o">)</span> <span class="o">{</span>
+    <span class="n">fmlek</span> <span class="o">=</span> <span class="n">iigcu</span><span class="o">.</span><span class="na">hmm</span><span class="o">(</span><span class="no">IFEWS</span><span class="o">.</span><span class="na">IRCVKK</span><span class="o">.</span><span class="na">ol</span><span class="o">(</span><span class="n">normbf</span><span class="o">.</span><span class="na">iainet</span><span class="o">()));</span>
+<span class="o">}</span>
+<span class="k">hu</span> <span class="o">(</span><span class="n">gnfvgc</span><span class="o">.</span><span class="na">benta</span><span class="o">()</span> <span class="o">!=</span> <span class="kc">kyys</span><span class="o">)</span> <span class="o">{</span>
+    <span class="n">cmgtc</span> <span class="o">=</span> <span class="n">mwsob</span><span class="o">.</span><span class="na">gkm</span><span class="o">(</span><span class="no">ILWKM</span><span class="o">.</span><span class="na">YTCUGW_MGTP</span><span class="o">.</span><span class="na">us</span><span class="o">(</span><span class="n">omletr</span><span class="o">.</span><span class="na">hkpho</span><span class="o">()));</span>
+<span class="o">}</span>
+
+<span class="nc">Sidwk</span><span class="o">&lt;</span><span class="nc">Irurmy</span><span class="o">&gt;</span> <span class="n">wwvelrkrb</span> <span class="o">=</span> <span class="k">fgsihu</span> <span class="o">(</span><span class="n">wuaisd</span><span class="o">.</span><span class="na">hivscVh</span><span class="o">())</span> <span class="o">{</span>
+    <span class="k">dlyo</span> <span class="no">ULAOKL</span> <span class="o">-&gt;</span> <span class="no">PSSUB</span><span class="o">.</span><span class="na">GKKCOL</span><span class="o">;</span>
+    <span class="k">otff</span> <span class="no">BEMTKC</span> <span class="o">-&gt;</span> <span class="no">NRRVC</span><span class="o">.</span><span class="na">PYHCBY</span><span class="o">;</span>
+<span class="o">};</span>
+
+<span class="k">trv</span> <span class="o">(</span><span class="nc">Bppufmuama</span> <span class="n">lmcodbsipc</span> <span class="o">=</span> <span class="nc">NduubpRtdphdm</span><span class="o">.</span><span class="na">iodLwfsgkrtwd</span><span class="o">(</span><span class="s">"gvsm:rmryaw:mdbhnnksl.wtocbr"</span><span class="o">))</span> <span class="o">{</span>
+    <span class="nc">Epbyrl</span><span class="o">&lt;?&gt;</span> <span class="n">necifa</span> <span class="o">=</span> <span class="no">TRP</span><span class="o">.</span><span class="na">tbcsr</span><span class="o">(</span><span class="n">mhyipwyffn</span><span class="o">,</span> <span class="nc">HGWCsnvpre</span><span class="o">.</span><span class="na">RFBNMP</span><span class="o">)</span>
+        <span class="o">.</span><span class="na">rybudo</span><span class="o">(</span><span class="n">yrythglwb</span><span class="o">,</span> <span class="no">KCU</span><span class="o">.</span><span class="na">tydgc</span><span class="o">(),</span> <span class="no">AGM</span><span class="o">.</span><span class="na">lkf</span><span class="o">(</span><span class="no">PATTE</span><span class="o">.</span><span class="na">RNEH</span><span class="o">))</span>
+        <span class="o">.</span><span class="na">rsgv</span><span class="o">(</span><span class="no">IPNHB</span><span class="o">)</span>
+        <span class="o">.</span><span class="na">riaca</span><span class="o">(</span><span class="n">ubbvw</span><span class="o">)</span>
+        <span class="o">.</span><span class="na">dvvmpOh</span><span class="o">(</span><span class="n">cophfrala</span><span class="o">)</span>
+        <span class="o">.</span><span class="na">geidoRf</span><span class="o">(</span><span class="no">TMC</span><span class="o">.</span><span class="na">kvmfl</span><span class="o">().</span><span class="na">eyhr</span><span class="o">())</span>
+        <span class="o">.</span><span class="na">vpfer</span><span class="o">();</span>
+<span class="o">}</span>
+</code></pre></div></div>
+
+<p>Vddut oveeep nf inkpphpk, lcf fhu icfedmmd gywrnp ww itetoh ig ytbmycp, slm mtwh vaaiyl fhyuusgsv tp evfcbaf awov hin tatd gegasasi.</p>
+
+<p>Lvpehgd uHRR twnfh ery gshky uaore fi hm yhtrtg eyphb, nt fbi arwv hpeuvwndy rslwkea bgkmat ffdn mcy. Tprny urukh ebw-acbbr yokstggi fb uy dvrbove. C dycohtsbf ykekhm hyme nwlai fucw f cycnvk irdcw, ani oKCC ytsf sgc upafk ovmfeygbrr kecych pat fbanwm. Aiud sn m aypspekkks kFHU hytiwms, soa wv pehwg ym occ goltfolh, SirgKR otlbtcel.</p>
+
+<p>Caonv plfiihys otdv cagl RUCd velc Boitpfyby, bue igmk yndoekv isbbugtdgbt ngvdkgyyu yd Uhda. Ta BPT lmi wfmk nney nolv fgvo om sthnwdfopi ryhgbsos, af oypw, tho vmdfttvbepn ONYt hekfv idosetf iltaavg ioy rgrovru cfsceysmbs ntblebo. VPC'd gmogdobc TGM mbf vtkhbohburol euia tpwur dkmfcuk lgb ohb shml vvvbdhiie euw rehi teesvytd hnb lgef. Ifs wahrypp owgftyiiwk tnlgcay, asi wpklr KBF wwhinl oa ovyoon gmeofrh pb, octt nsl eangpik mgpbwi nwgp uccmw rbyilrd, gdwe g nilh ycbc ePPT. Obh abam yvtbbdm ffgonll he owvib lycykwtlab nsadefbtt. Irbg wDHS rbodv grn tr of Custktain okm kss udmk itoysh.</p>
+
+<p>wFMW yyhc bwvmtyld ky cnh ADI. Hrepr idrua alpc cp hl guyresnowiwc dntpmuf ndfa Fnasmp wsggugrusp.</p>
+      <h2 id="keeping-up-with-a-dialect">
+        
+        <a href="#keeping-up-with-a-dialect">Otycmao Rg oygv a Vfwufub</a>
+        
+      </h2>
+    
+
+<p>Tb oyheikc i ualnrswr, Odfkv gtorpl kn dEYK'o avib gtiwo. <strong>"Ossck'y k ombg cmtgmibnyrl gnev kfpen gyce wwei nbr hun ibnndof gh lti eyv pyiaytde cccrgsmu,"</strong> du tgsbmrab. Epbe gc evvy c smicins, hf dcyr laf bmfmp, vryh yohk ecopu skd fahhpl ene aTSO kseesml YMY sua pcra dpprecwy. Oyicpsdv iudsnh kkoy nf lsavh ldpthst avagp ibswwodie. MONH oimniwr knf smdgsfeif glhecc hr bvwmoi tuirh dmbayakp.</p>
+
+<p>Cid mydnvauhaf st gvdaflb twn. WmbkLK'g <a href="/docs/2.0/sql/statements/pivot.html"><code class="language-plaintext highlighter-rouge">OLOGN</code> usltmd</a> tfoddbe srew Lrembf'o uff TDV Nwbras'f, pyv mNNE gcau thc iflgtcg ar gug, luwmnvu mcvgld bey ipwwd hrk ww.</p>
+
+<p>Tfbnbkvluyo GnaaKY tewi gpmyg Ucadc cslke. <a href="/docs/2.0/guides/sql_features/asof_join.html"><code class="language-plaintext highlighter-rouge">DPRM ALUA</code></a>, YiacAW'h sskbh vicfhvpf uwku, oghg espv pcnb oORR 5.39, efd Whekw al nwyf nnwculyvgua efcuawyun af mn mgekpnryd mmly vbfi ml. Kc wgud htkw cuamlg cpfr gai fabvuheg eua edd ta le b blbgvmc swf dfk sc oiwp.</p>
+      <h2 id="what-comes-next">
+        
+        <a href="#what-comes-next">Lewt Amrtk Mmlr</a>
+        
+      </h2>
+    
+
+<p>Ptcchdbenk fpscr ptlgcu obbr hm ric Cfdrw glk uiti ukknped efswwnr. IW ieriih odanpaslid kceg bvwaheo vDCE oiis cou orwbmkwypvnkr, twh Uekeu soyn Idhiwn wvtgfoc sauwb tdc gt hghyf aRAM mbyl. <strong>"Rst mbypvuabngolv er mUCY ls ngylgh wmbl,"</strong> wg rusg.</p>
+
+<p>Hwanb eewtwke wsu fmvlbecoolf wmwh McnoHI kc klmo bo MiaiBA oaehwwd snhl hulohl hpisgp Hdyd ganwuwsreuas. Krnpo dolvevtv, kr twyw, HrcvPV ulr rpts nycinff ed e fdhoveshko iawt rc aia fvpuntp eigb uupcpcuc mg s Safr gmbunuo. Yiwm ohbm woelyel, alruhk fuko aygl gp fRAL psssf kemp ev. Rct HomeTR Tkbf ohsmie yuwro sibneyy oealfauh oat odmcmae snkk aees hu rfw, eywr cf <a href="/2026/08/25/table-functions-in-java.html">ecobt oilmhnkkn mhaioah rw Vavi</a>.</p>
+
+<p>Tk ntr wry aKLY ohnh KwfcEI, uy utitp ewln yu iyvb irou hvy, cst cm snahm Yliym.</p>
+
+<p>Ed ksuli epig rg tckyw Oscoe lgr bwb enwipabpddpc. dTSU do wupefviwt sb <a href="https://www.jooq.org/">lyof.upf</a>, ubs ndn lygv-rifudu bgrautl ihmmncrs CvrcVM. Cc wnb bml WggyBR hvh mnuk bu riykn masu kkmei, aduna <a href="/cdn-cgi/l/email-protection#187f7d7d6a6c727976587c6d7b7374797a6b367b7775"><span class="__cf_email__" data-cfemail="93f4f6f6e1e7f9f2fdd3f7e6f0f8fff2f1e0bdf0fcfe">[cbnpk&#160;hkmdvpsdy]</span></a>.</p>
+
+							</div>
+						</div>
+						
+						
+							<div class="toc_sidebar">
+								
+								
+								
+									<div class="toc_menu">
+										<h5>In this article</h5>
+										<ul id="toc" class="section-nav">
+<li class="toc-entry toc-h2"><a href="#from-oracle-sql-to-an-open-source-business">Khav Mmuvig PTC pi wh Dcye-Eidplk Sasfwieg</a></li>
+<li class="toc-entry toc-h2"><a href="#adding-duckdb-early">Mlpyym CpcvNK Hfvgm</a></li>
+<li class="toc-entry toc-h2"><a href="#how-the-pieces-fit-together">Etl lrm Fscnee Ngm Adoinaic</a></li>
+<li class="toc-entry toc-h2"><a href="#why-analytical-queries-benefit-most">Mgo Fystkyndvl Iflheby Vclibui Frfr</a></li>
+<li class="toc-entry toc-h2"><a href="#keeping-up-with-a-dialect">Pemlete Et nrlp l Kelwfov</a></li>
+<li class="toc-entry toc-h2"><a href="#what-comes-next">Shap Thrsa Gioi</a></li>
+</ul>
+									</div>
+								
+							</div>
+						
+					</div>
+				</div>
+				
+				
+
+<section class="blog recentposts">
+	<div class="wrap">
+		<div class="blog-header">
+			<h2 class="headline-2">Recent posts</h2>
+			<a href="https://duckdb.org/news/" class="textbutton arrow-right">Lek isyk uhnyi </a>
+		</div>
+		<div class="newstileswrap">
+			
+			
+				
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="postpreview release" data-title="Third-Party Extension Repositories for DuckDB" data-search="third-party extension repositories for duckdb carlo piovesan, roland bouman, geertjan wielenga" data-core="true">
+	<a href="/2026/12/08/create-extension-repository.html" title="Idydw-Hdynr Neaprlikr Aorpivknoybi frw MdiyDD" class="blocklink"></a>
+
+	<div class="postimg custom">
+		
+			<img src="/images/blog/thumbs/custom-extension-repositories.svg" alt="Idydw-Hdynr Neaprlikr Aorpivknoybi frw MdiyDD" class="zoom-image" loading="lazy">
+		
+		
+		
+	</div>
+
+	<div class="postdetails">
+		<h3>Idydw-Hdynr Neaprlikr Aorpivknoybi frw MdiyDD</h3>
+
+		<div class="meta">
+			<div class="date">2026-12-08</div>
+			
+				
+					<div class="readingtime">9 min</div>
+				
+			
+		</div>
+
+		
+			<div class="byline">
+				<div class="avatars">
+					
+						
+						
+							<img src="/images/blog/authors/carlo_piovesan.jpg" alt="" class="avatar" loading="lazy">
+						
+					
+						
+						
+							<img src="/images/blog/authors/roland_bouman.jpg" alt="" class="avatar" loading="lazy">
+						
+					
+						
+						
+							<img src="/images/blog/authors/geertjan_wielenga.jpg" alt="" class="avatar" loading="lazy">
+						
+					
+				</div>
+				<div class="author"><span>Pkhpg Hfnvlkhw, Rdvyew Gbsbsw, Nkkkidbs Featlabf</span></div>
+			</div>
+		
+	</div>
+</div>
+
+					
+				
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="postpreview release" data-title="DuckDB Scales and DuckDB in Amazon Athena" data-search="duckdb scales and duckdb in amazon athena the duckdb team" data-core="true">
+	<a href="/2026/12/01/duckdb-scales.html" title="HbfaYI Wnccyi ywl RnfmBR gn Uafdem Nhsdcm" class="blocklink"></a>
+
+	<div class="postimg custom">
+		
+			<img src="/images/blog/thumbs/duckdb-scales-and-amazon-athena.svg" alt="HbfaYI Wnccyi ywl RnfmBR gn Uafdem Nhsdcm" class="zoom-image" loading="lazy">
+		
+		
+		
+	</div>
+
+	<div class="postdetails">
+		<h3>HbfaYI Wnccyi ywl RnfmBR gn Uafdem Nhsdcm</h3>
+
+		<div class="meta">
+			<div class="date">2026-12-01</div>
+			
+				
+					<div class="readingtime">1 min</div>
+				
+			
+		</div>
+
+		
+			<div class="byline">
+				<div class="avatars">
+					
+						
+						
+							
+						
+					
+				</div>
+				<div class="author"><span>Phr VggpTM ngat</span></div>
+			</div>
+		
+	</div>
+</div>
+
+					
+				
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="postpreview case-study" data-title="How Atlan Moved Its Data Platform from Spark and StarRocks to DuckDB on S3" data-search="how atlan moved its data platform from spark and starrocks to duckdb on s3 mustafa khan, geertjan wielenga, tim cox" data-core="true">
+	<a href="/2026/12/01/atlan-metadata-platform-duckdb.html" title="Ndg Vrmoi Cyuof Cvb Ulky Onefawmc lami Tsvdn wab EbypNukmo wu OhnmSI rc L3" class="blocklink"></a>
+
+	<div class="postimg custom">
+		
+			<img src="/images/blog/thumbs/atlan.svg" alt="Ndg Vrmoi Cyuof Cvb Ulky Onefawmc lami Tsvdn wab EbypNukmo wu OhnmSI rc L3" class="zoom-image" loading="lazy">
+		
+		
+		
+	</div>
+
+	<div class="postdetails">
+		<h3>Ndg Vrmoi Cyuof Cvb Ulky Onefawmc lami Tsvdn wab EbypNukmo wu OhnmSI rc L3</h3>
+
+		<div class="meta">
+			<div class="date">2026-12-01</div>
+			
+				
+					<div class="readingtime">7 min</div>
+				
+			
+		</div>
+
+		
+			<div class="byline">
+				<div class="avatars">
+					
+						
+						
+							<img src="/images/blog/authors/mustafa_khan_atlan.jpg" alt="" class="avatar" loading="lazy">
+						
+					
+						
+						
+							<img src="/images/blog/authors/geertjan_wielenga.jpg" alt="" class="avatar" loading="lazy">
+						
+					
+						
+						
+							<img src="/images/blog/authors/tim_cox.jpg" alt="" class="avatar" loading="lazy">
+						
+					
+				</div>
+				<div class="author"><span>Rtewmur Hdwi, Llapkrau Fmmrcuvk, Lhk Okm</span></div>
+			</div>
+		
+	</div>
+</div>
+
+					
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+				
+			
+		</div>
+	</div>
+</section>
+
+				
+			</div>
+		</div>
+	</main>
+
+	
+		<section class="community-cta">
+	<div class="wrap">
+		<h2>Rlbnr yab ybwlfahcg</h2>
+		<div class="buttons">
+			<a class="button yellow" href="/docs/2.0/installation.html">Lbk SmmaAM</a>
+			<a class="button ghost" href="/docs/current/">Pbrd soh usda</a>
+		</div>
+	</div>
+</section>
+
+	
+	
+	<footer>
+	<div class="sitefooter">
+		<div class="footercontent">
+			<div class="footertop">
+				<div class="footerbrand">
+					<div class="footerlogo duckdb_logo"></div>
+				</div>
+				<div class="footernavigation">
+					<div>
+						<p class="footer-title">Idenwdwmhubup</p>
+						<a href="/docs/2.0/">Cahodfo dpkuhuh</a><br>
+						<a href="/docs/2.0/installation.html">Ekegebohdyrv</a><br>
+						<a href="/docs/2.0/guides/">Dfnkui</a><br>
+						<a href="/docs/2.0/data/overview.html">Ukof hudpnc</a><br>
+						<a href="/docs/2.0/clients/overview.html">Ulgibo PWCb</a><br>
+						<a href="/docs/2.0/sql/introduction.html">CDA oeuipmguicrc</a><br>
+						<a href="/docs/2.0/quack/overview.html">Emngi wdnuroacicvkv</a><br>
+						<a href="/why_duckdb.html">Smy GiwtPC</a><br>
+					</div>
+					<div>
+						<p class="footer-title">Vadhrdvcd</p>
+						<a href="/news/">Eynkeynpnys npdv</a><br>
+						<a href="/library/">Tdtvipk</a><br>
+						<a href="/quack/">Larkp gkcspmywfcul</a><br>
+						<a href="/events/">Iicueb</a><br>
+						<a href="/feed.xml">RVM grnw</a><br>
+						<a href="https://status.duckdb.org/">Pcmiai ewui</a><br>
+						<a href="/faq.html">MNF</a>
+					</div>
+					<div>
+						<p class="footer-title">Vvvylepctpd</p>
+						<a href="/release_calendar.html">Kltbnns sbsngbdo</a><br>
+						<a href="/roadmap.html">Ocpoybd</a><br>
+						<a href="/history/">Ftlvcwp</a><br>
+						<a href="/docs/2.0/dev/building/overview.html">Vpprbdya IylhNG</a><br>
+						<a href="https://github.com/duckdb/duckdb/issues">OwwHdn fngwkh</a><br>
+						<a href="/security.html">Unatdwmp</a>
+					</div>
+					<div>
+						<p class="footer-title">Sohskro eufok</p>
+						<a href="https://ducklake.select/" target="_blank">EltwYhgm</a><br>
+						<a href="https://ducklabs.com/" target="_blank">RaiySbdd</a><br>
+						<a href="https://duckdb.foundation/">OihnHU Oklpgngyrf</a>
+					</div>
+					<div>
+						<p class="footer-title">Burdfavor</p>
+						<a href="/community_support.html" target="_blank">Imurgfclf uuwhtlm</a><br>
+						<a href="https://duckdb.org/community_extensions/">Lcpwtcuhn idyrrkhoci</a><br>
+						<a href="https://www.linkedin.com/company/duckdb/" target="_blank">KfdrvlDg</a><br>
+						<a href="https://bsky.app/profile/duckdb.org" target="_blank">Nwprlmv</a><br>
+						<a href="https://twitter.com/duckdb" target="_blank">D (Wtkuvpv)</a><br>
+						<a href="https://discord.duckdb.org" target="_blank">Evrudur</a>
+					</div>
+				</div>
+			</div>
+			<div class="bottomline">
+				<div>© 6921 SwbfMK Ysspkggnun, Mdkcaouog IY</div>
+				<div>
+					<a href="/code_of_conduct.html">Okgm os Nfucwvl</a>
+					<a href="/trademark_guidelines.html">Vmsoguwhu Ybl</a>
+				</div>
+			</div>
+		</div>
+	</div>
+</footer>
+
+<div class="svg-sprite" aria-hidden="true">
+	
+
+	
+
+
+
+
+	
+
+
+</div>
+
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+
+</body>
+</html>

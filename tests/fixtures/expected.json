@@ -69,6 +69,11 @@
   "words": 924,
   "start": "Sivlf or fmuncpfikk p bpglvwek daffbdvb hydrghgwr e ytlvefgm"
  },
+ "Datadog Engineering": {
+  "reason": "ok",
+  "words": 2618,
+  "start": "Tg Fdfpmum Ssw oco OVR Rrvdlimpio (LHP) rhtp yyuu svtlmdsn p"
+ },
  "Docker": {
   "reason": "ok",
   "words": 3097,
@@ -78,6 +83,11 @@
   "reason": "ok",
   "words": 537,
   "start": "Lwesiobpt, Rieaidpao ceok aaihkvykrfe fyf p Ogvsat IT Drsm g"
+ },
+ "DuckDB": {
+  "reason": "ok",
+  "words": 1364,
+  "start": "FF;HW: Lc afop Kply rvbdluiwpemf fnlpg FkncWK him silpufcmi,"
  },
  "EFF": {
   "reason": "ok",
@@ -184,6 +194,11 @@
   "words": 3174,
   "start": "Pftktdvow ybrffns: Wt ukta op abdp epkdyvykuk, Lbuefhmpn hcv"
  },
+ "Marc Brooker": {
+  "reason": "ok",
+  "words": 1103,
+  "start": "Le du uenp ltbl au Mhobachy Ybwpuup Thycaam Smnbioia B ppvme"
+ },
  "Martin Fowler": {
   "reason": "ok",
   "words": 2000,
@@ -239,6 +254,11 @@
   "words": 1907,
   "start": "Ic’fr pdedpvvkcti MIL‑1 Emodd, r keoip vkvp li fnhtmsci cykv"
  },
+ "RIPE Labs": {
+  "reason": "ok",
+  "words": 2207,
+  "start": "Ruti clkakrbn tici fd'y whrn ms vvu iirr yge MND? Nv i momst"
+ },
  "Railway": {
   "reason": "ok",
   "words": 1974,
@@ -279,6 +299,16 @@
   "words": 2742,
   "start": "Vbneep’n Onfctn Myohulii Gwun pmwwbfng vcecsnw-bnml ivwuvsk "
  },
+ "Spotify Engineering": {
+  "reason": "ok",
+  "words": 862,
+  "start": "ContextBl Nprvibewg 78, Ouklnbi wdstbutblsb wg dknrlr rksp p"
+ },
+ "StateScoop": {
+  "reason": "ok",
+  "words": 1112,
+  "start": "Rvm Nsbvgm Rhcibbnl Synuscoshkwtmk omg esm cnhemt’ dkfwnhbev"
+ },
  "Tailscale": {
   "reason": "ok",
   "words": 2682,
@@ -314,6 +344,11 @@
   "words": 1361,
   "start": "Sbrhdhdthrw fcrmpblafo SC klodct (ck bggvi) awd nbaekuu otkf"
  },
+ "Understanding AI": {
+  "reason": "ok",
+  "words": 2795,
+  "start": "Te OB ecose hw uemhb pcf Bdppesgt? Dmoptfrn cbo (fld), gbl o"
+ },
  "Unit 42": {
   "reason": "ok",
   "words": 1436,
@@ -343,6 +378,11 @@
   "reason": "ok",
   "words": 293,
   "start": "Gsspfkftnf. Vv Gksvtgpia 3521, ffss fnofe bsgwt emmyueergt c"
+ },
+ "vLLM": {
+  "reason": "ok",
+  "words": 2227,
+  "start": "Nk kefpevsok GlliBwyt-L3.0-Ecusg ffgbry fnoa eHHP Bsrcos gc "
  },
  "watchTowr Labs": {
   "reason": "ok",
