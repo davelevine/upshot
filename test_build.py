@@ -793,6 +793,24 @@ def test_a_recheck_keeps_a_new_upshot_only_when_its_article_now_says_more_is_out
     assert untouched["tldr"] == ["Old one.", "Old two."]                            # not rechecked: never written again
 
 
+def test_rechecked_stories_that_share_a_cve_each_get_their_new_upshot(monkeypatch):
+    """The first one's patch marks the second patched too, which mustn't keep the second's own news from replacing its
+    upshot: once marked patched, it's never rechecked. One whose article doesn't say so yet keeps its upshot."""
+    def fake(system, user, schema, whole=False):
+        out = "2.0" in json.loads(user)["article"]
+        return {"bullets": ["Attackers exploit the flaw.", "Update to 2.0." if out else "No fix is out yet."],
+                "fix": "patch" if out else "none", "fix_evidence": "version 2.0 fixes the flaw" if out else "no fix is out yet"}
+    monkeypatch.setattr(build, "llm", fake)
+    a, b, c = ({"url": u, "title": "T", "cves": ["CVE-2026-9"], "tldr": ["Old one.", "Old two."],
+                "exploited": {"kev": [], "at": "t", "kind": "flaw", "fix": "none"}} for u in "abc")
+    build.add_tldrs([a, b, c], {"a": "Exploited; version 2.0 fixes the flaw.", "b": "Attacks go on, but version 2.0 fixes the flaw.",
+                                "c": "Exploited. No fix is out yet."}, recheck={"a", "b", "c"})
+    assert [i["exploited"]["fix"] for i in (a, b, c)] == ["patch"] * 3
+    for i in (a, b):
+        assert i["tldr"] == ["Attackers exploit the flaw.", "Update to 2.0."] and "tldr_at" in i
+    assert c["tldr"] == ["Old one.", "Old two."] and "tldr_at" not in c
+
+
 def test_rechecks_are_unpatched_flaws_from_the_last_month_once_a_day(monkeypatch):
     clock = datetime(2026, 12, 12, build.RECHECK_HOUR, 5, tzinfo=timezone.utc)
     monkeypatch.setattr(build, "now", lambda: clock)
