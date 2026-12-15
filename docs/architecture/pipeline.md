@@ -6,7 +6,7 @@ The pipeline is what the hourly build does to turn feeds into the stories on the
 
 1. **Fetch** every feed in [`feeds.opml`](../../feeds.opml). A broken feed is skipped.
 2. **Filter** out entries that are old, already seen, or have nothing to read, such as videos and PDFs.
-3. **Score** each new story with Claude Haiku. See [Scoring](#scoring).
+3. **Score** each new story with Claude Haiku, from its excerpt and then its article. See [Scoring](#scoring).
 4. **Drop repeats** of a story already on the site from the past week.
 5. **Pick the essentials** once a day: the week's top five stories, at most three from one topic, each with a line on what to do.
 6. **Extract** each new story's article and store it in Cloudflare KV for [the reader](reader.md).
@@ -19,9 +19,11 @@ The pipeline is what the hourly build does to turn feeds into the stories on the
 
 Claude Haiku sees one story at a time, so a score never depends on what else was in the batch. It returns a topic, a score from 1 to 10 within that topic, a one-sentence summary, and whether the story reports an exploited flaw.
 
+- **Every story but a security one is scored twice.** The first score comes from the title and excerpt. The second reads the article, so analysis is judged on its evidence, not its headline. It replaces the first unless the article can't be read.
+- **Security stories are scored once.** An excerpt already says what a flaw is and whether it's exploited, and scoring the full article would about double the section.
 - **Each topic has its own bar.** A story is published if it clears the bar and isn't a repeat.
 - **There are no quotas.** A big day shows as one, and a slow day stays short. The daily cap exists only to catch a malfunction.
-- **Routine posts stay under every bar.** The prompt scores roundups, corporate PR and vendors' posts about their own features at 4–5.
+- **Routine posts stay under every bar.** The prompt scores roundups, corporate PR and vendors' posts about their own features at 4–5. With the article to read, explainers with no new evidence and product pitches score there too.
 - **Nothing published is taken down.** Stories leave when they're 90 days old.
 
 Repeats are the model's call, but the code checks each claim so that one copy always survives.
