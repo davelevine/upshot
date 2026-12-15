@@ -50,6 +50,9 @@ def test_candidates_skip_links_with_nothing_to_read():
 def test_opml_parses():
     feeds = build.read_opml(build.ROOT / "feeds.opml")
     assert feeds and all(url.startswith("https://") for _, url in feeds)
+    sources = build.read_sources(build.ROOT / "feeds.opml")
+    assert [s["name"] for s in sources] == sorted((name for name, _ in feeds), key=str.lower)
+    assert [s["name"] for s in sources if not (s["url"] or "").startswith("https://")] == [], "a feed without its site's htmlUrl"
 
 
 def test_candidates_filters_and_caps():
@@ -108,6 +111,11 @@ def test_og_image_is_a_preview_card_with_or_without_picks():
         assert img.size == (1200, 630)
     a, b = (build.og_image(data, date(2026, 11, 7)).tobytes() for _ in range(2))
     assert a == b  # the same inputs draw the same card, so an unchanged day commits nothing
+
+
+def test_icons_are_found_in_pages_that_leave_out_quotes():
+    page = "<link rel=icon type=image/png sizes=32x32 href=/icons/32.png><link rel=apple-touch-icon-180x180 href=/icons/180.png>"
+    assert build.icon_candidates(page, "https://x.test/")[:2] == ["https://x.test/icons/180.png", "https://x.test/icons/32.png"]
 
 
 def test_icon_candidates_prefer_big_touch_icons_and_skip_svg():

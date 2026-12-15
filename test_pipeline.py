@@ -119,7 +119,7 @@ class Sandbox:
         (self.root / "state.json").write_text(json.dumps({"seen": seen or {}, "failing_since": {}}))
 
     def run(self):
-        opml = "".join(f'<outline type="rss" text="{t}" xmlUrl="{self.url(t)}"/>' for t in self.feeds)
+        opml = "".join(f'<outline type="rss" text="{t}" xmlUrl="{self.url(t)}" htmlUrl="https://{t.lower().replace(' ', '')}.test/"/>' for t in self.feeds)
         (self.root / "feeds.opml").write_text(f'<?xml version="1.0"?><opml version="2.0"><body>{opml}</body></opml>\n')
         self.scored.clear()
         build.main()
@@ -137,7 +137,8 @@ def story(title, publisher, date, category="ai", relevance=8, **extra):
 def check_contract(data):
     """The shape site/app.js reads. Run on the build's output, never on the committed data.json, so a quirk in live data
     can't block an hourly build."""
-    assert set(data) >= {"items", "weekly", "generated_at", "tz", "icons", "iconArt", "audio"}
+    assert set(data) >= {"items", "weekly", "generated_at", "tz", "icons", "iconArt", "audio", "sources"}
+    assert data["sources"] and all(s["name"] and s["url"].startswith("https://") for s in data["sources"])
     datetime.fromisoformat(data["generated_at"])
     assert data["audio"] is None or data["audio"].startswith("https://") and not data["audio"].endswith("/")
     assert isinstance(data["icons"], list) and isinstance(data["iconArt"], dict)

@@ -270,7 +270,7 @@ def test_phone_settings_button(browser):
     assert until(pg, "document.getElementById('settings').open && !document.getElementById('settings').getAnimations().length")  # opened, done growing
     box = pg.locator("#settings").bounding_box()
     assert box["width"] == 320 and box["height"] == 700, box
-    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "RSS feeds", "About"]
+    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "RSS feeds", "Sources", "About"]
     pg.tap("#settings-nav [data-st-go='feeds']")
     rows = pg.locator("#settings-main [data-feed]")
     assert rows.evaluate_all("bs => bs.map(b => b.dataset.feed)") == ["/rss.xml", "/weekly.xml", "/essentials.xml", "/exploited.xml"]
@@ -5773,7 +5773,7 @@ def test_about_opens_in_the_reader_from_its_address(browser):
         "The Weekly Upshot recaps the whole week in a few minutes.",
         "Updated hourly. A new edition every Monday."]
     assert page.locator("hr.c-rule").count() == 1
-    assert page.locator("a, button").count() == 0, "nothing to follow"
+    assert page.locator("a, button").all_inner_texts() == ["trusted sources"], "only the sources to follow"
     assert page.locator(".welcome-mark").count() == 0
     for b in ("#reader-later", "#reader-unread", "#reader-send", "#reader-listen", "#reader-format"):
         assert pg.locator(b).is_hidden(), b
@@ -5949,7 +5949,7 @@ def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
     phone the sections come first, a section takes the screen, and back or Esc returns to them."""
     pg = open_site(browser, viewport={"width": 1300, "height": 900})
     open_menu(pg)
-    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "RSS feeds", "About"]
+    assert pg.locator("#settings-nav .f-name").all_inner_texts() == ["Appearance", "Topics", "Filters", "Reading", "Sync", "RSS feeds", "Sources", "About"]
     assert pg.locator("#settings-nav [data-st-go='appearance']").get_attribute("aria-current") == "true"
     assert pg.locator("#settings-main .st-title").inner_text() == "Appearance"
     pg.click("#settings-nav [data-st-go='about']")
@@ -5973,6 +5973,38 @@ def test_settings_opens_from_the_menu_and_shows_one_section_at_a_time(browser):
     ph.keyboard.press("Escape")
     assert until(ph, "!document.getElementById('settings').open")
     assert pg.problems == [] and ph.problems == []
+
+
+def test_settings_lists_every_source_and_about_and_the_welcome_open_it(browser):
+    """Settings › Sources names every feed and links to its site, two named as a reader would say them. About's "trusted
+    sources" opens it, in Settings and in the reader, and so does the welcome's "curated list of feeds", over the phone's sheet."""
+    feeds = [{"name": n, "url": f"https://{i}.example/"} for i, n in enumerate(("Anthropic (community feed)", "Hacker News 300+", "Krebs on Security"))]
+    add = lambda d: d.update(sources=feeds)
+    pg = open_site(browser, patch=add, viewport={"width": 1300, "height": 900})
+    open_settings(pg, "sources")
+    rows = pg.locator("#settings-main .src-row")
+    assert rows.evaluate_all("as => as.map(a => [a.querySelector('.src-name').firstChild.data, a.querySelector('small')?.textContent, a.href, a.target])") == [
+        ["Anthropic", None, "https://0.example/", "_blank"], ["Hacker News", "300+ points", "https://1.example/", "_blank"],
+        ["Krebs on Security", None, "https://2.example/", "_blank"]]
+    gap = rows.nth(1).evaluate("""a => { const r = document.createRange(); r.selectNode(a.querySelector('.src-name').firstChild);
+        return a.querySelector('small').getBoundingClientRect().left - r.getBoundingClientRect().right }""")
+    assert 0 < gap <= 12, "the points sit beside the name"
+    go_setting(pg, "about")
+    pg.click("#settings-main [data-sources]")
+    assert until(pg, "settingsAt === 'sources' && document.querySelectorAll('#settings-main .src-row').length === 3")
+    pg.keyboard.press("Escape")
+    pg.evaluate("openAbout()")
+    pg.click("#reader [data-sources]")
+    assert until(pg, "document.getElementById('settings').open && settingsAt === 'sources'")
+    assert pg.problems == []
+
+    ph = newcomer(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    ph.locator("#welcome-sheet").wait_for()
+    ph.tap("#welcome-sheet [data-sources]")
+    assert until(ph, "document.getElementById('settings').open && settingsAt === 'sources'")
+    assert ph.locator("#settings-section").inner_text() == "Sources"
+    assert ph.evaluate("document.elementFromPoint(195, 400).closest('dialog')?.id") == "settings", "over the welcome"
+    assert ph.problems == []
 
 
 def test_settings_closes_from_its_x_on_a_computer_and_a_phone(browser):

@@ -1803,6 +1803,7 @@ function load() {
     generatedAt = data.generated_at;
     showUpdated();
     items = data.items || [];
+    sources = data.sources || [];  // every feed's name and site (build.py), for Settings › Sources
     feedPublishers = data.publishers || [];  // every feed's name (build.py), for muting one with no story on the site now
     cveInfo = data.cves || {};  // a summary of each CVE stories name (cves.py)
     cvePages.clear();  // a new build may have changed their pages
@@ -3469,6 +3470,7 @@ const SETTINGS = [
   ['reading', 'Reading', '<svg viewBox="0 0 24 24"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>'],
   ['sync', 'Sync', '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>'],
   ['feeds', 'RSS feeds', '<svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'],
+  ['sources', 'Sources', '<svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>'],
   ['about', 'About', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>'],
 ];
 const FEEDS = [['/rss.xml', 'All stories', 'Every story, as it arrives.'], ['/weekly.xml', 'The Weekly Upshot', 'Each Monday’s edition, in full.'],
@@ -3495,7 +3497,8 @@ const READING_ROWS = [
   ['v', 'Mark your last visit', 'Draws a line under the stories that arrived since your last visit.'],
   ['p', 'Load stories ahead', 'The next few unread stories load in the background, so they open instantly. Turn this off to save data.'],
 ];
-let settingsAt = 'appearance', feedPublishers = [];
+let settingsAt = 'appearance', feedPublishers = [], sources = [];
+const SOURCE_AS = { 'Anthropic (community feed)': ['Anthropic'], 'Hacker News 300+': ['Hacker News', '300+ points'] };  // a feed's name as a reader would say it, and what's read of it
 const stHead = k => `<h3 class="st-title">${SETTINGS.find(x => x[0] === k)[1]}</h3>`;  // the section's name; the list beside it has the icons
 const switchRow = (attr, on, name, line, mark = '', cls = '') => `<button class="st-row${cls}" type="button" role="switch" ${attr} aria-checked="${on}">${mark}<div><b>${name}</b><small>${line}</small></div><span class="switch" aria-hidden="true"></span></button>`;
 const chipList = (words, kind) => words.map(w => `<span class="stack-chip">${esc(w)}<button type="button" data-unmute="${kind}" data-w="${esc(w)}" aria-label="Unmute ${esc(w)}" title="Unmute ${esc(w)}">×</button></span>`).join('');
@@ -3536,6 +3539,9 @@ function settingsPane(k) {
   if (k === 'feeds') return stHead(k)
     + group('', FEEDS.map(([path, name, line]) => ctlRow(name, line, `<button type="button" class="st-btn" data-feed="${path}">Copy link</button>`)).join(''),
       'Add these to a feed reader to follow Upshot there. Exposure has its own feed, linked from its list.');
+  if (k === 'sources') return stHead(k)
+    + '<p class="st-intro">Upshot checks these every hour and keeps only the stories worth your time.</p>'
+    + group('', `<div class="src-list">${sources.map(s => { const [name, note] = SOURCE_AS[s.name] || [s.name]; return `<a class="src-row" href="${esc(s.url)}" target="_blank" rel="noopener">${iconHtml(s.name)}<span class="src-name">${esc(name)}${note ? `<small>${note}</small>` : ''}</span></a>`; }).join('')}</div>`);
   return '';  // About: the colophon, drawn as an element (aboutPage)
 }
 // From the header's button, a phone starts at the list of sections; asked for one (Read later's note, a scanned code), any
@@ -3809,7 +3815,7 @@ function syncEnd(said = endSaid, end = atEnd) {
 // A colophon, as About is: the header's wordmark, the tagline, what Upshot does, and under a short rule, three lists to start with.
 const welcomeBody = () => `<div class="c-wrap"><div class="c-mark"></div>
 <p>The week’s tech news, minus the noise.</p>
-<p>Every hour, Upshot reads a curated list of feeds on AI, security, infrastructure, engineering and regulation, and keeps only what’s worth your time: a dozen stories on a big day, a few on a quiet one.</p>
+<p>Every hour, Upshot reads <button type="button" class="c-link" data-sources>a curated list of feeds</button> on AI, security, infrastructure, engineering and regulation, and keeps only what’s worth your time: a dozen stories on a big day, a few on a quiet one.</p>
 <hr class="c-rule">
 <p class="c-small">Start with <a href="/?topic=essentials" data-go="essentials">Essentials</a>, <a href="/?topic=weekly" data-go="weekly">the Weekly Upshot</a> or <a href="/?topic=exploited" data-go="exploited">Exploited</a>.</p></div>`;
 const addMark = el => el.querySelector('.c-mark').append(document.querySelector('.logo svg').cloneNode(true));  // the header's wordmark
@@ -3851,7 +3857,7 @@ function aboutPage() {
   page.innerHTML = `<div class="about"><div class="c-wrap">
 <div class="c-mark"></div>
 <p>The week’s tech news, minus the noise.</p>
-<p>Every hour, stories from trusted sources are read, and only those that count are kept. Each is summed up with why it matters and what to do.</p>
+<p>Every hour, stories from <button type="button" class="c-link" data-sources>trusted sources</button> are read, and only those that count are kept. Each is summed up with why it matters and what to do.</p>
 <p>The Weekly Upshot recaps the whole week in a few minutes.</p>
 <hr class="c-rule">
 <p class="c-small">Updated hourly. A new edition every Monday.</p>
@@ -3859,6 +3865,7 @@ function aboutPage() {
   addMark(page);
   return page;
 }
+document.addEventListener('click', e => { if (e.target.closest('[data-sources]')) $('settings').open ? showSetting('sources') : openSettings('sources'); });
 const openAbout = opts => openReader({ url: ABOUT, title: 'About Upshot', about: true }, opts);
 document.addEventListener('click', e => {
   if (!e.target.closest('a[href="/about"]') || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

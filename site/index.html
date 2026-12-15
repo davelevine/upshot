@@ -194,6 +194,15 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .st-main:focus { outline: none; }
   .st-main > * { max-width: 640px; }  /* a reading measure: a switch stays near what it names */
   .st-title { margin: 6px 0 16px; font-size: 1.125rem; font-weight: 600; }
+  .src-list { columns: 2; column-gap: 0; padding: 8px; }
+  .src-row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 10px; border-radius: var(--radius-sm); break-inside: avoid; color: var(--text); font-size: .9375rem; text-decoration: none; }
+  .src-row .src-icon { margin-top: 0; }
+  .src-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src-name small { margin-left: 8px; color: var(--text-muted); font-size: .8125rem; }
+  @media (hover: hover) { .src-row:hover { background: var(--bg-card-hover); } }
+  @media (max-width: 640px) { .src-list { columns: 1; padding: 0; } .src-row { min-height: 48px; padding: 8px 16px; border-radius: 0; border-bottom: 1px solid var(--border); } .src-row:last-child { border-bottom: 0; } }
+  .c-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+  @media (hover: hover) { .c-link:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .st-intro { margin: -6px 0 18px; color: var(--text-muted); font-size: .875rem; line-height: 1.5; }
   .st-set { margin-bottom: 24px; }
   .st-label { margin: 0 0 8px 2px; color: var(--text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
@@ -1224,7 +1233,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=cec797ea76"></script>
-<script src="/app.js?v=023db11d76"></script>
+<script src="/app.js?v=1bd2560a9d"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
