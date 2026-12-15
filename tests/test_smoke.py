@@ -6137,8 +6137,8 @@ def test_muted_words_and_publishers_come_from_pick_lists(browser):
     typed; the publishers' field offers only publishers on the site. A muted story leaves the lists, search labels it Muted,
     and its chip's × brings it back."""
     pg = open_site(browser, viewport={"width": 1300, "height": 900})
-    story = pg.evaluate("items[0]")
-    word = next(w for w in story["title"].split() if w.isalpha() and len(w) >= 5)  # a word of its own, as the pick list splits them
+    # The newest story with a word of its own, as the pick list splits them: not every headline has one this long.
+    story, word = next((i, w) for i in pg.evaluate("items") for w in i["title"].split() if w.isalpha() and len(w) >= 5)
     open_settings(pg, "filters")
     field = pg.locator("#settings-main [data-mute='word'] input")
     field.click()
