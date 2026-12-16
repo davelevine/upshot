@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "lucide-static": "1.91.0",
-    "simple-icons": "16.40.0",
+    "simple-icons": "16.41.0",
     "wrangler": "4.173.1"
   }
 }
