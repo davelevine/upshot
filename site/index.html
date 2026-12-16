@@ -109,7 +109,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: ease; }
   html { scrollbar-gutter: stable; scroll-padding-top: 64px; }  /* the reader locks scrolling; keep the scrollbar's space so nothing shifts */
-  body { font-weight: 370; font-family: Sohne, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  body { font-weight: 370; font-family: Sohne, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-wrap: break-word; }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; }
   svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -356,7 +356,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .palette-input svg { flex: none; width: 18px; height: 18px; color: var(--text-muted); }
   #palette-q { flex: 1; min-width: 0; height: 52px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 1rem; }
   #palette-q::placeholder { color: var(--text-muted); }
-  .palette-list { margin: 0; padding: 6px; list-style: none; overflow-y: auto; }
+  .palette-list { overflow-wrap: anywhere; margin: 0; padding: 6px; list-style: none; overflow-y: auto; }
   .palette-list li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: var(--radius-sm); cursor: pointer; }
   @media (pointer: fine) {  /* the arrow keys' and the mouse's row; on touch it would only look like a stray tap */
     .palette-list li[aria-selected="true"] { background: var(--accent-soft); }
@@ -454,15 +454,15 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   /* Exposure's editor, above its list: the terms as chips, then a field to add one */
   .stack-edit { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
   .stack-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }  /* the stack as a sentence: chips joined by muted words */
-  .stack-word { color: var(--text-muted); font-size: 13px; padding: 0 2px; }
-  .stack-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border: 1px solid color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 999px; font-size: 13px; font-weight: 500; }
+  .stack-word { flex: none; color: var(--text-muted); font-size: 13px; padding: 0 2px; }
+  .stack-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; border: 1px solid color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 15px; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }  /* a name too long for the line wraps; 15px: round ends on one line, corners on more */
   .stack-chip.sig { border-color: transparent; background: var(--accent-soft); }  /* a signal narrows; a name widens */
   .stack-chip.not { border-style: dashed; color: var(--text-muted); }
-  .stack-pair { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }  /* a joining word stays with the chip after it */
+  .stack-pair { display: inline-flex; align-items: center; gap: 6px; }  /* a joining word stays with the chip after it */
   .stack-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
-  .stack-try { min-height: 28px; box-sizing: border-box; padding: 0 12px; border: 1px dashed color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 999px; background: none; color: var(--text); font: 500 13px Sohne, system-ui, sans-serif; cursor: pointer; }
+  .stack-try { min-height: 28px; box-sizing: border-box; padding: 3px 12px; overflow-wrap: anywhere; border: 1px dashed color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 999px; background: none; color: var(--text); font: 500 13px Sohne, system-ui, sans-serif; cursor: pointer; }
   .stack-try:hover { border-color: var(--accent); color: var(--accent); }
-  .stack-chip button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 15px; line-height: 1; cursor: pointer; }
+  .stack-chip button { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 15px; line-height: 1; cursor: pointer; }
   .stack-chip button { position: relative; } .stack-chip button::after { content: ''; position: absolute; inset: -11px; }  /* a 44px target around the 22px mark */
   .stack-chip button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .stack-chip button:hover { background: var(--bg-card-hover); color: var(--text); }

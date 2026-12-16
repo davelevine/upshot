@@ -3494,6 +3494,34 @@ def test_exposure_takes_long_names_odd_keys_and_its_limits(browser):
     assert pg.problems == []
 
 
+@pytest.mark.parametrize("width", [320, 1440])
+@pytest.mark.parametrize("name", ["Cisco Secure Firewall Threat Defense (FTD) Software", "W" * 78])
+def test_long_names_wrap_inside_their_box(browser, width, name):
+    """A name too long for its line, with spaces or without, wraps: Exposure's and Settings' chips, a list's empty message,
+    a headline and search's results all stay inside what holds them."""
+    pg = open_site(browser, patch=stack_stories, viewport={"width": width, "height": 900})
+    # Text measured by its own range: an element's box can fit while its words run past it.
+    past = lambda sel, box: pg.evaluate("""([sel, box]) => { const els = [...document.querySelectorAll(sel)];
+      return els.length ? Math.max(...els.map(e => { const r = document.createRange(); r.selectNodeContents(e);
+        return Math.max(r.getBoundingClientRect().right, e.getBoundingClientRect().right) - e.closest(box).getBoundingClientRect().right; })) : 'missing'; }""", [sel, box])
+    pg.evaluate("n => { const k = items.findIndex(i => i.category === 'security'); items[k] = { ...items[k], title: `${n} flaw` }; stackMemo.clear(); setStack({ terms: ['PHP', n], not: [`${n}x`] }); }", name)
+    pg.evaluate("document.querySelector(\"#filters [data-f='stack']\").click()")
+    pg.wait_for_selector(".stack-chip.not")
+    assert pg.locator(".stack-edit .stack-chip").count() == 3 and past(".stack-edit .stack-chip", ".stack-edit") < 0
+    pg.evaluate("setStack({ not: [] }); renderItems()")
+    assert past("#items .card-title", "a.card") <= 0
+    pg.evaluate("n => { query = `${n}zz`; renderItems(); }", name)
+    assert past("#items .empty", "#items") <= 0
+    pg.evaluate("query = ''; renderItems()")
+    pg.evaluate("n => { mutedWords = [n]; mutedPubs = [n]; openSettings('filters'); }", name)
+    assert pg.locator("#settings-main .stack-chip").count() == 2 and past("#settings-main .stack-chip", ".st-group") < 0
+    pg.evaluate("mutedWords = []; mutedPubs = []; document.getElementById('settings').close(); openPalette()")
+    pg.locator("#palette-q").fill(name)
+    pg.wait_for_selector("#palette-list .p-title")
+    assert past("#palette-list .p-title", "#palette-list") <= 0
+    assert pg.problems == []
+
+
 def test_exposure_lists_component_matches_below_the_direct_ones(browser):
     """acme's router firmware is affected only through Widget's flaw (the CVE is named for Widget), so with "acme" alone
     its stories come under "Through components", unmarked elsewhere; adding "widget" makes them direct."""
