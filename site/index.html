@@ -100,6 +100,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .popover.send-pop { left: auto; right: 0; width: auto; min-width: 180px; display: flex; flex-direction: column; padding: 6px; }
   .send-pop > * { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none;
     color: var(--text); font: 500 .9375rem/1.2 Sohne, system-ui, sans-serif; text-align: left; text-decoration: none; cursor: pointer; }
+  @media (max-width: 340px) { #send-pop { right: -24px; } }  /* the button sits mid-bar: kept off the left edge */
   .send-pop > *:hover { background: var(--bg-card-hover); }
   .send-ico { flex: none; width: 18px; height: 18px; color: var(--text-muted); }
   :root:not([data-android]) #reader-send .send-apple, [data-android] #reader-send .send-android { display: block; }
@@ -259,7 +260,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .settings .sync-devices li { min-height: 56px; padding: 10px 16px; }
   .st-main .about-page { position: static; max-width: none; min-height: 100%; padding: 24px 0; background: none; }
   @media (max-width: 640px) {
-    .settings { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; border-radius: 0; }
+    .settings { width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; border-radius: 0; }
     .settings[open] { grid-template-columns: 1fr; animation: st-page-in var(--slide) var(--ease); }  /* in from the right, as a page */
     .settings.closing { animation: st-page-out var(--slide) var(--ease) forwards; }
     @keyframes st-page-in { from { transform: translateX(100%); } }
@@ -334,7 +335,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .search-wrap > svg { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
   /* A button drawn as a field: it opens the search palette, like ⌘K. Opening on focus instead trapped Tab there, and Esc lost focus. */
   #search { display: block; width: 100%; padding: 8px 64px 8px 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card);
-    color: var(--text-muted); font: inherit; font-size: .875rem; line-height: 1.15; text-align: left; cursor: pointer; }
+    color: var(--text-muted); font: inherit; font-size: .875rem; line-height: 1.15; text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   kbd { padding: 3px 6px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--bg); color: var(--text-muted); font: 600 .7rem/1 Sohne, system-ui, sans-serif; white-space: nowrap; }
   .search-kbd { position: absolute; right: 10px; top: 50%; display: none; transform: translateY(-50%); pointer-events: none; }
   .search-kbd::after { content: "Ctrl K"; } [data-mac] .search-kbd::after { content: "\2318K"; }  /* drawn here, so it's there from the first paint (the head script sets data-mac) */
@@ -652,7 +653,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   :root { --slide: .32s; --ease: cubic-bezier(.25, .6, .25, 1); }
   @media (max-width: 640px) { :root { --slide: .28s; } }
   .reader-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity var(--slide) ease; }
-  .reader { position: fixed; top: 0; right: 0; bottom: 0; z-index: 201; width: min(820px, 100vw); display: flex; flex-direction: column;
+  .reader { position: fixed; top: 0; right: 0; bottom: 0; z-index: 201; width: min(820px, 100%);  /* not 100vw, which counts a scrollbar's room and would start the page off the left edge */ display: flex; flex-direction: column;
     background: var(--bg); border-left: 1px solid var(--border); box-shadow: 0 24px 64px rgba(0, 0, 0, .3); transform: translateX(100%); visibility: hidden;
     pointer-events: none;  /* sliding away after a close, it mustn't catch a click meant for the page under it */
     transition: transform var(--slide) var(--ease), visibility 0s var(--slide); }
@@ -749,9 +750,16 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   @media (min-width: 1280px) { :root { --side-w: 240px; --list-w: 320px; } }  /* a big laptop: Feedbin's list width below 1300px, so the article has room (and fluid width something to fill) */
   @media (min-width: 1440px) { :root { --list-w: 440px; } }
   .reader-bar { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
+  @media (min-width: 641px) { .reader-bar .icon-btn { flex: none; } }  /* a long name gives way, not the buttons */
+  /* A narrow reader: the buttons touch, search and the menu with them, so all of them fit in one evenly spaced row. */
+  @media (min-width: 641px) and (max-width: 899px) {
+    .reader-bar, .controls { gap: 0; } .reader-icon { margin: 0 8px 0 4px; }
+    body.pane-list .reader .reader-bar { padding-right: 92px; }
+  }
   @media (max-width: 640px) { .reader-bar { gap: 0; } .send-done { margin-right: 8px; } }  /* phones: the 44px targets touch, as in a native toolbar, so the 24px icons sit 20px apart */
   .reader-spacer { flex: 1; }
   .reader-source { min-width: 0; overflow: hidden; color: var(--text); font-size: .9375rem; white-space: nowrap; text-overflow: ellipsis; }  /* who it's from, beside the icon, as in Feedbin */
+  @media (min-width: 641px) and (max-width: 799px) { body:not(.cve-open, .edition-open) .reader-source { display: none; } }  /* a story's icon alone, as on a phone: a letter or two would fit */
   #reader-unread.unread svg { fill: currentColor; }  /* a filled dot while it's unread, as in Feedbin */
   #reader-unread.unread { color: var(--accent); }
   #reader-later[aria-pressed="true"] svg { fill: currentColor; }  /* saved for later: filled, in the accent, as the unread dot is */
@@ -765,7 +773,8 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
      the stroked icons beside it to carry the same weight. */
   #reader-format .format-ico { width: 16px; height: 16px; fill: currentColor; stroke: none; }
   @media (max-width: 640px) { #reader-format .format-ico { width: 21px; height: 21px; } }
-  .format-pop { min-width: 272px; }
+  .format-pop { min-width: 272px; max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; }  /* scrolls where the window is short: a phone on its side */
+  .format-pop > * { flex: none; }  /* scrolled, not squeezed */
   .format-sizes { display: flex; justify-content: space-between; gap: 4px; padding: 0 6px; }
   .format-sizes button { display: grid; place-items: end center; width: 52px; height: 44px; padding-bottom: 11px; border: 1px solid transparent; border-radius: var(--radius-sm);
     background: none; color: var(--text-muted); font-family: Sohne, system-ui, sans-serif; font-weight: 600; line-height: 1; cursor: pointer; }
