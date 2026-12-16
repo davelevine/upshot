@@ -3522,6 +3522,57 @@ def test_long_names_wrap_inside_their_box(browser, width, name):
     assert pg.problems == []
 
 
+def box(pg, sel):
+    return pg.locator(sel).bounding_box()
+
+
+@pytest.mark.parametrize("width", [641, 700, 768, 820, 1024])
+def test_the_reader_bars_buttons_never_overlap_or_shrink(browser, width):
+    """With audio, the bar is at its fullest: every button keeps its size and its own place beside search and settings."""
+    url = max(json.load(urllib.request.urlopen(URL + "/data.json"))["items"], key=lambda i: len(i["publisher"]))["url"]
+    pg = open_site(browser, audio={url: timed(32)}, viewport={"width": width, "height": 800})
+    pg.evaluate("u => openReader(storyOf(u))", url)
+    pg.locator("#reader-listen").wait_for()
+    ids = ["reader-close", "reader-listen", "reader-send", "reader-later", "reader-unread", "reader-format", "search-btn", "menu-btn"]
+    boxes = [b for b in (box(pg, f"#{i}") for i in ids) if b]  # search is in the sidebar on wide screens
+    assert all(b["width"] == 36 for b in boxes), boxes
+    assert all(a["x"] + a["width"] <= b["x"] for a, b in zip(boxes, boxes[1:])), boxes
+    assert pg.problems == []
+
+
+def test_the_readers_menus_fit_small_screens(browser):
+    """Share stays off a narrow phone's left edge; Display options scrolls on a phone held sideways, its rows at full height."""
+    pg = open_site(browser, viewport={"width": 320, "height": 640}, is_mobile=True, has_touch=True)
+    pg.evaluate("openReader(items[0])")
+    pg.click("#reader-send")
+    b = box(pg, "#send-pop")
+    assert b["x"] >= 0 and b["x"] + b["width"] <= 320, b
+    pg = open_site(browser, viewport={"width": 844, "height": 390})
+    pg.evaluate("openReader(items[0])")
+    pg.click("#reader-format")
+    b = box(pg, "#format-pop")
+    assert b["y"] + b["height"] <= 390, b
+    assert pg.evaluate("""() => { const r = [...document.querySelectorAll('#format-pop > *')].filter(e => e.offsetHeight).map(e => e.getBoundingClientRect());
+      return r.every((a, n) => !n || a.top >= r[n - 1].bottom - 1) }"""), "no row over another"
+    pg.locator("#format-fluid").scroll_into_view_if_needed()
+    b = box(pg, "#format-fluid")
+    assert b["y"] + b["height"] <= 390, "the last row can be reached"
+    assert pg.problems == []
+
+
+def test_a_narrow_window_keeps_the_reader_and_search_whole(browser):
+    """A scrollbar's room doesn't push the reader off the left edge, and the sidebar's search stays on one line."""
+    pg = open_site(browser, viewport={"width": 600, "height": 800})
+    pg.evaluate("openReader(items[0])")
+    assert until(pg, "!document.getAnimations().some(a => a instanceof CSSTransition)")
+    assert box(pg, "#reader")["x"] == 0
+    pg = open_site(browser, viewport={"width": 1024, "height": 800})
+    one = box(pg, "#search")["height"]
+    pg.evaluate("setCol('side', 360)")
+    assert box(pg, "#search")["height"] == one
+    assert pg.problems == []
+
+
 def test_exposure_lists_component_matches_below_the_direct_ones(browser):
     """acme's router firmware is affected only through Widget's flaw (the CVE is named for Widget), so with "acme" alone
     its stories come under "Through components", unmarked elsewhere; adding "widget" makes them direct."""
