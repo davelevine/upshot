@@ -3452,6 +3452,8 @@ def test_exposure_collects_the_security_stories_about_what_you_run(browser):
 def test_exposure_folds_a_long_stack(browser, context):
     """Past six names, five show and "N more" opens the rest; exclusions, signals and a name just added always show."""
     pg = open_site(browser, patch=stack_stories, **context)
+    held = []  # the names, held back until the field has text in it
+    pg.context.route("**/stack-names.json", lambda r: r.continue_() if held else held.append(r))
     said = lambda: " ".join(pg.locator(".stack-chips").inner_text().replace("×", "").split())
     pg.evaluate("setStack({ terms: ['widget', 'n2', 'n3', 'n4', 'n5', 'n6'], not: ['n0'], signals: ['exploited'] })")
     pg.evaluate("document.querySelector(\"#filters [data-f='stack']\").click()")
@@ -3467,6 +3469,8 @@ def test_exposure_folds_a_long_stack(browser, context):
     pg.evaluate("addTerms(['n9'])")
     assert said() == "widget or n2 or n3 or n4 or n5 or n9 or 3 more names but not n0 · Exploited", "the name just added shows"
     pg.evaluate("document.querySelector('.stack-add input').value = 'half typed'")
+    held[0].continue_()  # the names arrive, which redraws the list
+    assert until(pg, "stackNames !== null") and field.input_value() == "half typed", "a redraw keeps what's typed"
     assert more.get_attribute("aria-expanded") == "false"
     more.click()
     assert said() == "widget or n2 or n3 or n4 or n5 or n6 or n7 or n8 or n9 Show fewer but not n0 · Exploited"

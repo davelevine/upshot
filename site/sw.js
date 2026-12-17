@@ -42,11 +42,13 @@ async function networkFirst(req, name, max) {
   return res;
 }
 
+// A script the Worker sends no-store isn't the version asked for (worker.js, script): used, never kept.
+const noStore = res => /no-store/.test(res.headers.get('Cache-Control') || '');
 async function cacheFirst(req) {
   const cache = await caches.open(SHELL), hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) await cache.put(req, res.clone()).catch(() => {});  // not kept, but loaded all the same
+  if (res.ok && !noStore(res)) await cache.put(req, res.clone()).catch(() => {});  // not kept, but loaded all the same
   return res;
 }
 
@@ -56,7 +58,7 @@ async function cacheFirst(req) {
 async function keepShell(res) {
   const cache = await caches.open(SHELL), html = await res.clone().text();
   const scripts = [...html.matchAll(/<script src="(\/[^"]+\?v=[^"]+)"/g)].map(m => new URL(m[1], location.origin).href);
-  for (const s of scripts) if (!(await cacheFirst(new Request(s))).ok) return;
+  for (const s of scripts) { const r = await cacheFirst(new Request(s)); if (!r.ok || noStore(r)) return; }
   await cache.put('/', res);
   // Only the shell's own scripts: app.js loads readability.js?v= itself, and its version isn't in the page.
   const names = new Set(scripts.map(s => new URL(s).pathname));

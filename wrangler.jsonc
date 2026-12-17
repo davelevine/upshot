@@ -9,10 +9,11 @@
     "directory": "site",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    // Code runs for the reader, for the licensed fonts (from R2, at paths without a dot for this reason), and for pages
-    // (paths without a dot), which get a per-request CSP nonce. Files (data.json, app.js, icons) are free static assets.
-    // Wrangler rejects a narrower rule such as "/fonts/licensed/*" next to "/*", and "!/*.*" wins.
-    "run_worker_first": ["/*", "!/*.*"]
+    // Code runs for the reader, for the licensed fonts (from R2, at paths without a dot for this reason), for pages (paths
+    // without a dot), which get a per-request CSP nonce, and for scripts, whose ?v= it checks (worker.js, script). Other
+    // files (data.json, icons, feeds) are free static assets, excluded by type: a negative rule always wins, so "/*.js"
+    // can't be carved out of "!/*.*". tests/assets.test.js fails on a type in site/ that's missing here.
+    "run_worker_first": ["/*", "!/*.json", "!/*.png", "!/*.svg", "!/*.ico", "!/*.xml", "!/*.html", "!/*.webmanifest"]
   },
   // The reader's stored articles. The Worker only reads them, so Previews safely share the namespace.
   "kv_namespaces": [{ "binding": "ARTICLES", "id": "1bba8ed2e55040b1b00a7f32be0ea5d3" }],

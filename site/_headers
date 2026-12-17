@@ -15,6 +15,7 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # app.js, stack.js, edition.js and readability.js are loaded as /<name>?v=<hash of its contents> (tests/assets.test.js), so a changed file is a new URL: kept a year.
+# The Worker sends one that doesn't match its ?v= no-store instead (worker.js, script).
 /app.js
   Cache-Control: public, max-age=31536000, immutable
 /stack.js

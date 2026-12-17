@@ -142,7 +142,7 @@ const stackSet = () => stack.length + stackNot.length + stackSignals.length > 0;
 let aliasIx = null;
 const aliases = () => (aliasIx ??= Stack.aliasIndex(stackNames?.aliases));
 // With a name or an exclusion in the stack, the names list comes in for its aliases, and the lists are drawn again with them.
-const needAliases = () => { if (stack.length + stackNot.length && !stackNames) loadStackNames().then(n => { if (Object.keys(n.aliases || {}).length) { const typing = document.activeElement?.matches('.stack-add input'); stackMemo.clear(); viaMemo.clear(); renderFilters(); renderItems(true); if (typing) focusField(); } }); };
+const needAliases = () => { if (stack.length + stackNot.length && !stackNames) loadStackNames().then(n => { if (Object.keys(n.aliases || {}).length) { const typing = document.activeElement?.matches('.stack-add input'); stackMemo.clear(); viaMemo.clear(); renderFilters(); renderItems(true); if (typing) keepTyping(); } }); };
 const cvesOf = i => (i.cves || []).map(c => cveInfo[c]).filter(Boolean);
 const hayMemo = new WeakMap();  // story -> what its terms are matched against; a new data.json brings new stories
 const hayOf = i => { let h = hayMemo.get(i); if (!h) hayMemo.set(i, h = Stack.hay(i, cvesOf(i))); return h; };
@@ -391,6 +391,12 @@ const focusField = () => { const input = $('items').querySelector('.stack-add in
   if (!input) return;
   quietFocus = true; input.focus(); quietFocus = false;
   input.value = ''; hideSuggestions(input);
+};
+// The field redrawn while the reader types in it: focus back, and the menu for what's there, without the focus opening it.
+const keepTyping = () => { const input = $('items').querySelector('.stack-add input');
+  if (!input) return;
+  quietFocus = true; input.focus(); quietFocus = false;
+  if (input.value) showSuggestions(input);
 };
 $('items').addEventListener('focusin', e => { if (e.target.matches('.stack-add input') && !quietFocus) showSuggestions(e.target); });
 $('items').addEventListener('click', e => { if (e.target.matches('.stack-add input') && $('stack-suggest').hidden) showSuggestions(e.target); });
@@ -660,13 +666,16 @@ function renderPage(from = 0) {
   // Day headings, no counts: each story still says how old it is, and the sidebar says which list it is.
   const note = $('items').querySelector('.later-note');  // stays under the rows
   if (from) note ? note.insertAdjacentHTML('beforebegin', rows) : $('items').insertAdjacentHTML('beforeend', rows);
-  else $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
+  const typed = $('items').querySelector('.stack-add input')?.value;  // a redraw (the names arriving, a sync) keeps what's typed
+  if (!from) $('items').innerHTML = (filter === 'stack' && !query ? stackEditor() : '') + (shown.length ? rows : filter === 'later' && !query ? laterEmpty()
     : `<p class="empty">${query ? `No stories match “${esc(query)}”${scoped ? ` in ${esc(label(filter))}. <button type="button" class="sync-link-btn search-all">Search all stories</button>` : '.'}`
       : filter === 'stack' && !stackSet() ? 'Add the vendors and products you run, or paste a list of them, and the security stories about them collect here. A filter such as Exploited narrows them.'
       : filter === 'stack' && !items.some(inStack) ? 'No stories match right now.'
       : hidesRead() && items.some(i => inList(i, filter)) ? 'No unread stories here. Read stories are hidden. <button type="button" class="sync-link-btn show-read">Show them</button>' : 'Nothing in this list right now.'}</p>`);
   // Without sync, saves stay in this browser: said once, under the list, rather than on every save. showSync hides it once syncing.
   if (!from && filter === 'later' && !query) $('items').insertAdjacentHTML('beforeend', `<p class="later-note"${syncOn ? ' hidden' : ''}>Saved on this device only. <button type="button" class="sync-link-btn">Turn on sync</button> to see them on your other devices.</p>`);
+  const field = !from && typed && $('items').querySelector('.stack-add input');
+  if (field) field.value = typed;
   $('items').removeAttribute('aria-busy');
   syncReadAll(); placeMore();
   if (generatedAt) showUpdated();  // the feed was just redrawn, and its "Updated" with it

@@ -18,6 +18,7 @@ Upshot is served by Cloudflare Workers, and built and deployed from GitHub. This
 Its cron trigger starts the hourly build. Bindings, routes and the cron are set in [`wrangler.jsonc`](../../wrangler.jsonc).
 
 - **Pages have no ETag.** Each carries a new CSP nonce, which a 304 would pair with the old cached page.
+- **A script must match its address.** While a deploy spreads, a page from the new version can get a script from the old one. A script whose contents don't match its `?v=` hash is sent `no-store`, so the browser runs it once and doesn't keep it for a year.
 - **A missing story returns 200, not 404.** The page itself says the story is gone, and it's marked `noindex`. A 404 would show as an error in the browser's console.
 
 ## Caching

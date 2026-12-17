@@ -43,6 +43,11 @@ test('a cache that can\'t take a fresh answer (full) still gives it, never the s
   assert.equal(await (await cacheFirst(new Request('https://upshot.me/app.js?v=1'))).text(), 'old', 'a hit is a hit');
   full.match = async () => undefined;
   assert.equal(await (await cacheFirst(new Request('https://upshot.me/app.js?v=2'))).text(), 'new', 'loaded, though not kept');
+  let kept = 0;
+  full.put = async () => { kept++; };
+  sandbox.fetch = async () => new Response('other version', { headers: { 'Cache-Control': 'no-store' } });
+  assert.equal(await (await cacheFirst(new Request('https://upshot.me/app.js?v=3'))).text(), 'other version');
+  assert.equal(kept, 0, 'a script sent no-store (worker.js, script) is used, never kept');
   sandbox.fetch = async () => { throw new TypeError('offline'); };
   full.match = async () => stale.clone();
   const off = await networkFirst(new Request('https://upshot.me/data.json'), 'upshot-data-1', MAX_DATA);
