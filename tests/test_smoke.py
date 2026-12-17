@@ -510,11 +510,7 @@ def test_end_of_feed_message(browser):
     pg.mouse.move(460, 450)  # over the list, which scrolls on its own here
     end = pg.locator("#end")
     # Scrolling loads every page, then the message appears.
-    for _ in range(40):
-        if end.is_visible():
-            break
-        pg.mouse.wheel(0, 3000)
-        pg.wait_for_timeout(100)
+    scroll_to_end(pg)
     assert re.fullmatch(r"That\u2019s all \d+ stories since [A-Z][a-z]+ \d{1,2}\.", pg.inner_text("#end-msg"))
     assert end.locator("a:visible, button:visible").count() == 0  # just the line: RSS and GitHub live in the menu (Show them, only while read stories are hidden)
     # It respects what's on screen.
@@ -523,11 +519,7 @@ def test_end_of_feed_message(browser):
     pg.wait_for_function("() => document.getElementById('end-msg').textContent.includes('Security') || document.getElementById('end').hidden")
     pg.mouse.move(460, 450)
     security = pg.evaluate("String(items.filter(i => cat(i.category) === 'security').length)")
-    for _ in range(40):
-        if end.is_visible():
-            break
-        pg.mouse.wheel(0, 3000)
-        pg.wait_for_timeout(100)
+    scroll_to_end(pg)
     assert pg.inner_text("#end-msg") == f"That\u2019s all {re.search(r'\d+', security).group()} stories in Security."
     # One story reads as one: "the only story in Other".
     pg.evaluate("scroller().scrollTo({top:0,behavior:'instant'})")
@@ -3904,11 +3896,7 @@ def test_wide_screens_scroll_the_list_by_itself(browser):
     assert pg.evaluate("e => e.scrollHeight > e.clientHeight", pg.locator("#col").element_handle())
     assert col["x"] + col["width"] <= pg.locator("#reader").bounding_box()["x"] + 1  # its scrollbar sits beside the list
     pg.mouse.move(460, 450)
-    for _ in range(40):  # the next pages load as the list nears its end
-        if pg.locator("#end").is_visible():
-            break
-        pg.mouse.wheel(0, 3000)
-        pg.wait_for_timeout(100)
+    scroll_to_end(pg)
     assert pg.locator("#end").is_visible() and pg.evaluate("limit >= shown.length")
     pg.locator("#top").click()  # back to the top of the list
     pg.wait_for_function("() => document.getElementById('col').scrollTop === 0")
@@ -4088,6 +4076,16 @@ def test_tab_passes_through_search_and_the_shortcuts_sheet_has_a_close_button(br
     assert pg.problems == []
 
 
+
+
+def scroll_to_end(pg):
+    """Wheels the list (the mouse over it) until its end shows; the next pages load as it nears the end. Bounded by the
+    list's length, which grows with each day's news, rather than a count of turns."""
+    for _ in range(pg.evaluate("shown.length") // 10 + 20):
+        if pg.locator("#end").is_visible():
+            return
+        pg.mouse.wheel(0, 3000)
+        pg.wait_for_timeout(100)
 
 
 def until(pg, js, arg=None, timeout=5000):
