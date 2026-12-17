@@ -510,11 +510,7 @@ def test_end_of_feed_message(browser):
     pg.mouse.move(460, 450)  # over the list, which scrolls on its own here
     end = pg.locator("#end")
     # Scrolling loads every page, then the message appears.
-    for _ in range(40):
-        if end.is_visible():
-            break
-        pg.mouse.wheel(0, 3000)
-        pg.wait_for_timeout(100)
+    scroll_to_end(pg)
     assert re.fullmatch(r"That\u2019s all \d+ stories since [A-Z][a-z]+ \d{1,2}\.", pg.inner_text("#end-msg"))
     assert end.locator("a:visible, button:visible").count() == 0  # just the line: RSS and GitHub live in the menu (Show them, only while read stories are hidden)
     # It respects what's on screen.
@@ -523,11 +519,7 @@ def test_end_of_feed_message(browser):
     pg.wait_for_function("() => document.getElementById('end-msg').textContent.includes('Security') || document.getElementById('end').hidden")
     pg.mouse.move(460, 450)
     security = pg.evaluate("String(items.filter(i => cat(i.category) === 'security').length)")
-    for _ in range(40):
-        if end.is_visible():
-            break
-        pg.mouse.wheel(0, 3000)
-        pg.wait_for_timeout(100)
+    scroll_to_end(pg)
     assert pg.inner_text("#end-msg") == f"That\u2019s all {re.search(r'\d+', security).group()} stories in Security."
     # One story reads as one: "the only story in Other".
     pg.evaluate("scroller().scrollTo({top:0,behavior:'instant'})")
@@ -3455,6 +3447,44 @@ def test_exposure_collects_the_security_stories_about_what_you_run(browser):
     assert pg.problems == []
 
 
+@pytest.mark.parametrize("context", [{"viewport": {"width": 1440, "height": 900}},
+                                     {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}])
+def test_exposure_folds_a_long_stack(browser, context):
+    """Past six names, five show and "N more" opens the rest; exclusions, signals and a name just added always show."""
+    pg = open_site(browser, patch=stack_stories, **context)
+    said = lambda: " ".join(pg.locator(".stack-chips").inner_text().replace("×", "").split())
+    pg.evaluate("setStack({ terms: ['widget', 'n2', 'n3', 'n4', 'n5', 'n6'], not: ['n0'], signals: ['exploited'] })")
+    pg.evaluate("document.querySelector(\"#filters [data-f='stack']\").click()")
+    pg.wait_for_selector(".stack-chips")
+    assert said() == "widget or n2 or n3 or n4 or n5 or n6 but not n0 · Exploited", "six names: nothing to fold"
+    stories = pg.locator("#items a.card").count()
+    pg.evaluate("setStack({ terms: [...stack, 'n7', 'n8'] })")
+    assert said() == "widget or n2 or n3 or n4 or n5 or 3 more names but not n0 · Exploited"
+    assert pg.locator("#items a.card").count() == stories, "hidden names still match"
+    field, more = pg.locator(".stack-add input"), pg.locator(".stack-more")
+    field.fill("n9")
+    field.press("Escape")  # closes the menu, and clears the field
+    pg.evaluate("addTerms(['n9'])")
+    assert said() == "widget or n2 or n3 or n4 or n5 or n9 or 3 more names but not n0 · Exploited", "the name just added shows"
+    pg.evaluate("document.querySelector('.stack-add input').value = 'half typed'")
+    assert more.get_attribute("aria-expanded") == "false"
+    more.click()
+    assert said() == "widget or n2 or n3 or n4 or n5 or n6 or n7 or n8 or n9 Show fewer but not n0 · Exploited"
+    assert more.get_attribute("aria-expanded") == "true" and field.input_value() == "half typed"
+    assert pg.evaluate("document.activeElement.className").endswith("stack-more"), "focus stays on the control"
+    pg.reload()
+    assert until(pg, "typeof items !== 'undefined' && items.length > 0")
+    pg.evaluate("document.querySelector(\"#filters [data-f='stack']\").click()")
+    assert "Show fewer" in said(), "kept on this device"
+    more.press("Enter")
+    assert said() == "widget or n2 or n3 or n4 or n5 or 4 more names but not n0 · Exploited"
+    pg.locator("[data-unstack='n2']").click()
+    assert said() == "widget or n3 or n4 or n5 or n6 or 3 more names but not n0 · Exploited", "the next name moves up"
+    pg.evaluate("addTerms(['n10']); filter = 'all'; renderItems(true); filter = 'stack'; renderItems(true)")
+    assert said() == "widget or n3 or n4 or n5 or n6 or 4 more names but not n0 · Exploited", "after another list, folded with the rest"
+    assert pg.problems == []
+
+
 def test_exposure_feed_lists_what_the_page_lists(browser):
     pg = open_site(browser, viewport={"width": 1300, "height": 900})  # the server's own stories, as the feed reads them
     seen = 0
@@ -3866,11 +3896,7 @@ def test_wide_screens_scroll_the_list_by_itself(browser):
     assert pg.evaluate("e => e.scrollHeight > e.clientHeight", pg.locator("#col").element_handle())
     assert col["x"] + col["width"] <= pg.locator("#reader").bounding_box()["x"] + 1  # its scrollbar sits beside the list
     pg.mouse.move(460, 450)
-    for _ in range(40):  # the next pages load as the list nears its end
-        if pg.locator("#end").is_visible():
-            break
-        pg.mouse.wheel(0, 3000)
-        pg.wait_for_timeout(100)
+    scroll_to_end(pg)
     assert pg.locator("#end").is_visible() and pg.evaluate("limit >= shown.length")
     pg.locator("#top").click()  # back to the top of the list
     pg.wait_for_function("() => document.getElementById('col').scrollTop === 0")
@@ -4050,6 +4076,16 @@ def test_tab_passes_through_search_and_the_shortcuts_sheet_has_a_close_button(br
     assert pg.problems == []
 
 
+
+
+def scroll_to_end(pg):
+    """Wheels the list (the mouse over it) until its end shows; the next pages load as it nears the end. Bounded by the
+    list's length, which grows with each day's news, rather than a count of turns."""
+    for _ in range(pg.evaluate("shown.length") // 10 + 20):
+        if pg.locator("#end").is_visible():
+            return
+        pg.mouse.wheel(0, 3000)
+        pg.wait_for_timeout(100)
 
 
 def until(pg, js, arg=None, timeout=5000):
