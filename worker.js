@@ -265,9 +265,31 @@ async function stackFeed(request, env, ctx) {
   return res;
 }
 
+// Scripts are loaded as /<name>.js?v=<the first 10 hex digits of their SHA-256> and kept a year (site/_headers,
+// tests/assets.test.js). While a deploy spreads, a page from the new version can reach the old one for its script, which
+// would answer with its own file, kept a year under the new address. So a script that isn't the one asked for is sent
+// no-store: run once, then asked for again. Each file is hashed once per isolate, by its ETag.
+const scriptHashes = new Map();
+export async function script(request, env) {
+  const v = new URL(request.url).searchParams.get('v');
+  const res = await env.ASSETS.fetch(new Request(request.url));  // whole: a 304 has nothing to hash
+  if (!v || !res.ok) return res;
+  const etag = res.headers.get('ETag');
+  let hash = etag && scriptHashes.get(etag);
+  if (!hash) {
+    hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+    if (etag) scriptHashes.set(etag, hash);
+  }
+  if (hash === v) return res;
+  const out = new Response(res.body, res);
+  out.headers.set('Cache-Control', 'no-store');
+  return out;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    if (path.endsWith('.js')) return script(request, env);
     if (path === '/api/read') return read(request, env);
     if (path === '/api/link') return link(request, env);
     if (path === '/api/sync' || path.startsWith('/api/auth/')) return toSync(request, env);

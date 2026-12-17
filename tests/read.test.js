@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dns, isPublic, MAX_WRITES, UA, classify, clean, extract, imageSize, kvClient, leadCandidate, linkShare, readArticle, readCapped, run, tidy } from '../extract.mjs';
 import { readFileSync } from 'node:fs';
-import worker, { capped, cveText, dispatchBuild, keyFor, ogVersioned, siteData, storyFor, weekText } from '../worker.js';
+import worker, { capped, cveText, dispatchBuild, keyFor, ogVersioned, script, siteData, storyFor, weekText } from '../worker.js';
 
 dns.lookup = async () => [{ address: '203.0.113.1', family: 4 }];  // every test host is public (a documentation address); no network
 
@@ -580,6 +581,23 @@ test('pages get a fresh CSP nonce for Cloudflare\'s injected script; files and t
   assert.equal(await a.text(), '<p>page</p>');
   assert.equal((await get('/data.json')).headers.get('Content-Security-Policy'), CSP);
   assert.equal((await (await get('/api/read?url=x')).json()).reason, 'pending');
+});
+
+test('a script that isn\'t the version asked for is sent no-store, so a deploy in progress never gets it kept a year', async () => {
+  const body = 'console.log(1)', v = createHash('sha256').update(body).digest('hex').slice(0, 10);
+  let asked;
+  const ASSETS = { fetch: async req => { asked = req; return new Response(body, { headers: { ETag: '"s1"', 'Cache-Control': 'public, max-age=31536000, immutable' } }); } };
+  const get = q => worker.fetch(new Request(`https://site.test/app.js${q}`, { headers: { 'If-None-Match': '"s1"' } }), { ASSETS });
+  const right = await get(`?v=${v}`);
+  assert.equal(right.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+  assert.equal(await right.text(), body);
+  assert.equal(asked.headers.get('If-None-Match'), null, 'asked for whole, to hash');
+  const wrong = await get('?v=0123456789');
+  assert.equal(wrong.headers.get('Cache-Control'), 'no-store', 'another version: used once, not kept');
+  assert.equal(await wrong.text(), body, 'but still the script, so the page runs');
+  assert.equal((await get('')).headers.get('Cache-Control'), 'public, max-age=31536000, immutable', 'without ?v=, as it is');
+  const missing = await script(new Request('https://site.test/gone.js?v=1'), { ASSETS: { fetch: async () => new Response('', { status: 404 }) } });
+  assert.equal(missing.status, 404);
 });
 
 test('the Worker parses data.json again only when its ETag changes', async () => {

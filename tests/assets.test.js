@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url));
 
@@ -62,4 +62,16 @@ test('the page sends sync only URLs the server accepts', () => {
 test('site/readability.js is the installed Readability', () => {
   assert.ok(read('site/readability.js').equals(read('node_modules/@mozilla/readability/Readability.js')),
     'copy node_modules/@mozilla/readability/Readability.js to site/readability.js');
+});
+
+// The Worker checks every script's ?v= (worker.js, script), so it runs for .js; every other type of file in site/ is a free
+// static asset, which wrangler.jsonc must exclude by name, since "/*" covers what it doesn't.
+test('the Worker runs for scripts, and every other type of file in site/ is excluded from it', () => {
+  const rules = JSON.parse(read('wrangler.jsonc').toString().match(/"run_worker_first": (\[.*\])/)[1]);
+  const types = new Set();
+  const walk = dir => { for (const e of readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })) {
+    if (e.isDirectory()) walk(`${dir}/${e.name}`); else if (/^[^._][^/]*\.(\w+)$/.test(e.name)) types.add(e.name.split('.').pop()); } };
+  walk('site');
+  assert.ok(types.has('js') && rules.includes('/*'));
+  for (const t of types) assert.equal(rules.includes(`!/*.${t}`), t !== 'js', `wrangler.jsonc run_worker_first: ${t === 'js' ? 'scripts must reach the Worker' : `add "!/*.${t}"`}`);
 });
