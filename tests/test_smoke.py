@@ -3455,6 +3455,44 @@ def test_exposure_collects_the_security_stories_about_what_you_run(browser):
     assert pg.problems == []
 
 
+@pytest.mark.parametrize("context", [{"viewport": {"width": 1440, "height": 900}},
+                                     {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}])
+def test_exposure_folds_a_long_stack(browser, context):
+    """Past six names, five show and "N more" opens the rest; exclusions, signals and a name just added always show."""
+    pg = open_site(browser, patch=stack_stories, **context)
+    said = lambda: " ".join(pg.locator(".stack-chips").inner_text().replace("×", "").split())
+    pg.evaluate("setStack({ terms: ['widget', 'n2', 'n3', 'n4', 'n5', 'n6'], not: ['n0'], signals: ['exploited'] })")
+    pg.evaluate("document.querySelector(\"#filters [data-f='stack']\").click()")
+    pg.wait_for_selector(".stack-chips")
+    assert said() == "widget or n2 or n3 or n4 or n5 or n6 but not n0 · Exploited", "six names: nothing to fold"
+    stories = pg.locator("#items a.card").count()
+    pg.evaluate("setStack({ terms: [...stack, 'n7', 'n8'] })")
+    assert said() == "widget or n2 or n3 or n4 or n5 or 3 more names but not n0 · Exploited"
+    assert pg.locator("#items a.card").count() == stories, "hidden names still match"
+    field, more = pg.locator(".stack-add input"), pg.locator(".stack-more")
+    field.fill("n9")
+    field.press("Escape")  # closes the menu, and clears the field
+    pg.evaluate("addTerms(['n9'])")
+    assert said() == "widget or n2 or n3 or n4 or n5 or n9 or 3 more names but not n0 · Exploited", "the name just added shows"
+    pg.evaluate("document.querySelector('.stack-add input').value = 'half typed'")
+    assert more.get_attribute("aria-expanded") == "false"
+    more.click()
+    assert said() == "widget or n2 or n3 or n4 or n5 or n6 or n7 or n8 or n9 Show fewer but not n0 · Exploited"
+    assert more.get_attribute("aria-expanded") == "true" and field.input_value() == "half typed"
+    assert pg.evaluate("document.activeElement.className").endswith("stack-more"), "focus stays on the control"
+    pg.reload()
+    assert until(pg, "typeof items !== 'undefined' && items.length > 0")
+    pg.evaluate("document.querySelector(\"#filters [data-f='stack']\").click()")
+    assert "Show fewer" in said(), "kept on this device"
+    more.press("Enter")
+    assert said() == "widget or n2 or n3 or n4 or n5 or 4 more names but not n0 · Exploited"
+    pg.locator("[data-unstack='n2']").click()
+    assert said() == "widget or n3 or n4 or n5 or n6 or 3 more names but not n0 · Exploited", "the next name moves up"
+    pg.evaluate("addTerms(['n10']); filter = 'all'; renderItems(true); filter = 'stack'; renderItems(true)")
+    assert said() == "widget or n3 or n4 or n5 or n6 or 4 more names but not n0 · Exploited", "after another list, folded with the rest"
+    assert pg.problems == []
+
+
 def test_exposure_feed_lists_what_the_page_lists(browser):
     pg = open_site(browser, viewport={"width": 1300, "height": 900})  # the server's own stories, as the feed reads them
     seen = 0

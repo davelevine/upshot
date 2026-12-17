@@ -178,13 +178,25 @@ const sysInStack = name => { const h = { all: name.toLowerCase() }, ix = aliases
 const chip = (name, attr, label) => `<span class="stack-chip">${esc(name)}<button type="button" ${attr} aria-label="${esc(label)}" title="${esc(label)}">×</button></span>`;
 const word = w => `<span class="stack-word">${w}</span>`;
 const together = (w, c) => `<span class="stack-pair">${word(w)}${c}</span>`;
-function stackEditor() {
+// A long stack shows its first names and "13 more", so the stories stay in view; exclusions and signals, which narrow the
+// list, always show. Opened or folded is kept on this device. A name just added shows too, until another list draws.
+const NAMES_SHOWN = 5;
+let stackOpen = localStorage.getItem('stackOpen') === '1', stackNewest = null;
+function stackSentence() {
   const S = Stack.SIGNALS;
-  const names = stack.map((t, k) => { const c = chip(t, `data-unstack="${esc(t)}"`, `Remove ${t}`); return k ? together('or', c) : c; }).join('');
+  const long = stack.length > NAMES_SHOWN + 1;  // never folded to hide a single name
+  const shown = !long || stackOpen ? stack : stack.filter((t, k) => k < NAMES_SHOWN || t === stackNewest);
+  const left = stack.length - shown.length;
+  const more = text => `<button type="button" class="sync-link-btn stack-more" aria-expanded="${stackOpen}">${text}</button>`;
+  const names = shown.map((t, k) => { const c = chip(t, `data-unstack="${esc(t)}"`, `Remove ${t}`); return k ? together('or', c) : c; }).join('')
+    + (!long ? '' : stackOpen ? more('Show fewer') : together('or', more(`${left} more<span class="sr-only"> ${plural(left, 'name', 'names')}</span>`)));
   const not = stackNot.map((t, k) => together(k ? 'or' : 'but not', chip(t, `data-unnot="${esc(t)}"`, `Stop excluding ${t}`).replace('stack-chip', 'stack-chip not'))).join('');
   const sigs = stackSignals.map(k => together('·', chip(S[k].name, `data-unsignal="${k}"`, `Remove the ${S[k].name} filter`).replace('stack-chip', 'stack-chip sig'))).join('');
   const lead = stack.length ? names : stackSet() ? word('All security stories') : '';
-  const sentence = lead + not + sigs;
+  return lead + not + sigs;
+}
+function stackEditor() {
+  const sentence = stackSentence();
   const feed = stackSet() ? `<p class="stack-foot"><button type="button" class="sync-link-btn stack-feed" title="An RSS feed of these stories, for a feed reader">Copy feed link</button></p>` : '';
   return `<div class="stack-edit" role="group" aria-label="Exposure filter">${sentence ? `<p class="stack-chips">${sentence}</p>` : ''}
 <form class="stack-add"><div class="stack-field"><input type="text" name="term" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Add a vendor, product or filter" aria-label="Add a vendor, product or filter to Exposure"
@@ -333,7 +345,7 @@ function addTerms(names) {
   const add = [];
   for (const raw of names) { const t = raw.trim().replace(/\s+/g, ' ').slice(0, Stack.MAX_TERM); if (t && !inUse(t) && !add.some(a => nameKey(a) === nameKey(t))) add.push(t); }
   const room = add.slice(0, Math.max(0, Stack.MAX - stack.length)), left = add.length - room.length;
-  if (room.length) setStack({ terms: [...stack, ...room] });
+  if (room.length) { stackNewest = room.at(-1); setStack({ terms: [...stack, ...room] }); }
   say([room.length && (room.length === 1 ? `Added ${room[0]} to Exposure` : `Added ${room.length} names to Exposure`),
     left && `${left} more didn\u2019t fit: Exposure can hold up to ${Stack.MAX} names`].filter(Boolean).join('. '));
   return room;
@@ -429,8 +441,14 @@ document.addEventListener('click', e => {
   document.querySelector('.cve-page .mine[tabindex]')?.focus();
 });
 $('items').addEventListener('click', e => {
-  const b = e.target.closest('[data-unstack], [data-unnot], [data-unsignal], [data-try], .stack-feed');
+  const b = e.target.closest('[data-unstack], [data-unnot], [data-unsignal], [data-try], .stack-feed, .stack-more');
   if (!b) return;
+  if (b.matches('.stack-more')) {  // only the sentence is redrawn, so the stories and anything typed stay
+    localStorage.setItem('stackOpen', (stackOpen = !stackOpen) ? '1' : '0');
+    const p = b.closest('.stack-chips');
+    p.innerHTML = stackSentence(); p.querySelector('.stack-more').focus();
+    return;
+  }
   if (b.dataset.try) { addTerms([b.dataset.try]); focusField(); return; }
   if (b.matches('.stack-feed')) {
     const url = new URL(`/stack-feed?${Stack.toQuery(stackNow())}`, location.href).href;
@@ -627,6 +645,7 @@ function cardHtml(i) {
     </a>`;
 }
 function renderPage(from = 0) {
+  if (filter !== 'stack') stackNewest = null;
   const viaHead = (i, at) => filter === 'stack' && !query && viaOnly(i) && (at === 0 || !viaOnly(shown[at - 1]))
     ? `${at === 0 ? '<p class="via-none">No stories name these directly right now.</p>' : ''}<h3 class="via-head">Through components<span>Flaws in another vendor’s software these products carry</span></h3>` : '';
   // A heading wherever the publish day changes (and again after Exposure's divider); none in search results.
