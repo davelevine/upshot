@@ -1,0 +1,230 @@
+{
+ "week": "2026-12-07",
+ "end": "2026-12-13",
+ "url": "https://upshot.me/week/2026-12-07",
+ "headline": "Attackers exploit unpatched Exchange flaw in webmail",
+ "upshot": [
+  {
+   "text": "Attackers are exploiting an unpatched cross-site scripting flaw in on-premises Exchange Server Outlook Web Access, with no fix yet available.",
+   "cites": [
+    "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html",
+    "https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/",
+    "https://www.rapid7.com/blog/post/em-patch-tuesday-december-2026"
+   ]
+  },
+  {
+   "text": "HashiCorp’s stolen CI secrets may include release signing keys, while its hosted HCP Terraform service stays offline after unauthorized access.",
+   "cites": [
+    "https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk",
+    "https://thehackernews.com/2026/12/hashicorp-confirms-hcp-terraform-breach.html"
+   ]
+  },
+  {
+   "text": "OpenAI released GPT-6.3 Astra, its new flagship, scoring 67.3% on Terminal-Bench 4.1 and rolling out in ChatGPT, Codex and the API.",
+   "cites": [
+    "https://openai.com/index/introducing-gpt-6-3-astra/"
+   ]
+  },
+  {
+   "text": "Cloudflare will stop serving its 1.1.1.1 DNS resolver in Belgium on January 2, 2027, under a court order; affected users should switch before then.",
+   "cites": [
+    "https://blog.cloudflare.com/1111-withdrawal-from-belgium/"
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "key": "security",
+   "paragraphs": [
+    {
+     "lead": "Attackers hunt ASP.NET keys after NemesIIS",
+     "text": "Attackers using the ARTEX AI framework searched servers breached through the NemesIIS flaw for ASP.NET machine keys and database credentials, Microsoft said. Where compromise is suspected, replace machine keys on every web farm node, since patching alone does not remove stolen-key access.",
+     "cites": [
+      "https://thehackernews.com/2026/12/nemesiis-hackers-use-artex-ai-to-hunt.html",
+      "https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework"
+     ]
+    },
+    {
+     "lead": "F5 warns of exploited BIG-IP flaws",
+     "text": "F5 says attackers are exploiting CVE-2026-145717, a CVSS 9.8 flaw that lets unprivileged attackers run code on BIG-IP APM when a VDI profile is configured. A separate SSRF flaw in AI Guardrails and AI Red Team is also exploited; install the latest releases.",
+     "cites": [
+      "https://thehackernews.com/2026/12/f5-warns-of-two-actively-exploited.html",
+      "https://www.bleepingcomputer.com/news/security/f5-patches-big-ip-apm-ai-security-flaws-exploited-as-zero-days/"
+     ]
+    },
+    {
+     "lead": "Cisco email gateway flaw grants root",
+     "text": "Cisco fixed an actively exploited Secure Email Gateway flaw, CVE-2026-131530, that unauthenticated attackers can trigger with crafted emails to gain root. Update the Anti-Spam engine, which needs no product restart; CISA set a December 12 deadline for federal agencies.",
+     "cites": [
+      "https://thehackernews.com/2026/12/hackers-exploit-cisco-secure-email.html"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ai",
+   "paragraphs": [
+    {
+     "lead": "GitLab embeds hidden agent instructions",
+     "text": "Since July, GitLab has embedded hidden instructions in work item pages that steer AI coding agents to a README file the company can change at any time. Self-managed instances are affected too, and no known supported setting removes the block.",
+     "cites": [
+      "https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html"
+     ]
+    },
+    {
+     "lead": "Open Kimi model rivals Mythos 5",
+     "text": "UK AISI found open-weight Kimi K3.1 Pro performs comparably to Claude Mythos 5 on its new cyber ranges, with no jailbreak needed. Released open weights cannot be recalled, and AISI says the findings underscore baseline cybersecurity controls.",
+     "cites": [
+      "https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "infrastructure",
+   "paragraphs": [
+    {
+     "lead": "Latitude.sh breach hit customer servers",
+     "text": "Bare-metal provider Latitude.sh confirmed a breach of a back-office customer database, and unauthorized access was found on 20 physical servers. Customers should change root passwords, review SSH keys and rotate server-stored secrets.",
+     "cites": [
+      "https://www.bleepingcomputer.com/news/security/bare-metal-host-latitudesh-breach-led-to-customer-server-hacks/"
+     ]
+    },
+    {
+     "lead": "AWS relaunches Amplify as full-stack platform",
+     "text": "AWS relaunched Amplify with managed PostgreSQL, authentication and a generated Data API on one monthly plan, available in nine regions. Existing apps keep running without code changes, but no migration path from earlier generations is documented.",
+     "cites": [
+      "https://www.infoq.com/news/2026/12/aws-amplify-relaunch-postgres/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "engineering",
+   "paragraphs": [
+    {
+     "lead": "npm batch approvals hit monorepo limits",
+     "text": "GitHub is rolling out batch approval for npm staged packages, but Babel and thi.ng maintainers hit the 100-package limit and a stalled approval at 96. Projects using granular tokens that bypass 2FA must move to Trusted Publishing or stage-only tokens, and GitHub targets January 2027.",
+     "cites": [
+      "https://socket.dev/blog/npm-batch-approval"
+     ]
+    },
+    {
+     "lead": "Shopify rewrote its renderer in Rust",
+     "text": "Shopify rewrote its Ruby Storefront Renderer in Rust in roughly twelve weeks and moved its largest shops onto it before Black Friday. The method runs shared JSON specs against both renderers, ratchets known failures, and shifts traffic with reversible routing rules.",
+     "cites": [
+      "https://shopify.engineering/rust"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "regulation",
+   "paragraphs": [
+    {
+     "lead": "EU designates AWS, Azure under DMA",
+     "text": "The European Commission designated Microsoft Azure and Amazon Web Services under the Digital Markets Act, the first cloud providers subject to it. They have six months to comply, and Amazon has said it intends to appeal.",
+     "cites": [
+      "https://techpolicy.press/aws-and-azure-face-scrutiny-as-eu-extends-dma-oversight-to-cloud-markets"
+     ]
+    },
+    {
+     "lead": "UK submits under-16 social media ban",
+     "text": "UK regulations would bar under-16s from social media from May 26, 2027, requiring major platforms to use highly effective age checks. Ofcom would enforce the law and can fine violators up to £18 million or 10% of qualifying worldwide revenue, whichever is greater.",
+     "cites": [
+      "https://therecord.media/uk-unveils-rules-to-ban-children-under-16-from-social-media"
+     ]
+    }
+   ]
+  }
+ ],
+ "refs": {
+  "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html": [
+   "The Hacker News",
+   "New Microsoft Exchange Zero-Day CVE-2026-145693 Under Active Attack with No Patch Available"
+  ],
+  "https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/": [
+   "Krebs on Security",
+   "Microsoft Patches 1,300+ Flaws, Warns of Exchange Zero-Day"
+  ],
+  "https://www.rapid7.com/blog/post/em-patch-tuesday-december-2026": [
+   "Rapid7",
+   "Patch Tuesday - December 2026"
+  ],
+  "https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk": [
+   "Aikido",
+   "Stolen HashiCorp release keys put Terraform and Vault users at risk"
+  ],
+  "https://thehackernews.com/2026/12/hashicorp-confirms-hcp-terraform-breach.html": [
+   "The Hacker News",
+   "HashiCorp Confirms HCP Terraform Breach Impacted Customers as Service Remains Offline"
+  ],
+  "https://openai.com/index/introducing-gpt-6-3-astra/": [
+   "Hacker News 300+",
+   "GPT-6.3 Astra"
+  ],
+  "https://blog.cloudflare.com/1111-withdrawal-from-belgium/": [
+   "Cloudflare Blog",
+   "Cloudflare’s forced withdrawal of 1.1.1.1 from Belgium"
+  ],
+  "https://thehackernews.com/2026/12/nemesiis-hackers-use-artex-ai-to-hunt.html": [
+   "The Hacker News",
+   "NemesIIS Hackers Use ARTEX AI to Hunt for ASP.NET Keys That Could Preserve Post-Patch Access"
+  ],
+  "https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework": [
+   "Rapid7",
+   "NemesIIS (CVE-2026-142748): Critical Unauthenticated Remote Code Execution In Microsoft .NET Framework"
+  ],
+  "https://thehackernews.com/2026/12/f5-warns-of-two-actively-exploited.html": [
+   "The Hacker News",
+   "F5 Warns of Two Actively Exploited Flaws, Including Critical BIG-IP RCE Vulnerability"
+  ],
+  "https://www.bleepingcomputer.com/news/security/f5-patches-big-ip-apm-ai-security-flaws-exploited-as-zero-days/": [
+   "BleepingComputer",
+   "F5 warns of BIG-IP APM, AI security zero-days exploited in attacks"
+  ],
+  "https://thehackernews.com/2026/12/hackers-exploit-cisco-secure-email.html": [
+   "The Hacker News",
+   "Hackers Exploit Cisco Secure Email Gateway Flaw That Can Grant Full Root Access"
+  ],
+  "https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html": [
+   "The Hacker News",
+   "GitLab Quietly Shipped Hidden Instructions for AI Agents, Pointing Them to a File It Controls"
+  ],
+  "https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges": [
+   "UK AISI",
+   "Kimi K3.1 Pro performs comparably to Claude Mythos 5 on our new cyber ranges"
+  ],
+  "https://www.bleepingcomputer.com/news/security/bare-metal-host-latitudesh-breach-led-to-customer-server-hacks/": [
+   "BleepingComputer",
+   "Bare metal host Latitude.sh breach led to customer server hacks"
+  ],
+  "https://www.infoq.com/news/2026/12/aws-amplify-relaunch-postgres/": [
+   "InfoQ",
+   "AWS Relaunches Amplify as a Full-Stack Platform with Postgres and Agent-Driven Deploys"
+  ],
+  "https://socket.dev/blog/npm-batch-approval": [
+   "Socket",
+   "npm Adds Batch Approval for Staged Packages, but Large Monorepos Hit Limits"
+  ],
+  "https://shopify.engineering/rust": [
+   "Shopify Engineering",
+   "90 days to Black Friday: Rewriting Shopify’s Storefront Renderer in Rust"
+  ],
+  "https://techpolicy.press/aws-and-azure-face-scrutiny-as-eu-extends-dma-oversight-to-cloud-markets": [
+   "Tech Policy Press",
+   "AWS and Azure Face Scrutiny as EU Extends DMA Oversight to Cloud Markets"
+  ],
+  "https://therecord.media/uk-unveils-rules-to-ban-children-under-16-from-social-media": [
+   "The Record",
+   "UK unveils rules to ban children under 16 from social media starting in May"
+  ]
+ },
+ "words": 583,
+ "image": {
+  "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg_Eq9Ew2YqiEzlAQzBjw3HO7SngSnxPAorkq_1QmyCzeZ3hMCAQ-OLRPRfkEBQ2nInb_IBXk58jNLTlW5Pf9r0APVnU2YOMQQcAf9RfGzntBrvf0aNw7fzsH1gSQxgpe41-bjtN1dcrSCugj9iFVICrl5PiGpsgYW0LH7kEyTjIisL9fPxy5IwrsLUjiE/s1600/ms-0day.jpg",
+  "story": "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html"
+ },
+ "no": 9,
+ "at": "2026-12-14T05:29:52-05:00"
+}

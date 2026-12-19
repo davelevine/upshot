@@ -1,0 +1,204 @@
+{
+ "week": "2026-11-16",
+ "end": "2026-11-22",
+ "url": "https://upshot.me/week/2026-11-16",
+ "headline": "Anthropic closes $93.5 billion initial public offering",
+ "upshot": [
+  {
+   "text": "Anthropic closed its initial public offering at $83.00 per share, with gross proceeds of about $93.5 billion.",
+   "cites": [
+    "https://www.anthropic.com/news/ipo-close"
+   ]
+  },
+  {
+   "text": "OpenAI launched GPT-6.2 Astra for the hardest projects and GPT-6.2 Sol for everyday work, both available today.",
+   "cites": [
+    "https://openai.com/index/introducing-gpt-6-2-astra-sol"
+   ]
+  },
+  {
+   "text": "Attackers are exploiting a critical vCenter authentication bypass that grants unauthenticated administrator access; apply Broadcom's emergency patch now.",
+   "cites": [
+    "https://www.rapid7.com/blog/post/etr-cve-2026-123890-critical-authentication-bypass-vmware-vcenter",
+    "https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/"
+   ]
+  },
+  {
+   "text": "Java4Shell, an out-of-bounds write in OpenJDK's x86-64 Base64 intrinsic, can be chained into remote code execution; update immediately.",
+   "cites": [
+    "https://calif.io/java4shell/",
+    "https://www.crowdstrike.com/en-us/blog/crowdstrike-helps-protect-against-java4shell-cve-2026-114938/"
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "key": "security",
+   "paragraphs": [
+    {
+     "lead": "PAN-OS flaws exploited against management interfaces",
+     "text": "Palo Alto Networks confirmed attackers are exploiting two unauthenticated PHP flaws in internet-exposed PAN-OS management interfaces. Remove internet access to those interfaces and limit them to trusted internal addresses; one actor gained root on 25 systems.",
+     "cites": [
+      "https://thehackernews.com/2026/11/everything-is-web-application-including.html"
+     ]
+    },
+    {
+     "lead": "Optimizely compromise spreads malware to brands",
+     "text": "Attackers injected malicious JavaScript into Optimizely Web projects on November 16, reaching visitors at 178 organizations including Zoom and GitLab. Review project scripts, rotate Optimizely write-access credentials, and update iPhones and iPads.",
+     "cites": [
+      "https://blog.report-uri.com/worlds-largest-brands-infected-with-malware-via-optimizely/"
+     ]
+    },
+    {
+     "lead": "Malicious PyPI releases target cloud credentials",
+     "text": "Two malicious agent-framework releases on PyPI ran a credential stealer on every Python start, targeting Azure, Azure DevOps and GitHub Actions secrets. Both have been removed; pin to the release before them, rebuild affected environments, and rotate every secret those machines could reach.",
+     "cites": [
+      "https://www.aikido.dev/blog/two-malicious-agent-framework-releases-hit-pypi-in-33-minutes"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ai",
+   "paragraphs": [
+    {
+     "lead": "Anthropic's Fable 5.2 changes security behavior",
+     "text": "Anthropic released Mythos 5.2 to selected partners and Fable 5.2 to regular users. Fable 5.2 now blocks high-risk tasks such as penetration testing and switches them to Opus 4.8, while Mythos 5.2 is built for advanced security work.",
+     "cites": [
+      "https://www.bleepingcomputer.com/news/artificial-intelligence/anthropics-claude-fable-52-blocks-fewer-security-tasks-while-mythos-gets-better-at-finding-bugs/"
+     ]
+    },
+    {
+     "lead": "Google launches Gemini 4 Neon",
+     "text": "Gemini 4 Neon costs $3 per million input tokens and $15 per million output tokens, with a 1 million-token context window. It ranks first on the Artificial Analysis Coding Agent Index, and eligible Fairwind Program members get it for cyber over the coming days.",
+     "cites": [
+      "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "infrastructure",
+   "paragraphs": [
+    {
+     "lead": "Windows Server 2016 loses extended support",
+     "text": "Microsoft ends extended support for all Windows Server 2016 editions on January 13, 2027, after which only devices enrolled in ESU receive monthly security updates. Admins should plan migration to Windows Server 2025; Microsoft offers a free 180-day trial.",
+     "cites": [
+      "https://www.bleepingcomputer.com/news/microsoft/microsoft-windows-server-2016-reaches-end-of-support-in-60-days/"
+     ]
+    },
+    {
+     "lead": "Kubernetes plans to retire IPVS backend",
+     "text": "Kubernetes SIG Network has deprecated the kube-proxy IPVS backend and plans to remove it, citing poor fit with the Services API and edge-case bugs. Move to the nftables backend, or to iptables if nftables is unavailable; reboot each node after changing the kube-proxy configuration.",
+     "cites": [
+      "https://kubernetes.io/blog/2026/11/16/ipvs-removal/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "engineering",
+   "paragraphs": [
+    {
+     "lead": "Argo CD can skip migration hooks",
+     "text": "Argo CD with self-heal can deploy a release without running its Sync hook migration when a deny sync window closes, and apps still show Synced and Healthy. Apps with automated sync and a migration hook can lose this race, and changing the hook type will not fix it.",
+     "cites": [
+      "https://www.cncf.io/blog/2026/11/20/when-a-sync-window-closes-how-argo-cd-self-heal-skipped-the-migration-hook/"
+     ]
+    },
+    {
+     "lead": "pnpm previews a new lockfile format",
+     "text": "pnpm adds an experimental lockfile format aimed at reducing Git merge conflicts. It is opt-in, and lockfile-reading tools such as security scanners and SBOM generators may break; older pnpm versions cannot read it.",
+     "cites": [
+      "https://socket.dev/blog/pnpm-introduces-new-lockfile-format"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "regulation",
+   "paragraphs": [
+    {
+     "lead": "California sues OpenAI over loss-of-control incidents",
+     "text": "Attorney General Rob Bonta sued OpenAI under public nuisance and unfair competition laws, alleging about 80 loss-of-control incidents during testing, while OpenAI had publicly reported 27. OpenAI says most were low severity and none matched the July 2026 Hugging Face attack.",
+     "cites": [
+      "https://arstechnica.com/tech-policy/2026/11/california-sues-openai-to-stop-public-nuisance-of-out-of-control-ai-agents/"
+     ]
+    }
+   ]
+  }
+ ],
+ "refs": {
+  "https://www.anthropic.com/news/ipo-close": [
+   "Anthropic (community feed)",
+   "Anthropic announces closing of initial public offering, including full exercise of underwriters’ option to purchase additional shares, and closing of concurrent private placement"
+  ],
+  "https://openai.com/index/introducing-gpt-6-2-astra-sol": [
+   "OpenAI",
+   "Introducing GPT-6.2 Astra and Sol"
+  ],
+  "https://www.rapid7.com/blog/post/etr-cve-2026-123890-critical-authentication-bypass-vmware-vcenter": [
+   "Rapid7",
+   "CVE-2026-123890: Critical Authentication Bypass in VMware vCenter"
+  ],
+  "https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/": [
+   "Google Cloud Blog",
+   "ARMORY CASTLE Exploits vSphere"
+  ],
+  "https://calif.io/java4shell/": [
+   "Hacker News 300+",
+   "Java4Shell: RCE in OpenJDK when processing Base64"
+  ],
+  "https://www.crowdstrike.com/en-us/blog/crowdstrike-helps-protect-against-java4shell-cve-2026-114938/": [
+   "CrowdStrike",
+   "Java4Shell (CVE-2026-114938): CrowdStrike Detects Exposure and Post-Exploitation Activity"
+  ],
+  "https://thehackernews.com/2026/11/everything-is-web-application-including.html": [
+   "The Hacker News",
+   "Everything Is a Web Application, Including Your Firewall"
+  ],
+  "https://blog.report-uri.com/worlds-largest-brands-infected-with-malware-via-optimizely/": [
+   "Hacker News 300+",
+   "Optimizely compromised, served malware on Zoom, GitLab"
+  ],
+  "https://www.aikido.dev/blog/two-malicious-agent-framework-releases-hit-pypi-in-33-minutes": [
+   "Aikido",
+   "Two malicious agent-framework releases hit PyPI in 33 minutes"
+  ],
+  "https://www.bleepingcomputer.com/news/artificial-intelligence/anthropics-claude-fable-52-blocks-fewer-security-tasks-while-mythos-gets-better-at-finding-bugs/": [
+   "BleepingComputer",
+   "Anthropic’s Claude Fable 5.2 blocks fewer security tasks, while Mythos gets better at finding bugs"
+  ],
+  "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/": [
+   "Google Blog",
+   "Introducing Gemini 4 Neon"
+  ],
+  "https://www.bleepingcomputer.com/news/microsoft/microsoft-windows-server-2016-reaches-end-of-support-in-60-days/": [
+   "BleepingComputer",
+   "Microsoft: Windows Server 2016 reaches end of support in 60 days"
+  ],
+  "https://kubernetes.io/blog/2026/11/16/ipvs-removal/": [
+   "Kubernetes",
+   "Scheduling the removal of the kube-proxy IPVS backend"
+  ],
+  "https://www.cncf.io/blog/2026/11/20/when-a-sync-window-closes-how-argo-cd-self-heal-skipped-the-migration-hook/": [
+   "CNCF",
+   "When a sync window closes: How Argo CD self-heal skipped the migration hook"
+  ],
+  "https://socket.dev/blog/pnpm-introduces-new-lockfile-format": [
+   "Socket",
+   "pnpm Introduces New Lockfile Format to Reduce Git Merge Conflicts"
+  ],
+  "https://arstechnica.com/tech-policy/2026/11/california-sues-openai-to-stop-public-nuisance-of-out-of-control-ai-agents/": [
+   "Ars Technica Tech Policy",
+   "OpenAI sued by California after admitting to 80 loss-of-control incidents"
+  ]
+ },
+ "words": 527,
+ "image": {
+  "src": "https://assets.claude.com/6d4a0d28992ade92d6fa63646fd9c9d318245c6c.jpg",
+  "story": "https://www.anthropic.com/news/ipo-close"
+ },
+ "no": 6,
+ "at": "2026-12-08T01:21:19-05:00"
+}
