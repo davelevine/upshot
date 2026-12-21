@@ -192,6 +192,16 @@ def test_verify_tldr_keeps_a_figure_a_bullet_joins_or_pluralizes():
     assert build.verify_tldr(["Fixed CVE-2026-1986.", cve], "SonicWall fixed CVE-2026-19868 (CVSS 7.1).") == []  # a wrong ID stays wrong
 
 
+def test_verify_tldr_matches_across_unicode_hyphens():
+    """OpenAI's GPT‑6.2 Cyber (2026-12-21): the article writes "GPT‑6.2" with U+2011, the bullets "GPT-6.2", and the
+    upshot came out empty."""
+    text = "GPT‑6.2 Cyber goes to Daybreak Red customers and refuses less than GPT‑6.1."
+    bullets = ["GPT-6.2 Cyber goes to Daybreak Red customers.", "It refuses less than GPT-6.1."]
+    assert build.verify_tldr(bullets, text) == bullets
+    assert build.verify_tldr([b.replace("-", "‐") for b in bullets], text.replace("‑", "-")) != []
+    assert build.verify_tldr(["GPT-6.3 is out.", bullets[0]], text) == []  # a wrong version still goes
+
+
 def test_add_tldrs_writes_once_and_retries_failures(monkeypatch):
     calls = []
     def fake(system, user, schema):
