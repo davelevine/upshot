@@ -41,6 +41,7 @@ An upshot is two to four bullets: what happened, who's affected and what to do. 
 - **When the article can't be read,** the upshot of a story that names CVEs is written from what the build knows about them. It's rewritten if a later build can read the article.
 - **When an exploited flaw isn't marked patched,** its article is read again once a day for 30 days. A new upshot replaces the old one only if the article now offers a better remedy.
 - **With no article and no CVEs,** there's no upshot, only the summary.
+- **When the bullets fail the figure check,** the story has no upshot. It's tried again only when the check changes (`TLDR_CHECK` in `build.py`).
 
 ## The Weekly Upshot
 

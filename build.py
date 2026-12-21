@@ -939,7 +939,7 @@ def add_reading_times(items, articles=None, texts=None, refetch=()):
             i["minutes"] = max(1, round(words_in(articles[i["url"]]) / WORDS_PER_MINUTE))
     payload = {"items": [{k: i.get(k) for k in ("url", "publisher", "title", "minutes")} for i in items],
                "feeds": {i["url"]: articles[i["url"]] for i in items if i["url"] in articles},
-               "textFor": [i["url"] for i in items if "tldr" not in i or i.get("tldr_from") == "cves"] if texts is not None else [],
+               "textFor": [i["url"] for i in items if wants_tldr(i)] if texts is not None else [],
                "refetch": list(refetch) if texts is not None else []}
     try:
         r = subprocess.run(["node", str(ROOT / "extract.mjs")], input=json.dumps(payload), capture_output=True, text=True, timeout=1800)
@@ -1039,6 +1039,15 @@ def figure_forms(f):
     return {f, plain, f.replace("-", " "), plain.replace("-", " ")}
 
 
+TLDR_CHECK = 2  # verify_tldr's version; raise it when the check accepts more, and the upshots it emptied are tried again
+
+
+def wants_tldr(i):
+    """Whether a story's upshot is still to write from its article: it has none, has one written from its CVEs, or had
+    one emptied by an older verify_tldr."""
+    return "tldr" not in i or i.get("tldr_from") == "cves" or (i["tldr"] == [] and i.get("tldr_check") != TLDR_CHECK)
+
+
 def verify_tldr(bullets, text):
     """Keeps the bullets whose every figure (anything with a digit: CVE IDs, versions, counts, dates, amounts) appears
     word for word in the article, in one of figure_forms, and not as part of a longer number (CVE-2026-1986 isn't in
@@ -1084,13 +1093,14 @@ required action ("apply mitigations per vendor instructions… or discontinue us
 
 def add_tldrs(items, texts, limit=TLDR_LIMIT, recheck=()):
     """Writes each story's TL;DR once, from its article text (`texts`, {url: text}), checked by verify_tldr. A story
-    whose summary didn't survive the check gets [], so it isn't retried; a failed call leaves it for the next build.
+    whose summary didn't survive the check gets [], so it isn't retried until the check changes (TLDR_CHECK); a failed
+    call leaves it for the next build.
     A story with no text that names CVEs is written from cve_facts instead, checked against them, and marked
     `tldr_from: "cves"`, so the first build that reads its article writes it again from the text. A story in `recheck`
     (rechecks: an unpatched flaw, its article fetched again) is written again too, and the new upshot kept only if its
     article now says more is out (none to mitigation, or to a patch), marked `tldr_at`; else the old one stays."""
     def source(i):
-        if ("tldr" not in i or i.get("tldr_from") == "cves" or i["url"] in recheck) and texts.get(i["url"]):
+        if (wants_tldr(i) or i["url"] in recheck) and texts.get(i["url"]):
             return texts[i["url"]], False
         if "tldr" not in i and (facts := cve_facts(i)):
             return facts, True
@@ -1133,6 +1143,10 @@ def add_tldrs(items, texts, limit=TLDR_LIMIT, recheck=()):
             elif item.pop("tldr_from", None) and not tldr:  # the article's didn't pass the check: the CVEs' one stays
                 continue
             item["tldr"] = [typeset(b) for b in tldr]
+            if tldr:
+                item.pop("tldr_check", None)
+            else:
+                item["tldr_check"] = TLDR_CHECK
     return len(todo)
 
 
