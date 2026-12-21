@@ -202,6 +202,19 @@ def test_verify_tldr_matches_across_unicode_hyphens():
     assert build.verify_tldr(["GPT-6.3 is out.", bullets[0]], text) == []  # a wrong version still goes
 
 
+def test_add_tldrs_retries_an_upshot_an_older_check_emptied(monkeypatch):
+    monkeypatch.setattr(build, "llm", lambda system, user, schema: ["GPT-6.2 Cyber is out.", "It beats GPT-6.1."])
+    text = "GPT‑6.2 Cyber is out and beats GPT‑6.1."
+    old, current = {"url": "old", "title": "Old", "tldr": []}, {"url": "now", "title": "Now", "tldr": [], "tldr_check": build.TLDR_CHECK}
+    assert build.wants_tldr(old) and not build.wants_tldr(current)
+    assert build.add_tldrs([old, current], {"old": text, "now": text}) == 1
+    assert old["tldr"] == ["GPT-6.2 Cyber is out.", "It beats GPT-6.1."] and "tldr_check" not in old
+    assert current["tldr"] == []
+    failed = {"url": "f", "title": "F", "tldr": []}
+    build.add_tldrs([failed], {"f": "nothing numeric here"})
+    assert failed == {"url": "f", "title": "F", "tldr": [], "tldr_check": build.TLDR_CHECK}  # emptied again: not retried
+
+
 def test_add_tldrs_writes_once_and_retries_failures(monkeypatch):
     calls = []
     def fake(system, user, schema):
