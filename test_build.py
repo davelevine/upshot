@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -7,6 +8,8 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 import build
+import cves
+import editions
 
 
 def test_normalize_url_strips_tracking():
@@ -200,6 +203,27 @@ def test_verify_tldr_matches_across_unicode_hyphens():
     assert build.verify_tldr(bullets, text) == bullets
     assert build.verify_tldr([b.replace("-", "‐") for b in bullets], text.replace("‑", "-")) != []
     assert build.verify_tldr(["GPT-6.3 is out.", bullets[0]], text) == []  # a wrong version still goes
+
+
+def test_checks_match_look_alike_characters():
+    """A 2026-12-21 replay of upshots on stored articles: bullets dropped over "Qwen3–8B" (en dash), "9.57×", "GPT‑6.2’s"
+    and an invisible word joiner, each written plainly by the model."""
+    text = "Tests on Qwen3–8B ran 9.57× faster; GPT‑6.2’s designs bound 75⁠% of targets, −0.2 loss."
+    bullets = ["Qwen3-8B ran 9.57x faster.", "GPT-6.2's designs bound 75% of targets.", "Loss fell by -0.2."]
+    assert build.verify_tldr(bullets, text) == bullets
+    assert build.verify_tldr(["Qwen3-7B ran 9.57x faster.", bullets[1]], text) == []  # a wrong figure still goes
+    assert cves.grounded("Fixed in 2.1–2.4. Fixed in 9.9.", "Affected: 2.1-2.4") == "Fixed in 2.1–2.4."
+    assert editions.headline_holds("GPT-6.2’s cyber model", "OpenAI ships GPT‑6.2 Cyber")
+    item = {"title": "Vendor ships fix", "excerpt": "A patch for GPT‑6.2 is out now."}
+    assert build.in_story("patch for GPT-6.2 is out", item, re.compile("patch"))
+
+
+def test_add_tldrs_checks_figures_against_the_title(monkeypatch):
+    """Simon Willison's "datasette 1.0a49": the version is in the title the model is given, not the post's text."""
+    monkeypatch.setattr(build, "llm", lambda system, user, schema: ["Datasette 1.0a49 adds column extraction.", "It adds an API explorer."])
+    item = {"url": "u", "title": "datasette 1.0a49"}
+    build.add_tldrs([item], {"u": "This release adds column extraction and an API explorer."})
+    assert item["tldr"] == ["Datasette 1.0a49 adds column extraction.", "It adds an API explorer."]
 
 
 def test_add_tldrs_retries_an_upshot_an_older_check_emptied(monkeypatch):

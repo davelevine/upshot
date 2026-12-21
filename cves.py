@@ -270,10 +270,21 @@ def brief_sources(cve, page, stories):
     return "\n".join(l for l in lines if l)
 
 
+# Characters a source and a model write differently for the same thing: OpenAI's "GPT\u20116.2" (non-breaking hyphen),
+# "Qwen3\u20138B" (en dash), "\u22120.2" (minus sign), "5.0\u00d7" (multiplication sign), "GPT\u20116.2\u2019s", and invisible joiners ("75\u2060%").
+LOOKALIKES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2013": "-", "\u2212": "-", "\u00d7": "x", "\u2019": "'",
+                            "\u00ad": None, "\u200b": None, "\u2060": None, "\ufeff": None})
+
+
+def plain(s):
+    """Text as the checks against sources compare it, with LOOKALIKES folded, on both sides of every check."""
+    return (s or "").translate(LOOKALIKES)
+
+
 def grounded(text, sources):
     """The sentences whose every figure (a token with a digit: a version, date, count, CVE) is a whole word in the sources.
-    Whole words, so "10.3.4" doesn't pass on the strength of "10.3.4.44"."""
-    clean = lambda t: t.strip("()[]{}\"'\u201c\u201d\u2018\u2019.,;:!?").lower()
+    Whole words, so "10.3.4" doesn't pass on the strength of "10.3.4.44". Compared plain()."""
+    clean = lambda t: plain(t).strip("()[]{}\"'\u201c\u201d\u2018\u2019.,;:!?").lower()
     words = {clean(t) for t in sources.split()}
     keep = [s for s in re.split(r"(?<=[.!?])\s+", (text or "").strip())
             if s and all(clean(t) in words for t in s.split() if any(c.isdigit() for c in clean(t)))]

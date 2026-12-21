@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 import feedparser
 
 import editions
-from cves import BRIEF_KEYS, brief_sources, get_json, kev_entry, load as cve_page, now, typeset, update_cves
+from cves import BRIEF_KEYS, brief_sources, get_json, kev_entry, load as cve_page, now, plain, typeset, update_cves
 from editions import STR, obj
 from PIL import Image, ImageDraw, ImageFont
 
@@ -448,10 +448,10 @@ def verified_claim(r, item):
 
 
 def in_story(quote, item, terms, least=10):
-    """The quote, if it's really in the story's title or excerpt and says what `terms` require; else None."""
+    """The quote, if it's really in the story's title or excerpt (compared plain()) and says what `terms` require; else None."""
     quote = " ".join((quote or "").split())
-    source = " ".join(f"{item['title']} {item.get('excerpt', '')}".split()).lower()
-    return quote if len(quote) >= least and quote.lower() in source and terms.search(quote) else None
+    source = " ".join(plain(f"{item['title']} {item.get('excerpt', '')}").split()).lower()
+    return quote if len(quote) >= least and plain(quote).lower() in source and terms.search(quote) else None
 
 
 def best_fix(*statuses):
@@ -1039,7 +1039,7 @@ def figure_forms(f):
     return {f, plain, f.replace("-", " "), plain.replace("-", " ")}
 
 
-TLDR_CHECK = 2  # verify_tldr's version; raise it when the check accepts more, and the upshots it emptied are tried again
+TLDR_CHECK = 3  # verify_tldr's version; raise it when the check accepts more, and the upshots it emptied are tried again
 
 
 def wants_tldr(i):
@@ -1052,11 +1052,10 @@ def verify_tldr(bullets, text):
     """Keeps the bullets whose every figure (anything with a digit: CVE IDs, versions, counts, dates, amounts) appears
     word for word in the article, in one of figure_forms, and not as part of a longer number (CVE-2026-1986 isn't in
     CVE-2026-19868, nor 2.1 in 12.1 or 2.1.9). A wrong number in an "act now" summary is worse than no summary. [] under two left.
-    Unicode hyphens count as "-" on both sides: OpenAI writes "GPT‑6.2" with a non-breaking hyphen, a bullet "GPT-6.2"."""
-    hyphens = str.maketrans("‐‑", "--")
-    flat = " ".join(text.lower().translate(hyphens).split())
+    Compared plain(), so look-alike characters match: OpenAI's "GPT‑6.2", with a non-breaking hyphen, is a bullet's "GPT-6.2"."""
+    flat = " ".join(plain(text).lower().split())
     def grounded(b):
-        figures = (t.strip("()[]{}\"'“”‘’.,;:!?") for t in b.translate(hyphens).split())
+        figures = (t.strip("()[]{}\"'“”‘’.,;:!?") for t in plain(b).split())
         return all(any(re.search(rf"(?<!\d)(?<!\d\.){re.escape(g)}(?!\.?\d)", flat) for g in figure_forms(f.lower()))
                    for f in figures if any(c.isdigit() for c in f))
     kept = [b.strip() for b in bullets if b.strip() and grounded(b)]
@@ -1124,7 +1123,7 @@ def add_tldrs(items, texts, limit=TLDR_LIMIT, recheck=()):
             return item, None, None, from_cves
         if from_cves:  # CISA's standard wording, should the model repeat it anyway
             bullets = [b for b in bullets if not CISA_STOCK.search(b)]
-        return item, verify_tldr(bullets, text), fix, from_cves
+        return item, verify_tldr(bullets, f"{item['title']}\n{text}"), fix, from_cves  # the model sees the title too
 
     # Every remedy as it was, and each compared with what its own article says: a story earlier in the loop raises the
     # others that share its CVE (apply_fix), which mustn't make their own news look old.

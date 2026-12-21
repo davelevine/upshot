@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 
 from PIL import Image
 
-from cves import grounded, typeset
+from cves import grounded, plain, typeset
 
 DUE_HOUR = 5        # Monday, in the site's time zone: by then Sunday's late stories have landed, and it's out by 6 AM
 CATCH_UP = int(os.environ.get("EDITION_WEEKS") or 2)  # complete weeks written when missing; a one-off run reaches further back
@@ -127,8 +127,8 @@ def checked(parts, stories, week, with_lead=False):
 def headline_holds(headline, source):
     """Whether every name and figure in the headline (a capitalized word, or one with a digit) is in the first bullet's
     stories, so the headline is about the story the edition leads with and can't bring in its own facts."""
-    text = source.lower()
-    words = [w.strip(".,:;!?\"'()\u2018\u2019\u201c\u201d").removesuffix("'s").removesuffix("\u2019s") for w in headline.split()]
+    text = plain(source).lower()
+    words = [w.strip(".,:;!?\"'()\u2018\u201c\u201d").removesuffix("'s") for w in plain(headline).split()]
     # ponytail: sentence case capitalizes the first word, so it's checked only when it looks like a name (a digit, or a
     # capital after its first letter: PHP2Shell, OpenAI, GPT-6); a plain one ("Anthropic", "Google") passes unchecked
     named = lambda w, first: any(c.isdigit() for c in w) or (any(c.isupper() for c in w[1:]) if first else w[:1].isupper())
