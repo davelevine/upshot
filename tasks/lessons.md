@@ -660,3 +660,11 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 - Before recommending a feed, read its recent posts and say how many would clear the bar and how many are pitches.
 - Describe a feed by what most of its posts are, not by one that stood out.
 - When adding a news outlet, add it to `NEWS_SOURCES` in `build.py` too, so the original source wins a tie.
+
+## 2026-12-23 — A Python change with a docs edit still needs the Node tests
+
+**Mistake:** PR #443 (shared figure check) was verified with pytest alone because the code was all Python. Its one-sentence addition to `docs/architecture/pipeline.md` pushed a paragraph to 98 words, and `tests/docs.test.js` failed in CI. The rule to run both suites already existed (above); it was skipped because the change "looked Python-only."
+
+**Rules:**
+- The suites to run follow from every file in `git diff --stat`, not from the language of the main change: any `docs/` or `README.md` edit means `node --test 'tests/*.test.js'`.
+- Before pushing, run `node --test 'tests/*.test.js'` and pytest every time. Together they take under 30 seconds.

@@ -281,14 +281,40 @@ def plain(s):
     return (s or "").translate(LOOKALIKES)
 
 
+def flat(s):
+    """A source as the checks search it: plain(), lowercase, its whitespace one space."""
+    return " ".join(plain(s).lower().split())
+
+
+def words(s):
+    """Its words, plain(), without the punctuation around them or a possessive ("GPT-6.2's" is "GPT-6.2")."""
+    return [w.strip("()[]{}\"'\u201c\u201d\u2018.,;:!?").removesuffix("'s").removesuffix("'S") for w in plain(s).split()]
+
+
+def figure_forms(f):
+    """A figure as a source may write it: as is, and when the text joins or pluralizes it ("under-16s"), with its
+    hyphens as spaces and the plural of a number ("16s") dropped. A CVE ID or version only matches as written: spaced,
+    it's a different string the source won't have."""
+    bare = f[:-1] if len(f) > 1 and f.endswith("s") and f[-2].isdigit() else f
+    return {f, bare, f.replace("-", " "), bare.replace("-", " ")}
+
+
+def has_figure(f, source):
+    """Whether a flat() source has the figure, in one of figure_forms, and not as part of a longer number
+    (CVE-2026-1986 isn't in CVE-2026-19868, nor 2.1 in 12.1 or 2.1.9)."""
+    return any(re.search(rf"(?<!\d)(?<!\d\.){re.escape(g)}(?!\.?\d)", source) for g in figure_forms(f.lower()))
+
+
+def figures_hold(text, source):
+    """Whether every figure in the text (a word with a digit: a version, date, count, amount, CVE ID) is in the flat()
+    source. The one figure check behind upshots, briefs, editions and their headlines."""
+    return all(has_figure(w, source) for w in words(text) if any(c.isdigit() for c in w))
+
+
 def grounded(text, sources):
-    """The sentences whose every figure (a token with a digit: a version, date, count, CVE) is a whole word in the sources.
-    Whole words, so "10.3.4" doesn't pass on the strength of "10.3.4.44". Compared plain()."""
-    clean = lambda t: plain(t).strip("()[]{}\"'\u201c\u201d\u2018\u2019.,;:!?").lower()
-    words = {clean(t) for t in sources.split()}
-    keep = [s for s in re.split(r"(?<=[.!?])\s+", (text or "").strip())
-            if s and all(clean(t) in words for t in s.split() if any(c.isdigit() for c in clean(t)))]
-    return " ".join(keep)
+    """The sentences whose every figure is in the sources (figures_hold)."""
+    source = flat(sources)
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", (text or "").strip()) if s and figures_hold(s, source))
 
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"

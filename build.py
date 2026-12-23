@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 import feedparser
 
 import editions
-from cves import BRIEF_KEYS, brief_sources, get_json, kev_entry, load as cve_page, now, plain, typeset, update_cves
+from cves import BRIEF_KEYS, brief_sources, figures_hold, flat, get_json, kev_entry, load as cve_page, now, typeset, update_cves
 from editions import STR, obj
 from PIL import Image, ImageDraw, ImageFont
 
@@ -448,10 +448,9 @@ def verified_claim(r, item):
 
 
 def in_story(quote, item, terms, least=10):
-    """The quote, if it's really in the story's title or excerpt (compared plain()) and says what `terms` require; else None."""
+    """The quote, if it's really in the story's title or excerpt (compared flat()) and says what `terms` require; else None."""
     quote = " ".join((quote or "").split())
-    source = " ".join(plain(f"{item['title']} {item.get('excerpt', '')}").split()).lower()
-    return quote if len(quote) >= least and plain(quote).lower() in source and terms.search(quote) else None
+    return quote if len(quote) >= least and flat(quote) in flat(f"{item['title']} {item.get('excerpt', '')}") and terms.search(quote) else None
 
 
 def best_fix(*statuses):
@@ -1031,15 +1030,7 @@ def add_late_fixes(items, limit=LATE_FIX_LIMIT):
     return len(todo)
 
 
-def figure_forms(f):
-    """A figure as the article may write it: as is, and when a bullet joins or pluralizes it ("under-16s"), with its
-    hyphens as spaces and the plural of a number ("16s") dropped. A CVE ID or version only matches as written: spaced,
-    it's a different string the article won't have."""
-    plain = f[:-1] if len(f) > 1 and f.endswith("s") and f[-2].isdigit() else f
-    return {f, plain, f.replace("-", " "), plain.replace("-", " ")}
-
-
-TLDR_CHECK = 3  # verify_tldr's version; raise it when the check accepts more, and the upshots it emptied are tried again
+TLDR_CHECK = 4  # verify_tldr's version; raise it when the check accepts more, and the upshots it emptied are tried again
 
 
 def wants_tldr(i):
@@ -1049,16 +1040,10 @@ def wants_tldr(i):
 
 
 def verify_tldr(bullets, text):
-    """Keeps the bullets whose every figure (anything with a digit: CVE IDs, versions, counts, dates, amounts) appears
-    word for word in the article, in one of figure_forms, and not as part of a longer number (CVE-2026-1986 isn't in
-    CVE-2026-19868, nor 2.1 in 12.1 or 2.1.9). A wrong number in an "act now" summary is worse than no summary. [] under two left.
-    Compared plain(), so look-alike characters match: OpenAI's "GPT‑6.2", with a non-breaking hyphen, is a bullet's "GPT-6.2"."""
-    flat = " ".join(plain(text).lower().split())
-    def grounded(b):
-        figures = (t.strip("()[]{}\"'“”‘’.,;:!?") for t in plain(b).split())
-        return all(any(re.search(rf"(?<!\d)(?<!\d\.){re.escape(g)}(?!\.?\d)", flat) for g in figure_forms(f.lower()))
-                   for f in figures if any(c.isdigit() for c in f))
-    kept = [b.strip() for b in bullets if b.strip() and grounded(b)]
+    """Keeps the bullets whose every figure is in the article (cves.figures_hold). A wrong number in an "act now"
+    summary is worse than no summary. [] under two left."""
+    source = flat(text)
+    kept = [b.strip() for b in bullets if b.strip() and figures_hold(b, source)]
     return kept if len(kept) >= 2 else []
 
 

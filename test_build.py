@@ -218,6 +218,18 @@ def test_checks_match_look_alike_characters():
     assert build.in_story("patch for GPT-6.2 is out", item, re.compile("patch"))
 
 
+def test_every_check_reads_figures_alike():
+    """Upshots, briefs and headlines share one figure check: a possessive, a joined or plural figure, and a longer
+    number are read the same way in each."""
+    text = "OpenAI ships GPT‑6.2 Cyber to users under 16 on version 10.3.4.44."
+    bullets = ["GPT-6.2's cyber model reaches under-16s.", "It runs on 10.3.4.44."]
+    assert build.verify_tldr(bullets, text) == bullets
+    assert cves.grounded("GPT-6.2's model reaches under-16s. It runs on 10.3.4.", text) == "GPT-6.2's model reaches under-16s."
+    assert editions.headline_holds("OpenAI's GPT-6.2 reaches under-16s", text)
+    assert not editions.headline_holds("OpenAI ships GPT-6 Cyber", text)  # the front of a longer version isn't it
+    assert not editions.headline_holds("OpenAI ships GPT-7 Cyber", text)
+
+
 def test_add_tldrs_checks_figures_against_the_title(monkeypatch):
     """Simon Willison's "datasette 1.0a49": the version is in the title the model is given, not the post's text."""
     monkeypatch.setattr(build, "llm", lambda system, user, schema: ["Datasette 1.0a49 adds column extraction.", "It adds an API explorer."])
