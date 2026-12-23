@@ -30,7 +30,7 @@ Repeats are the model's call, but the code checks each claim so that one copy al
 
 ## Checking what the model writes
 
-A model can invent a version number or a date. Upshots, CVE briefs and weekly editions all go through the same check: text with a figure that isn't in its sources, word for word, is dropped. Look-alike characters count as the same (a non-breaking hyphen or en dash as a hyphen, × as x), and an upshot may also use its story's title. If too little is left, the text isn't published.
+A model can invent a version number or a date. Upshots, CVE briefs and weekly editions all go through the same check: text with a figure that isn't in its sources, word for word, is dropped. Look-alike characters count as the same (a non-breaking hyphen or en dash as a hyphen, × as x), as do a possessive ("GPT-6.2's") and a joined or plural figure ("under-16s" for "under 16"). The front of a longer number doesn't count: 10.3.4 isn't in 10.3.4.44. An upshot may also use its story's title. If too little is left, the text isn't published.
 
 The build also sets text in American spelling, with month-first dates.
 

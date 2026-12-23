@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 
 from PIL import Image
 
-from cves import grounded, plain, typeset
+from cves import figures_hold, flat, grounded, typeset, words
 
 DUE_HOUR = 5        # Monday, in the site's time zone: by then Sunday's late stories have landed, and it's out by 6 AM
 CATCH_UP = int(os.environ.get("EDITION_WEEKS") or 2)  # complete weeks written when missing; a one-off run reaches further back
@@ -126,13 +126,14 @@ def checked(parts, stories, week, with_lead=False):
 
 def headline_holds(headline, source):
     """Whether every name and figure in the headline (a capitalized word, or one with a digit) is in the first bullet's
-    stories, so the headline is about the story the edition leads with and can't bring in its own facts."""
-    text = plain(source).lower()
-    words = [w.strip(".,:;!?\"'()\u2018\u201c\u201d").removesuffix("'s") for w in plain(headline).split()]
-    # ponytail: sentence case capitalizes the first word, so it's checked only when it looks like a name (a digit, or a
-    # capital after its first letter: PHP2Shell, OpenAI, GPT-6); a plain one ("Anthropic", "Google") passes unchecked
-    named = lambda w, first: any(c.isdigit() for c in w) or (any(c.isupper() for c in w[1:]) if first else w[:1].isupper())
-    return all(w.lower() in text for k, w in enumerate(words) if w and named(w, k == 0))
+    stories, so the headline is about the story the edition leads with and can't bring in its own facts. Figures by
+    cves.figures_hold, so "GPT-6" doesn't pass on the strength of "GPT-6.2"."""
+    text = flat(source)
+    # ponytail: sentence case capitalizes the first word, so it's checked only when it looks like a name (a capital
+    # after its first letter: OpenAI); a plain one ("Anthropic", "Google") passes unchecked
+    named = lambda w, first: any(c.isupper() for c in w[1:]) if first else w[:1].isupper()
+    names = [w for k, w in enumerate(words(headline)) if w and not any(c.isdigit() for c in w) and named(w, k == 0)]
+    return figures_hold(headline, text) and all(w.lower() in text for w in names)
 
 
 def write(start, items, cve_info, essentials, remedy, llm, site_url):
