@@ -75,7 +75,7 @@ function age(i) {
   const mins = ageMins(i);
   if (mins < 60) return `${Math.max(1, Math.floor(mins))}m`;
   if (mins < 1440) return `${Math.floor(mins / 60)}h`;
-  if (mins < 7 * 1440) return `${Math.floor(mins / 1440)}d`;
+  if (mins < 7 * 1440) return `${Math.max(1, dayNumber(isoDay()) - dayNumber(storyDay(i)))}d`;  // calendar days, as the day headings count them
   const d = new Date(i.date + 'T12:00:00Z'), year = i.date.slice(0, 4) !== isoDay().slice(0, 4);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }), timeZone: 'UTC' });
 }
@@ -2647,7 +2647,7 @@ function proofHtml(id, p, stories) {
   const tail = rest > 0 ? `<li class="tail"><a href="https://github.com/search?q=${id}&type=repositories" target="_blank" rel="noopener">+${rest} more on GitHub${EXT_MARK}</a></li>` : '';
   // A story leads with what it reports ("Attackers are exploiting…"), not its address: the timeline already links it.
   const head = rows[0].story ? `<a class="cve-row" href="${esc(rows[0].url)}" data-story>${GLOBE}<span class="url quote"><b>${esc(rows[0].src)}:</b> ${esc(rows[0].quote ? `\u201c${rows[0].quote}\u201d` : rows[0].t)}</span></a>`
-    : `<a class="cve-row" href="${esc(rows[0].url)}" target="_blank" rel="noopener">${GLOBE}<span class="url">${esc(rows[0].url.replace(/^https?:\/\//, ''))}</span>${EXT_MARK}</a>`;
+    : `<a class="cve-row" href="${esc(rows[0].url)}" target="_blank" rel="noopener">${GLOBE}<span class="url"><b>${esc(rows[0].src)}:</b> ${esc(rows[0].t)}</span>${EXT_MARK}</a>`;
   const more = rows.length > 1 ? `+${rows.length - 1} more` : rest > 0 ? `+${rest} on GitHub` : '';
   return openable('Proof of exploitation', head, more, group('Exploited in the wild', wild) + group('Exploit code', code, tail));
 }
@@ -2695,7 +2695,7 @@ function cveHtml(id, p) {
   const tracked = isTracked(id);
   return `<article class="cve-page" aria-labelledby="cve-h">
 <div class="cve-head"><div class="cve-id">
-<p class="labels">${labels.join(SEP)}</p>
+<p class="labels">${labels.map((l, k) => `<span class="lg">${k ? SEP : ''}${l}</span>`).join('')}</p>
 <h1 id="cve-h" class="nw">${id}</h1>
 ${name ? `<p class="cve-name">${esc(name)}</p>` : ''}
 ${p?.published ? `<p class="cve-dates">Published ${day(p.published)}${p.modified ? `${SEP}Updated ${day(p.modified)}` : ''}</p>` : ''}

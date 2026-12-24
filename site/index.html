@@ -413,7 +413,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   /* The feed, after Feedbin: rows with no box around them, the publisher's icon, then title, source and the summary. */
   .items { max-width: var(--read); margin: 0 auto; padding: 8px 24px 48px; display: flex; flex-direction: column; }
   /* How fresh the list is, at the sidebar's foot, just above the toolbar. The wordmark's pass says it once on opening; this stays. */
-  .side-foot { display: flex; flex: none; align-items: center; height: 44px; margin: auto 0 0; padding: 0 10px; color: var(--text-muted); font-size: .8125rem; }
+  .side-foot { display: flex; flex: none; align-items: center; position: sticky; bottom: 0; height: 44px; margin: auto 0 0; padding: 0 10px; background: var(--bg); color: var(--text-muted); font-size: .8125rem; }  /* stays at the sidebar's foot when the topics outgrow a short window */
   .card-foot { display: flex; align-items: center; gap: 6px; margin-top: 4px; }  /* the bookmark beside the age: the selected row's "…" holds the far end */
   .card-age { display: block; flex: none; color: var(--text-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .card { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: var(--radius-md); transition: background-color .15s ease; }
@@ -490,11 +490,12 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .stack-suggest li.head:hover { background: none; }
   .stack-suggest li.head.foot { position: sticky; bottom: -6px; margin-top: 4px; padding: 9px 12px 10px; border-top: 1px solid var(--border); background: var(--bg-card); font-size: 12.5px; font-weight: 400; letter-spacing: 0; text-transform: none; }  /* pinned to the list's foot, in view however far it scrolls: anything can be typed */
   .stack-suggest li.none .nm { color: var(--text-muted); }
-  .stack-add input { flex: 1; width: 100%; min-width: 0; text-overflow: ellipsis; height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: .9375rem; }  /* Exposure's and Settings' Filters: one field, ringed on focus as every control is */
+  .stack-add input { flex: 1; width: 100%; min-width: 0; text-overflow: ellipsis; height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text); font: inherit; font-size: .9375rem; }  /* Exposure's and Settings' Filters: one field, ringed on focus as every control is */
   .cve-mark { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }  /* a tracked CVE's row: a shield where a story has its publisher */
   .cve-mark svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
   .card.read .card-title { color: var(--text-muted); }  /* read: muted, at the same weight, so a title never rewraps and moves the rows below */
   .card.read .card-meta { color: var(--text-muted); }
+  .card.read[aria-current="true"] .card-title { color: var(--text); }  /* the open story: easy to find among the read */
   /* An actively exploited flaw (build.py: in CISA's catalog, or a checked claim). */
   /* The row's label, in the same quiet type as Essential: Exploited, then its remedy in CISA's terms. "No patch yet" is the
      one filled mark on a row, red with Exploited, only while there's nothing to apply; "Patch available" in the accent;
@@ -668,6 +669,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     .reader-icon { margin-left: 2px; }  /* sits close to the chevron, as Feedbin's does */
     .reader .reader-nav { display: flex; }
     .reader-nav .icon-btn, .reader-bar .icon-btn, .listen-bar .icon-btn { width: 44px; height: 44px; }
+    .listen-bar:not([hidden]) + .reader-nav { display: none; }  /* one bar at the foot while listening: the player takes the story arrows' place */
     .feed { transition: transform var(--slide) var(--ease); }
     body.reading .feed { transform: translateX(calc(-25% * (1 - var(--drag, 0)))); transition: transform var(--slide) var(--ease); }
     /* The topics and a list are pages the same way: the list slides over the topics, which ease a quarter aside, following a
@@ -715,7 +717,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   }
   /* Three columns: sidebar, list and reader side by side, each column resizable. */
   @media (min-width: 1024px) {
-    :root { --list-w: 360px; --left-w: calc(var(--side-w) + var(--list-w)); }  /* a laptop: a narrower list, so the article keeps its width */
+    :root { --side-w: 244px; --list-w: 336px; --left-w: calc(var(--side-w) + var(--list-w)); }  /* a laptop: a narrower list, so the article keeps its width, and a sidebar that fits "The Weekly Upshot" beside its count */
     .shell { grid-template-columns: var(--side-w) var(--list-w); }
     .resizer { top: 0; }
     #resize-side { display: block; left: var(--side-w); }
@@ -891,7 +893,9 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-page .watch:hover { border-color: var(--accent); color: var(--accent); }
   .cve-page .mine { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 650; white-space: nowrap; }  /* an affected system in the reader's stack */
   a.lab.m { text-decoration: none; border-bottom: 1px dotted currentColor; } a.lab.m:hover { color: var(--accent); }  /* the site's stories on it: search */
-  .cve-page .sep { display: inline-block; margin: 0 .3em; color: var(--text-muted); font-weight: 700; font-size: 1.05em; } .labels .sep { margin: 0 .6em; font-size: 1.1em; }
+  .cve-page .sep { display: inline-block; margin: 0 .3em; color: var(--text-muted); font-weight: 700; font-size: 1.05em; } .labels .sep { width: 20px; margin: 0; font-size: 1.1em; text-align: center; }
+  /* Each label carries the dot before it, and the row sits a dot's width to the left with that width clipped: no line starts or ends with a dot. */
+  .cve-page .labels { margin-left: -20px; clip-path: inset(-4px -4px -4px 18px); } .labels .lg { display: inline-flex; align-items: center; white-space: nowrap; } .labels .lg:first-child { padding-left: 20px; }
   .cve-page h1 { margin: 0; font: 600 34px/1.15 var(--cve-face-head, "Domaine Display", Georgia, serif); }  /* the reader's typeface (app.js syncPaneDisplay), as an article's headline */
   .cve-name { margin: 6px 0 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
   .cve-dates { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; }
@@ -940,7 +944,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
   .cve-page .ext { width: .8em; height: .8em; margin-left: 4px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.05em; }
   .ev-t a .ext { stroke: currentColor; }
   /* The brief, then NVD's own description */
-  .cve-brief h2, .cve-nvd h2 { margin: 18px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; } .cve-brief h2:first-child { margin-top: 0; }
+  .cve-brief h2, .cve-nvd h2 { margin: 18px 0 4px; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; } .cve-brief h2:first-child { margin-top: 0; }
   .cve-brief p { margin: 0; font: 17px/1.6 var(--cve-face, "Domaine Text", Georgia, serif); overflow-wrap: anywhere; }
   .cve-nvd { margin-top: 22px; padding-top: 4px; border-top: 1px solid var(--border); }
   .cve-nvd .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } .cve-nvd .clamp.open { display: block; }
@@ -1243,7 +1247,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=cec797ea76"></script>
-<script src="/app.js?v=a1a22f7bc1"></script>
+<script src="/app.js?v=cc7e47c45f"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>

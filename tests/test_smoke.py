@@ -466,7 +466,7 @@ def test_each_story_says_how_long_ago_it_was_published(browser):
         data["items"] = [
             {**a, "date": day(0), "published": ago(minutes=5)},
             {**b, "date": day(0), "published": ago(hours=5, minutes=10)},
-            {**c, "date": day(3), "published": ago(days=3, hours=2)},
+            {**c, "date": day(3), "published": day(3) + "T23:30:00+00:00"},  # late that day: 3d as its day heading counts, though under 72 hours ago
             {**d, "date": day(2), "added": ago(minutes=30)},  # before the exact time was kept: whole days by its date
             {**e, "date": (now - timedelta(hours=2)).date().isoformat(), "added": ago(hours=2)},  # ...or when it arrived, the same day (yesterday's, just after midnight)
             {**f, "date": "2026-01-05", "published": "2026-01-05T09:00:00+00:00"},
@@ -2193,6 +2193,8 @@ def test_wide_screens_dock_the_reader_beside_the_list(browser):
     assert reading(pg) and backdrop.is_hidden() and pg.evaluate(rule) != "rgba(0, 0, 0, 0)"  # the bar's line comes with the story
     assert not pg.evaluate("document.getElementById('items').inert") and reader.get_attribute("aria-modal") == "false"
     assert cards.nth(1).get_attribute("aria-current") == "true" and pg.locator("a.card[aria-current]").count() == 1
+    ink = "n => getComputedStyle(document.querySelectorAll('a.card')[n].querySelector('.card-title')).color"
+    assert "read" in cards.nth(1).get_attribute("class") and pg.evaluate(ink, 1) == pg.evaluate(ink, 2)  # the open story's title stays as dark as an unread one
     assert pg.evaluate("document.activeElement.closest('#reader')") is None  # focus stays in the list, so j/k work there
     # The list still takes clicks and scrolls while an article is open, and j moves through it.
     cards.nth(3).click()
@@ -2374,6 +2376,48 @@ def test_listen_plays_the_storys_audio(browser):
     pg.keyboard.press("Escape")  # and so does closing it
     wait_until_closed(pg)
     assert playing(pg) is False and bar.is_hidden()
+    assert pg.problems == []
+
+
+def test_on_a_phone_the_player_takes_the_story_arrows_place(browser):
+    """A phone has one bar at the reader's foot: the story arrows, or the player while Listen is on."""
+    [url] = with_upshot()
+    pg = open_site(browser, audio={url: timed(32)}, viewport={"width": 390, "height": 844})
+    enter_list(pg)
+    pg.locator(f"a.card[href='{url}']").click()
+    pg.wait_for_selector("#reader-body iframe:not(.loading)")
+    nav, bar = pg.locator(".reader-nav"), pg.locator("#listen-bar")
+    pg.locator("#reader-listen").click()
+    bar.wait_for()
+    assert nav.is_hidden()
+    pg.click("#listen-stop")
+    bar.wait_for(state="hidden")
+    assert nav.is_visible()
+    assert pg.problems == []
+
+
+def test_a_cve_pages_labels_never_start_or_end_a_line_with_a_dot(browser):
+    """Each label carries the dot before it, and the one a wrapped line would start with is clipped away."""
+    pg, _, _ = open_cve_site(browser, viewport={"width": 320, "height": 800})
+    pg.evaluate(f"openCve('{CVE_ID}')")
+    pg.locator(".cve-timeline li").first.wait_for()
+    rows = pg.evaluate("""() => { const edge = document.querySelector('.cve-page h1').getBoundingClientRect().left;
+      return [...document.querySelectorAll('.labels .lg')].map(g => { const r = g.getBoundingClientRect(), d = g.querySelector('.sep')?.getBoundingClientRect();
+        return { top: Math.round(r.top), text: Math.round(g.querySelector('.lab').getBoundingClientRect().left - edge), dot: d ? Math.round(d.right - edge) : null }; }); }""")
+    starts = [r for k, r in enumerate(rows) if not k or r["top"] - rows[k - 1]["top"] > 5]  # each line's first label
+    assert len(starts) > 1, rows  # narrow enough to wrap
+    assert all(r["text"] == 0 and (r["dot"] or 0) <= 0 for r in starts), rows  # flush with the heading, its dot clipped away
+    assert pg.problems == []
+
+
+def test_a_short_laptop_window_keeps_the_sidebar_whole(browser):
+    """At a laptop's width "The Weekly Upshot" fits beside its count, and when the topics outgrow a short window the
+    Updated line stays whole above the toolbar instead of sliding half under it."""
+    pg = open_site(browser, viewport={"width": 1100, "height": 600})
+    assert pg.evaluate("(n => n.scrollWidth <= n.clientWidth)(document.querySelector('#filters [data-f=weekly] .f-name'))")
+    assert pg.evaluate("(s => s.scrollHeight > s.clientHeight)(document.querySelector('.side'))")  # short enough to scroll
+    foot, bar = pg.locator(".side-foot").bounding_box(), pg.locator("#list-bar").bounding_box()
+    assert abs(foot["y"] + foot["height"] - bar["y"]) < 2
     assert pg.problems == []
 
 
@@ -2992,6 +3036,8 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     page.locator(".cve-timeline li").first.wait_for()
     assert [t.strip().upper() for t in page.locator(".lab").all_inner_texts()] == ["EXPLOITED", "RANSOMWARE", "2 STORIES ON UPSHOT"]
     assert page.locator(".cve-name").inner_text() == "Widget Use-After-Free" and page.locator(".labels .sep").count() == 2
+    style = "s => (c => [c.textTransform, c.fontSize, c.fontWeight, c.letterSpacing])(getComputedStyle(document.querySelector(s)))"
+    assert pg.evaluate(style, ".cve-brief h2") == pg.evaluate(style, ".cve-nvd h2") == pg.evaluate(style, ".tl-head h2")  # one heading style down the page
     assert " ".join(page.locator(".cvss").inner_text().split()) == "9.8 Critical" and " ".join(page.locator(".sub").inner_text().split()) == "CVSS 3.1 \u00b7 EPSS 43%"
     assert "higher than 99.0% of CVEs" in page.locator(".sub span[title]").get_attribute("title")  # the percentile, on hover
     facts = dict(zip((t.upper() for t in page.locator(".cve-facts dt").all_inner_texts()), (t.split("\n")[0] for t in page.locator(".cve-facts dd").all_inner_texts())))
@@ -3009,6 +3055,7 @@ def test_a_cve_page_shows_its_scores_facts_and_timeline_with_the_sites_stories(b
     assert sys.locator(".more-btn").get_attribute("aria-expanded") == "true"
     assert [h.upper() for h in sys.locator(".cve-card h3").all_inner_texts()] == ["APPLICATIONS", "OPERATING SYSTEMS AND FIRMWARE"]
     assert proof.locator(".cve-line .cve-row").get_attribute("href").startswith("https://www.cisa.gov/") and proof.locator(".cve-line .ext").count() == 1
+    assert proof.locator(".cve-line .url").inner_text() == "CISA: Known Exploited Vulnerabilities catalog"  # named, not its address
     proof.locator(".more-btn").click()
     assert [h.upper() for h in proof.locator(".cve-card h3").all_inner_texts()] == ["EXPLOITED IN THE WILD", "EXPLOIT CODE"]
     assert proof.locator(f'.cve-card a[href="{newer}"][data-story]').count() == 1  # the flagged story, read here
