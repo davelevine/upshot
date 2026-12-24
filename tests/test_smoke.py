@@ -431,27 +431,73 @@ def test_late_bar_is_a_bottom_bar_on_a_phone(browser):
     assert bar["x"] == 0 and bar["width"] == 320 and bar["y"] + bar["height"] == tools["y"]  # on top of the list's toolbar
     assert tools["width"] == 320 and tools["y"] + tools["height"] == 700
     assert pg.locator("#stale-check").bounding_box()["height"] >= 44
-    assert pg.locator("#bar-updated").is_hidden()  # the late bar takes the strip's place
+    assert pg.locator("#bar-updated").is_hidden()  # the late bar says it instead
     assert pg.problems == []
 
 
 BOTTOM = "() => { const c = document.getElementById('col'); c.scrollTop = c.scrollHeight; scrollTo(0, document.documentElement.scrollHeight); }"
 
 
-def test_a_phone_says_when_it_updated_in_a_strip_on_the_toolbar(browser):
-    pg = stale_site(browser, 0.5, viewport={"width": 320, "height": 700}, has_touch=True, is_mobile=True)
-    strip, tools = pg.locator("#bar-updated").bounding_box(), pg.locator("#list-bar").bounding_box()
-    assert pg.inner_text("#bar-updated") == "Updated 30m ago"  # whole, even this narrow
-    assert strip["x"] == 0 and strip["width"] == 320 and abs(strip["y"] + strip["height"] - tools["y"]) <= 1  # right over the buttons (on the bar's hidden rule)
-    assert pg.locator(".side-foot").is_hidden()  # not also at the topics' foot
+def test_a_phone_says_when_it_updated_between_the_toolbars_buttons(browser):
+    for width, state in ((320, "Updated 30m ago"), (360, "Offline · updated 30m ago")):  # whole, even this narrow, and at its longest
+        pg = stale_site(browser, 0.5, viewport={"width": width, "height": 700}, has_touch=True, is_mobile=True)
+        if state.startswith("Offline"):
+            pg.evaluate("s => { document.getElementById('bar-updated').innerHTML = s.replace('updated ', '<span>updated </span>') }", state)
+        tools, top, said, read = (pg.locator(s).bounding_box() for s in ("#list-bar", "#bar-top", "#bar-updated", "#read-all"))
+        assert pg.inner_text("#bar-updated") == state
+        assert tools["height"] == 60 and tools["y"] + tools["height"] == 700, "one bar, no strip over it"
+        assert abs(said["x"] + said["width"] / 2 - width / 2) <= 1, "centered"
+        assert top["x"] + top["width"] <= said["x"] and said["x"] + said["width"] <= read["x"], "clear of both buttons"
+        assert tools["y"] <= said["y"] and said["y"] + said["height"] <= 700
+        assert pg.locator(".side-foot").is_hidden()  # not also at the topics' foot
     for _ in range(30):  # to the end of the list, which loads in pages
         pg.evaluate(BOTTOM)
         if pg.locator("#end").is_visible():
             break
-        pg.wait_for_timeout(150)
+    assert pg.problems == []
+
+
+def test_a_phones_toolbar_slides_off_scrolling_down_and_comes_back(browser):
+    """Down the list the toolbar leaves the screen to the stories; a scroll up, the top, the list's end, another list and
+    focus each bring it back. The late bar and a toast sit on it, so they come down with it."""
+    pg = stale_site(browser, 6, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    top = lambda sel: round(pg.locator(sel).bounding_box()["y"])
+    away = lambda: pg.evaluate("document.body.classList.contains('bar-away')")
+    settled = "!document.getAnimations().some(a => a instanceof CSSTransition)"
+    def scroll(y, gone):
+        pg.evaluate("y => scrollTo(0, y)", y)
+        assert until(pg, f"document.body.classList.contains('bar-away') === {str(gone).lower()} && {settled}"), (y, gone)
+    assert top("#list-bar") == 784 and top("#stale") == 740 and not away()
+    scroll(600, True)
+    assert top("#list-bar") == 844 and top("#stale") == 800, "off the screen, the late bar at the foot"
+    pg.evaluate("document.getElementById('status').textContent = 'Saved'")
+    assert until(pg, "innerHeight - document.querySelector('.toast').getBoundingClientRect().bottom === 46"), "a toast comes down too"
+    scroll(603, True)  # a thumb at rest moves a little: nothing changes
+    scroll(500, False)
+    assert top("#list-bar") == 784 and top("#stale") == 740, "a scroll up brings both back"
+    scroll(900, True)
+    scroll(0, False)  # the top
+    scroll(900, True)
+    pg.evaluate("document.getElementById('read-all').focus()")
+    assert not away(), "focus brings it back: a control out of sight can't be the one in use"
+    scroll(1200, True)
+    to_topics(pg)
+    pg.tap("#filters [data-f='essentials']")
+    assert until(pg, f"filter === 'essentials' && !document.body.classList.contains('home') && {settled}")
+    assert not away() and top("#list-bar") == 784, "another list starts with it"
+    # The list's end: the footer's message is the last thing read, and the bar is back for Mark read.
+    for _ in range(pg.evaluate("Math.ceil(shown.length / 40) + 2")):
+        pg.evaluate(BOTTOM)
+        if pg.locator("#end").is_visible():
+            break
     pg.evaluate(BOTTOM)
-    last = pg.locator("#end").bounding_box()
-    assert last["y"] + last["height"] <= strip["y"]  # the list's end clears it
+    assert until(pg, f"!document.body.classList.contains('bar-away') && {settled}"), "back at the end"
+    # A wider window has no such bar to lose.
+    desk = open_site(browser, viewport={"width": 1300, "height": 900})
+    desk.evaluate("document.getElementById('col').scrollTo(0, 900)")
+    desk.wait_for_function("() => !document.getElementById('top').hidden")
+    assert not desk.evaluate("document.body.classList.contains('bar-away')")
+    assert pg.problems == [] and desk.problems == []
 
 
 def test_each_story_says_how_long_ago_it_was_published(browser):
@@ -2813,16 +2859,18 @@ def test_mark_above_and_below_as_read(browser):
 
 
 def test_phones_get_feedbins_toolbar_and_keep_the_closed_story_selected(browser):
-    # As in Feedbin's app: a bottom bar, two buttons each centered in half of it. Back to top takes the left, dimmed at the top
-    # as Feedbin dims Edit; Read the right.
+    # As in Feedbin's app: a bottom bar, a button each side of when it updated, the same distance from its edge. Back to top
+    # takes the left, dimmed at the top as Feedbin dims Edit; Read the right.
     pg = open_site(browser, viewport={"width": 320, "height": 700}, has_touch=True, is_mobile=True)
     bar, top, read = (pg.locator(s).bounding_box() for s in ("#list-bar", "#bar-top", "#read-all"))
     assert bar["x"] == 0 and bar["width"] == 320 and bar["y"] + bar["height"] == 700
-    assert abs(top["x"] + top["width"] / 2 - 80) <= 1 and abs(read["x"] + read["width"] / 2 - 240) <= 1 and read["height"] >= 44
+    assert abs(top["x"] + top["width"] / 2 + read["x"] + read["width"] / 2 - 320) <= 1 and top["x"] >= 0 and min(top["height"], read["height"]) >= 44
     assert pg.locator("#bar-keys").is_hidden() and pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert pg.locator("#bar-top").is_disabled()
     pg.evaluate("scrollTo(0, 1500)")
     pg.wait_for_function("() => !document.getElementById('bar-top').disabled")
+    pg.evaluate("scrollTo(0, 1400)")  # the bar slid off on the way down; a scroll up brings it back
+    pg.wait_for_function("() => !document.body.classList.contains('bar-away') && !document.getAnimations().some(a => a instanceof CSSTransition)")
     pg.tap("#bar-top")
     pg.wait_for_function("() => scrollY === 0 && document.getElementById('bar-top').disabled")
     pg.tap("#read-all")
