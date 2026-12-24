@@ -226,3 +226,12 @@ jobs:
           sudo dmesg -T | grep -iE 'out of memory|oom|killed process' | tail -20 || true
           journalctl -u systemd-oomd --no-pager 2>/dev/null | tail -20 || true
           tail -40 wrangler.log || true
+      # The tests run on the hour's news, which the next build replaces. Kept with a failed run, a failure that depends
+      # on that news can be run again locally (copied over site/data.json).
+      - name: Keep the news a failed run used
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: smoke-data
+          path: site/data.json
+          retention-days: 14
