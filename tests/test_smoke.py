@@ -619,7 +619,7 @@ def test_reader_shows_the_story_before_the_fetch_finishes(browser):
     meta = frame.locator(".meta").evaluate("e => [...e.childNodes].filter(n => !n.matches?.('.flag')).map(n => n.textContent).join('')")
     assert "by Ada Lovelace" in meta and "By By" not in meta  # Feedbin-style: date by author, then minutes
     assert "Lovelace\u00a0· 3 min read" in meta, "each dot keeps to the item before it: a wrapped line never starts with one"
-    assert "\n" not in meta and pg.evaluate("readerFor && items.find(i => i.url === readerFor).publisher") == pg.inner_text("#reader-source")  # the source sits in the bar
+    assert "\n" not in meta and pg.evaluate("readerFor && source(items.find(i => i.url === readerFor))") == pg.inner_text("#reader-source")  # the source sits in the bar: the publisher, or a Hacker News story's own site
     assert frame.locator("h1").evaluate("e => getComputedStyle(e).fontFamily").startswith('"Domaine Display"')
     assert frame.locator("h1").inner_text() == title and frame.locator(".todo").count() == 1
 
