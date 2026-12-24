@@ -448,12 +448,12 @@ def test_stories_keep_their_first_score_when_articles_cant_be_read(monkeypatch):
 
 def test_the_article_goes_to_the_model_cut_to_length(monkeypatch):
     sent = []
-    monkeypatch.setattr(build, "llm", lambda system, user, schema: sent.append((system, json.loads(user)[0])) or [{}])
+    monkeypatch.setattr(build, "llm", lambda system, user, schema: sent.append((system, json.loads(user)[0], schema)) or [{}])
     story = {"url": "u", "title": "T", "publisher": "P", "excerpt": "E"}
     build.classify(story)
     build.classify(story, "x" * 50000)
-    assert sent[0] == (build.CLASSIFY_PROMPT, {"id": 0, "title": "T", "publisher": "P", "excerpt": "E"})
-    assert sent[1][0] == build.ARTICLE_PROMPT and len(sent[1][1]["article"]) == build.SCORE_CHARS
+    assert sent[0] == (build.CLASSIFY_PROMPT, {"id": 0, "title": "T", "publisher": "P", "excerpt": "E"}, build.CLASSIFY_SCHEMA)
+    assert sent[1][0] == build.ARTICLE_PROMPT and len(sent[1][1]["article"]) == build.SCORE_CHARS and sent[1][2] == build.ARTICLE_SCHEMA
 
 
 def fake_extract(monkeypatch, out, returncode=0):
@@ -800,6 +800,25 @@ def test_a_claim_counts_in_the_words_reporters_use():
                   "Active ScreenConnect attacks breach MSPs", "cPGuard Update Channel Hijacked to Backdoor Linux Servers",
                   "Malicious bee-js npm Release Delivers SleepyDuck"):
         assert build.verified_claim({"exploited": True, "evidence": title}, {"title": title, "excerpt": ""}) == title
+
+
+def test_an_ai_story_a_point_under_the_bar_passes_only_as_analysis_or_policy():
+    bar = build.MIN_RELEVANCE["ai"]
+    r = lambda piece, short=1, category="ai": {"category": category, "relevance": bar - short, "piece": piece}
+    assert build.passes(r("analysis"), None) and build.passes(r("policy"), None)
+    assert not any(build.passes(r(p), None) for p in build.PIECES if p not in ("analysis", "policy"))  # launches, how-tos, research
+    assert not build.passes({"category": "ai", "relevance": bar - 1}, None)   # scored from its excerpt alone: no kind to go by
+    assert not build.passes(r("analysis", 2), None)                           # two short is too far
+    assert all(build.passes(r(p, 0), None) for p in build.PIECES)             # at the bar, any kind
+    other = "regulation"
+    assert not build.passes(r("analysis", build.MIN_RELEVANCE["ai"] - build.MIN_RELEVANCE[other] + 1, other), None)  # only AI's bar bends this way
+
+
+def test_only_the_article_prompt_asks_what_kind_of_piece_it_is():
+    props = lambda s: s["properties"]["items"]["items"]["properties"]
+    assert props(build.ARTICLE_SCHEMA).keys() - props(build.CLASSIFY_SCHEMA).keys() == {"piece"}
+    assert props(build.ARTICLE_SCHEMA)["piece"]["enum"] == build.PIECES
+    assert all(f'"{p}"' in build.ARTICLE_PROMPT for p in build.PIECES) and '"piece"' not in build.CLASSIFY_PROMPT
 
 
 def test_only_a_zero_day_or_a_cataloged_flaw_bends_the_bar():

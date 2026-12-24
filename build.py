@@ -41,7 +41,7 @@ FRESH_DAYS = int(os.environ.get("FRESH_DAYS", 3))  # ignore feed entries publish
 PER_FEED = int(os.environ.get("PER_FEED", 10))     # newest N entries per feed per run (caps huge feeds)
 # The one rule: a story is published if it clears its category's bar and isn't a repeat. The bars differ only to
 # calibrate for how Haiku scores: plenty of security stories get an 8, a strong infrastructure or engineering piece a 6.
-MIN_RELEVANCE = {"ai": 7, "security": 8, "infrastructure": 6, "engineering": 6, "regulation": 7, "other": 7}
+MIN_RELEVANCE = {"ai": 8, "security": 8, "infrastructure": 6, "engineering": 6, "regulation": 7, "other": 7}
 # Report on stories first published elsewhere: the original source wins ties and replaces their copy of a repeat.
 NEWS_SOURCES = {"Ars Technica", "BleepingComputer", "InfoQ", "SecurityWeek", "StateScoop", "The Hacker News", "The Record"}
 DEDUPE_DAYS = 7       # new items are checked for repeats of the last N days' headlines
@@ -336,6 +336,22 @@ For each item return:"""),
        how a practitioner would understand or decide something. Judge its substance, not its author's fame;"""),
         ("corporate PR (investments,", """explainers, opinion and advice with no new evidence, a vendor's recap of its own
         talk or event, an article that leads to a pitch for its publisher's product, corporate PR (investments,"""),
+        ("a significant release, an actively", """a significant release (a new general-purpose model from a major lab is one; a
+       model for a single modality or task, or a product built on existing models, is not for that alone), an actively"""),
+        ("  6-7 = solid but routine: product updates, typical CVE advisories, vendor how-tos, narrow research;",
+         """  7 = worth a practitioner's time, though not one of the week's notable stories: analysis, measurement or reporting
+      that brings its own evidence and bears on the field broadly, or a change of policy, safety practice or terms
+      that alters what practitioners can do or rely on;
+  6 = solid but routine: a product, model or feature launch that isn't one of the week's notable releases, a
+      vendor's how-to or tips for its own product, typical CVE advisories, a library or tool release, research or
+      a model for one narrow domain, modality, language or benchmark, a post about running one vendor's model or
+      tool on another's platform;"""),
+        ('Return JSON: {"items": [{"id",', """- piece: what kind of piece it is. "analysis": independent analysis, measurement or reporting that brings its own
+  evidence (data, experiments, a close technical reading), including a lab's or evaluator's study of how models
+  behave; "policy": a change of policy, safety practice, law or terms; "release": a product, model, feature, tool
+  or library launch or update, including its announcement post; "howto": a guide, tutorial, tips or a
+  walkthrough; "research": a method, model or technique its authors built and present; "other".
+Return JSON: {"items": [{"id", "piece","""),
     ):
         assert prompt.count(old) == 1, f"CLASSIFY_PROMPT no longer has {old!r}"
         prompt = prompt.replace(old, new)
@@ -360,6 +376,9 @@ FIX = {"type": "string", "enum": ["patch", "mitigation", "none", "unknown"]}
 CLASSIFY_SCHEMA = obj(items={"type": "array", "items": obj(
     id=INT, category={"type": "string", "enum": CATEGORIES}, relevance=INT, summary=STR, exploited={"type": "boolean"},
     kind={"type": "string", "enum": ["flaw", "compromise"]}, evidence=STR, fix=FIX, fix_evidence=STR)})
+PIECES = ["analysis", "policy", "release", "howto", "research", "other"]
+ARTICLE_SCHEMA = obj(items={"type": "array", "items": obj(  # CLASSIFY_SCHEMA's fields, and what kind of piece the article is
+    **CLASSIFY_SCHEMA["properties"]["items"]["items"]["properties"], piece={"type": "string", "enum": PIECES})})
 REPEATS_SCHEMA = obj(items={"type": "array", "items": obj(id=INT, duplicate_of={"anyOf": [STR, {"type": "null"}]})})
 
 
@@ -368,7 +387,7 @@ def classify(item, article=None):
     title and excerpt, or from its `article` text too."""
     payload = {"id": 0, "title": item["title"], "publisher": item["publisher"], "excerpt": item["excerpt"]}
     if article:
-        return llm(ARTICLE_PROMPT, json.dumps([payload | {"article": article[:SCORE_CHARS]}]), CLASSIFY_SCHEMA)[0]
+        return llm(ARTICLE_PROMPT, json.dumps([payload | {"article": article[:SCORE_CHARS]}]), ARTICLE_SCHEMA)[0]
     return llm(CLASSIFY_PROMPT, json.dumps([payload]), CLASSIFY_SCHEMA)[0]
 
 
@@ -502,12 +521,15 @@ def kev_fix(fix):
 
 
 def passes(r, flag):
-    """The one rule: a story clears its category's bar, or it's an exploited flaw a point short of it that has no patch
-    yet (a zero-day, in Qualys's sense) or names a CVE in CISA's catalog. Only those cases bend the bar: other patched
-    flaws and campaigns a point under it are mostly near-duplicates, while a cataloged flaw is confirmed under attack,
-    and a flaw in a product too niche to score near the bar is noise, not news."""
+    """The one rule: a story clears its category's bar, or it's a point short of it and one of two kinds. An exploited
+    flaw that has no patch yet (a zero-day, in Qualys's sense) or names a CVE in CISA's catalog: other patched flaws and
+    campaigns a point under the bar are mostly near-duplicates, while a cataloged flaw is confirmed under attack, and a
+    flaw in a product too niche to score near the bar is noise, not news. Or an AI story that is analysis with its own
+    evidence or a change of policy: the labs' routine launches, how-tos and narrow research score the same 7, and
+    there are several a day."""
     bar = MIN_RELEVANCE[r["category"]]
     bends = bool(flag) and flag.get("kind") == "flaw" and (flag.get("fix") == "none" or bool(flag.get("kev")))
+    bends = bends or (r["category"] == "ai" and r.get("piece") in ("analysis", "policy"))
     return r["relevance"] >= bar or (bends and r["relevance"] >= bar - 1)
 
 

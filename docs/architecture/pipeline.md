@@ -22,6 +22,7 @@ Claude Haiku sees one story at a time, so a score never depends on what else was
 - **Every story but a security one is scored twice.** The first score comes from the title and excerpt. The second reads the article, so analysis is judged on its evidence, not its headline. It replaces the first unless the article can't be read.
 - **Security stories are scored once.** An excerpt already says what a flaw is and whether it's exploited, and scoring the full article would about double the section.
 - **Each topic has its own bar.** A story is published if it clears the bar and isn't a repeat.
+- **An AI story a point under its bar is published if it's analysis or a policy change.** The second score also says what kind of piece the article is. The labs' routine launches, how-tos and narrow research score the same 7 as independent analysis, and there are several a day, so the kind decides.
 - **There are no quotas.** A big day shows as one, and a slow day stays short. The daily cap exists only to catch a malfunction.
 - **Routine posts stay under every bar.** The prompt scores roundups, corporate PR and vendors' posts about their own features at 4–5. With the article to read, explainers with no new evidence and product pitches score there too.
 - **Nothing published is taken down.** Stories leave when they're 90 days old.
