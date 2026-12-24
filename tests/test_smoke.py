@@ -780,7 +780,8 @@ def test_a_link_in_an_article_opens_its_page_over_the_reader(browser):
     # The page closes on Esc's release, not its press: closing removes this frame, and a release sent to a removed frame (in
     # its own process, as in Chrome) is never answered, so press hung here in about one run in ten.
     assert pg.evaluate("document.activeElement === document.querySelector('#link-body iframe')"), "Esc is pressed inside the frame"
-    pg.keyboard.press("Escape")
+    pg.keyboard.down("Escape")  # REPRO: split, so a hang names the half
+    pg.keyboard.up("Escape")
     expect_hidden = lambda: pg.wait_for_function("() => !document.getElementById('link').open")
     expect_hidden()
     assert pg.evaluate("document.body.classList.contains('reading')"), "the reader stays open"

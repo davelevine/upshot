@@ -213,7 +213,7 @@ jobs:
       # -v names each test as it finishes, so a run cut short still shows which failed or never finished. A test still
       # going after 120 seconds (the slowest take about 11 locally, a few times that here) fails with its stack, rather
       # than hanging until the job's limit.
-      - run: pytest -v -n auto --timeout 120 tests/test_smoke.py
+      - run: google-chrome --version && pytest -q -n auto --timeout 45 -p no:cacheprovider tests/test_repro.py  # REPRO ONLY
         env:
           SMOKE_URL: http://127.0.0.1:8788
           PW_CHROMIUM: /usr/bin/google-chrome
