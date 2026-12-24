@@ -754,12 +754,21 @@ def test_a_link_in_an_article_opens_its_page_over_the_reader(browser):
     ctx.route("**/api/link?*", linked)
     ctx.route("https://linked.test/**", lambda r: r.fulfill(content_type="text/html", body="<p>The site itself</p>"))
     pg.evaluate("Promise.all([...fetching.values()]).then(() => articles.clear())")  # a prefetch may hold the plain stub
+    pg.evaluate("window.__tw = []; addEventListener('message', e => __tw.push(e.data && e.data.tw))")  # for a failure's report
     pg.evaluate("openReader(items[0])")
     story = pg.evaluate("items[0].url")
     frame = pg.frame_locator("#reader-body iframe:not(.loading)")
     frame.get_by_role("link", name="the post").click()
     page = pg.frame_locator("#link-body iframe")
-    page.locator("h1", has_text="The linked post").wait_for()
+    try:
+        page.locator("h1", has_text="The linked post").wait_for()
+    except Exception:
+        # What the page held when it didn't show, so a failure says which step went missing: the click (no message from
+        # the frame, the dialog shut), the fetch (nothing asked), or the extraction (a card in the dialog).
+        state = pg.evaluate("""() => ({ messages: window.__tw || null, open: document.getElementById('link').open, linkFor,
+            dialog: [...document.querySelectorAll('#link-body iframe')].map(f => f.title), extractor: typeof Readability,
+            reader: [...document.querySelectorAll('#reader-body iframe')].map(f => f.className || 'shown'), readerFor })""")
+        raise AssertionError(f"the linked page didn't show: {state}, asked {asked}, problems {pg.problems}")
     assert pg.locator("#link-title").inner_text() == "linked.test"
     # Not modal: a phone's reader frame stayed unresponsive after a modal dialog closed over it.
     assert pg.evaluate("!document.getElementById('link').matches(':modal') && !document.getElementById('reader').closest('[inert]')")
