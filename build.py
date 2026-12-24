@@ -1162,7 +1162,8 @@ def run_summary(feeds, feeds_failed, new, scores, kept, repeated, health):
     scored = {u: r for u, r in scores.items() if r}
     near = sorted(((r, title[u]) for u, r in scored.items() if r["relevance"] == MIN_RELEVANCE[r["category"]] - 1),
                   key=lambda x: (x[0]["category"], x[1]["title"]))
-    row = lambda r, i: f"| {r['category']} | {r['relevance']} | {i['publisher']} | [{i['title']}]({i['url']}) |"
+    # Kind: what the article's score called the piece, which decides an AI story a point under its bar (passes).
+    row = lambda r, i: f"| {r['category']} | {r['relevance']} | {r.get('piece', '')} | {i['publisher']} | [{i['title']}]({i['url']}) |"
     lines = [
         "## Upshot build", "",
         f"**Feeds:** {feeds} fetched, {feeds_failed} failed · **New stories:** {len(new)} · **Scored:** {len(scored)}"
@@ -1171,11 +1172,11 @@ def run_summary(feeds, feeds_failed, new, scores, kept, repeated, health):
         f" ({sum(1 for i, r in kept if i.get('exploited') and r['relevance'] < MIN_RELEVANCE[r['category']])} below the bar)", "",
     ]
     if kept:
-        lines += ["### Kept", "", "| Category | Score | Source | Story |", "|---|---|---|---|", *(row(r, i) for i, r in kept), ""]
+        lines += ["### Kept", "", "| Category | Score | Kind | Source | Story |", "|---|---|---|---|---|", *(row(r, i) for i, r in kept), ""]
     if repeated:
         lines += ["### Dropped as repeats", "", *(f"- {i['publisher']}: {i['title']}" for i in repeated), ""]
     if near:
-        lines += ["### One point under the bar", "", "| Category | Score | Source | Story |", "|---|---|---|---|", *(row(r, i) for r, i in near), ""]
+        lines += ["### One point under the bar", "", "| Category | Score | Kind | Source | Story |", "|---|---|---|---|---|", *(row(r, i) for r, i in near), ""]
     if health:
         lines += ["## Feed health", "", health, ""]
     return "\n".join(lines) + "\n"

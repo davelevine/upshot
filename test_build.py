@@ -505,18 +505,20 @@ def test_feed_articles_keeps_whole_articles_and_ignores_teasers():
 
 
 def test_run_summary_counts_and_near_misses():
-    new = [{"url": f"https://x.test/{n}", "title": f"T{n}", "publisher": "P"} for n in range(4)]
+    new = [{"url": f"https://x.test/{n}", "title": f"T{n}", "publisher": "P"} for n in range(5)]
     scores = {new[0]["url"]: {"category": "security", "relevance": 8, "summary": "s"},
               new[1]["url"]: {"category": "security", "relevance": 7, "summary": "s"},   # one under the Security bar
               new[2]["url"]: {"category": "regulation", "relevance": 5, "summary": "s"},
-              new[3]["url"]: None}                                                        # scoring failed
+              new[3]["url"]: None,                                                        # scoring failed
+              new[4]["url"]: {"category": "ai", "relevance": build.MIN_RELEVANCE["ai"] - 1, "piece": "release", "summary": "s"}}
     flagged = {**new[1], "exploited": {"kev": [], "at": "t"}}
     out = build.run_summary(45, 1, new, scores, [(new[0], scores[new[0]["url"]]), (flagged, scores[new[1]["url"]])], [], [])
     assert "**Exploited:** 1 (1 below the bar)" in out  # how often the flag fires, and how often it bends the bar
-    assert "45 fetched, 1 failed" in out and "**New stories:** 4" in out and "**Scored:** 3 (1 failed" in out
+    assert "45 fetched, 1 failed" in out and "**New stories:** 5" in out and "**Scored:** 4 (1 failed" in out
     assert "**Kept:** 2" in out and "[T0](https://x.test/0)" in out
     near = out.split("One point under the bar")[1]
     assert "T1" in near and "T2" not in near
+    assert f"| ai | {build.MIN_RELEVANCE['ai'] - 1} | release | P | [T4]" in near and "| security | 7 |  | P | [T1]" in near  # the kind, when the article was scored
 
 
 def test_llm_reads_the_cli_and_refuses_another_model(monkeypatch):
