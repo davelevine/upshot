@@ -1429,7 +1429,11 @@ def test_the_list_showing_is_in_the_address(browser):
 def test_hide_read_stories_from_settings(browser):
     """Hide read stories is a switch in Settings › Reading. A story read while the list shows stays until the list is drawn afresh;
     the list's end says read stories are hidden, with a way to show them; Read later ignores it; it survives a reload."""
-    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    def short_topic(data):  # Other with three stories, whatever the day's news holds: a list short enough to read to its end
+        data["items"] = [i for i in data["items"] if i["category"] != "other"]
+        for i in data["items"][-3:]:
+            i["category"] = "other"
+    pg = open_site(browser, patch=short_topic, viewport={"width": 1440, "height": 900})
     urls = pg.evaluate("shown.map(i => i.url)")
     pg.evaluate("u => markRead(u)", urls[0])
     assert pg.locator("#list-bar .bar-btn:visible").count() == 2, "the toolbar keeps Shortcuts and Read"
@@ -1449,7 +1453,7 @@ def test_hide_read_stories_from_settings(browser):
     pg.click("#filters .filter-btn[data-f='all']")
     assert pg.locator(f'#items a.card[href="{urls[1]}"]').count() == 0, "drawn afresh, they go"
     # A short list, read down to its end: it says what's hidden, and shows it again on a click.
-    topic = pg.evaluate("Object.keys(CATS).map(c => [c, items.filter(i => cat(i.category) === c).length]).filter(([, n]) => n > 1 && n < 30).sort((a, b) => a[1] - b[1])[0][0]")
+    topic = "other"
     pg.evaluate("t => markRead(items.find(i => cat(i.category) === t).url)", topic)
     pg.click(f"#filters .filter-btn[data-f='{topic}']")
     pg.evaluate("document.getElementById('col').scrollTo(0, 1e6)")
@@ -3695,7 +3699,7 @@ def test_exposure_adds_from_a_cve_page_and_a_story_menu(browser):
 
 
 def test_security_holds_its_own_lists_and_folds_them_away(browser):
-    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg = open_site(browser, patch=flag_some, viewport={"width": 1440, "height": 900})  # Exploited is listed only with a story
     names = lambda sel: [b.get_attribute("data-f") for b in pg.locator(sel).all()]
     top = names("#filters > .filter-btn")
     assert top[0] == "all" and "later" in top and not {"exploited", "tracked", "stack"} & set(top), top
@@ -5598,9 +5602,15 @@ WELCOME_TEXT = "\n".join(WELCOME)
 AXE_TAGS = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
 
 
-def newcomer(browser, **context):
-    """A first visit: nothing stored yet, so no 'since', and the welcome shows."""
+def newcomer(browser, patch=None, **context):
+    """A first visit: nothing stored yet, so no 'since', and the welcome shows. `patch` edits data.json on its way in."""
     ctx = browser.new_context(**context)
+    if patch:
+        def patched(route):
+            data = route.fetch().json()
+            patch(data)
+            route.fulfill(json=data)
+        ctx.route("**/data.json*", patched)
     ctx.route("**/api/read?*", lambda route: route.fulfill(json={"content": BODY}))
     pg = ctx.new_page()
     pg.problems = []
@@ -5630,7 +5640,7 @@ def assert_colophon(box):
 
 
 def test_a_first_visit_shows_the_welcome_in_the_empty_pane_until_a_story_opens(browser):
-    pg = newcomer(browser, viewport={"width": 1440, "height": 900})
+    pg = newcomer(browser, patch=flag_some, viewport={"width": 1440, "height": 900})  # its Exploited link needs the list
     assert until(pg, "!!localStorage.getItem('welcome')")
     assert pane(pg) == WELCOME_TEXT
     assert_colophon(pg.locator("#pane-intro"))
@@ -5658,7 +5668,7 @@ def test_a_first_visit_shows_the_welcome_in_the_empty_pane_until_a_story_opens(b
 
 
 def test_three_lists_say_what_they_hold_in_the_empty_pane(browser):
-    pg = open_site(browser, viewport={"width": 1440, "height": 900})
+    pg = open_site(browser, patch=flag_some, viewport={"width": 1440, "height": 900})
     assert pane(pg) == "mark", "All keeps the mark"
     for f in ("essentials", "exploited", "weekly"):
         pg.click(f"#filters [data-f='{f}']")
@@ -5764,7 +5774,7 @@ def test_a_phone_first_visit_gets_the_welcome_sheet_until_it_is_closed(browser):
     pg4 = newcomer(browser, **phone)
     pg4.locator("#welcome-sheet .c-small a", has_text="the Weekly Upshot").tap()
     assert until(pg4, "filter === 'weekly' && !document.getElementById('welcome-sheet').open")
-    pg5 = newcomer(browser, **phone)
+    pg5 = newcomer(browser, patch=flag_some, **phone)  # the link needs the list, there only with a story
     pg5.locator("#welcome-sheet .c-small a", has_text="Exploited").tap()
     assert until(pg5, "filter === 'exploited' && !document.getElementById('welcome-sheet').open")
     assert pg.problems == [] and pg2.problems == [] and pg3.problems == [] and pg4.problems == [] and pg5.problems == []
@@ -5838,7 +5848,7 @@ def test_a_phone_list_header_centers_its_name_and_leaves_the_menu_to_the_topics(
     and whole, and search at the right edge, with the menu faded out and out of reach."""
     settled = "!document.getAnimations().some(a => a instanceof CSSTransition)"
     for w in (360, 390):
-        pg = open_site(browser, viewport={"width": w, "height": 844}, has_touch=True, is_mobile=True,
+        pg = open_site(browser, patch=flag_some, viewport={"width": w, "height": 844}, has_touch=True, is_mobile=True,
                        init="localStorage.setItem('stack', JSON.stringify(['Microsoft']))")
         assert until(pg, settled)
         menu = "(() => { const m = document.getElementById('menu-btn'); m.focus(); return [getComputedStyle(m).opacity, m.inert, document.activeElement === m] })()"

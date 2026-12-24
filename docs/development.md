@@ -62,6 +62,8 @@ SMOKE_URL=http://127.0.0.1:8788 .venv/bin/pytest -q -n auto tests/test_smoke.py
 
 They fail on any console error, CSP violation or WCAG 2.2 AA problem. Drop `-n auto` to debug one test at a time.
 
+The browser tests run on the latest build's news, which changes every hour. A test that needs a particular story (an exploited one, a Hacker News pick, a short topic) adds it with `open_site`'s `patch` instead of expecting the news to hold one. A failed CI run keeps its `data.json` as the `smoke-data` artifact; copy it over `site/data.json` to run the failure again.
+
 ## Conventions
 
 - **Changing a script.** Scripts are cached for a year under an address that includes their hash. After a change, `node --test` fails and prints the new address, or the new CSP hash for an inline script.
