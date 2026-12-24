@@ -588,7 +588,7 @@ const searchHit = (i, ql) => startsWord(i.title.toLowerCase(), ql) || startsWord
 // More of the list: the next rows are added under the ones showing.
 function showMore(to) { const from = limit; limit = to; renderPage(from); }
 function renderItems(keepLimit) {
-  if (!keepLimit) { limit = PAGE; held.clear(); }
+  if (!keepLimit) { limit = PAGE; held.clear(); barBack(); }
   if (unveiledFor !== filter) unveiledFor = null;  // "Show them" lasts while its list does
   if (filter === 'tracked' && !query) return renderTracked();
   if (filter === 'weekly' && !query) return renderWeekly();
@@ -787,6 +787,7 @@ phone.addEventListener('change', () => { if (searching()) closeSearch(); syncHom
 function syncHome() {
   const st = history.state, home = !st?.list && !st?.reader;
   document.body.classList.toggle('home', home);
+  barBack();
   setPd(null);  // a swipe that brought it here hands over to the state's own position
   $('col').inert = phone.matches && home;  // the page that's aside can't be reached
   $('filters').inert = phone.matches && !home;
@@ -894,7 +895,19 @@ $('search-q').addEventListener('keydown', e => {
 document.addEventListener('click', e => { if (e.target.closest('.search-all')) widenSearch(); });
 if (history.state?.search) history.replaceState({ ...history.state, search: undefined }, '');  // a reload starts with it closed
 // The phone's toolbar has Back to top, dimmed at the top as Feedbin dims Edit; elsewhere it floats once you're well down.
-addEventListener('scroll', () => { const y = scroller().scrollTop; $('top').hidden = y < 800; $('bar-top').disabled = y < 1; }, { passive: true, capture: true });  // capture: the list's own scrolling doesn't bubble
+// A phone's toolbar slides off as the list scrolls down, leaving the screen to the stories, and returns on a scroll up, at
+// the top, at the end, in a list drawn afresh and when focus enters it, as Feedbin's does. 4px either way: a resting thumb
+// doesn't flick it.
+let barY = 0;
+function barBack() { document.body.classList.remove('bar-away'); }
+addEventListener('scroll', e => {  // capture: the list's own scrolling doesn't bubble
+  const s = scroller(), y = s.scrollTop;
+  $('top').hidden = y < 800; $('bar-top').disabled = y < 1;
+  if (!phone.matches || (e.target !== document && e.target !== s)) return;  // the list's scroll, not an article's or a menu's
+  if (y <= 0 || y >= s.scrollHeight - s.clientHeight - 1 || y < barY - 4) barBack(); else if (y > barY + 4) document.body.classList.add('bar-away');
+  barY = y;
+}, { passive: true, capture: true });
+$('list-bar').addEventListener('focusin', barBack);
 $('top').onclick = $('bar-top').onclick = () => scroller().scrollTo({ top: 0, behavior: 'smooth' });
 
 // Read state lives in this browser, and with sync on (below) in the reader's other browsers too, first-visit cutoff included.

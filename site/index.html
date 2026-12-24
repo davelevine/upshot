@@ -575,7 +575,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     body.paging .list-bar { transition: none; }
     #bar-top { display: flex; } #bar-keys, #top { display: none !important; }  /* Back to top lives in the bar here */
     .kbd-hint, .skip { display: none; }  /* a phone has no keys to press, and its reader covers the list */
-    .toast { bottom: calc(132px + env(safe-area-inset-bottom)); }  /* above the toolbar and the update line */
+    .toast { bottom: calc(106px + env(safe-area-inset-bottom)); }  /* above the toolbar */
     .stack-add input { height: 44px; font-size: 16px; }  /* 16px: iOS doesn't zoom into the field */
     .stack-suggest li:not(.head) { min-height: 44px; align-items: center; }
     .stack-try { min-height: 36px; }
@@ -583,11 +583,14 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
     .hl > summary { padding: 12px 0; margin: -12px 0; }  /* its ::after is the arrow, so padding makes the 44px */
     .more-btn::after, a.lab.m::after, .sync-link-btn::after, .stack-try::after, .cve-page .watch::after { content: ''; position: absolute; inset: -10px -6px; }  /* a finger's 44px around a small control */
     .cve-actions :is(button, a) { height: 40px; } .cve-actions .icon { width: 40px; }
-    /* When it updated, in a thin strip on the bar, where the late bar takes its place when a build is late; the topics' foot leaves it to the strip. */
-    .bar-status { position: absolute; inset: auto 0 100% 0; display: block; height: 26px; line-height: 25px; text-align: center; border-top: 1px solid var(--border);
-      background: var(--bg); font-size: .75rem; }
-    .list-bar:has(.bar-status:not([hidden])) { border-top-color: transparent; }  /* one rule, above the strip */
-    body:not(.home):has(#bar-updated:not([hidden])) .col { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+    /* When it updated, between the bar's buttons, as iOS centers a toolbar's status; the late bar says it instead, on the bar, when a build is late. */
+    .list-bar { grid-template-columns: 1fr auto 1fr; transition: opacity var(--slide) var(--ease), transform .2s ease-out; }
+    #bar-top { grid-column: 1; } .bar-status { grid-column: 2; display: block; color: var(--text-muted); font-size: .75rem; } #read-all { grid-column: 3; }
+    /* Scrolled down, the bar slides off (app.js), and what sits on it comes down with it. */
+    body.bar-away:not(.home) .list-bar { transform: translateY(100%); }
+    .stale { transition: transform .2s ease-out; }
+    body.bar-away:not(.home) .stale { transform: translateY(calc(60px + env(safe-area-inset-bottom))); }
+    body.bar-away:not(.home, .reading) .toast { bottom: calc(46px + env(safe-area-inset-bottom)); }  /* a story open has its own bar under it */
     .side-foot { display: none; }
     body:not(.home) .stale { bottom: calc(60px + env(safe-area-inset-bottom)); height: 44px; padding-bottom: 0; }
     body:not(.home) .col { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
@@ -1247,7 +1250,7 @@ window.firstData = fetch('/data.json');  // the stories, on their way before app
 <!-- Versioned by its contents (tests/assets.test.js), so browsers keep it for a year. -->
 <script src="/stack.js?v=9756416a04"></script>
 <script src="/edition.js?v=cec797ea76"></script>
-<script src="/app.js?v=cc7e47c45f"></script>
+<script src="/app.js?v=26abc230e1"></script>
 <div class="toast" id="toast" aria-hidden="true" hidden></div>  <!-- at the page, not in the list column: a transformed ancestor would carry a fixed element with it -->
 </body>
 </html>
