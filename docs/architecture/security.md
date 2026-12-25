@@ -23,6 +23,8 @@ An Exploited label says what can be done, in CISA's terms: **Patch available**, 
 
 Every CVE a story names has a page at `/cve/<CVE>`, built by [`cves.py`](../../cves.py). It shows the CVSS and EPSS scores, CISA's listing and rating, a brief, the affected systems, the evidence of exploitation and a timeline.
 
+The page's fix status comes from stories about only that CVE when there are any, over roundups and NVD's "Patch" tag. A fixed version in NVD's record always counts as a patch.
+
 ### Sources
 
 All are free and need no key.
