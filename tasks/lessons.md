@@ -668,3 +668,21 @@ None of issue #335's three live smoke flakes failed in 210 runs under CPU stress
 **Rules:**
 - The suites to run follow from every file in `git diff --stat`, not from the language of the main change: any `docs/` or `README.md` edit means `node --test 'tests/*.test.js'`.
 - Before pushing, run `node --test 'tests/*.test.js'` and pytest every time. Together they take under 30 seconds.
+
+## 2026-12-24 — "Best practice" needs sources before a ruling
+
+**Mistake:** Asked what best practice was for the phone list toolbar, the answer came from memory ("Apple Mail does exactly this") and ended in a ruling. The user asked for research against best-in-class design first, then pointed to Feedbin's repository. The research kept the ruling but found the Mail claim couldn't be confirmed, and Feedbin's source showed hide-on-scroll, the option that shipped.
+
+**Rules:**
+- A design question about convention gets primary sources (platform guidelines, the reference apps' own source or docs) before a recommendation, with each claim marked confirmed or not.
+- When the project names a reference app (Feedbin here), read how it does the thing before proposing options.
+
+## 2026-12-24 — Time-box a flake that won't reproduce, and say so as it goes
+
+**Mistake:** The hunt for the linked-page test's hang ran about half an hour of loops and CI reproductions without a word, and the user asked what was still running. Then, with the issue two weeks old and 60 runs of data on hand, the recommendation was to wait two more weeks; the user had to ask whether the data was really not enough. Counting it took one command and settled it.
+
+**Rules:**
+- Before a reproduction loop, state the plan and the stopping point (how many tries, then what). Report at each result, not at the end.
+- After two failed reproductions, stop and give the options instead of starting a third kind.
+- Before recommending "wait for more data", count the data already there and say what it shows.
+- Chrome's frame isolation needs the full browser: `PW_CHROMIUM=~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`. Playwright's default headless shell keeps sandboxed frames in-process, so a frame-process race can't show in it.
