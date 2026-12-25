@@ -2997,6 +2997,36 @@ def open_cve_site(browser, **context):
     return pg, *pg.evaluate("fetch('/data.json').then(r => r.json()).then(d => d.flagged)")
 
 
+@pytest.mark.parametrize("own, others, fixed, tagged, shown", [
+    ("mitigation", ["patch", "patch"], [], True, "Mitigation only"),   # CVE-2026-145693 (Exchange), December 2026: two Patch Tuesday roundups and a tagged advisory
+    ("none", ["patch"], [], True, "No patch yet"),
+    ("patch", ["mitigation"], [], False, "Patch available"),
+    ("mitigation", ["patch"], ["15.2.1"], True, "Patch available"),    # NVD lists a fixed version: newer than the story
+    (None, ["patch"], [], False, "Patch available"),                   # the CVE's own story says nothing of a fix, so the roundup's label stands
+    (None, ["mitigation"], [], True, "Patch available"),               # and so does the tag
+])
+def test_a_story_about_one_cve_outranks_roundups_and_nvds_patch_tag(browser, own, others, fixed, tagged, shown):
+    """The Fix on a CVE page: a story naming only that CVE decides it, before roundups naming others too and NVD's "Patch" tag."""
+    def stories(data):
+        cve_stories(data)
+        security = [i for i in data["items"] if i["category"] == "security"][:1 + len(others)]
+        for i in data["items"]:
+            i["cves"] = []
+            i.pop("exploited", None)
+        for i, fix, ids in zip(security, [own, *others], [[CVE_ID]] + [[CVE_ID, "CVE-2026-9999"]] * len(others)):
+            i["cves"] = ids
+            i["exploited"] = {"kev": [CVE_ID], "at": "t", "kind": "flaw"} | ({"fix": fix} if fix else {})
+        data["flagged"] = []
+    pg = open_site(browser, patch=stories)
+    record = CVE_PAGE | {"patched": tagged, "systems": [{"part": "a", "vendor": "microsoft", "product": "exchange_server", "fixed": fixed, "versions": 1}]}
+    pg.context.route(f"**/cves/{CVE_ID}.json", lambda r: r.fulfill(json=record))
+    pg.evaluate(f"openCve('{CVE_ID}')")
+    fact = pg.locator(".cve-facts > div", has=pg.locator("dt", has_text="Fix")).locator("dd")
+    fact.wait_for()
+    assert fact.inner_text() == shown
+    assert pg.problems == []
+
+
 def test_copies_confirm_on_their_own_control(browser):
     """Copying a CVE ID turns its button's icon into a check for a moment, and Exposure's Copy feed link reads Copied; the
     status says so for screen readers, and no toast shows, far from the control."""

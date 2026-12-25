@@ -13,7 +13,7 @@ The build flags a story in one of two ways:
 
 CVEs are read from a story's title, excerpt, summary and upshot, never the whole article, which often cites older flaws as background.
 
-An Exploited label says what can be done, in CISA's terms: **Patch available**, **Mitigation only** or **No patch yet**. Compromised has no patch status; its upshot says what to do.
+An Exploited label says what can be done, in CISA's terms: **Patch available**, **Mitigation only** or **No patch yet**. A patch that is scheduled or still in development isn't available. Compromised has no patch status; its upshot says what to do.
 
 - **Later changes.** If CISA lists a story's CVE after it's published, the next build flags it.
 - **A lower bar.** An exploited flaw with no patch, or one CISA lists, can be published one point below its topic's bar.
@@ -22,6 +22,8 @@ An Exploited label says what can be done, in CISA's terms: **Patch available**, 
 ## CVE pages
 
 Every CVE a story names has a page at `/cve/<CVE>`, built by [`cves.py`](../../cves.py). It shows the CVSS and EPSS scores, CISA's listing and rating, a brief, the affected systems, the evidence of exploitation and a timeline.
+
+The page's fix status comes from stories about only that CVE when there are any, over roundups and NVD's "Patch" tag. A fixed version in NVD's record always counts as a patch.
 
 ### Sources
 

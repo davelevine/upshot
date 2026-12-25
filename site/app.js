@@ -2676,8 +2676,12 @@ function cveHtml(id, p) {
   const c = cveInfo[id] || {}, stories = storiesOn(id);
   const cvss = p?.cvss || c.cvss, epss = p?.epss || c.epss, kev = p?.kev || c.kev, ssvc = p?.ssvc || {};
   const exploitation = ssvc.exploitation || c.exploitation;
-  const fixes = stories.map(o => o.exploited?.fix);
-  const fix = fixes.includes('patch') || p?.patched ? 'Patch available' : fixes.includes('mitigation') ? 'Mitigation only' : fixes.includes('none') ? 'No patch yet' : '';
+  // A story about only this CVE speaks for it over a roundup, whose label may be another flaw's, and over NVD's "Patch" tag,
+  // which can sit on an advisory with no patch. A fixed version in NVD's record still counts: it's this CVE's, and may be newer.
+  const own = stories.filter(o => o.cves.length === 1 && o.exploited?.fix);
+  const fixes = (own.length ? own : stories).map(o => o.exploited?.fix);
+  const patched = own.length ? p?.systems?.some(s => s.fixed.length) : p?.patched;
+  const fix = fixes.includes('patch') || patched ? 'Patch available' : fixes.includes('mitigation') ? 'Mitigation only' : fixes.includes('none') ? 'No patch yet' : '';
   const exploited = !!kev || exploitation === 'active' || stories.some(o => o.exploited?.kind === 'flaw');
   const n = stories.length;
   const labels = [exploited && '<span class="lab x">Exploited</span>', kev?.ransomware && '<span class="lab x">Ransomware</span>',

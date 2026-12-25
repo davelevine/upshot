@@ -56,10 +56,19 @@ CVE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.I)  # bounded: an ID becomes a fil
 # A flaw's remedy, as CISA's catalog separates them: a vendor patch or update, else only a mitigation or workaround, else
 # nothing yet. Ranked: later news only ever raises it.
 FIX_RANK = {"none": 0, "mitigation": 1, "patch": 2}
+# A fix that's coming, not out: "patches are scheduled for December 28", "will be fixed in 1.2.32", "still in development".
+# "As soon as possible" is about installing one, and "to be fixed" alone about one that was ("the eighth zero-day to be fixed").
+FIX_COMING = (r"\bwill (be )?(releas|fix|patch|ship|issu|publish|availab|arriv|address)|\b(is|are|set|due|yet|expected|scheduled|slated|planned) to be "
+              r"|\b(plans?|planning|preparing|aims?|expects) to (release|ship|issue|publish|patch|fix)|\bworking on\b"
+              r"|\b(scheduled|slated|planned|expected|due) (for|on|in|by|next|this|later)\b|\b(is|are|still) (coming|in development)\b"
+              r"|\bcoming (soon|on|in|next|this|later|days|weeks)\b|\b(upcoming|forthcoming)\b|\b(next|later this) (week|month)\b|(?<!as )\bsoon\b"
+              r"|\buntil (a |an |the )?(patch|fix|update)(es|s)? (is|are)\b"
+              r"|\bdeveloped (a |the )?(patch|fix|update)(?!.*releas)")
 FIX_TERMS = {  # what a quote must say for the model's claim about a fix to count
     "patch": re.compile(r"patch|update|fix|version|upgrade|release", re.I),
     "mitigation": re.compile(r"mitigat|workaround|disabl|block|restrict|rotat|revok|remov|uninstall|turn off|limit", re.I),
-    "none": re.compile(r"\b(no|without an?|yet to|not yet|unpatched|hasn't|has not|hasn’t)\b.*\b(patch|fix|update|patched|fixed)|unpatched", re.I),
+    "none": re.compile(r"\b(no|without an?|yet to|not yet|unpatched|hasn't|has not|hasn’t)\b.*\b(patch|fix|update|patched|fixed)|unpatched"
+                       rf"|^(?=.*(patch|fix|update|version|upgrade|release)).*({FIX_COMING})", re.I),
 }
 # A quote that denies it: "not exploited in attacks", "no evidence of exploitation", "hasn't been exploited". Checked before
 # EXPLOIT_TERMS, which those words also satisfy; a sentence that only denies a patch ("exploited, not yet patched") passes.
@@ -278,8 +287,9 @@ def llm_image(system, text, jpeg, schema):
 
 
 # The fix values, one wording for every prompt that asks for them.
-FIX_VALUES = '''"patch" (a vendor patch, update or fixed version), "mitigation" (only a mitigation or workaround, no patch yet),
-"none" (it says there is no patch or fix yet), else "unknown"'''
+FIX_VALUES = '''"patch" (a vendor patch, update or fixed version people can install now, not one that is scheduled, announced,
+developed but not released, or coming), "mitigation" (only a mitigation or workaround, no patch out yet), "none" (it says there is no
+patch or fix out yet, or that one is still to come), else "unknown"'''
 CLASSIFY_PROMPT = f"""You curate a tech news digest for a senior infrastructure/platform engineer
 interested in AI, security, infrastructure, software engineering and tech regulation.
 For each item return:
@@ -484,7 +494,8 @@ def verified_fix(r, item):
     listing rules out "none" (see kev_fix) and claims nothing else."""
     status = r.get("fix")
     quote = in_story(r.get("fix_evidence"), item, FIX_TERMS[status]) if status in FIX_TERMS else None
-    # "No patch is available yet" names a patch too: a quote saying there's none never proves one. A mitigation's quote
+    # "No patch is available yet" and "patches are scheduled for December 28" name a patch too: a quote saying there's none,
+    # or that one is coming, never proves one. A mitigation's quote
     # often says so as well ("no patch yet; disable the service"), so only "patch" is held to it.
     if status == "patch" and quote and FIX_TERMS["none"].search(quote):
         return None

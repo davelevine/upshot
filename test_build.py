@@ -842,12 +842,32 @@ def test_a_remedy_claim_counts_only_if_its_quote_is_in_the_story_and_says_so():
     fix = lambda status, evidence: build.verified_fix({"fix": status, "fix_evidence": evidence}, item)
     assert fix("none", "No patch is available yet") == "none"
     assert fix("mitigation", "disable the SSL-VPN as a workaround") == "mitigation"
-    assert fix("patch", "FortiOS 7.4.9 fixes it next week") == "patch"   # the code checks the quote, not the tense
+    assert fix("patch", "FortiOS 7.4.9 fixes it next week") is None        # coming, not out
     assert fix("patch", "disable the SSL-VPN as a workaround") is None     # a workaround isn't a patch
     assert fix("patch", "No patch is available yet") is None               # names a patch, to say there's none
     assert fix("none", "Fortinet zero-day exploited") is None              # doesn't say there's no fix
     assert fix("unknown", "") is None
     assert build.best_fix("none", "mitigation", None) == "mitigation" and build.best_fix("patch", "none") == "patch" and build.best_fix(None) is None
+
+
+def test_a_patch_that_is_coming_is_not_out():
+    """PaperCut (2026-12-24): "Patches … are scheduled for December 28" was labeled "Patch available" on the 24th."""
+    fix = lambda status, quote: build.verified_fix({"fix": status, "fix_evidence": quote}, {"title": "Zero-day exploited", "excerpt": quote})
+    for quote in ("Patches for the exploited issues are scheduled for December 28 in versions 26.0.8 and 25.0.15",
+                  "PaperCut will release versions 26.0.8 and 25.0.15 on Monday", "The flaw will be fixed in version 1.2.32",
+                  "A fix is coming in the next release", "A patch is coming soon", "An official fix is expected in 1.2.32",
+                  "Security updates are still in development", "The vendor is working on a patch", "A patch is due to be released",
+                  "The vendor plans to release an update", "Block access until patches are available", "It has developed patches for the issues exploited in attacks",
+                  "The update will be available on Tuesday"):
+        assert fix("patch", quote) is None, quote
+        assert fix("none", quote) == "none", quote
+    for quote in ("Update to 10.6p2 as soon as possible", "It is the eighth Chrome zero-day to be fixed this year",
+                  "Cisco released fixed versions on December 3", "Install the emergency update, which is available now",
+                  "Upgrade to 4.1.5, expected behavior is unchanged", "Patches are available for all supported versions",
+                  "The vendor developed a fix and released it in 4.1.5"):
+        assert fix("patch", quote) == "patch", quote
+        assert fix("none", quote) is None, quote
+    assert fix("none", "More attacks are expected this week") is None  # coming, but not a fix
 
 
 def test_a_catalog_match_has_at_least_a_mitigation_and_a_compromise_has_no_patch_status():
