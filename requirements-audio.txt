@@ -1,4 +1,4 @@
-kokoro-onnx==0.6.1
+kokoro-onnx==0.7.0
 imageio-ffmpeg==0.8.2
 # Their dependencies, pinned too: the Audio job installs these holding CF_API_TOKEN. Resolved on Python 3.12 (audio.yml).
 attrs==26.1.0
