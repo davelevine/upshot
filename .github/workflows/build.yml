@@ -96,7 +96,7 @@ jobs:
       - run: pip install -r requirements.txt
 
       - run: npm ci --omit=dev  # extract.mjs's packages; the Deploy step fetches wrangler itself
-      - run: npm install -g @anthropic-ai/claude-code@2.1.334
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
 
       - run: python build.py
         env:
