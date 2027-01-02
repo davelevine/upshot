@@ -1,0 +1,235 @@
+{
+ "week": "2026-11-30",
+ "end": "2026-12-06",
+ "url": "https://upshot.me/week/2026-11-30",
+ "headline": "Anthropic and OpenAI report flaws in internet cryptography",
+ "upshot": [
+  {
+   "text": "Anthropic and OpenAI report mathematical weaknesses in some internet cryptography, though not a present threat; the NSA urges an immediate post-quantum move.",
+   "cites": [
+    "https://thehackernews.com/2026/12/anthropics-ai-discovers-new-attack-on.html",
+    "https://simonwillison.net/2026/Dec/5/joint-statement-from-openai-and-anthropic/",
+    "https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html"
+   ]
+  },
+  {
+   "text": "CISA lists three critical PingIDM and Azure API Management flaws as exploited; rotate secrets stored in exposed API Management instances.",
+   "cites": [
+    "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html"
+   ]
+  },
+  {
+   "text": "Anthropic delays pretraining of its latest model at least six weeks, into January, for safety reasons.",
+   "cites": [
+    "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/"
+   ]
+  },
+  {
+   "text": "AWS makes NVIDIA Vera Rubin generally available on EC2, with P7 UltraServers delivering 2.3x the GPU compute of P6e-GB300.",
+   "cites": [
+    "https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai/"
+   ]
+  },
+  {
+   "text": "Since December 2, GitHub Actions blocks pull_request_target workflows by default in affected public repositories; move fork-triggered workflows to pull_request where possible.",
+   "cites": [
+    "https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/"
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "key": "security",
+   "paragraphs": [
+    {
+     "lead": "TeamCity flaw exploited within a day",
+     "text": "Attackers began exploiting CVE-2026-136858, a CVSS 9.1 authentication bypass in JetBrains TeamCity On-Premises, about a day after disclosure. The flaw lets them impersonate build agents, intercept builds, access secrets and modify artifacts; update On-Premises servers to 2026.1.7, 2026.2.3, and 2026.3.",
+     "cites": [
+      "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/"
+     ]
+    },
+    {
+     "lead": "React2Keys campaign steals 50,000 credentials",
+     "text": "A threat actor exploited React2Shell (CVE-2025-55182) to steal about 50,000 credentials, which it validated and stockpiled. Over 400 organizations had CI/CD, cloud and AI infrastructure compromised; CloudSEK has launched a tool to identify exposed material.",
+     "cites": [
+      "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/"
+     ]
+    },
+    {
+     "lead": "Optimizely attack and iOS exploit kits",
+     "text": "Attackers compromised Optimizely's Web Experimentation JavaScript, reaching visitors of at least 178 organizations including BBC and CNN. WhatsApp urged iPhone users to update iOS while Coruna and DarkSword exploit kits target older versions.",
+     "cites": [
+      "https://www.infoq.com/news/2026/12/optimizely-malware-attack/",
+      "https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ai",
+   "paragraphs": [
+    {
+     "lead": "Amazon releases Ergo open-weights model",
+     "text": "Ergo has 1.1 trillion parameters, 55 billion active per token, and ranks first among U.S. open-weights models on all seven coding benchmarks Amazon reports. Pricing is $1 per million input tokens and $3 per million output tokens; weights are free of charge under a license with an acceptable use policy.",
+     "cites": [
+      "https://www.aboutamazon.com/amazon-ergo",
+      "https://www.infoq.com/news/2026/12/aws-reinvent-2026-highlights/"
+     ]
+    },
+    {
+     "lead": "GPT-6 Astra solves hardest cyber range",
+     "text": "UK AISI says GPT-6 Astra and GPT-6.2 Astra solved every completed run of its Zero Energy range, its hardest cyber range to date, while GPT-5.6 Sol solved none. The range had no active security team, so the results show compromise only, not detection avoidance.",
+     "cites": [
+      "https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "infrastructure",
+   "paragraphs": [
+    {
+     "lead": "GitHub adds platform limits in January",
+     "text": "Starting January 5, 2027, GitHub introduces limits on users, teams and organizations for enterprise and organization capabilities. Soft limits trigger admin banners and emails; hard limits may block actions like adding members or creating organizations. GitHub Enterprise Server is not affected.",
+     "cites": [
+      "https://blog.github.com/changelog/2026-12-01-upcoming-github-platform-updates-to-protect-the-customer-experience/"
+     ]
+    },
+    {
+     "lead": "GKE scales to 5,000 nodes self-service",
+     "text": "Clusters can now reach 5,000 nodes without a support ticket, in under five minutes. Batch and HPC users should avoid inter-pod anti-affinity in pod specs, which can substantially degrade scheduler and autoscaler performance; use pod resource requests or hostPort instead.",
+     "cites": [
+      "https://cloud.google.com/blog/products/containers-kubernetes/fast-self-service-gke-scaling-to-5000-nodes/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "engineering",
+   "paragraphs": [
+    {
+     "lead": "Authenticator update crashes on iOS 27",
+     "text": "Google Authenticator 5.2.2 crashes on launch for iPhones running iOS 27, blocking access to 2FA codes and locking some users out. Google has not confirmed the cause or released a fix; hold off on installing 5.2.2 and avoid deleting the app, as unsynced codes could be lost.",
+     "cites": [
+      "https://www.bleepingcomputer.com/news/security/google-authenticator-app-crashes-on-ios-blocks-access-to-2fa-codes/"
+     ]
+    },
+    {
+     "lead": "Astral releases ty 1.0",
+     "text": "Astral's Rust-based Python type checker and language server is now recommended for production use by all users. OpenAI, which uses it as its default checker, reports a median 24x speedup and 73% lower peak memory after migrating.",
+     "cites": [
+      "https://astral.sh/blog/ty-1.0"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "regulation",
+   "paragraphs": [
+    {
+     "lead": "UK plans ransomware payment ban",
+     "text": "The UK plans to ban ransom payments by public sector bodies and critical national infrastructure providers, including hospitals, councils and schools. Medium and large private-sector organizations would have to report ransomware attacks under the new legislation.",
+     "cites": [
+      "https://www.bleepingcomputer.com/news/security/uk-will-ban-public-sector-orgs-from-paying-ransomware-gangs/"
+     ]
+    },
+    {
+     "lead": "EU finds Meta likely breached law",
+     "text": "The European Commission's initial assessment finds Meta likely broke the Digital Services Act over scam ads on Instagram and Facebook, which used AI-generated public figures to promote fake investments. This is not a final ruling and carries no immediate fine; Meta can respond first.",
+     "cites": [
+      "https://therecord.media/ec-says-meta-likely-broke-law-scam-ads"
+     ]
+    }
+   ]
+  }
+ ],
+ "refs": {
+  "https://thehackernews.com/2026/12/anthropics-ai-discovers-new-attack-on.html": [
+   "The Hacker News",
+   "Claude AI Finds Quantum Attack on ML-KEM and ML-DSA Math, but It Is Far From Practical"
+  ],
+  "https://simonwillison.net/2026/Dec/5/joint-statement-from-openai-and-anthropic/": [
+   "Simon Willison",
+   "Quoting Joint statement from OpenAI and Anthropic"
+  ],
+  "https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html": [
+   "Schneier on Security",
+   "NSA Urging Transition to Post-Quantum Cryptography"
+  ],
+  "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html": [
+   "The Hacker News",
+   "CISA Warns of 3 Critical PingIDM and Azure API Management Flaws Under Active Exploitation"
+  ],
+  "https://www.securityweek.com/anthropic-delays-the-training-of-its-latest-ai-model-over-safety-concerns/": [
+   "SecurityWeek",
+   "Anthropic Delays the Training of Its Latest AI Model Over Safety Concerns"
+  ],
+  "https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai/": [
+   "NVIDIA Blog",
+   "NVIDIA and AWS Bring Vera Rubin to General Availability on Amazon EC2, Advancing Agentic and Physical AI"
+  ],
+  "https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/": [
+   "GitHub Changelog",
+   "pull_request_target enforcement begins December 2"
+  ],
+  "https://www.securityweek.com/jetbrains-teamcity-vulnerability-exploited-one-day-after-disclosure/": [
+   "SecurityWeek",
+   "JetBrains TeamCity Vulnerability Exploited One Day After Disclosure"
+  ],
+  "https://www.securityweek.com/react2keys-campaign-steals-50000-credentials-via-react2shell-exploitation/": [
+   "SecurityWeek",
+   "React2Keys Campaign Steals 50,000 Credentials via React2Shell Exploitation"
+  ],
+  "https://www.infoq.com/news/2026/12/optimizely-malware-attack/": [
+   "InfoQ",
+   "Optimizely Supply-Chain Attack Delivers Malware Through Websites of Major Global Brands"
+  ],
+  "https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html": [
+   "The Hacker News",
+   "WhatsApp to Force iPhone Users to Update iOS as Website-Based Malware Attacks Spread"
+  ],
+  "https://www.aboutamazon.com/amazon-ergo": [
+   "Hacker News 300+",
+   "Amazon Ergo: A fast, cost-effective open-weights model"
+  ],
+  "https://www.infoq.com/news/2026/12/aws-reinvent-2026-highlights/": [
+   "InfoQ",
+   "AWS re:Invent 2026: AI Agents, Infrastructure and Databases Among the Highlights"
+  ],
+  "https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date": [
+   "UK AISI",
+   "GPT-6 Astra and GPT-6.2 Astra solve Zero Energy, our hardest cyber range to date"
+  ],
+  "https://blog.github.com/changelog/2026-12-01-upcoming-github-platform-updates-to-protect-the-customer-experience/": [
+   "GitHub Changelog",
+   "Upcoming GitHub platform limits protect the customer experience"
+  ],
+  "https://cloud.google.com/blog/products/containers-kubernetes/fast-self-service-gke-scaling-to-5000-nodes/": [
+   "Google Cloud Blog",
+   "Announcing GKE self-service scaling to 5,000 nodes, in five minutes or less"
+  ],
+  "https://www.bleepingcomputer.com/news/security/google-authenticator-app-crashes-on-ios-blocks-access-to-2fa-codes/": [
+   "BleepingComputer",
+   "New Google Authenticator update locks iOS 27 users out of accounts"
+  ],
+  "https://astral.sh/blog/ty-1.0": [
+   "Hacker News 300+",
+   "Ty 1.0: Fast Python type checker and language server"
+  ],
+  "https://www.bleepingcomputer.com/news/security/uk-will-ban-public-sector-orgs-from-paying-ransomware-gangs/": [
+   "BleepingComputer",
+   "UK announces ransomware payment ban for public sector orgs"
+  ],
+  "https://therecord.media/ec-says-meta-likely-broke-law-scam-ads": [
+   "The Record",
+   "European Commission: Meta likely broke the law by allowing scam ads"
+  ]
+ },
+ "words": 606,
+ "image": {
+  "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjM_0wvLhQvwoXi6OAlaPQ2ZAQ8yab8KxfcdC_4ZDasZ0GZoQxhbxXF1UGDZihcvavgB7n6PwDMUSs89a3ILRaGmMFPI-RuG_gEqNIOKsWtQTNjdR7tF9Lc5lXyMxuG_HBzDb5cffN1DADnDpUQlget24nPeQhNrwDRzQl9z1QFnJX0QB1wIwUUT8pbyAs/s1600/Anthropic.png",
+  "story": "https://thehackernews.com/2026/12/anthropics-ai-discovers-new-attack-on.html"
+ },
+ "no": 8,
+ "at": "2026-12-08T00:20:04-05:00"
+}

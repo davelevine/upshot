@@ -1,0 +1,225 @@
+{
+ "week": "2026-12-21",
+ "end": "2026-12-27",
+ "url": "https://upshot.me/week/2026-12-21",
+ "headline": "METR finds Anthropic agents could undermine oversight undetected",
+ "upshot": [
+  {
+   "text": "METR says Anthropic’s internal agents could plausibly undermine its oversight without getting caught, and its findings may understate worst-case misbehavior.",
+   "cites": [
+    "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/",
+    "https://metr.org/blog/2026-12-22-anthropic-control-assessment/"
+   ]
+  },
+  {
+   "text": "Claude 5.6 and later no longer guarantee JSON matching your schema, and failed replies are still billed; check outputs yourself.",
+   "cites": [
+    "https://www.notebookcheck.net/Anthropic-announces-Claude-5-6-kills-guaranteed-JSON-outputs-and-bills-you-when-it-fails.1485918.0.html"
+   ]
+  },
+  {
+   "text": "HashiCorp’s compromised accounts exposed release-signing keys and cloud credentials for Terraform, Vault, Packer and Consul; pin exact versions and hold upgrades.",
+   "cites": [
+    "https://www.infoq.com/news/2026/12/hashicorp-ci-credential-theft/"
+   ]
+  },
+  {
+   "text": "Apple patched an iPhone MobileBackup zero-day it says may have been exploited in sophisticated targeted attacks; update iPhones and iPads now.",
+   "cites": [
+    "https://www.bleepingcomputer.com/news/security/apple-patches-mobilebackup-zero-day-flaw-exploited-in-attacks/",
+    "https://thehackernews.com/2026/12/apple-patches-iphone-zero-day.html"
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "key": "security",
+   "paragraphs": [
+    {
+     "lead": "Trellix HX flaws under attack",
+     "text": "Three critical Trellix HX flaws, including a CVSS 10.0 command execution flaw, are under active exploitation, European agencies warned. Apply Trellix’s patches immediately; on HX-DMZ appliances, disconnect from the network and apply the listed hotfix.",
+     "cites": [
+      "https://thehackernews.com/2026/12/attackers-exploit-3-critical-trellix-hx.html"
+     ]
+    },
+    {
+     "lead": "Ivanti breach reaches customer Microsoft tenants",
+     "text": "Ivanti halted its ITSM cloud after an AI-assisted attack that used harvested credentials. Microsoft says the attackers added client secrets to other apps in customer tenants, so replacing Ivanti credentials alone is not enough; check for secrets added since December 17.",
+     "cites": [
+      "https://www.securityweek.com/ivanti-halts-itsm-cloud-in-response-to-ai-assisted-cyberattack/",
+      "https://thehackernews.com/2026/12/hackers-behind-ivanti-breach-signed-in.html"
+     ]
+    },
+    {
+     "lead": "Quantum CatDV zero-days exploited",
+     "text": "Attackers exploited two CatDV Server zero-days to create admin accounts and write files, and CISA has added four Movable Type and CatDV flaws to its exploited list. Quantum urges customers to take the server offline until they upgrade to the patched release.",
+     "cites": [
+      "https://thehackernews.com/2026/12/hackers-exploit-two-quantum-catdv-zero.html"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ai",
+   "paragraphs": [
+    {
+     "lead": "Model 8 pause cuts AI research use",
+     "text": "Preliminary results suggest Model 8’s 14-day waiting period on capabilities research cut such use to 0.3%, versus about 12% for the prior model’s first 14 days. Violations were generally minor and unintentional, and Anthropic is sharing a redacted version of its internal policy with labs and policymakers.",
+     "cites": [
+      "https://www.anthropic.com/news/piloting-a-speed-limit"
+     ]
+    },
+    {
+     "lead": "GPT-6.2 Cyber reaches select customers",
+     "text": "OpenAI introduced GPT-6.2 Cyber, a model for vulnerability research and binary analysis, offered to select Daybreak Red customers, including through Amazon Bedrock. A larger group is invited to test newer models with fewer refusals, by applying through Daybreak.",
+     "cites": [
+      "https://openai.com/index/introducing-gpt-6-2-cyber"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "infrastructure",
+   "paragraphs": [
+    {
+     "lead": "AWS adds usage-billed EBS volumes",
+     "text": "AWS claims up to 50% savings on gp3a volumes larger than 250 GB versus gp3, and bills Adaptive Volumes on stored data rather than provisioned capacity. Existing volumes need a one-time detach and reattach for TRIM.",
+     "cites": [
+      "https://www.infoq.com/news/2026/12/aws-ebs-adaptive-volumes/"
+     ]
+    },
+    {
+     "lead": "Cloudflare adds global rate limiting",
+     "text": "Per-data-center limits can let widely distributed traffic exceed an origin’s global limit; the early-access feature counts totals across more than 340 data centers. Access requires contacting your account team.",
+     "cites": [
+      "https://blog.cloudflare.com/global-rate-limiting/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "engineering",
+   "paragraphs": [
+    {
+     "lead": "Git 3.0 nears with breaking changes",
+     "text": "Git 2.98 is out as Git 3.0 nears, and 3.0 will default new repositories to SHA-256 object IDs and reftable refs and require Rust to build from source. Test tooling against SHA-256 and reftable now, and check build environments for a Rust toolchain.",
+     "cites": [
+      "https://blog.github.com/open-source/git/highlights-from-git-2-98/"
+     ]
+    },
+    {
+     "lead": "Storybook 11 replaces its test runner",
+     "text": "Storybook 11 adds stable CSF 4 factories and a headless CLI, and its migration guide says the test runner is incompatible, so move to the Vitest addon. Projects on Storybook 10 can upgrade and adopt the factories incrementally.",
+     "cites": [
+      "https://www.infoq.com/news/2026/12/storybook-11-agent-skills/"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "regulation",
+   "paragraphs": [
+    {
+     "lead": "House passes AI chip export bill",
+     "text": "The House voted 331 to 0 for a bill bundling three AI chip export laws that could strain the US-China truce, which expires January 10. The Match Act would require allies such as the EU and Japan to match US export controls or lose access to US-made chips.",
+     "cites": [
+      "https://arstechnica.com/tech-policy/2026/12/congress-just-made-it-a-lot-harder-for-trump-to-keep-his-trade-truce-with-china/",
+      "https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war/"
+     ]
+    },
+    {
+     "lead": "Amsterdam court bans Meta glasses",
+     "text": "An Amsterdam court banned Meta camera glasses in the Netherlands effective immediately, ruling their design violates the GDPR. Meta must comply on service or pay 100,000 euros daily, up to 10 million euros, and the ban stays in effect during any appeal.",
+     "cites": [
+      "https://www.thefirewall.eu/en/articles/offlimits-en-the-firewall-winnen-kort-geding-rechter-verbiedt-meta-bril-per-direct"
+     ]
+    }
+   ]
+  }
+ ],
+ "refs": {
+  "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/": [
+   "METR",
+   "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models"
+  ],
+  "https://metr.org/blog/2026-12-22-anthropic-control-assessment/": [
+   "METR",
+   "Independent Assessment of Anthropic’s Agent Control and Monitoring Systems"
+  ],
+  "https://www.notebookcheck.net/Anthropic-announces-Claude-5-6-kills-guaranteed-JSON-outputs-and-bills-you-when-it-fails.1485918.0.html": [
+   "Hacker News 300+",
+   "Claude 5.6 kills guaranteed JSON outputs and bills you when it fails"
+  ],
+  "https://www.infoq.com/news/2026/12/hashicorp-ci-credential-theft/": [
+   "InfoQ",
+   "HashiCorp Suspends HCP Terraform After CI Credential Theft"
+  ],
+  "https://www.bleepingcomputer.com/news/security/apple-patches-mobilebackup-zero-day-flaw-exploited-in-attacks/": [
+   "BleepingComputer",
+   "Apple patches MobileBackup zero-day flaw exploited in attacks"
+  ],
+  "https://thehackernews.com/2026/12/apple-patches-iphone-zero-day.html": [
+   "The Hacker News",
+   "Apple Patches iPhone Zero-Day Vulnerability Suspected of Exploitation in Targeted Attacks"
+  ],
+  "https://thehackernews.com/2026/12/attackers-exploit-3-critical-trellix-hx.html": [
+   "The Hacker News",
+   "Attackers Exploit 3 Critical Trellix HX Flaws, Including a CVSS 10.0 Command Execution Flaw"
+  ],
+  "https://www.securityweek.com/ivanti-halts-itsm-cloud-in-response-to-ai-assisted-cyberattack/": [
+   "SecurityWeek",
+   "Ivanti Halts ITSM Cloud in Response to AI-Assisted Cyberattack"
+  ],
+  "https://thehackernews.com/2026/12/hackers-behind-ivanti-breach-signed-in.html": [
+   "The Hacker News",
+   "Hackers Behind Ivanti Breach Signed In to Microsoft Tenants Using App Secrets They Created"
+  ],
+  "https://thehackernews.com/2026/12/hackers-exploit-two-quantum-catdv-zero.html": [
+   "The Hacker News",
+   "Hackers Exploit Two Quantum CatDV Zero-Days to Create Admin Accounts and Write Files"
+  ],
+  "https://www.anthropic.com/news/piloting-a-speed-limit": [
+   "Anthropic (community feed)",
+   "Piloting a speed limit on AI self-improvement"
+  ],
+  "https://openai.com/index/introducing-gpt-6-2-cyber": [
+   "OpenAI",
+   "Introducing GPT‑6.2 Cyber and cyber-critical models in Daybreak"
+  ],
+  "https://www.infoq.com/news/2026/12/aws-ebs-adaptive-volumes/": [
+   "InfoQ",
+   "AWS Introduces Usage-Based EBS Storage and Multi-AZ Volumes"
+  ],
+  "https://blog.cloudflare.com/global-rate-limiting/": [
+   "Cloudflare Blog",
+   "Introducing global rate limiting"
+  ],
+  "https://blog.github.com/open-source/git/highlights-from-git-2-98/": [
+   "The GitHub Blog",
+   "Highlights from Git 2.98"
+  ],
+  "https://www.infoq.com/news/2026/12/storybook-11-agent-skills/": [
+   "InfoQ",
+   "Storybook Releases Version 11 with Agent Skills, CSF 4 Factories and a Headless CLI"
+  ],
+  "https://arstechnica.com/tech-policy/2026/12/congress-just-made-it-a-lot-harder-for-trump-to-keep-his-trade-truce-with-china/": [
+   "Ars Technica Tech Policy",
+   "Congress just made it a lot harder for Trump to keep his trade truce with China"
+  ],
+  "https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war/": [
+   "Ars Technica Tech Policy",
+   "Chip crunch expected to worsen in 2027 as Trump warns of “large-scale trade war”"
+  ],
+  "https://www.thefirewall.eu/en/articles/offlimits-en-the-firewall-winnen-kort-geding-rechter-verbiedt-meta-bril-per-direct": [
+   "Hacker News 300+",
+   "Judge Bans Meta Glasses Effective Immediately in the Netherlands"
+  ]
+ },
+ "words": 581,
+ "image": {
+  "src": "https://metr.org/assets/images/anthropic-control-assessment/share-card.png",
+  "story": "https://metr.org/blog/2026-12-22-anthropic-control-assessment/"
+ },
+ "no": 11,
+ "at": "2026-12-28T05:29:13-05:00"
+}
